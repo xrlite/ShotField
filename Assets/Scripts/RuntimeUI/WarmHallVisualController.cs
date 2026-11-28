@@ -19,7 +19,8 @@ namespace ShotField.RuntimeUI
         public bool followTabletopAnchor = true;
         public bool usePassthroughState = true;
 
-        private bool _lastHallVisible = true;
+        private bool? _lastHallVisible;
+        private bool _useHallFog;
         private bool _dupSofaHidden;
         private Light[] _hallLights;
         private bool[] _authoredLightsEnabled;
@@ -33,6 +34,7 @@ namespace ShotField.RuntimeUI
         private void Awake()
         {
             if (tabletop == null) tabletop = FindAnyObjectByType<TabletopDirector>();
+            _useHallFog = hallEnvironment != null && hallEnvironment.GetComponentInChildren<HallAtmosphere>(true) != null;
             _hallLights = GetComponentsInChildren<Light>(true);
             _authoredLightsEnabled = System.Array.ConvertAll(_hallLights, light => light.enabled);
             if (!Application.isEditor)
@@ -121,11 +123,7 @@ namespace ShotField.RuntimeUI
             if (visible != _lastHallVisible)
             {
                 _lastHallVisible = visible;
-                // A1 关雾：雾在暖调礼堂里只负责洗白暗部。此前切到 visible 时会把 fogColor
-                // 改成蓝灰 (0.04,0.045,0.055)、density 改成 0.032，既与暖调冲突，也覆写了
-                // 场景作者值 0.026。现恒为关闭，且不再改写 fogMode/fogColor/fogDensity，
-                // 1:1 与 VST 互切时雾不会重新打开。
-                RenderSettings.fog = false;
+                RenderSettings.fog = visible && _useHallFog;
                 Debug.Log($"[WarmHall] environment={(visible ? "VR" : tabletopMode ? "VST" : "STUDIO")} requested={requested} extensionReady={extensionReady}");
             }
         }

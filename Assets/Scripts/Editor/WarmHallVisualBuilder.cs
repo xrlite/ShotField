@@ -15,10 +15,14 @@ namespace ShotField.EditorTools
     {
         private const string RootName = "[WarmHall]";
         private const string MaterialFolder = "Assets/Materials/WarmHall";
-        private static readonly Color Charcoal = new Color(0.075f, 0.066f, 0.057f);
-        private static readonly Color Ivory = new Color(0.86f, 0.82f, 0.74f);
+        // 2026-11-28 23:40 对齐：以下颜色/参数已与磁盘 .mat 实测值逐项一致（R3 暗金与降反光之后）。
+        // Lit() 是无条件覆写，不做"已存在则跳过"——因此这里必须始终反映磁盘真值，
+        // 否则任何人点一次 ShotField/Visual/Build Warm Director Hall 都会静默冲毁手调成果。
+        // 改 .mat 后请同步改这里；改动前先核对 MAT_WarmHall_{Charcoal,Ivory,Gold,ArchGray,Fixture,DaisSurface}.mat。
+        private static readonly Color Charcoal = new Color(0.045f, 0.040f, 0.034f);
+        private static readonly Color Ivory = new Color(0.72f, 0.68f, 0.60f);
         private static readonly Color Gold = new Color(0.788f, 0.659f, 0.380f);
-        private static readonly Color WarmGray = new Color(0.38f, 0.33f, 0.28f);
+        private static readonly Color WarmGray = new Color(0.20f, 0.174f, 0.147f);
 
         [MenuItem("ShotField/Visual/Build Warm Director Hall")]
         public static void Build()
@@ -44,12 +48,15 @@ namespace ShotField.EditorTools
 
             Directory.CreateDirectory(MaterialFolder);
             AssetDatabase.Refresh();
-            var charcoal = Lit("MAT_WarmHall_Charcoal", Charcoal, 0.05f, 0.42f, 0f);
-            var ivory = Lit("MAT_WarmHall_Ivory", Ivory, 0f, 0.52f, 0.16f);
-            var gold = Lit("MAT_WarmHall_Gold", Gold, 0.90f, 0.62f, 0.5f);
-            var archGray = Lit("MAT_WarmHall_ArchGray", WarmGray, 0.08f, 0.34f, 0.10f);
-            var fixture = Lit("MAT_WarmHall_Fixture", Ivory, 0f, 0.30f, 2.0f);
-            var daisSurface = Unlit("MAT_WarmHall_DaisSurface", new Color(0.78f, 0.73f, 0.65f));
+            // 参数顺序：metallic / smoothness / 自发光系数（_EmissionColor = 颜色 × 系数）。
+            // 全部取自磁盘 .mat 实测值，勿凭印象改回。
+            var charcoal = Lit("MAT_WarmHall_Charcoal", Charcoal, 0.00f, 0.16f, 0.00f);
+            var ivory = Lit("MAT_WarmHall_Ivory", Ivory, 0.00f, 0.28f, 0.035f);
+            var gold = Lit("MAT_WarmHall_Gold", Gold, 0.90f, 0.34f, 0.055f);
+            var archGray = Lit("MAT_WarmHall_ArchGray", WarmGray, 0.03f, 0.34f, 0.19f);
+            var fixture = Lit("MAT_WarmHall_Fixture", new Color(0.86f, 0.82f, 0.74f), 0.00f, 0.30f, 2.00f);
+            // 台面已在 R3 由 Unlit 改为 URP/Lit（降反光），此处同步，勿改回 Unlit。
+            var daisSurface = Lit("MAT_WarmHall_DaisSurface", new Color(0.60f, 0.55f, 0.47f), 0.00f, 0.23f, 0.00f);
             BuildDome(environment, GradientDome());
             BuildDais(environment, charcoal, daisSurface, gold);
             BuildArches(environment, charcoal, archGray, gold);

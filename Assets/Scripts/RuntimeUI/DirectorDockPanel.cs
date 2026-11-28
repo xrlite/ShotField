@@ -1,4 +1,3 @@
-using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,11 +13,13 @@ namespace ShotField.RuntimeUI
         private static readonly Color BgColor = new Color(0.09f, 0.10f, 0.13f, 0.94f);
         private static readonly Color TabNormal = new Color(0.20f, 0.23f, 0.28f, 0.95f);
         private static readonly Color TabActive = new Color(0.79f, 0.66f, 0.38f, 1f);
-        private static readonly string[] TabNames = { "1.剧本建景", "2.沙盘排演", "3.1:1演绎", "4.剪辑导轨", "5.导出成片" };
+        private static readonly string[] TabNames = { "剧本建景", "沙盘排演", "1:1 演绎", "剪辑导轨", "导出交接" };
 
         private GameObject _panel;
         private readonly GameObject[] _pages = new GameObject[5];
         private readonly Image[] _tabImgs = new Image[5];
+        private readonly TMP_Text[] _tabLabels = new TMP_Text[5];
+        private static readonly Color ActiveText = new Color(0.13f, 0.10f, 0.07f, 1f);
         private TMP_Text _status;
         private int _activeTab = -1;
 
@@ -54,26 +55,17 @@ namespace ShotField.RuntimeUI
         private void Build(RectTransform parent)
         {
             _panel = RuntimeUiFactory.CreatePanel(parent, "DirectorDockPanel", BgColor,
-                new Vector2(0f, 212f), new Vector2(640f, 316f));
+                new Vector2(0f, 360f), new Vector2(740f, 382f));
+            var rect = (RectTransform)_panel.transform;
+            rect.anchoredPosition3D = new Vector3(0f, 360f, 500f);
+            rect.localScale = Vector3.one * 1.15f;
             SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 24f);
             _panel.AddComponent<SpatialUiMotion>();
 
-            var root = _panel.transform;
-            for (int i = 0; i < 5; i++)
-            {
-                int idx = i;
-                var btn = RuntimeUiFactory.CreateTmpButton(root, "Tab_" + i, TabNames[i],
-                    new Vector2(-248f + i * 124f, 132f), new Vector2(118f, 34f),
-                    TabNormal, () => SelectTab(idx));
-                _tabImgs[i] = btn.GetComponent<Image>();
-                var page = RuntimeUiFactory.CreatePanel(root, "Page_" + i, new Color(0f, 0f, 0f, 0f),
-                    new Vector2(0f, -6f), new Vector2(604f, 224f));
-                page.GetComponent<Image>().raycastTarget = false;
-                _pages[i] = page;
-            }
+            BuildTabs(_panel.transform);
 
-            _status = RuntimeUiFactory.CreateTmpLabel(root, "DockStatus", "就绪 · 选择上方步骤开始",
-                14, new Vector2(0f, -138f), new Vector2(600f, 26f), new Color(0.86f, 0.82f, 0.72f));
+            _status = RuntimeUiFactory.CreateTmpLabel(_panel.transform, "DockStatus", "",
+                22, new Vector2(0f, -167f), new Vector2(688f, 38f), new Color(0.87f, 0.82f, 0.72f));
 
             BuildPage1ScriptAndScene(_pages[0].transform);
             BuildPage2TabletopRoam(_pages[1].transform);
@@ -85,15 +77,47 @@ namespace ShotField.RuntimeUI
             _panel.SetActive(false);
         }
 
+        private void BuildTabs(Transform root)
+        {
+            for (int i = 0; i < _pages.Length; i++)
+            {
+                int idx = i;
+                var btn = RuntimeUiFactory.CreateTmpButton(root, "Tab_" + i, TabNames[i],
+                    new Vector2(-280f + i * 140f, 151f), new Vector2(132f, 47f),
+                    TabNormal, () => SelectTab(idx));
+                _tabImgs[i] = btn.GetComponent<Image>();
+                _tabLabels[i] = btn.GetComponentInChildren<TMP_Text>();
+                _tabLabels[i].fontSize = 26f;
+                _tabLabels[i].fontStyle = FontStyles.Bold;
+                var page = RuntimeUiFactory.CreatePanel(root, "Page_" + i, new Color(0f, 0f, 0f, 0f),
+                    new Vector2(0f, -4f), new Vector2(690f, 251f));
+                page.GetComponent<Image>().raycastTarget = false;
+                _pages[i] = page;
+            }
+
+        }
+
         private void SelectTab(int index)
         {
             _activeTab = Mathf.Clamp(index, 0, 4);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < _pages.Length; i++)
             {
-                if (_pages[i] != null) _pages[i].SetActive(i == _activeTab);
-                if (_tabImgs[i] != null) _tabImgs[i].color = i == _activeTab ? TabActive : TabNormal;
+                bool active = i == _activeTab;
+                if (_pages[i] != null) _pages[i].SetActive(active);
+                if (_tabImgs[i] != null) _tabImgs[i].color = active ? TabActive : TabNormal;
+                if (_tabLabels[i] != null) _tabLabels[i].color = active ? ActiveText : Color.white;
             }
-            SetStatus($"当前阶段：{TabNames[_activeTab]}");
+            SetStatus("");
+        }
+
+        private static Button CreateDockButton(Transform parent, string name, string caption, Vector2 position,
+            Vector2 size, Color? background = null, UnityEngine.Events.UnityAction onClick = null)
+        {
+            var button = RuntimeUiFactory.CreateTmpButton(parent, name, caption, position, size, background, onClick);
+            var label = button.GetComponentInChildren<TMP_Text>();
+            label.fontSize = 22f;
+            if (background == TabActive) label.color = ActiveText;
+            return button;
         }
 
         public void SetStatus(string msg)

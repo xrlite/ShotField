@@ -65,6 +65,7 @@ namespace ShotField.RuntimeUI
                 currentMode = ScaleMode.Immersive1to1;
                 SetTabletopActive(false);
             }
+            MoveRigForScaleMode(targetMode);
             Debug.Log($"[TabletopDirector] SwitchMode -> {currentMode} ({LastModeNote})");
         }
 

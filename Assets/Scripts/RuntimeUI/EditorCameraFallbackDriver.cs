@@ -31,6 +31,14 @@ namespace ShotField.RuntimeUI
 
             bool mini = _tabletop != null &&
                         _tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
+            var entrance = !mini && _tabletop != null ? _tabletop.ImmersiveSpawn : null;
+            if (entrance != null)
+            {
+                _camera.transform.SetPositionAndRotation(entrance.position + Vector3.up * 1.65f, entrance.rotation);
+                _camera.fieldOfView = 62f;
+                return;
+            }
+
             _camera.transform.position = mini
                 ? new Vector3(0.20f, 1.85f, -1.65f)
                 : new Vector3(0.00f, 1.55f, 0.20f);

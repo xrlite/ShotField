@@ -74,12 +74,12 @@ namespace ShotField.RuntimeUI
                 if (frames.Count > 1)
                 {
                     ShotPackageDynamicExporter.ExportDynamicPackageToFile(shot, frames, outputZipPath, 12);
-                    return $"动态参考包已导出 ({frames.Count}帧): {outputZipPath}";
+                    return $"已生成镜头护照参考包，含 {frames.Count} 帧参考画面";
                 }
             }
             var clayPng = RuntimeClayCapture.Capture(monitor);
             ShotPackageExporter.ExportPackageToFile(shot, clayPng, outputZipPath);
-            return "参考包已导出: " + outputZipPath;
+            return "已生成镜头护照参考包";
         }
     }
 }

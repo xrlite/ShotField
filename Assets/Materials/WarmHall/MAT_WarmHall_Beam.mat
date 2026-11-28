@@ -71,7 +71,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 0.79, b: 0.48, a: 0.032}
     - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
-    - _BeamColor: {r: 1, g: 0.78999996, b: 0.47999996, a: 0.025}
+    - _BeamColor: {r: 1, g: 0.78999996, b: 0.47999996, a: 0.016}
     - _CameraFadeParams: {r: 0, g: Infinity, b: 0, a: 0}
     - _Color: {r: 1, g: 0.78999996, b: 0.47999996, a: 0.032}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

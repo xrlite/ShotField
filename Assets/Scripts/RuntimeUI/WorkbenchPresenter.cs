@@ -78,15 +78,15 @@ namespace ShotField.RuntimeUI
             var shot = SelectedShot;
             if (shot == null) { ShowNotify("请先选择镜头"); return; }
             var folder = Path.Combine(SceneEditStateStore.ResolveFolder(), "ReferencePackages");
-            Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, $"ShotField_{DateTime.Now:yyyyMMdd_HHmm_ssfff}_{Guid.NewGuid():N}.zip");
             try
             {
+                Directory.CreateDirectory(folder);
                 string msg = SpatialStudioLayout.ExportDynamicOrStatic(this, shot, monitor, path);
                 LastExportPath = path;
                 ShowNotify(msg);
             }
-            catch (Exception ex) { ShowNotify("导出失败: " + ex.Message); }
+            catch (Exception) { ShowNotify("参考包未能保存，请检查存储空间后重试"); }
         }
 
         public void PlayReviewVideo(string source)
@@ -95,10 +95,10 @@ namespace ShotField.RuntimeUI
             string resolved = !string.IsNullOrWhiteSpace(source)
                 ? source : SpatialStudioLayout.ResolveReferenceClipPath("sc01_seedance.mp4");
             if (!string.IsNullOrWhiteSpace(resolved)) player.LoadVideo(resolved);
-            if (!player.HasSource) { ShowNotify("No review video source"); return; }
+            if (!player.HasSource) { ShowNotify("还没有可播放的成片"); return; }
             player.Play();
             SpatialStudioLayout.ApplyDualScreenLayout(this, true);
-            ShowNotify("成片播放: " + resolved);
+            ShowNotify("正在播放成片");
         }
 
         public void CycleCompareMode()

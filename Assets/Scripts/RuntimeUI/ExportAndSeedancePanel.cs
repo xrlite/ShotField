@@ -13,7 +13,6 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public sealed class ExportAndSeedancePanel : MonoBehaviour
     {
-        private const string ArkKeyPref = "ShotField.ArkTempKey.Session";
         public string ModelId { get; set; } = "doubao-seedance-2-5-260628";
         public string LastStatus { get; private set; } = "就绪，可导出本地参考包或连接生成服务";
         public string LastTaskId { get; private set; } = "";
@@ -24,8 +23,13 @@ namespace ShotField.RuntimeUI
         {
             if (string.IsNullOrWhiteSpace(key)) { LastStatus = "请填写生成服务密钥"; return; }
             string path = Path.Combine(Application.persistentDataPath, "ark_seedance.local.txt");
-            File.WriteAllText(path, key.Trim());
-            LastStatus = "密钥已保存在本机";
+            try
+            {
+                File.WriteAllText(path, key.Trim());
+                LastStatus = "密钥已保存在本机";
+            }
+            catch (IOException) { LastStatus = "密钥保存失败，请稍后重试"; }
+            catch (UnauthorizedAccessException) { LastStatus = "密钥保存失败，请检查存储权限"; }
         }
 
         public string LoadArkKey()
@@ -39,31 +43,35 @@ namespace ShotField.RuntimeUI
             var workbench = FindAnyObjectByType<SpatialWorkbench>();
             var shot = workbench != null ? workbench.SelectedShot : null;
             if (shot == null)
-                return LastStatus = "导出失败：请先在拍摄页保存至少一个镜头";
+                return LastStatus = "先保存一个镜头，再导出参考包";
             if (workbench.monitor == null)
                 return LastStatus = "导出失败：找不到监看相机，无法生成参考帧";
 
             string outDir = Path.Combine(Application.persistentDataPath, "Exports");
-            Directory.CreateDirectory(outDir);
             string path = Path.Combine(outDir,
                 $"ShotField_{shot.shotId}_{DateTime.Now:yyyyMMdd_HHmm_ssfff}.zip");
             try
             {
+                Directory.CreateDirectory(outDir);
                 string message = SpatialStudioLayout.ExportDynamicOrStatic(workbench, shot, workbench.monitor, path);
                 if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
                     !File.Exists(path) || new FileInfo(path).Length == 0 || entries.Count < 3)
                     return LastStatus = "导出失败：参考包校验未通过（缺少护照、清单或参考帧）";
-                return LastStatus = $"{message}\n镜头 {shot.shotId} / 包内 {entries.Count} 项 / 监看参考帧";
+                return LastStatus = message;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
-                return LastStatus = $"导出失败：{ex.Message}";
+                Debug.LogWarning($"[ExportAndSeedance] Reference package failed: {ex.GetType().Name}");
+                return LastStatus = "参考包未能保存，请检查存储空间后重试";
             }
         }
 
         public async Task<string> SubmitOrPreviewSeedanceAsync(string prompt)
         {
-            string key = LoadArkKey();
+            string key;
+            try { key = LoadArkKey(); }
+            catch (IOException) { return LastStatus = "读取密钥失败，请重新保存密钥"; }
+            catch (UnauthorizedAccessException) { return LastStatus = "无法读取密钥，请检查存储权限"; }
             _bridge.ApiKey = key;
             _bridge.IsOfflineMock = string.IsNullOrEmpty(key);
             var req = new SeedanceTaskRequest
@@ -76,7 +84,15 @@ namespace ShotField.RuntimeUI
             };
             var res = await _bridge.SubmitGenerationAsync(req);
             LastTaskId = res.taskId ?? "";
-            return LastStatus = $"{res.status}: {res.message} (task={LastTaskId})";
+            return LastStatus = _bridge.IsOfflineMock
+                ? "请先填写生成服务密钥，也可以导出本地参考包"
+                : res.status switch
+                {
+                    SeedanceTaskStatus.Queued => "已提交，等待生成",
+                    SeedanceTaskStatus.Running => "已提交生成请求",
+                    SeedanceTaskStatus.Completed => "生成完成",
+                    _ => "提交失败，请检查生成服务设置后重试"
+                };
         }
     }
 }

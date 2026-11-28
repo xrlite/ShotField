@@ -15,7 +15,7 @@ namespace ShotField.RuntimeUI
     {
         public string TimeSlot { get; private set; } = "日 / 室内";
         public string Location { get; private set; } = "工作室";
-        public string CharactersSummary { get; private set; } = "ActorA (主角), ActorB (对手戏)";
+        public string CharactersSummary { get; private set; } = "主角、对手戏演员";
         public string ScenePrompt { get; private set; } = "minimalist film studio interior with warm key light and table props";
         public string LastStatus { get; private set; } = "等待拆解剧本";
         public bool IsAnalyzing { get; private set; }
@@ -49,7 +49,7 @@ namespace ShotField.RuntimeUI
                     : rawScript.Contains("工作室") ? "工作室"
                     : nonInterior ? "外景" : "室内片场";
                 CharactersSummary = rawScript.Contains("老张") || rawScript.Contains("李警官") ? "老张、李警官"
-                    : rawScript.Contains("林宁") || rawScript.Contains("周哲") ? "林宁、周哲" : "ActorA、ActorB";
+                    : rawScript.Contains("林宁") || rawScript.Contains("周哲") ? "林宁、周哲" : "主角、对手戏演员";
                 ScenePrompt = $"{Location}, {TimeSlot}, props for {CharactersSummary}";
                 LastStatus = $"已拆解：时间[{TimeSlot}] 地点[{Location}] 人物[{CharactersSummary}]";
                 int shotCount = res?.shots != null ? res.shots.Count : 0;
@@ -62,7 +62,8 @@ namespace ShotField.RuntimeUI
             }
             catch (Exception ex)
             {
-                LastStatus = version == _analysisVersion ? $"拆解失败：{ex.Message}" : "已使用最新剧本重新拆解";
+                Debug.LogWarning($"[AiSceneAssembler] Analysis failed: {ex.GetType().Name}");
+                LastStatus = version == _analysisVersion ? "拆解未完成，请检查剧本或连接后重试" : "已使用最新剧本重新拆解";
                 return LastStatus;
             }
             finally
@@ -77,8 +78,8 @@ namespace ShotField.RuntimeUI
             var tripo = LocalAiConfig.LoadTripo();
             if (tripo == null || !tripo.IsConfigured)
             {
-                LastStatus = $"未配置 3D 生成服务，已用本地库落场: {query}";
-                SpawnFallbackProp(query);
+                LastStatus = SpawnFallbackProp(query)
+                    ? "已从本地道具库加入道具" : "没有可用道具，请检查建景服务设置";
                 return LastStatus;
             }
 
@@ -93,13 +94,14 @@ namespace ShotField.RuntimeUI
 
                 LastStatus = "3D 道具已生成，正在导入片场…";
                 var model = ImportGeneratedModel(result.localModelPath);
-                LastStatus = $"3D 道具已生成并落场（任务 {result.taskId}，大小 {new FileInfo(result.localModelPath).Length / 1024} KB）";
+                LastStatus = "已将生成的道具放入片场";
                 Debug.Log("[AiSceneAssembler] " + LastStatus + " object=" + model.name);
                 return LastStatus;
             }
             catch (Exception ex)
             {
-                LastStatus = $"3D 道具生成失败：{ex.Message}";
+                Debug.LogWarning($"[AiSceneAssembler] Prop generation failed: {ex.GetType().Name}");
+                LastStatus = "道具生成失败，请检查建景服务后重试";
                 return LastStatus;
             }
         }
@@ -124,10 +126,10 @@ namespace ShotField.RuntimeUI
             return RuntimeGltfImporter.Import(glbPath, parent, position, 0.35f, "tripo_generated");
         }
 
-        private static void SpawnFallbackProp(string query)
+        private static bool SpawnFallbackProp(string query)
         {
             var browser = FindAnyObjectByType<PropBrowserUI>();
-            if (browser == null || browser.bindings == null || browser.bindings.Count == 0) return;
+            if (browser == null || browser.bindings == null || browser.bindings.Count == 0) return false;
             string chosenId = browser.bindings[0].propId;
             string displayLabel = "核心道具";
             foreach (var b in browser.bindings)
@@ -140,6 +142,7 @@ namespace ShotField.RuntimeUI
             var spawned = browser.SpawnProp(chosenId);
             var marker = spawned != null ? spawned.GetComponentInChildren<SemanticMarker>(true) : null;
             if (marker != null && !string.IsNullOrEmpty(displayLabel)) marker.displayName = displayLabel;
+            return spawned != null;
         }
     }
 }
