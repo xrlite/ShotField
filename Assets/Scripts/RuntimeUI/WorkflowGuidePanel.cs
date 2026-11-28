@@ -25,6 +25,7 @@ namespace ShotField.RuntimeUI
 
         private void OnGUI()
         {
+            if (!ShotField.Core.DevToolGate.CanDrawEditorTools) return;
             float panelH = Mathf.Min(Screen.height - 24f, 780f);
             GUILayout.BeginArea(new Rect(12f, 12f, PanelW, panelH), GUI.skin.box);
 
@@ -38,7 +39,7 @@ namespace ShotField.RuntimeUI
 
         private void DrawHeader()
         {
-            GUILayout.Label("镜场 ShotField · 桌面开发工具（IMGUI）", GUI.skin.label);
+            GUILayout.Label("镜场 ShotField · 桌面开发工具");
             GUILayout.Label($"{LabFeatureFlags.ChannelLabel} {LabFeatureFlags.VersionLabel} · 产品界面为空间 Canvas，本面板用于桌面验证");
         }
 

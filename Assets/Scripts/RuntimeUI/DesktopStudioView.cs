@@ -10,7 +10,7 @@ namespace ShotField.RuntimeUI
 
         void OnGUI()
         {
-            if (!DevToolPanels.LegacyDesktopVisible || motion == null) return;
+            if (!DevToolGate.CanDrawEditorTools || !DevToolPanels.LegacyDesktopVisible || motion == null) return;
             GUILayout.BeginArea(new Rect(12, 12, 340, Mathf.Min(Screen.height - 24f, 820f)), GUI.skin.box);
 
             GUILayout.Label($"镜场 ShotField · {LabFeatureFlags.ChannelLabel} {LabFeatureFlags.VersionLabel}");
@@ -20,7 +20,7 @@ namespace ShotField.RuntimeUI
             DrawMainFlowActions();
             DrawLabsSection();
 
-            showTabletop = GUILayout.Toggle(showTabletop, "1:20 tabletop walking marks");
+            showTabletop = GUILayout.Toggle(showTabletop, "1:20 沙盘走位标记");
             if (showTabletop && actor != null) DrawTabletop();
             GUILayout.Label(status);
             GUILayout.EndArea();
@@ -42,12 +42,12 @@ namespace ShotField.RuntimeUI
             GUILayout.Label(_network != null ? _network.Status : "联机控制器未绑定");
             if (_network != null) _network.Address = GUILayout.TextField(_network.Address);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Host") && _network != null)
+            if (GUILayout.Button("开局") && _network != null)
             {
                 _network.StartHost();
                 if (lastPassport != null) PublishPassport(lastPassport);
             }
-            if (GUILayout.Button("Join") && _network != null) _network.Join(_network.Address);
+            if (GUILayout.Button("加入") && _network != null) _network.Join(_network.Address);
             if (GUILayout.Button("断开") && _network != null) _network.Disconnect();
             GUILayout.EndHorizontal();
         }
@@ -145,7 +145,7 @@ namespace ShotField.RuntimeUI
         private void DrawTabletop()
         {
             if (GUILayout.Button(actor.CurrentState == ActorTakePlayer.PlayState.Recording
-                ? "Stop actor take" : "Record actor take"))
+                ? "停止演员录制" : "录制演员表演"))
             {
                 if (actor.CurrentState == ActorTakePlayer.PlayState.Recording) actor.StopRecordingTake();
                 else actor.StartRecordingTake();
@@ -154,7 +154,7 @@ namespace ShotField.RuntimeUI
             var mini = tabletop.WorldToTabletop(actor.actorTransform.position) - center;
             const float pixelsPerMeter = 500f;
             var map = GUILayoutUtility.GetRect(240f, 120f);
-            GUI.Box(map, "Click to move Actor A");
+            GUI.Box(map, "点击安排演员走位");
             var offset = new Vector2(mini.x, -mini.z) * pixelsPerMeter;
             GUI.Label(new Rect(map.center + offset - Vector2.one * 6f, new Vector2(20f, 20f)), "A");
             var input = Event.current;

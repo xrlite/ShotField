@@ -44,7 +44,7 @@ namespace ShotField.RuntimeUI
 
         private void OnGUI()
         {
-            if (!_state.IsOpen) return;
+            if (!ShotField.Core.DevToolGate.CanDrawEditorTools || !_state.IsOpen) return;
 
             var panel = new Rect(12f, 12f, PanelW, PanelH);
             GUI.Box(panel, "", GUI.skin.box);

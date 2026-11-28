@@ -9,7 +9,7 @@ namespace ShotField.RuntimeUI
     {
         public static readonly Vector2 DefaultPosition = new Vector2(0f, 345f);
         public static readonly Vector2 DefaultSize = new Vector2(660f, 85f);
-        public const string ScriptTag = "[可替换为你的剧本（待接入）]";
+        public const string ScriptTag = "你的剧本";
 
         public Text indicatorText, conflictText, charactersText, tagText;
         public Button prevActBtn, nextActBtn;

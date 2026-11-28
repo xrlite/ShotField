@@ -7,10 +7,10 @@ namespace ShotField.RuntimeUI
     public static class LabFeatureFlags
     {
         /// <summary>对外版本号（同步 PlayerSettings.bundleVersion 与 APK 文件名）。</summary>
-        public const string VersionLabel = "0.9.0-lab.20261122";
+        public const string VersionLabel = "0.1.0";
 
         /// <summary>渠道标注：首页/面板头显示「测试版本」。</summary>
-        public const string ChannelLabel = "测试版本";
+        public const string ChannelLabel = "镜场 ShotField";
 
         /// <summary>主流程六步入口顺序。</summary>
         public static readonly string[] MainFlowSteps = { "剧本", "提案", "搭景", "机位", "时间轴", "导出" };
@@ -26,12 +26,11 @@ namespace ShotField.RuntimeUI
 
         public const string MrLabTitle = "MR 透视 / 平面识别 / 空间锚点沙盘";
         public const string MrLabLimitation =
-            "实验功能：平面识别在 OpenXR 模拟器不支持（provider ERROR_VALIDATION_FAILURE，count=0）；" +
-            "沙盘落于替身占位面，不代表真实桌面识别；真实透视观感、锚点跨重启回读 pending-真机。";
+            "当前设备读不到桌面平面，沙盘先放在桌面位置。";
 
-        public const string OnlineLabTitle = "在线视频生成（即梦 / Seedance）";
+        public const string OnlineLabTitle = "在线视频生成";
         public const string OnlineLabLimitation =
-            "实验功能：未接 Key，默认离线 mock，不发任何在线请求；在线段仅接口占位，成片回放/对照只使用本地素材。";
+            "未连接服务，先用本地示例。";
 
         public static string MainFlowRail => string.Join(" → ", MainFlowSteps);
 

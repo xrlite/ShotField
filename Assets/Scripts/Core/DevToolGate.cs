@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace ShotField.Core
 {
     /// <summary>
@@ -8,5 +10,9 @@ namespace ShotField.Core
     {
         /// <summary>右下成片视频导出小面板属开发工具，默认收起；引导面板的镜头包 JSON 导出入口不在此闸内。</summary>
         public static bool ExportRecorderVisible;
+
+        /// <summary>Editor 桌面工具总闸；运行时与正式包始终不绘制，Editor 内也需显式开启。</summary>
+        public static bool EditorToolsEnabled;
+        public static bool CanDrawEditorTools => Application.isEditor && EditorToolsEnabled;
     }
 }

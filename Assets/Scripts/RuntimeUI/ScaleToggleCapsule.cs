@@ -6,13 +6,13 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace ShotField.RuntimeUI
 {
     /// <summary>
-    /// 视野下方舒适区常驻胶囊栏（1.05m 距、下倾 13°）：
+    /// 视野下方舒适区常驻胶囊栏：
     /// 提供「进入 1:1 片场 ⇄ 回到 1:20 沙盘」与「重置面前」两个高频按钮，支持手柄射线/手势捏合/鼠标点击。
     /// </summary>
     public sealed partial class ScaleToggleCapsule : MonoBehaviour
     {
         private const float Distance = 1.05f;
-        private const float DownOffset = -0.35f;
+        private const float DownOffset = -0.20f;
         private const float ImmersiveDrop = -0.52f;
         private const float ImmersiveDistance = 1.15f;
         // B3：底板 alpha 0.68 → 0.94，胶囊栏不再透出后面的场景。

@@ -117,19 +117,20 @@ namespace ShotField.RuntimeUI
 
         private void OnGUI()
         {
+            if (!ShotField.Core.DevToolGate.CanDrawEditorTools) return;
             var rect = new Rect(8, 8, 320, 208);
             GUI.Box(rect, "");
             var lines = new[]
             {
-                "MR spike 调试叠加层（应用层自证）",
-                $"透视 VST: {VstState}",
-                $"锚点 provider: {AnchorProviderState}",
-                $"锚点 create: {AnchorCreateState}",
-                $"锚点 persist: {AnchorPersistState}",
+                "空间透视状态",
+                $"透视: {VstState}",
+                $"锚点服务: {AnchorProviderState}",
+                $"锚点创建: {AnchorCreateState}",
+                $"锚点保存: {AnchorPersistState}",
                 $"定位: {LocateState}  {AnchorPoseText}",
-                $"平面 provider: {PlaneProviderState}",
-                $"平面 count: {PlaneCount}",
-                "平面缺失：沙盘落于占位面（替身，非真实桌面）",
+                $"平面服务: {PlaneProviderState}",
+                $"平面数量: {PlaneCount}",
+                "暂未识别到平面，沙盘先放在桌面位置",
                 "uuid: " + (_anchorUuid == Guid.Empty ? "-" : _anchorUuid.ToString("D"))
             };
             var y = rect.y + 6;

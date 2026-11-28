@@ -36,12 +36,16 @@ namespace ShotField.EditorTools
             fl.shadows = LightShadows.None;
             Primitive(root.transform, "CeilingFixture", PrimitiveType.Cylinder,
                 new Vector3(0f, 4.18f, 0.15f), CylinderScale(0.16f, 0.025f), fixture);
-            var shaft = MeshObject(root.transform, "LightShaft", ConeMesh(), beam,
-                new Vector3(0f, 2.55f, 0.15f));
+            const float shaftLength = 3.20f;
+            float shaftRadius = Mathf.Tan(light.spotAngle * 0.5f * Mathf.Deg2Rad) * shaftLength;
+            var shaft = MeshObject(root.transform, "LightShaft", ConeMesh(shaftLength, shaftRadius), beam,
+                root.transform.InverseTransformPoint(lightGo.transform.position + lightGo.transform.forward * (shaftLength * 0.5f)));
+            shaft.transform.rotation = Quaternion.FromToRotation(Vector3.up, -lightGo.transform.forward);
+            shaft.transform.localScale = Vector3.one;
             shaft.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        private static Mesh ConeMesh()
+        private static Mesh ConeMesh(float length, float radius)
         {
             const int segments = 64;
             var vertices = new List<Vector3>();
@@ -50,11 +54,11 @@ namespace ShotField.EditorTools
             {
                 float a = Mathf.PI * 2f * i / segments;
                 float x = Mathf.Cos(a), z = Mathf.Sin(a);
-                vertices.Add(new Vector3(x * 1.32f, -1.60f, z * 1.32f));
-                vertices.Add(new Vector3(x * 0.07f, 1.60f, z * 0.07f));
+                vertices.Add(new Vector3(x * radius, -length * 0.5f, z * radius));
+                vertices.Add(new Vector3(0f, length * 0.5f, 0f));
                 if (i == segments) continue;
                 int n = i * 2;
-                triangles.AddRange(new[] { n, n + 1, n + 2, n + 1, n + 3, n + 2 });
+                triangles.AddRange(new[] { n, n + 1, n + 2 });
             }
             var mesh = new Mesh { name = "WarmHallLightCone" };
             mesh.SetVertices(vertices);

@@ -12,7 +12,7 @@ namespace ShotField.RuntimeUI
         [Tooltip("微缩沙盘代理")]
         public Transform proxy;
 
-        [Tooltip("平面缺失替身占位面")]
+        [Tooltip("平面缺失时的临时放置面")]
         public Transform placeholderPlane;
 
         private const float GridRange = 4f;
@@ -77,7 +77,7 @@ namespace ShotField.RuntimeUI
             }
             var label = new GameObject("PlaceholderLabel").AddComponent<TextMesh>();
             label.transform.SetParent(placeholderPlane, false);
-            label.text = "平面缺失替身（非真实桌面）";
+            label.text = "暂未识别到平面";
             label.characterSize = 0.05f;
             label.fontSize = 40;
             label.color = Color.cyan;

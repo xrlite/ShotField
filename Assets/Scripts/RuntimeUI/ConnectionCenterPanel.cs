@@ -12,7 +12,7 @@ namespace ShotField.RuntimeUI
     public sealed class ConnectionCenterPanel : MonoBehaviour
     {
         private static readonly string[] ProviderIds = { "deepseek", "tripo" };
-        private static readonly string[] ProviderLabels = { "DeepSeek 文本", "Tripo 3D" };
+        private static readonly string[] ProviderLabels = { "大模型", "3D 资产" };
 
         public bool Visible { get; set; }
 
@@ -41,7 +41,7 @@ namespace ShotField.RuntimeUI
 
         void OnGUI()
         {
-            if (!Visible) return;
+            if (!DevToolGate.CanDrawEditorTools || !Visible) return;
 
             var area = new Rect(Screen.width - 352f, 12f, 340f, 320f);
             GUILayout.BeginArea(area, GUI.skin.box);
@@ -83,14 +83,14 @@ namespace ShotField.RuntimeUI
             {
                 _keyDraft = GUILayout.TextField(_keyDraft ?? "");
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("保存 Key")) SaveKey();
+                if (GUILayout.Button("保存密钥")) SaveKey();
                 if (GUILayout.Button("取消修改")) { _editingKey = false; _keyDraft = LoadCurrentKey(); }
                 GUILayout.EndHorizontal();
             }
             else
             {
-                GUILayout.Label("Key：" + LocalAiConfig.Mask(LoadCurrentKey()));
-                if (GUILayout.Button("修改 Key"))
+                GUILayout.Label("密钥：" + LocalAiConfig.Mask(LoadCurrentKey()));
+                if (GUILayout.Button("修改密钥"))
                 {
                     _editingKey = true;
                     _keyDraft = LoadCurrentKey();
@@ -115,7 +115,7 @@ namespace ShotField.RuntimeUI
         {
             LocalAiConfig.SaveApiKey(ProviderIds[_providerIndex], _keyDraft?.Trim());
             _editingKey = false;
-            _status = "Key 已保存";
+            _status = "密钥已保存";
         }
 
         private async void RunProbe()

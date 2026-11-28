@@ -87,7 +87,7 @@ namespace ShotField.RuntimeUI
         {
             if (!HasSavedProject())
             {
-                status = "暂无已保存的项目或分镜护照，请先选择「我有一个创意」或「从案例开始」。";
+                status = "还没有保存的故事，先挑一个故事或写下你的创意。";
                 return false;
             }
 
@@ -114,7 +114,7 @@ namespace ShotField.RuntimeUI
                 return true;
             }
 
-            status = "未找到可恢复的本地项目数据，请从「我有一个创意」或「从案例开始」进入。";
+            status = "没有找到可恢复的故事，请先挑一个故事或写下你的创意。";
             return false;
         }
 

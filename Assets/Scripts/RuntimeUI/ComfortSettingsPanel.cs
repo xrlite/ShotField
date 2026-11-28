@@ -32,7 +32,7 @@ namespace ShotField.RuntimeUI
             if (controller == null) return;
             controller.SetLocomotionMode((LocomotionMode)modeIndex);
             RefreshUI();
-            ShowFeedback($"已切换移动模式: {controller.locomotionMode}");
+            ShowFeedback($"已切换移动模式: {LocomotionName(controller.locomotionMode)}");
         }
 
         public void StepVignette(float delta)
@@ -56,7 +56,7 @@ namespace ShotField.RuntimeUI
             if (controller == null) return;
             controller.SetHeightMode((HeightMode)heightIndex);
             RefreshUI();
-            ShowFeedback($"身高模式: {controller.heightMode}");
+            ShowFeedback($"身高模式: {HeightName(controller.heightMode)}");
         }
 
         public void OnClickPanicButton()
@@ -80,14 +80,30 @@ namespace ShotField.RuntimeUI
         {
             if (controller == null) return;
             if (locomotionModeText != null)
-                locomotionModeText.text = $"移动: {controller.locomotionMode}";
+                locomotionModeText.text = $"移动: {LocomotionName(controller.locomotionMode)}";
             if (vignetteText != null)
                 vignetteText.text = $"暗角: {Mathf.RoundToInt(controller.vignetteIntensity * 100f)}%";
             if (snapAngleText != null)
                 snapAngleText.text = $"转向: {Mathf.RoundToInt(controller.snapTurnAngle)}°";
             if (heightModeText != null)
-                heightModeText.text = $"身高: {controller.heightMode}";
+                heightModeText.text = $"身高: {HeightName(controller.heightMode)}";
         }
+
+        private static string LocomotionName(LocomotionMode mode) => mode switch
+        {
+            LocomotionMode.Teleport => "瞬移",
+            LocomotionMode.Smooth => "平滑移动",
+            LocomotionMode.Fixed => "固定位置",
+            _ => "未知"
+        };
+
+        private static string HeightName(HeightMode mode) => mode switch
+        {
+            HeightMode.Auto => "自动",
+            HeightMode.Sitting => "坐姿",
+            HeightMode.Manual => "手动",
+            _ => "未知"
+        };
 
         private void ShowFeedback(string msg)
         {
@@ -106,10 +122,10 @@ namespace ShotField.RuntimeUI
             var rt = host.GetComponent<RectTransform>();
             if (rt != null) rt.sizeDelta = new Vector2(360f, 320f);
 
-            panel.locomotionModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "LocoLabel", "移动: Teleport", 14, new Vector2(0f, 100f));
+            panel.locomotionModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "LocoLabel", "移动: 瞬移", 14, new Vector2(0f, 100f));
             panel.vignetteText = RuntimeUiFactory.CreateTmpLabel(host.transform, "VignetteLabel", "暗角: 60%", 14, new Vector2(0f, 60f));
             panel.snapAngleText = RuntimeUiFactory.CreateTmpLabel(host.transform, "SnapLabel", "转向: 45°", 14, new Vector2(0f, 20f));
-            panel.heightModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "HeightLabel", "身高: Auto", 14, new Vector2(0f, -20f));
+            panel.heightModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "HeightLabel", "身高: 自动", 14, new Vector2(0f, -20f));
             panel.statusFeedbackText = RuntimeUiFactory.CreateTmpLabel(host.transform, "StatusLabel", "就绪", 12, new Vector2(0f, -60f));
 
             var panicGo = new GameObject("PanicButton");

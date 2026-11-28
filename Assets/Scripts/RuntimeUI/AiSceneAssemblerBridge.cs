@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Threading.Tasks;
 using ShotField.Core;
 using UnityEngine;
@@ -31,6 +33,7 @@ namespace ShotField.RuntimeUI
             int version = ++_analysisVersion;
             IsAnalyzing = true;
             LastStatus = "正在拆解剧本…";
+            var stopwatch = Stopwatch.StartNew();
             try
             {
                 var cfg = DeepSeekConfig.Load();
@@ -40,14 +43,20 @@ namespace ShotField.RuntimeUI
                 bool nonInterior = WelcomeHubProjectState.DetectNonInteriorScope(rawScript);
                 TabletopSetComposer.SetNonInteriorScope(nonInterior);
                 WelcomeHubProjectState.SaveProjectMetadata(rawScript, nonInterior);
-                string envTag = nonInterior ? "外景/通用空间" : "室内";
+                string envTag = nonInterior ? "外景" : "室内";
                 TimeSlot = (rawScript.Contains("夜") ? "夜" : "日") + $" / {envTag}";
-                Location = !string.IsNullOrWhiteSpace(res?.projectTitle) ? res.projectTitle
-                    : rawScript.Contains("工作室") ? "工作室" : (nonInterior ? "通用空间基座" : "室内片场");
+                Location = rawScript.Contains("客厅") ? "客厅"
+                    : rawScript.Contains("工作室") ? "工作室"
+                    : nonInterior ? "外景" : "室内片场";
                 CharactersSummary = rawScript.Contains("老张") || rawScript.Contains("李警官") ? "老张、李警官"
                     : rawScript.Contains("林宁") || rawScript.Contains("周哲") ? "林宁、周哲" : "ActorA、ActorB";
                 ScenePrompt = $"{Location}, {TimeSlot}, props for {CharactersSummary}";
                 LastStatus = $"已拆解：时间[{TimeSlot}] 地点[{Location}] 人物[{CharactersSummary}]";
+                int shotCount = res?.shots != null ? res.shots.Count : 0;
+                int characterCount = res?.characters != null ? res.characters.Count : 0;
+                int propCount = res?.props != null ? res.props.Count : 0;
+                stopwatch.Stop();
+                Debug.Log($"[AiSceneAssembler] analysis stats shots={shotCount} characters={characterCount} props={propCount} elapsedMs={stopwatch.ElapsedMilliseconds}");
                 Debug.Log($"[AiSceneAssembler] {LastStatus}");
                 return LastStatus;
             }
@@ -66,31 +75,53 @@ namespace ShotField.RuntimeUI
         {
             string query = string.IsNullOrWhiteSpace(propPrompt) ? ScenePrompt : propPrompt.Trim();
             var tripo = LocalAiConfig.LoadTripo();
-            if (tripo != null && tripo.IsConfigured)
+            if (tripo == null || !tripo.IsConfigured)
             {
-                try
-                {
-                    LastStatus = "Tripo 3D 正在连接生成…";
-                    var probe = await ServiceConnectivityProbe.ProbeTripoAsync(tripo);
-                    if (probe.Ok)
-                    {
-                        LastStatus = $"Tripo 3D 已就绪 ({probe.Reason})，已同步落场道具";
-                        SpawnFallbackProp(query);
-                        return LastStatus;
-                    }
-                    LastStatus = $"Tripo 3D 未通 ({probe.Reason})，已回退本地资产落场";
-                }
-                catch (Exception ex)
-                {
-                    LastStatus = $"Tripo 异常已回退本地资产: {ex.Message}";
-                }
+                LastStatus = $"未配置 3D 生成服务，已用本地库落场: {query}";
+                SpawnFallbackProp(query);
+                return LastStatus;
             }
-            else
+
+            try
             {
-                LastStatus = $"未配置 Tripo 密钥，已用本地库落场: {query}";
+                LastStatus = "正在生成 3D 道具…";
+                string fileName = $"ShotFieldTripo_{DateTime.Now:yyyyMMdd_HHmmssfff}.glb";
+                string localDirectory = Path.Combine(Application.persistentDataPath, "TripoModels");
+                var adapter = new TripoModelAdapter(tripo);
+                var result = await adapter.GenerateModelAsync(query, fileName, localDirectory);
+                if (!result.HasAsset) throw new InvalidDataException("生成结果没有本地 GLB");
+
+                LastStatus = "3D 道具已生成，正在导入片场…";
+                var model = ImportGeneratedModel(result.localModelPath);
+                LastStatus = $"3D 道具已生成并落场（任务 {result.taskId}，大小 {new FileInfo(result.localModelPath).Length / 1024} KB）";
+                Debug.Log("[AiSceneAssembler] " + LastStatus + " object=" + model.name);
+                return LastStatus;
             }
-            SpawnFallbackProp(query);
-            return LastStatus;
+            catch (Exception ex)
+            {
+                LastStatus = $"3D 道具生成失败：{ex.Message}";
+                return LastStatus;
+            }
+        }
+
+        private static GameObject ImportGeneratedModel(string glbPath)
+        {
+            Transform table = null;
+            var transforms = UnityEngine.Object.FindObjectsByType<Transform>(UnityEngine.FindObjectsInactive.Include);
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                if (transforms[i] == null || transforms[i].name != "CoffeeTable") continue;
+                table = transforms[i];
+                break;
+            }
+            var parent = table != null ? table : GameObject.Find("TabletopAnchor")?.transform;
+            float top = table != null
+                ? table.GetComponentInChildren<Renderer>()?.bounds.max.y ?? table.transform.position.y + 0.5f
+                : 0.9f;
+            var position = table != null
+                ? new Vector3(table.transform.position.x, top + 0.01f, table.transform.position.z)
+                : new Vector3(0f, top, 1.2f);
+            return RuntimeGltfImporter.Import(glbPath, parent, position, 0.35f, "tripo_generated");
         }
 
         private static void SpawnFallbackProp(string query)

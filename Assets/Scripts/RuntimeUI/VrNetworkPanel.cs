@@ -51,11 +51,11 @@ namespace ShotField.RuntimeUI
             _root.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.15f, 0.97f);
             var rt = (RectTransform)_root.transform;
             rt.sizeDelta = new Vector2(460f, 340f); rt.localScale = Vector3.one * 0.001f;
-            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "[测试] 联机", 26, new Vector2(0f, 140f),
+            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "一起创作", 26, new Vector2(0f, 140f),
                 new Vector2(420f, 40f), Color.white);
             _status = RuntimeUiFactory.CreateTmpLabel(rt, "Status", "未连接", 14, new Vector2(0f, 104f),
                 new Vector2(420f, 44f));
-            RuntimeUiFactory.CreateTmpLabel(rt, "Hint", "主机 IPv4（同一局域网）", 13,
+            RuntimeUiFactory.CreateTmpLabel(rt, "Hint", "主机地址（同一局域网）", 13,
                 new Vector2(0f, 72f), new Vector2(420f, 24f));
             _addressInput = RuntimeUiFactory.CreateTmpInputField(rt, "Address", "127.0.0.1",
                 new Vector2(420f, 40f));
@@ -73,7 +73,7 @@ namespace ShotField.RuntimeUI
                 new Vector2(120f, 38f), onClick: ScanAndJoinRoom);
             RuntimeUiFactory.CreateTmpButton(rt, "Close", "关闭", new Vector2(175f, -76f),
                 new Vector2(80f, 38f), onClick: () => SetVisible(false));
-            RuntimeUiFactory.CreateTmpLabel(rt, "Boundary", "真机双端同步仍需设备取证", 12,
+            RuntimeUiFactory.CreateTmpLabel(rt, "Boundary", "等待另一位导演加入", 12,
                 new Vector2(0f, -128f), new Vector2(420f, 26f), new Color(0.72f, 0.75f, 0.80f));
             _root.SetActive(false);
         }

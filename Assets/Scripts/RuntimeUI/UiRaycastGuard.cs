@@ -187,7 +187,7 @@ namespace ShotField.RuntimeUI
                 bool mouse = c.GetComponent<GraphicRaycaster>() != null;
                 sb.AppendLine("  - " + c.name + " mode=" + c.renderMode +
                               " layer=" + LayerMask.LayerToName(c.gameObject.layer) +
-                              " XR射线=" + xr + " 鼠标射线=" + mouse);
+                              " 空间射线=" + xr + " 屏幕射线=" + mouse);
             }
             var es = EventSystem.current;
             sb.AppendLine(es == null

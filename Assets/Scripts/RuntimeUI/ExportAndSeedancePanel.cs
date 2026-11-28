@@ -15,17 +15,17 @@ namespace ShotField.RuntimeUI
     {
         private const string ArkKeyPref = "ShotField.ArkTempKey.Session";
         public string ModelId { get; set; } = "doubao-seedance-2-5-260628";
-        public string LastStatus { get; private set; } = "就绪 · 可导出本地参考包或配置字节视频接口";
+        public string LastStatus { get; private set; } = "就绪，可导出本地参考包或连接生成服务";
         public string LastTaskId { get; private set; } = "";
 
         private readonly SeedanceBridge _bridge = new SeedanceBridge();
 
         public void SaveArkKey(string key)
         {
-            if (string.IsNullOrWhiteSpace(key)) { LastStatus = "请输入有效的方舟 API Key"; return; }
+            if (string.IsNullOrWhiteSpace(key)) { LastStatus = "请填写生成服务密钥"; return; }
             string path = Path.Combine(Application.persistentDataPath, "ark_seedance.local.txt");
             File.WriteAllText(path, key.Trim());
-            LastStatus = "已安全保存字节方舟临时 Key（仅本地，不进工程包）";
+            LastStatus = "密钥已保存在本机";
         }
 
         public string LoadArkKey()
@@ -53,7 +53,7 @@ namespace ShotField.RuntimeUI
                 if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
                     !File.Exists(path) || new FileInfo(path).Length == 0 || entries.Count < 3)
                     return LastStatus = "导出失败：参考包校验未通过（缺少护照、清单或参考帧）";
-                return LastStatus = $"{message}\n镜头 {shot.shotId} / 包内 {entries.Count} 项 / 1080p 监看源";
+                return LastStatus = $"{message}\n镜头 {shot.shotId} / 包内 {entries.Count} 项 / 监看参考帧";
             }
             catch (System.Exception ex)
             {

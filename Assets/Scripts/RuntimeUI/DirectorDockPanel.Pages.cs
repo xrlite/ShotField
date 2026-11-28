@@ -38,7 +38,7 @@ namespace ShotField.RuntimeUI
                 WelcomeHubProjectState.PendingScriptText, new Vector2(570f, 54f), 600);
             ((RectTransform)_scriptField.transform).anchoredPosition = new Vector2(0f, 66f);
             var ph = RuntimeUiFactory.CreateTmpLabel(_scriptField.transform, "Placeholder",
-                "在此输入你的创意或剧本（支持科幻、仙侠、城市追车、室内剧情等任意题材）…",
+                "写下你的创意或剧本…",
                 13, Vector2.zero, new Vector2(550f, 44f), new Color(0.62f, 0.65f, 0.70f, 0.72f));
             ph.alignment = TextAlignmentOptions.Left;
             _scriptField.placeholder = ph;
@@ -64,9 +64,9 @@ namespace ShotField.RuntimeUI
             EnsureControllers();
             var label = RuntimeUiFactory.CreateTmpLabel(p, "RoamInfo",
                 "沙盘模式：点选演员指派走位，NPC 可开启自主漫步演戏", 15, new Vector2(0f, 54f), new Vector2(560f, 48f));
-            RuntimeUiFactory.CreateTmpButton(p, "ToggleRoamBtn", "NPC 自由演: 开/关", new Vector2(-170f, -20f), new Vector2(180f, 44f),
+            RuntimeUiFactory.CreateTmpButton(p, "ToggleRoamBtn", "演员自由演: 开/关", new Vector2(-170f, -20f), new Vector2(180f, 44f),
                 onClick: () => { bool on = _roam.ToggleFreeRoam(); label.text = $"NPC 自由漫步已{(on ? "开启" : "暂停")}"; SetStatus(label.text); });
-            RuntimeUiFactory.CreateTmpButton(p, "MoveActorBtn", "指派 ActorA 走位", new Vector2(20f, -20f), new Vector2(170f, 44f),
+            RuntimeUiFactory.CreateTmpButton(p, "MoveActorBtn", "指派演员走位", new Vector2(20f, -20f), new Vector2(170f, 44f),
                 onClick: () => { SetStatus(_perf.TriggerActionKeyframe("walk")); });
             RuntimeUiFactory.CreateTmpButton(p, "Enter1to1Btn", "进入 1:1 拍摄 →", new Vector2(205f, -20f), new Vector2(160f, 44f), TabActive,
                 () =>
@@ -90,7 +90,7 @@ namespace ShotField.RuntimeUI
                 _speech.OnTranscriptionResult += ShowTranscript;
                 _speech.OnSpeechErrorNotice += SetStatus;
             }
-            if (_speech.IsMockMode) { SetStatus("本机未接通 PICO 原生语音；飞书转写待接入"); return; }
+            if (_speech.IsMockMode) { SetStatus("本机未接通语音服务"); return; }
             if (_speech.IsListening) { _speech.StopListening(); SetStatus("已停止转写"); }
             else { _speech.StartListening(); SetStatus("请说话，再点一次可停止"); }
         }
@@ -106,17 +106,15 @@ namespace ShotField.RuntimeUI
         private void ShowTracking()
         {
             var tracker = FindAnyObjectByType<SpatialTrackingCoordinator>();
-            SetStatus("体感 " + (tracker != null && tracker.IsMotionTrackerActive ? "已启动" : "未启动") +
-                " · 眼手与透视待真机验证 · 表情及 PICO Avatar 待接入");
+            SetStatus("体感 " + (tracker != null && tracker.IsMotionTrackerActive ? "已启动" : "未启动"));
         }
         private void BuildPage3Performance(Transform p)
         {
             EnsureControllers();
             var info = RuntimeUiFactory.CreateTmpLabel(p, "PerfInfo",
                 "1:1 片场：支持真人头手附身录制，或一键添加自然动作关键帧", 15, new Vector2(0f, 64f), new Vector2(560f, 40f));
-            RuntimeUiFactory.CreateTmpLabel(p, "HandGuide", "放下手柄启用手势，捏合停止录制。手指表演待真机验证。", 14, new Vector2(0, 34), new Vector2(580, 24));
-            RuntimeUiFactory.CreateTmpButton(p, "SpeechLab", "[测试] 语音转写", new Vector2(-155,-100), new Vector2(180,30), onClick: ToggleSpeech);
-            RuntimeUiFactory.CreateTmpButton(p, "TrackingLab", "追踪能力状态", new Vector2(65,-100), new Vector2(180,30), onClick: ShowTracking);
+            RuntimeUiFactory.CreateTmpLabel(p, "HandGuide", "放下手柄，用手演一遍", 14, new Vector2(0, 34), new Vector2(580, 24));
+            RuntimeUiFactory.CreateTmpButton(p, "SpeechLab", "说出你的想法", new Vector2(-155,-100), new Vector2(180,30), onClick: ToggleSpeech);
             RuntimeUiFactory.CreateTmpButton(p, "PossessBtn", "附身录制 / 停止回放", new Vector2(-160f, 4f), new Vector2(210f, 42f), TabActive,
                 () => { info.text = _perf.TogglePossessRecord(); SetStatus(info.text); });
             RuntimeUiFactory.CreateTmpButton(p, "CaptureTakeBtn", "开拍入轨 (+1镜)", new Vector2(130f, 4f), new Vector2(200f, 42f), TabActive,
@@ -152,14 +150,14 @@ namespace ShotField.RuntimeUI
             var arkKey = RuntimeUiFactory.CreateTmpInputField(p, "ArkKeyInput", "", new Vector2(390f, 36f), 256);
             arkKey.contentType = TMP_InputField.ContentType.Password;
             ((RectTransform)arkKey.transform).anchoredPosition = new Vector2(-80f, 64f);
-            RuntimeUiFactory.CreateTmpButton(p, "SaveArkBtn", "保存方舟 Key", new Vector2(195f, 64f), new Vector2(130f, 36f),
+            RuntimeUiFactory.CreateTmpButton(p, "SaveArkBtn", "保存生成服务密钥", new Vector2(195f, 64f), new Vector2(130f, 36f),
                 onClick: () => { _export.SaveArkKey(arkKey.text); arkKey.text = ""; SetStatus(_export.LastStatus); });
             var info = RuntimeUiFactory.CreateTmpLabel(p, "ExportInfo",
-                "本地导出 1080p 参考包 / 预留字节 Seedance 2.5 一键提交", 14, new Vector2(0f, 8f), new Vector2(560f, 40f));
-            RuntimeUiFactory.CreateTmpButton(p, "ExportLocalBtn", "导出本地 1080p 包", new Vector2(-140f, -56f), new Vector2(210f, 44f), TabActive,
+                "导出本地参考包，一键交给 AI 出片", 14, new Vector2(0f, 8f), new Vector2(560f, 40f));
+            RuntimeUiFactory.CreateTmpButton(p, "ExportLocalBtn", "导出本地参考包", new Vector2(-140f, -56f), new Vector2(210f, 44f), TabActive,
                 () => { info.text = _export.ExportLocalReferencePackage(); SetStatus(info.text); });
-            RuntimeUiFactory.CreateTmpButton(p, "SubmitSeedanceBtn", "提交字节 Seedance", new Vector2(140f, -56f), new Vector2(210f, 44f),
-                onClick: async () => { SetStatus("正在连接字节火山方舟…"); info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(info.text); });
+            RuntimeUiFactory.CreateTmpButton(p, "SubmitAiBtn", "交给 AI 出片", new Vector2(140f, -56f), new Vector2(210f, 44f),
+                onClick: async () => { SetStatus("正在连接生成服务…"); info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(info.text); });
         }
     }
 }

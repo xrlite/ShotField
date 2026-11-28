@@ -55,17 +55,17 @@ namespace ShotField.RuntimeUI
             var root = _panel.transform;
             // B1 实测修正：28 号 Bold 的行高需 40.6 px，原框高 40 差 0.6 px，TMP(Truncate) 直接
             // 生成 0 个字符 → 整条标题不显示。框高提到 44（实测 need 40.6），横向仍 680。
-            RuntimeUiFactory.CreateTmpLabel(root, "Title", "欢迎来到镜场", 28, new Vector2(0f, 162f), new Vector2(680f, 44f), GoldText, FontStyle.Bold);
-            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "从一个想法开始，或者继续你已经开始的故事。", 16, new Vector2(0f, 126f), new Vector2(680f, 28f), SubInk);
+            RuntimeUiFactory.CreateTmpLabel(root, "Title", "镜场 今天拍什么", 28, new Vector2(0f, 162f), new Vector2(680f, 44f), GoldText, FontStyle.Bold);
+            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "挑一个故事，或者写下你自己的故事。", 16, new Vector2(0f, 126f), new Vector2(680f, 28f), SubInk);
 
             BuildMainEntries(root);
             BuildCasesView(root);
             _casesGroup.SetActive(false);
 
-            _statusLabel = RuntimeUiFactory.CreateTmpLabel(root, "HubStatus", "请选择创作入口 支持手柄射线与鼠标点击", 14, new Vector2(-80f, -168f), new Vector2(520f, 30f), GoldText);
-            CreateEntryButton(root, "SkipHubBtn", "暂跳过 看沙盘", SlateBg, SubInk, new Vector2(280f, -168f), new Vector2(148f, 34f), 13, CloseOverlay);
+            _statusLabel = RuntimeUiFactory.CreateTmpLabel(root, "HubStatus", "今天想拍什么？", 14, new Vector2(-80f, -168f), new Vector2(520f, 30f), GoldText);
+            CreateEntryButton(root, "SkipHubBtn", "先去沙盘看看", SlateBg, SubInk, new Vector2(280f, -168f), new Vector2(148f, 34f), 13, CloseOverlay);
             // 重置召回（C-1）：hub 开着时胶囊栏被 SetSuppressed 收起，那个「重置面前」点不到，故在 hub 上补一个。
-            CreateEntryButton(root, "ResetHubBtn", "重置 召回面板", SlateBg, SubInk, new Vector2(282f, -134f), new Vector2(144f, 30f), 13, RecallToFront);
+            CreateEntryButton(root, "ResetHubBtn", "移到眼前", SlateBg, SubInk, new Vector2(282f, -134f), new Vector2(144f, 30f), 13, RecallToFront);
 
             SpatialUiMotion.AttachButtonMotion(_panel);
             IsOpen = true;
@@ -81,11 +81,11 @@ namespace ShotField.RuntimeUI
             _mainGroup = RuntimeUiFactory.CreatePanel(root, "MainGroup", Color.clear, new Vector2(0f, -14f), new Vector2(710f, 250f));
             _mainGroup.GetComponent<Image>().raycastTarget = false;
             bool hasSaved = WelcomeHubProjectState.HasSavedProject();
-            CreateCard(_mainGroup.transform, "NewIdeaBtn", "我有一个创意", "直接输入你的故事剧本\n不加载默认案例 支持任意题材",
+            CreateCard(_mainGroup.transform, "NewIdeaBtn", "我有一个创意", "从一句话开始\n什么故事都行",
                 !hasSaved ? GoldBg : SlateBg, !hasSaved ? DarkInk : Color.white, new Vector2(-228f, 4f), OnNewIdeaClicked);
-            CreateCard(_mainGroup.transform, "CasesBtn", "从案例开始", "体验示范作品《桌上的信》\n及科幻 / 仙侠 / 城市题材示例",
+            CreateCard(_mainGroup.transform, "CasesBtn", "从案例开始", "先看一段现成的戏\n再换别的故事",
                 !hasSaved ? GoldSoftBg : SlateBg, !hasSaved ? GoldText : Color.white, new Vector2(0f, 4f), () => ShowCasesView(true));
-            string contSub = hasSaved ? "恢复上次保存的项目进度\n与分镜护照状态" : "暂无历史项目\n点击可查看恢复说明";
+            string contSub = hasSaved ? "恢复上次保存的项目进度\n与分镜护照状态" : "这里还空着\n先去拍第一场";
             CreateCard(_mainGroup.transform, "ContinueBtn", "继续我的项目", contSub,
                 hasSaved ? GoldBg : SlateBg, hasSaved ? DarkInk : SubInk, new Vector2(228f, 4f), OnContinueClicked);
         }
@@ -96,11 +96,11 @@ namespace ShotField.RuntimeUI
             _casesGroup.GetComponent<Image>().raycastTarget = false;
             var t = _casesGroup.transform;
             CreateEntryButton(t, "BackBtn", "← 返回入口", SlateBg, SubInk, new Vector2(-276f, 98f), new Vector2(124f, 34f), 14, () => ShowCasesView(false));
-            RuntimeUiFactory.CreateTmpLabel(t, "CasesHeader", "选择示范案例或题材占位（随时可切回自由创作）", 15, new Vector2(70f, 98f), new Vector2(520f, 32f), SubInk);
-            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》 室内悬疑示范案例（含客厅微缩与双人对手戏）", GoldBg, DarkInk, new Vector2(0f, 36f), new Vector2(660f, 52f), 16, OnSelectLetterDemo);
-            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》 科幻太空（示例占位 点击切换通用基座开拍）", GoldSoftBg, GoldText, new Vector2(0f, -26f), new Vector2(660f, 44f), 14, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
-            CreateEntryButton(t, "CaseXianxiaBtn", "《云巅问道》 仙侠古风（示例占位 点击切换通用基座开拍）", SlateBg, SubInk, new Vector2(-168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 仙侠山巅：剑修在云海悬崖前拔剑对峙。"));
-            CreateEntryButton(t, "CaseChaseBtn", "《霓虹极速》 城市追车（示例占位 点击切换通用基座开拍）", SlateBg, SubInk, new Vector2(168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 城市夜街追车：两辆车在立交桥下高速交错。"));
+            RuntimeUiFactory.CreateTmpLabel(t, "CasesHeader", "挑一个故事，随时能换", 15, new Vector2(70f, 98f), new Vector2(520f, 32f), SubInk);
+            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》 一封信，两个人，一间屋子", GoldBg, DarkInk, new Vector2(0f, 36f), new Vector2(660f, 52f), 16, OnSelectLetterDemo);
+            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》 太空里，一次交接", GoldSoftBg, GoldText, new Vector2(0f, -26f), new Vector2(660f, 44f), 14, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
+            CreateEntryButton(t, "CaseXianxiaBtn", "《云巅问道》 云海之上，两人拔剑", SlateBg, SubInk, new Vector2(-168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 仙侠山巅：剑修在云海悬崖前拔剑对峙。"));
+            CreateEntryButton(t, "CaseChaseBtn", "《霓虹极速》 夜街深处，两车交错", SlateBg, SubInk, new Vector2(168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 城市夜街追车：两辆车在立交桥下高速交错。"));
         }
 
         private static void CreateCard(Transform parent, string name, string title, string sub,
@@ -132,7 +132,7 @@ namespace ShotField.RuntimeUI
             if (_mainGroup != null) _mainGroup.SetActive(!show);
             if (_casesGroup != null) _casesGroup.SetActive(show);
             if (_statusLabel != null)
-                _statusLabel.text = show ? "选择《桌上的信》进入完整示范，或点示例题材以通用基座开拍" : "请选择创作入口 支持手柄射线与鼠标点击";
+                _statusLabel.text = show ? "挑一个故事，随时能换" : "今天想拍什么？";
         }
 
         private void OnNewIdeaClicked()
@@ -155,7 +155,7 @@ namespace ShotField.RuntimeUI
             WelcomeHubProjectState.BeginNewIdea(starterScript, nonInterior: true);
             CloseOverlay();
             FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(
-                starterScript, "已切换通用空间基座（已隐藏客厅家具），可直接拆解剧本");
+                starterScript, "场景已备好，写下你的第一句");
         }
 
         private void OnContinueClicked()
