@@ -7,7 +7,7 @@ namespace ShotField.RuntimeUI
     public static class LabFeatureFlags
     {
         /// <summary>对外版本号（同步 PlayerSettings.bundleVersion 与 APK 文件名）。</summary>
-        public const string VersionLabel = "0.1.0";
+        public const string VersionLabel = "0.1.1";
 
         /// <summary>渠道标注：首页/面板头显示「测试版本」。</summary>
         public const string ChannelLabel = "镜场 ShotField";

@@ -48637,6 +48637,7 @@ GameObject:
   - component: {fileID: 1601099775}
   - component: {fileID: 1601099776}
   - component: {fileID: 1601099777}
+  - component: {fileID: 1601099778}
   m_Layer: 5
   m_Name: Spatial_Workbench_Canvas
   m_TagString: Untagged
@@ -70691,6 +70692,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.StagePresetSwitcher
   tabletop: {fileID: 0}
   grandStageRoot: {fileID: 0}
+--- !u!114 &1601099778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1601099756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60dce5296026c3d439c7abdad905c8a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.NpcCrowdDirector
+  spec:
+    displayName: "\u4E24\u519B\u5BF9\u5CD9"
+    formation: 4
+    filesPerRank: 6
+    spacing: 0.055
+    rankDepth: 0.1
+    spread: 0.55
+    advanceSpeed: 0.035
+    engageRange: 0.26
+    holdRange: 0.16
+    factions: 2
+    moraleDecay: 0.55
+    jitter: 0.03
+    steadyWeight: 0.45
+    aggressiveWeight: 0.4
+    skittishWeight: 0.1
+    wanderWeight: 0.05
+  enabledScenario: 1
+  tickSeconds: 0.6
+  tableRadius: 0.39
 --- !u!1 &1602665743
 GameObject:
   m_ObjectHideFlags: 0
