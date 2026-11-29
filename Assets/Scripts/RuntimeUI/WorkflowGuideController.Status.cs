@@ -27,9 +27,17 @@ namespace ShotField.RuntimeUI
                 case WorkflowStage.Rehearsal: return HasTimeline()
                     ? $"时间轴 {Orchestrator.TimelineModel.Count} 段 / {Orchestrator.TimelineModel.TotalDuration:F1}s" : "时间轴分段尚未生成";
                 case WorkflowStage.Edit: return Workbench?.library != null ? $"已捕获分镜 {Workbench.library.Count} 个" : "尚未捕获机位分镜";
-                case WorkflowStage.Export: return !string.IsNullOrEmpty(LastExportPath) ? $"已导出：{LastExportPath}" : "尚未导出镜头包";
+                case WorkflowStage.Export: return !string.IsNullOrEmpty(LastExportPath) ? $"已导出：{FileNameOf(LastExportPath)}" : "尚未导出镜头包";
                 default: return "";
             }
+        }
+
+        /// <summary>只显示文件名：绝对路径（/storage/emulated/0/...）属开发细节，不放进对界面。</summary>
+        private static string FileNameOf(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            int i = path.LastIndexOfAny(new[] { '/', '\\' });
+            return i >= 0 && i + 1 < path.Length ? path.Substring(i + 1) : path;
         }
 
         private string BuildLandingStatus()

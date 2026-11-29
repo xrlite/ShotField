@@ -66,9 +66,15 @@ namespace ShotField.RuntimeUI
         }
 
         /// <summary>TMP 标签：保留位置/尺寸/颜色/对齐/字号语义；显式挂中文 SDF，不依赖默认回退。</summary>
+        /// <summary>可读字号下限（待裁定 §4.3：最小 ≥16px，关键标题 ≥20px）。所有 TMP 文本都经这里，故在此统一收口。</summary>
+        public const int MinReadableFontSize = 16;
+
         public static TextMeshProUGUI CreateTmpLabel(Transform parent, string name, string text, int fontSize,
             Vector2 pos, Vector2? size = null, Color? color = null, FontStyle style = FontStyle.Normal)
         {
+            // 统一收口：调用方传 12/13/14 一律抬到 16，避免新代码再写小字号。
+            // 注意：抬高字号后原有的固定高度框可能裁切，需要时改 rect 高度，不要回退字号。
+            if (fontSize < MinReadableFontSize) fontSize = MinReadableFontSize;
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             var txt = go.GetComponent<TextMeshProUGUI>();

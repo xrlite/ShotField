@@ -26,11 +26,6 @@ namespace ShotField.RuntimeUI
         private bool[] _authoredLightsEnabled;
         private Light _rimLight;
 
-        // PICO Emulator (x86_64/Houdini) delivers no OpenXR passthrough frames and keeps
-        // immersive focus on systemui while VST is requested; keep the hall there instead.
-        private static bool IsEmulator =>
-            SystemInfo.deviceModel.Contains("x86") || SystemInfo.processorType.Contains("x86");
-
         private void Awake()
         {
             if (tabletop == null) tabletop = FindAnyObjectByType<TabletopDirector>();
@@ -39,7 +34,9 @@ namespace ShotField.RuntimeUI
             _authoredLightsEnabled = System.Array.ConvertAll(_hallLights, light => light.enabled);
             if (!Application.isEditor)
             {
-                bool vst = !IsEmulator;
+                // 2026-11-29（待裁定 §4.1）：去掉 !IsEmulator 硬关。改为「用户开关 + 扩展可用性」动态判定：
+                // 模拟器若不提供 VST 扩展，isExtensionEnable 为 false，自动退回暖厅，不会黑屏。
+                bool vst = usePassthroughState && PassthroughFeature.isExtensionEnable;
                 PassthroughFeature.EnableVideoSeeThrough = vst;
                 PXR_Manager.EnableVideoSeeThrough = vst;
             }
@@ -102,7 +99,8 @@ namespace ShotField.RuntimeUI
             bool requested = usePassthroughState && !Application.isEditor &&
                              PassthroughFeature.EnableVideoSeeThrough;
             bool extensionReady = !Application.isEditor && PassthroughFeature.isExtensionEnable;
-            bool passthrough = requested && extensionReady && !IsEmulator;
+            // 2026-11-29（待裁定 §4.1）：不再按 IsEmulator 硬关；扩展不可用时 requested 自然为 false。
+            bool passthrough = requested && extensionReady;
             bool tabletopMode = tabletop == null || tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
             bool visible = tabletopMode && !passthrough;
             for (int i = 0; i < _hallLights.Length; i++)
