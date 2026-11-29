@@ -16,6 +16,7 @@ namespace ShotField.RuntimeUI
             public Transform proxy;
             public TabletopProxyFollower follower;
             public Vector3 originalPosition;
+            public Vector3 originalLocalPosition;
             public Quaternion originalRotation;
             public bool originalActive;
         }
@@ -52,6 +53,7 @@ namespace ShotField.RuntimeUI
                     proxy = proxy,
                     follower = proxy.GetComponent<TabletopProxyFollower>(),
                     originalPosition = proxy.position,
+                    originalLocalPosition = proxy.localPosition,
                     originalRotation = proxy.rotation,
                     originalActive = proxy.gameObject.activeSelf
                 });
@@ -64,6 +66,14 @@ namespace ShotField.RuntimeUI
         /// <summary>接管前的世界位姿——编队要拿它保住台面高度（y 不改）。</summary>
         public Vector3 OriginalPositionAt(int index) =>
             index >= 0 && index < _bindings.Count ? _bindings[index].originalPosition : Vector3.zero;
+
+        /// <summary>
+        /// 接管前的**局部**坐标。Bind 发生在 Awake（早于 MrTabletopBootstrap 抬桌），
+        /// 记下的世界 y 会过期；局部坐标则跟着父级（ActorTabletopProxy → TabletopAnchor）一起动，
+        /// 因此编队放位应当用局部 y，而不是原始世界 y。
+        /// </summary>
+        public Vector3 OriginalLocalPositionAt(int index) =>
+            index >= 0 && index < _bindings.Count ? _bindings[index].originalLocalPosition : Vector3.zero;
 
         /// <summary>接管：让 follower 停手，并保证代理可见，否则它会一直把代理拉回演员位置。</summary>
         public void Takeover()

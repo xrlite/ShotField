@@ -86480,10 +86480,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 0.82, b: 0.59, a: 1}
-  m_Intensity: 115
+  m_Intensity: 130
   m_Range: 12
-  m_SpotAngle: 28
-  m_InnerSpotAngle: 18
+  m_SpotAngle: 46
+  m_InnerSpotAngle: 30
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 2

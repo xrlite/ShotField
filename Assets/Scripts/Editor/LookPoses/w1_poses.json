@@ -101,6 +101,33 @@
       "fov": 90,
       "width": 1440,
       "height": 1440
+    },
+    {
+      "name": "S3A",
+      "mode": "TabletopMini",
+      "position": { "x": 0.2, "y": 1.85, "z": -1.65 },
+      "lookAt": { "x": -0.069, "y": 0.95, "z": 0.43 },
+      "fov": 66,
+      "width": 1440,
+      "height": 988
+    },
+    {
+      "name": "S3B",
+      "mode": "TabletopMini",
+      "position": { "x": -0.069, "y": 2.05, "z": 0.1 },
+      "lookAt": { "x": -0.069, "y": 0.876, "z": 0.4327 },
+      "fov": 66,
+      "width": 1440,
+      "height": 988
+    },
+    {
+      "name": "S3C",
+      "mode": "TabletopMini",
+      "position": { "x": -1.15, "y": 1.35, "z": 0.43 },
+      "lookAt": { "x": -0.069, "y": 0.95, "z": 0.43 },
+      "fov": 66,
+      "width": 1440,
+      "height": 988
     }
   ]
 }

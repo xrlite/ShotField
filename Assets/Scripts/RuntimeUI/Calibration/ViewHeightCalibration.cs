@@ -38,14 +38,22 @@ namespace ShotField.RuntimeUI
         public float seatedDrop = 0.07f;
         public float crouchedDrop = 0.05f;
 
-        // B1-1（2026-11-29，按总纲 §8-Q2 默认方案 A）：
-        // 0.974 = 当前 Editor 固定眼高 1.850 − 桌面顶 0.890 + MiniSet_Floor 相对 anchor 的 +0.014 偏移。
-        // 实测 MiniSet_Floor 底面 0.8900 = Table_IvorySlab 顶面 0.8900，劈裂 0.374 m → 0 mm。
-        // ⚠️ 已知边界：targetY = _eyeHeight − drop 随用户眼高浮动，而桌面固定在世界 y=0.890；
-        // 单一常量只在眼高 1.85 时贴合。通用解需让 TabletopMini 下 anchor.y 取桌面绝对高度，
-        // 属架构改动，见 05_验证记录/待裁定.md §4.13，本轮不做。
-        [Header("沙盘锚点相对眼高的下降量（米）")]
+        // 2026-11-29 B-S3/Q2-甲案：沙盘高度改为**固定基准**，与眼高解耦。
+        // B1-1 的「眼高 − drop」只能在一个眼高下贴合（1.85→0.876；1.65→0.676 沉桌；3.25→2.276 飞起）。
+        // 现 TabletopMini 模式取「桌面顶绝对高度 − 地板偏移」：优先实时读 Table_IvorySlab.bounds.max.y，
+        // 读不到才退回 tabletopSurfaceY 字段值；两者都减 tabletopSurfaceOffset 才是 anchor 高度。
+        // ⚠️ 不是直接取 0.890 当 anchor：MiniSet_Floor 底面比 anchor 高 0.014，直接取会让沙盘浮 14 mm。
+        // 非 mini 模式仍走 _eyeHeight − tabletopDrop，行为不变。保留 Lerp 平滑，切模式不瞬移。
+        [Header("沙盘锚点相对眼高的下降量（米，仅非 TabletopMini 模式生效）")]
         public float tabletopDrop = 0.974f;
+
+        [Header("桌面顶绝对高度（米，TabletopMini 模式的固定基准；读不到实际桌面时用此值）")]
+        public float tabletopSurfaceY = 0.890f;
+
+        [Tooltip("MiniSet 地板底面相对 anchor 的偏移（米）。anchor = 桌面顶 − 该偏移，地板才贴合桌面。")]
+        public float tabletopSurfaceOffset = 0.014f;
+
+        private Renderer _surfaceRenderer;
 
         [Header("平滑")]
         [Range(1f, 30f)] public float followLerp = 6f;
@@ -126,7 +134,10 @@ namespace ShotField.RuntimeUI
             }
         }
 
-        /// <summary>沙盘锚点高度跟随眼高下沉；只写 anchor，不碰任何相机。</summary>
+        /// <summary>
+        /// 沙盘锚点高度。TabletopMini 取「桌面顶 − 地板偏移」固定值（与眼高解耦）；
+        /// 其他模式仍按眼高下沉。只写 anchor，不碰任何相机。
+        /// </summary>
         private void ApplyTabletopHeight()
         {
             if (tabletop == null) return;
@@ -134,9 +145,22 @@ namespace ShotField.RuntimeUI
             if (anchor == null) return;
 
             Vector3 pos = anchor.position;
-            float targetY = _eyeHeight - tabletopDrop;
+            float targetY = tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini
+                ? TabletopTopY() - tabletopSurfaceOffset
+                : _eyeHeight - tabletopDrop;
             pos.y = Mathf.Lerp(pos.y, targetY, Time.deltaTime * followLerp);
             anchor.position = pos;
+        }
+
+        /// <summary>桌面顶世界高度：优先读 Table_IvorySlab 实际 bounds，缺对象时退回字段值。</summary>
+        private float TabletopTopY()
+        {
+            if (_surfaceRenderer == null)
+            {
+                var slab = GameObject.Find("Table_IvorySlab");
+                if (slab != null) _surfaceRenderer = slab.GetComponent<Renderer>();
+            }
+            return _surfaceRenderer != null ? _surfaceRenderer.bounds.max.y : tabletopSurfaceY;
         }
     }
 }

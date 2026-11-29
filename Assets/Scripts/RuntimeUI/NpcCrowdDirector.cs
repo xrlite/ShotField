@@ -175,10 +175,11 @@ namespace ShotField.RuntimeUI
                 var intent = NpcUtilityBrain.Decide(input);
                 Vector3 target = NpcIntentPlacement.OffsetFor(intent, slot, i, advanceVec, retreatVec, jitterRadius, _progress);
 
-                // 只改 x/z 与朝向：y 保持接管前的台面高度。
-                // 实测 y 在两次快照间有 4e-7 漂移（容差 ±1e-4，差 3 个数量级），来源是父级 0.05 缩放的浮点往返，不追。
-                float keepY = _takeover.OriginalPositionAt(i).y;
-                Vector3 placed = new Vector3(target.x, keepY, target.z);
+                // y 用「接管前局部 y」经父级换算回世界：父级被抬/降时 y 自动跟随。
+                // 用原始世界 y 会停在 Bind 时刻的旧值（B1-1 anchor 1.25→0.876 后代理悬空 5 cm）。
+                Vector3 localHome = _takeover.OriginalLocalPositionAt(i);
+                Vector3 parentPoint = proxy.parent != null ? proxy.parent.TransformPoint(localHome) : localHome;
+                Vector3 placed = new Vector3(target.x, parentPoint.y, target.z);
                 proxy.position = placed;
 
                 Vector3 face = NpcFormationSolver.Facing(placed, opponent, forward);

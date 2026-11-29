@@ -13,8 +13,8 @@ namespace ShotField.RuntimeUI
         public TabletopDirector tabletop;
 
         [Header("预算")]
-        [Tooltip("沙盘模式下最多同时显示的演员数，含当前选中演员。")]
-        [Range(1, 8)] public int maxVisibleInTabletop = 2;
+        [Tooltip("沙盘模式下最多同时显示的演员数，含当前选中演员。默认 6 = 现有六具预演演员全保留。")]
+        [Range(1, 8)] public int maxVisibleInTabletop = 6;
 
         [Tooltip("是否把当前选中演员无条件保留在沙盘里。")]
         public bool alwaysKeepSelected = true;
@@ -27,6 +27,7 @@ namespace ShotField.RuntimeUI
         private TabletopDirector.ScaleMode _lastMode;
         private bool _hasApplied;
         private bool _applying;
+        private bool _sandboxMode; // 沙盘模式：1:1 根关着是正常的，IsEligible 不看父级
 
         private sealed class VisibilityState
         {
@@ -69,6 +70,7 @@ namespace ShotField.RuntimeUI
         /// <summary>按目标模式调整演员显隐。可重复调用，结果一致。</summary>
         public void Apply(bool tabletopMode)
         {
+            _sandboxMode = tabletopMode;
             if (tabletopMode) ApplyBudget();
             else RestoreAll();
         }
@@ -149,9 +151,11 @@ namespace ShotField.RuntimeUI
             SetActive(follower.gameObject, show, state);
         }
 
-        private static bool IsEligible(GameObject go, VisibilityState state)
+        private bool IsEligible(GameObject go, VisibilityState state)
         {
             if (!state.OriginalActive || (!state.ChangedByUs && !go.activeSelf)) return false;
+            // 沙盘模式只看对象自身激活；非沙盘仍要求父级 activeInHierarchy。
+            if (_sandboxMode) return true;
             var parent = go.transform.parent;
             return parent == null || parent.gameObject.activeInHierarchy;
         }
