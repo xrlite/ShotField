@@ -38,8 +38,14 @@ namespace ShotField.RuntimeUI
         public float seatedDrop = 0.07f;
         public float crouchedDrop = 0.05f;
 
+        // B1-1（2026-11-29，按总纲 §8-Q2 默认方案 A）：
+        // 0.974 = 当前 Editor 固定眼高 1.850 − 桌面顶 0.890 + MiniSet_Floor 相对 anchor 的 +0.014 偏移。
+        // 实测 MiniSet_Floor 底面 0.8900 = Table_IvorySlab 顶面 0.8900，劈裂 0.374 m → 0 mm。
+        // ⚠️ 已知边界：targetY = _eyeHeight − drop 随用户眼高浮动，而桌面固定在世界 y=0.890；
+        // 单一常量只在眼高 1.85 时贴合。通用解需让 TabletopMini 下 anchor.y 取桌面绝对高度，
+        // 属架构改动，见 05_验证记录/待裁定.md §4.13，本轮不做。
         [Header("沙盘锚点相对眼高的下降量（米）")]
-        public float tabletopDrop = 0.60f;
+        public float tabletopDrop = 0.974f;
 
         [Header("平滑")]
         [Range(1f, 30f)] public float followLerp = 6f;

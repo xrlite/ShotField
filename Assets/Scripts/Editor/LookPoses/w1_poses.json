@@ -1,0 +1,106 @@
+{
+  "poses": [
+    {
+      "name": "H1",
+      "mode": "TabletopMini",
+      "position": {
+        "x": 0,
+        "y": 1.65,
+        "z": -0.9
+      },
+      "lookAt": {
+        "x": 0.04,
+        "y": 1.93,
+        "z": -0.4103
+      },
+      "fov": 90,
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "name": "H2",
+      "mode": "TabletopMini",
+      "position": {
+        "x": -0.0687,
+        "y": 1.65,
+        "z": -0.0973
+      },
+      "lookAt": {
+        "x": -0.0687,
+        "y": 0.895,
+        "z": 0.4327
+      },
+      "fov": 90,
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "name": "H3",
+      "mode": "TabletopMini",
+      "position": {
+        "x": 0,
+        "y": 1.65,
+        "z": -0.9
+      },
+      "lookAt": {
+        "x": 0.5,
+        "y": 1.65,
+        "z": -1.7660254
+      },
+      "fov": 90,
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "name": "S1",
+      "mode": "Immersive1to1",
+      "position": {
+        "x": -1.45,
+        "y": 1.65,
+        "z": 0.35
+      },
+      "lookAt": {
+        "x": -0.15,
+        "y": 1.2,
+        "z": 1.62
+      },
+      "fov": 90,
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "name": "S2",
+      "mode": "Immersive1to1",
+      "position": {
+        "x": -1.943,
+        "y": 1.4,
+        "z": 3.27
+      },
+      "lookAt": {
+        "x": -0.51,
+        "y": 1.1,
+        "z": 1.6
+      },
+      "fov": 90,
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "name": "S3",
+      "mode": "Immersive1to1",
+      "position": {
+        "x": 0.95,
+        "y": 1.053,
+        "z": 1.535
+      },
+      "lookAt": {
+        "x": 0.95,
+        "y": 0.453,
+        "z": 2.25
+      },
+      "fov": 90,
+      "width": 1440,
+      "height": 1440
+    }
+  ]
+}

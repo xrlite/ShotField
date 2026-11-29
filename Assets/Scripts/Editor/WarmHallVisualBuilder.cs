@@ -15,10 +15,9 @@ namespace ShotField.EditorTools
     {
         private const string RootName = "[WarmHall]";
         private const string MaterialFolder = "Assets/Materials/WarmHall";
-        // 2026-11-28 23:40 对齐：以下颜色/参数已与磁盘 .mat 实测值逐项一致（R3 暗金与降反光之后）。
-        // Lit() 是无条件覆写，不做"已存在则跳过"——因此这里必须始终反映磁盘真值，
-        // 否则任何人点一次 ShotField/Visual/Build Warm Director Hall 都会静默冲毁手调成果。
-        // 改 .mat 后请同步改这里；改动前先核对 MAT_WarmHall_{Charcoal,Ivory,Gold,ArchGray,Fixture,DaisSurface}.mat。
+        // 2026-11-29 B0-4：以下颜色/参数只在【新建】材质时作为初值使用。
+        // 已有 .mat 一律不覆写（Lit/Unlit/GradientDome/BeamMaterial 现在遇已存在即返回），
+        // 所以手调成果不会再被菜单静默冲毁；这些常量仅用于工程首次建厅。
         private static readonly Color Charcoal = new Color(0.045f, 0.040f, 0.034f);
         private static readonly Color Ivory = new Color(0.72f, 0.68f, 0.60f);
         private static readonly Color Gold = new Color(0.788f, 0.659f, 0.380f);
@@ -27,15 +26,22 @@ namespace ShotField.EditorTools
         [MenuItem("ShotField/Visual/Build Warm Director Hall")]
         public static void Build()
         {
+            // B0-4 保护：暖厅已存在时直接返回，连场景都不重开。
+            // 目的：让"误点菜单"不产生任何副作用（尤其不能覆写 .mat 与 anchor）。
+            // 需要重建几何请用 ShotField/Warm Hall/Refresh logo arches；需要重置锚点请用 Reset Anchors (危险)。
+            if (GameObject.Find(RootName) != null)
+            {
+                Debug.Log("[WarmHall] WARM-HALL-RESULT=GUARDED hallAlreadyExists=true " +
+                          "reason=B0-4 保护：已存在则不重建、不覆写材质、不改锚点");
+                return;
+            }
+
             var scene = EditorSceneManager.OpenScene(BuildAndroid.ScenePath, OpenSceneMode.Single);
             var director = Object.FindAnyObjectByType<TabletopDirector>();
             if (director == null) throw new System.InvalidOperationException("TabletopDirector missing.");
             var anchor = director.TabletopAnchor;
-            anchor.position = new Vector3(0f, 0.90f, 1.20f);
-            var origin = Object.FindAnyObjectByType<XROrigin>();
-            if (origin != null) origin.transform.position = new Vector3(0f, 0f, -0.90f);
-            var mr = Object.FindAnyObjectByType<MrTabletopBootstrap>();
-            if (mr != null) { mr.virtualDistance = 2.10f; mr.virtualHeight = 0.90f; }
+            // 仅首次建厅才写锚点；已有工程一律不碰（B0-4）。重置请用 Reset Anchors (危险) 菜单。
+            SeedAnchorsOnce(anchor);
 
             var root = EnsureRoot();
             root.transform.SetPositionAndRotation(new Vector3(anchor.position.x, 0f, anchor.position.z), Quaternion.identity);
@@ -134,18 +140,20 @@ namespace ShotField.EditorTools
             }
         }
 
+        // B0-4：四个材质工厂统一规则——磁盘已有 .mat 就直接返回，一个参数都不写；
+        // 只有新建（首次建厅）时才套用下面这些初值。这样菜单不再冲毁手调成果。
         private static Material Lit(string file, Color color, float metallic, float smoothness, float emission)
         {
             string path = MaterialFolder + "/" + file + ".mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, path); }
-            mat.shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             mat.SetColor("_BaseColor", color);
             mat.SetFloat("_Metallic", metallic);
             mat.SetFloat("_Smoothness", smoothness);
             mat.SetColor("_EmissionColor", color * emission);
             if (emission > 0f) mat.EnableKeyword("_EMISSION");
-            EditorUtility.SetDirty(mat);
+            AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
 
@@ -153,10 +161,10 @@ namespace ShotField.EditorTools
         {
             string path = MaterialFolder + "/" + file + ".mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(mat, path); }
-            mat.shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
             mat.SetColor("_BaseColor", color);
-            EditorUtility.SetDirty(mat);
+            AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
 
@@ -164,12 +172,12 @@ namespace ShotField.EditorTools
         {
             string path = MaterialFolder + "/MAT_WarmHall_Dome.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null) { mat = new Material(Shader.Find("ShotField/WarmHallGradient")); AssetDatabase.CreateAsset(mat, path); }
-            mat.shader = Shader.Find("ShotField/WarmHallGradient");
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("ShotField/WarmHallGradient"));
             mat.SetColor("_TopColor", new Color(0.055f, 0.047f, 0.039f));
             mat.SetColor("_HorizonColor", new Color(0.145f, 0.125f, 0.102f));
             mat.SetColor("_BottomColor", new Color(0.035f, 0.030f, 0.026f));
-            EditorUtility.SetDirty(mat);
+            AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
 
@@ -177,11 +185,11 @@ namespace ShotField.EditorTools
         {
             string path = MaterialFolder + "/MAT_WarmHall_Beam.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null) { mat = new Material(Shader.Find("ShotField/WarmHallBeam")); AssetDatabase.CreateAsset(mat, path); }
-            mat.shader = Shader.Find("ShotField/WarmHallBeam");
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("ShotField/WarmHallBeam"));
             mat.SetColor("_BeamColor", new Color(1f, 0.79f, 0.48f, 0.025f));
             mat.renderQueue = 3020;
-            EditorUtility.SetDirty(mat);
+            AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
     }
