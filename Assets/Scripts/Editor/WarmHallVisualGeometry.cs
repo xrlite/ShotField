@@ -116,7 +116,10 @@ namespace ShotField.EditorTools
                 new Vector3(0f, 0.855f, 0f), CylinderScale(0.64f, 0.070f), ivory);
             Primitive(root, "Table_Inset", PrimitiveType.Cylinder,
                 new Vector3(0f, 0.895f, 0f), CylinderScale(0.53f, 0.010f), charcoal);
-            Ring(root, "Table_GoldFrame", 0.575f, 0.545f, 0.902f, gold);
+            // 2026-11-29：修「悬空在桌面外」——桌面（Table_IvorySlab）CylinderScale(0.64) → 半径 0.32，
+            // 原 0.575 是 1.797×，整圈浮在桌沿外。改为半径 0.320/0.300（20mm 饰边），随 root 的 x 缩放 1.22
+            // 正好贴合 0.3904×0.32 的椭圆桌沿。
+            Ring(root, "Table_GoldFrame", 0.320f, 0.300f, 0.902f, gold);
         }
 
 

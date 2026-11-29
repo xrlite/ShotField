@@ -154,7 +154,9 @@ namespace ShotField.RuntimeUI
         public void SyncWorldToProxy(Transform worldTarget, Transform proxy)
         {
             if (proxy == null || worldTarget == null) return;
-            proxy.position = WorldToTabletop(worldTarget.position);
+            var w = WorldToTabletop(worldTarget.position);
+            w.y = proxy.position.y;      // 只映射 x/z；y 保留代理自身站立高度（沙盘上人人站同一块地板）
+            proxy.position = w;
             proxy.rotation = WorldToTabletopRot(worldTarget.rotation);
         }
 
