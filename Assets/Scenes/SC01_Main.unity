@@ -2642,7 +2642,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f098e2af56890fc4099ebbe9b3588b82, type: 2}
+  - {fileID: 2100000, guid: a60ed00cc1b7bce4ba5b05709cd1600a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3474,7 +3474,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &113271088
 Transform:
@@ -4720,7 +4720,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &165297893
 Transform:
@@ -6057,7 +6057,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &224475863
 Transform:
@@ -6415,7 +6415,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &238965951
 Transform:
@@ -24653,7 +24653,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &673168582
 Transform:
@@ -32112,7 +32112,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &941292652
 Transform:
@@ -39272,7 +39272,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1249820956
 Transform:
   m_ObjectHideFlags: 0
@@ -44241,7 +44241,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1427549001
 Transform:
@@ -44502,7 +44502,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1427824932
 Transform:
   m_ObjectHideFlags: 0
@@ -56031,6 +56031,10 @@ MonoBehaviour:
   sceneRoot1to1: {fileID: 1283970829}
   tabletopProxyRoot: {fileID: 1944349176}
   observerCamera: {fileID: 0}
+  useImmersiveDefaultPose: 1
+  immersiveDefaultPosition: {x: 1.05, y: 1.6, z: 0.1}
+  immersiveDefaultLookAt: {x: 0.9, y: 0.85, z: 2.4}
+  immersiveDefaultActorName: 
 --- !u!114 &1601099766
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -70708,12 +70712,12 @@ MonoBehaviour:
     displayName: "\u4E24\u519B\u5BF9\u5CD9"
     formation: 4
     filesPerRank: 6
-    spacing: 0.055
+    spacing: 0.1667
     rankDepth: 0.1
     spread: 0.55
     advanceSpeed: 0.035
     engageRange: 0.26
-    holdRange: 0.16
+    holdRange: 0.4848
     factions: 2
     moraleDecay: 0.55
     jitter: 0.03
@@ -79107,7 +79111,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1894416675
 Transform:
@@ -81272,7 +81276,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1911507126
 Transform:
@@ -81314,7 +81318,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f098e2af56890fc4099ebbe9b3588b82, type: 2}
+  - {fileID: 2100000, guid: e87d2a971ad33464ea3418b2cad1c8a5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -83471,7 +83475,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1982386547
 Transform:
@@ -86267,7 +86271,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2097857692
 Transform:
   m_ObjectHideFlags: 0

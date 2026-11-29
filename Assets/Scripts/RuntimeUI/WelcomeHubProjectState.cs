@@ -36,7 +36,10 @@ namespace ShotField.RuntimeUI
 
         public static LaunchEntryMode CurrentMode { get; private set; } = LaunchEntryMode.None;
         public static string PendingScriptText { get; private set; } = string.Empty;
-        public static bool IsNonInteriorScope { get; private set; }
+        // 冷启动默认「中性空台面」（中性格子），不再默认客厅 1:20 微缩。
+        // 三条入口的隔离：BeginLetterDemoCase 自己显式置 false 走客厅；
+        // OnSelectGenreStarter 显式传 nonInterior:true；只有 OnNewIdeaClicked 用本默认值。
+        public static bool IsNonInteriorScope { get; private set; } = true;
 
         public static bool HasSavedProject()
         {
@@ -46,7 +49,7 @@ namespace ShotField.RuntimeUI
             return CountPassportFiles(ShotPassportStore.ProjectFolder) > 0;
         }
 
-        public static void BeginNewIdea(string starterScript = "", bool nonInterior = false)
+        public static void BeginNewIdea(string starterScript = "", bool nonInterior = true)
         {
             CurrentMode = LaunchEntryMode.NewIdea;
             PendingScriptText = starterScript ?? string.Empty;

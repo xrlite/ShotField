@@ -148,18 +148,11 @@ namespace ShotField.RuntimeUI
         private void BuildPage5Export(Transform p)
         {
             EnsureControllers();
-            var arkKey = RuntimeUiFactory.CreateTmpInputField(p, "ArkKeyInput", "", new Vector2(410f, 48f), 256);
-            arkKey.contentType = TMP_InputField.ContentType.Password;
-            arkKey.textComponent.fontSize = 23f;
-            ((RectTransform)arkKey.transform).anchoredPosition = new Vector2(-112f, 89f);
-            var placeholder = RuntimeUiFactory.CreateTmpLabel(arkKey.transform, "Placeholder",
-                "输入生成服务密钥", 23, Vector2.zero, new Vector2(386f, 42f), new Color(0.76f, 0.79f, 0.82f, 1f));
-            placeholder.alignment = TextAlignmentOptions.Left;
-            arkKey.placeholder = placeholder;
-            CreateDockButton(p, "SaveArkBtn", "保存密钥", new Vector2(220f, 89f), new Vector2(190f, 48f),
-                onClick: () => { _export.SaveArkKey(arkKey.text); arkKey.text = ""; SetStatus(_export.LastStatus); });
+            // 2026-11-29 视觉轮 C：导出页不再要求填「生成服务密钥」。
+            // 密钥属于开发/配置语义，统一收进胶囊栏的「AI 设置」二级页（XrAiConnectionView）；
+            // 导出页只留一句面向用户的结果文案，不放路径、不放密钥。
             var info = RuntimeUiFactory.CreateTmpLabel(p, "ExportInfo",
-                "保存镜头后，可导出护照和参考画面。", 26, new Vector2(0f, 17f), new Vector2(648f, 67f));
+                "把镜头存成参考包，别人也能接着改。", 26, new Vector2(0f, 47f), new Vector2(648f, 67f));
             CreateDockButton(p, "ExportLocalBtn", "导出镜头参考包", new Vector2(-160f, -70f), new Vector2(280f, 49f), TabActive,
                 () => { info.text = _export.ExportLocalReferencePackage(); SetStatus(""); });
             CreateDockButton(p, "SubmitAiBtn", "交给 AI 生成", new Vector2(160f, -70f), new Vector2(280f, 49f),

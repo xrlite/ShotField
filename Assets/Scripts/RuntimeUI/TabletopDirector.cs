@@ -19,6 +19,14 @@ namespace ShotField.RuntimeUI
         [Header("相机与观察者")]
         public Transform observerCamera;
 
+        [Header("1:1 默认机位")]
+        public bool useImmersiveDefaultPose = true;
+        public Vector3 immersiveDefaultPosition = new Vector3(1.05f, 1.60f, 0.10f);
+        public Vector3 immersiveDefaultLookAt = new Vector3(0.90f, 0.85f, 2.40f);
+        // 默认留空：1:1 场景里本来就有 PrevisCast_A_Red / B_Blue 两名演员（Gate2 上限「≤2」）。
+        // 只有在该场景确实一个演员都没有时才需要填名字，避免把演员数顶超。
+        public string immersiveDefaultActorName = "";
+
         private bool hasSavedPose;
         private Vector3 savedImmersivePos;
         private Quaternion savedImmersiveRot;
@@ -99,8 +107,24 @@ namespace ShotField.RuntimeUI
                 Debug.Log($"[TabletopDirector] {LastModeNote}");
                 return;
             }
+            // 无存档位姿时不再原地不动，改落 1:1 默认机位：沙盘相机停在 z=-1.65（入口墙外）
+            // 朝 +z，第一眼被 EntryWall 堵死（90% 画幅同值 L=35）。
+            if (observerCamera != null && !headCamera && useImmersiveDefaultPose)
+            {
+                var look = immersiveDefaultLookAt - immersiveDefaultPosition;
+                if (look.sqrMagnitude > 1e-6f)
+                {
+                    observerCamera.SetPositionAndRotation(
+                        immersiveDefaultPosition, Quaternion.LookRotation(look.normalized, Vector3.up));
+                    LastModeNote = "独立观察相机已落到 1:1 默认机位（正对茶几+沙发+演员）";
+                    Debug.Log($"[TabletopDirector] {LastModeNote}");
+                    EnsureDefaultActor();
+                    return;
+                }
+            }
             LastModeNote = "头显相机不受沙盘模式接管，未恢复任何位姿";
             Debug.Log($"[TabletopDirector] {LastModeNote}");
+            EnsureDefaultActor();
         }
 
         /// <summary>

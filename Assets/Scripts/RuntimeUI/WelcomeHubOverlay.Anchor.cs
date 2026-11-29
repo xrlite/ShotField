@@ -10,10 +10,18 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public sealed partial class WelcomeHubOverlay
     {
-        /// <summary>面板距头部的前向距离（米），沿用 A 批既有值。</summary>
-        public const float AnchorDistance = 1.25f;
-        /// <summary>面板相对视平线的抬高（米）。</summary>
-        public const float AnchorEyeRise = 0.08f;
+        /// <summary>
+        /// 面板距头部的前向距离（米）。
+        /// 2026-11-29 视觉轮：1.25 → <b>1.45</b>（后退 0.2 m）。依据：首屏 86% 的亮像素落在面板 ROI，
+        /// 沙盘只占 7.5%；后退让面板在画面上收缩，把画面中下部让给「台面上正在发生的世界」。
+        /// 字号未动（16pt 底线），内容未删。
+        /// </summary>
+        public const float AnchorDistance = 1.45f;
+        /// <summary>
+        /// 面板相对视平线的抬高（米）。
+        /// 2026-11-29 视觉轮：0.08 → <b>0.16</b>（抬高下沿约 0.08 m），让面板下沿与沙盘 ROI 之间留出净空。
+        /// </summary>
+        public const float AnchorEyeRise = 0.16f;
         /// <summary>视角偏离阈值（度）。杨亮 2026-11-28 13:33 拍板，勿改。</summary>
         public const float ReangleDegrees = 45f;
         /// <summary>偏离需连续持续的时长（秒），不到不重贴——甩一下头不该把面板闪走。</summary>

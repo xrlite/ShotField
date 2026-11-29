@@ -16,9 +16,12 @@ namespace ShotField.RuntimeUI
         private static readonly Color GoldColor = new Color(0.86f, 0.70f, 0.36f, 1f);
         private static readonly Color PlantColor = new Color(0.20f, 0.38f, 0.26f, 1f);
 
+        // 中性模式下要一并隐藏的「客厅房间」构件。
+        // MiniSet_Floor 原本不在清单里 → 中性模式下地板仍在（顶 0.8980，比台面高 8 mm），
+        // 网格放台面上必被埋、压在它上面又显得"房间里铺了张网"。"中性空台面"应连地板一起让位。
         private static readonly string[] LivingRoomItems =
         {
-            "MiniSet_BackWall", "MiniSet_LeftWall", "MiniSet_Door", "MiniSet_Sofa",
+            "MiniSet_Floor", "MiniSet_BackWall", "MiniSet_LeftWall", "MiniSet_Door", "MiniSet_Sofa",
             "MiniSet_SofaBack", "MiniSet_CoffeeTable", "MiniSet_Cabinet", "MiniSet_Plant"
         };
 
@@ -49,43 +52,24 @@ namespace ShotField.RuntimeUI
             root.localPosition = new Vector3(-0.075f, 0.016f, -0.025f);
             foreach (var follower in root.GetComponentsInChildren<TabletopProxyFollower>(true))
                 follower.gameObject.SetActive(true);
-            if (root.Find("MiniSet_Floor") == null)
-            {
-                CreateBox(root, "MiniSet_Floor", new Vector3(1.5f, -0.16f, 0.5f),
-                    new Vector3(7.6f, 0.16f, 7.6f), FloorColor);
-                CreateBox(root, "MiniSet_BackWall", new Vector3(1.5f, 1.25f, 4.15f),
-                    new Vector3(7.6f, 2.5f, 0.14f), WallColor);
-                CreateBox(root, "MiniSet_LeftWall", new Vector3(-2.25f, 1.25f, 0.5f),
-                    new Vector3(0.14f, 2.5f, 7.6f), WallColor);
-                CreateBox(root, "MiniSet_Door", new Vector3(1.5f, 0.95f, 4.05f),
-                    new Vector3(0.95f, 1.9f, 0.08f), GoldColor);
-                CreateBox(root, "MiniSet_Sofa", new Vector3(1.45f, 0.38f, 0.65f),
-                    new Vector3(2.5f, 0.65f, 0.95f), SofaColor);
-                CreateBox(root, "MiniSet_SofaBack", new Vector3(1.45f, 0.78f, 0.25f),
-                    new Vector3(2.5f, 0.75f, 0.22f), SofaColor);
-                CreateBox(root, "MiniSet_CoffeeTable", new Vector3(1.45f, 0.22f, 2.15f),
-                    new Vector3(1.35f, 0.18f, 0.75f), WoodColor);
-                CreateBox(root, "MiniSet_Cabinet", new Vector3(-1.25f, 0.62f, 3.55f),
-                    new Vector3(0.85f, 1.25f, 0.55f), WoodColor);
-                CreateBox(root, "MiniSet_Plant", new Vector3(3.35f, 0.45f, 3.45f),
-                    new Vector3(0.55f, 0.9f, 0.55f), PlantColor, 0.25f, 0f);
-                CreateBox(root, "MiniSet_GoldTrim", new Vector3(1.5f, -0.07f, 0.5f),
-                    new Vector3(7.72f, 0.03f, 7.72f), GoldColor, 0.65f, 0.55f);
-            }
+            // 2026-11-29（桌面与沙盘对齐轮）：**不再运行时造房间**。
+            // 原 Awake 里调 BuildRoom() 用 CreateBox 另建一整套 0.386 m 房间（地板/墙/门/沙发/
+            // 茶几/柜/植物/金边 10 件），而大厅本来就有 DirectorTable + HallEnvironment，
+            // 属于重复制造轮子。客厅语义统一交回场景里已有的 MiniSet_Living（SceneOrbBuilder 生成）。
+            // 中性模式只留测量网格 GenericGrid，应用内不再生成任何 MiniSet_* 房间对象。
             ApplyScope(WelcomeHubProjectState.IsNonInteriorScope);
         }
+
+
 
         public void ApplyScope(bool nonInterior)
         {
             IsNonInteriorScope = nonInterior;
             if (_root == null) return;
-            foreach (var itemName in LivingRoomItems)
-            {
-                var child = _root.Find(itemName);
-                if (child != null) child.gameObject.SetActive(!nonInterior);
-            }
-            var trim = _root.Find("MiniSet_GoldTrim");
-            if (trim != null) trim.gameObject.SetActive(!nonInterior);
+            // 客厅 = 场景里已有的 MiniSet_Living（SceneOrbBuilder:111 生成，SceneOrbDirector.livingPreset）。
+            // 中性 = 只剩 GenericGrid 测量网格。二者互斥，不新建任何对象。
+            var living = _root.Find("MiniSet_Living");
+            if (living != null) living.gameObject.SetActive(!nonInterior);
             if (nonInterior && _genericGrid == null) _genericGrid = BuildGenericGrid(_root);
             if (_genericGrid != null) _genericGrid.SetActive(nonInterior);
         }
@@ -96,25 +80,52 @@ namespace ShotField.RuntimeUI
             if (existing != null) return existing.gameObject;
             var grid = new GameObject("MiniSet_GenericGrid");
             grid.transform.SetParent(root, false);
-            var lineColor = new Color(0.79f, 0.66f, 0.38f, 1f);
-            for (int i = -2; i <= 2; i++)
+            // 中性灰（HSV 饱和度 = (0.62-0.59)/0.62 = 0.048 ≤ 0.05）。原为暖金 (0.79,0.66,0.38)
+            // 会读成"客厅家具配色"，中性空台面要的是无倾向的测量网格。
+            var lineColor = new Color(0.62f, 0.605f, 0.59f, 1f);
+            // ── 正八边形（本轮改：方形四角出界 → 八角贴合圆形台面）──
+            // 台面真实直径 = Cylinder mesh 1.0 × localScale 0.64 = **0.640 m**（不是 0.781，
+            // 那个数是静态批次污染的 AABB）。方形 0.74 的对角线 1.046 m，四角必然出界 0.13 m。
+            // 八边形外接圆直径取 **0.70 m**（满足 ≥0.7 判据），对边距 = 0.70×cos(22.5°) = 0.6466 m，
+            // 只比台面 0.640 每边多 3.3 mm —— 视觉上基本贴边，四角不再飞出去。
+            // 面积代价：八角 0.505 m² vs 方 0.74 的 0.548 m² = **-7.8%**（vs 内切方形的 -63% 小得多）。
+            // 8 条边 + 内部 2×2 参考线 = 12 个 renderer（原方形是 14 个，DC 不增反降）。
+            // 高度 local y = -0.03 → 世界 0.8905（台面顶 0.8900 上方 0.5 mm）。
+            const float gridY = -0.03f;
+            const float R = 7.0f;              // 外接圆半径 local：7.0 × 0.05 = 0.35 m → 直径 0.70 m
+            const float apothem = R * 0.9238795f;   // R×cos(22.5°)
+            const float sideLen = 2f * R * 0.3826834f;  // 2R×sin(22.5°)
+            const float centerX = 1.5f, centerZ = 0.5f;
+            for (int i = 0; i < 8; i++)
             {
-                float offset = i * 1.4f;
-                CreateBox(grid.transform, $"GridX_{i}", new Vector3(1.5f, -0.068f, 0.5f + offset),
-                    new Vector3(7.2f, 0.024f, 0.04f), lineColor, 0.5f, 0.3f);
-                CreateBox(grid.transform, $"GridZ_{i}", new Vector3(1.5f + offset, -0.068f, 0.5f),
-                    new Vector3(0.04f, 0.024f, 7.2f), lineColor, 0.5f, 0.3f);
+                float deg = 22.5f + i * 45f;
+                float rad = deg * Mathf.Deg2Rad;
+                var pos = new Vector3(centerX + Mathf.Cos(rad) * apothem, gridY, centerZ + Mathf.Sin(rad) * apothem);
+                // 边长沿切线方向 = 径向旋转 90°
+                var rot = Quaternion.Euler(0f, -(deg + 90f), 0f);
+                CreateBox(grid.transform, $"OctEdge_{i}", pos,
+                    new Vector3(sideLen, 0.024f, 0.04f), lineColor, 0.5f, 0.3f, rot);
+            }
+            // 内部 2×2 参考线（跨度取对边距的 62%，确保不碰八边形边）
+            float inner = apothem * 1.24f;
+            for (int i = -1; i <= 1; i += 2)
+            {
+                CreateBox(grid.transform, $"GridX_{i}", new Vector3(centerX, gridY, centerZ + i * inner * 0.31f),
+                    new Vector3(inner, 0.024f, 0.04f), lineColor, 0.5f, 0.3f);
+                CreateBox(grid.transform, $"GridZ_{i}", new Vector3(centerX + i * inner * 0.31f, gridY, centerZ),
+                    new Vector3(0.04f, 0.024f, inner), lineColor, 0.5f, 0.3f);
             }
             return grid;
         }
 
         private static void CreateBox(Transform root, string name, Vector3 position, Vector3 size, Color color,
-            float smoothness = 0.35f, float metallic = 0.05f)
+            float smoothness = 0.35f, float metallic = 0.05f, Quaternion? rotation = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.SetParent(root, false);
             go.transform.localPosition = position;
+            if (rotation.HasValue) go.transform.localRotation = rotation.Value;
             go.transform.localScale = size;
             var collider = go.GetComponent<Collider>();
             if (collider != null) Object.Destroy(collider);

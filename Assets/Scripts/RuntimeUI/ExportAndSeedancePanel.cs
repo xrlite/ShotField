@@ -57,7 +57,9 @@ namespace ShotField.RuntimeUI
                 if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
                     !File.Exists(path) || new FileInfo(path).Length == 0 || entries.Count < 3)
                     return LastStatus = "导出失败：参考包校验未通过（缺少护照、清单或参考帧）";
-                return LastStatus = message;
+                // 2026-11-29 视觉轮 C：绝对路径属开发细节，只写日志不上屏。
+                Debug.Log($"[Export] 参考包已写入 {path}（{entries.Count} 项）｜{message}");
+                return LastStatus = "参考包已保存 · 在本机文件的 ShotField 文件夹";
             }
             catch (Exception ex)
             {
@@ -85,7 +87,7 @@ namespace ShotField.RuntimeUI
             var res = await _bridge.SubmitGenerationAsync(req);
             LastTaskId = res.taskId ?? "";
             return LastStatus = _bridge.IsOfflineMock
-                ? "请先填写生成服务密钥，也可以导出本地参考包"
+                ? "生成服务还没配置，可以先导出本地参考包"
                 : res.status switch
                 {
                     SeedanceTaskStatus.Queued => "已提交，等待生成",

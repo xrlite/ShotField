@@ -85,13 +85,27 @@ namespace ShotField.RuntimeUI
                  + $"末排将被截断并向中间收拢（标准应为 {filled} 人成整排）。";
         }
 
+        // ═══ 2026-11-29 编队间距按实际尺寸重标（B 工位） ═══
+        // 依据：代理真实网格直径 0.05 m（0.0616 是 4 具带 90° 旋转的 AABB，不再用），
+        //       要求相邻中心距 = 0.05 × 1.3 = 0.065 m；
+        //       spacing 是「台面半径比例」，tableRadius = 0.39 →
+        //       目标 spacing = 0.05 × 1.3 ÷ 0.39 = 0.1667。
+        // 统一放大倍数 k = 0.1667 / 0.055 = 3.0303，四个题材各自乘 k，
+        // 保持原有相对关系（Army 最密、Naval 最疏），不拉平成同一个数。
+        // spacing 与 holdRange 同步放大：旧 Army 纵深 0.0624 m < 新同排 0.065 m 会别扭。
+
         public static NpcScenarioSpec Army(int files = 6)
         {
             return new NpcScenarioSpec
             {
                 displayName = "两军对峙", formation = NpcFormationKind.Grid,
-                filesPerRank = files, spacing = 0.055f, rankDepth = 0.10f,
-                advanceSpeed = 0.035f, engageRange = 0.26f, holdRange = 0.16f,
+                filesPerRank = files,
+                // spacing 旧 0.055 → 新 0.1667（= 0.05 × 1.3 ÷ 0.39），世界间距 0.0215 → 0.0650 m
+                spacing = 0.1667f,
+                rankDepth = 0.10f,
+                advanceSpeed = 0.035f, engageRange = 0.26f,
+                // holdRange 旧 0.16 → 新 0.4848（同 k），世界纵深 0.0624 → 0.1891 m
+                holdRange = 0.4848f,
                 factions = 2, moraleDecay = 0.55f, jitter = 0.03f,
                 steadyWeight = 0.45f, aggressiveWeight = 0.4f,
                 skittishWeight = 0.1f, wanderWeight = 0.05f
@@ -103,8 +117,13 @@ namespace ShotField.RuntimeUI
             return new NpcScenarioSpec
             {
                 displayName = "星舰编队", formation = NpcFormationKind.Wedge,
-                filesPerRank = files, spacing = 0.10f, rankDepth = 0.13f,
-                advanceSpeed = 0.06f, engageRange = 0.32f, holdRange = 0.20f,
+                filesPerRank = files,
+                // spacing 旧 0.10 → 新 0.3030（同 k），世界间距 0.0390 → 0.1181 m
+                spacing = 0.3030f,
+                rankDepth = 0.13f,
+                advanceSpeed = 0.06f, engageRange = 0.32f,
+                // holdRange 旧 0.20 → 新 0.6061，世界纵深 0.0780 → 0.2364 m
+                holdRange = 0.6061f,
                 factions = 2, moraleDecay = 0.08f, jitter = 0.02f,
                 steadyWeight = 0.55f, aggressiveWeight = 0.25f,
                 skittishWeight = 0.1f, wanderWeight = 0.1f
@@ -116,8 +135,13 @@ namespace ShotField.RuntimeUI
             return new NpcScenarioSpec
             {
                 displayName = "海战对射", formation = NpcFormationKind.NavalLine,
-                filesPerRank = files, spacing = 0.13f, rankDepth = 0.09f,
-                advanceSpeed = 0.03f, engageRange = 0.30f, holdRange = 0.22f,
+                filesPerRank = files,
+                // spacing 旧 0.13 → 新 0.3939（同 k），世界间距 0.0507 → 0.1536 m（战列线本就最疏）
+                spacing = 0.3939f,
+                rankDepth = 0.09f,
+                advanceSpeed = 0.03f, engageRange = 0.30f,
+                // holdRange 旧 0.22 → 新 0.6667，世界纵深 0.0858 → 0.2600 m
+                holdRange = 0.6667f,
                 factions = 2, moraleDecay = 0.10f, jitter = 0.04f,
                 steadyWeight = 0.5f, aggressiveWeight = 0.3f,
                 skittishWeight = 0.15f, wanderWeight = 0.05f
@@ -129,8 +153,13 @@ namespace ShotField.RuntimeUI
             return new NpcScenarioSpec
             {
                 displayName = "城镇自然风光", formation = NpcFormationKind.Scatter,
-                filesPerRank = files, spacing = 0.10f, rankDepth = 0.10f, spread = 0.62f,
-                advanceSpeed = 0.02f, engageRange = 0.0f, holdRange = 0.0f,
+                filesPerRank = files,
+                // spacing 旧 0.10 → 新 0.3030（同 k）。Scatter 实际用 spread 散布，spacing 仅保持一致口径
+                spacing = 0.3030f,
+                rankDepth = 0.10f, spread = 0.62f,
+                advanceSpeed = 0.02f, engageRange = 0.0f,
+                // holdRange 旧 0 → 仍 0（城镇无阵营对抗，不存在"停住距离"）
+                holdRange = 0.0f,
                 factions = 1, moraleDecay = 0f, jitter = 0.18f,
                 steadyWeight = 0.2f, aggressiveWeight = 0f,
                 skittishWeight = 0.1f, wanderWeight = 0.7f
