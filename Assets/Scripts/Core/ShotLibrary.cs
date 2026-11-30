@@ -34,6 +34,7 @@ namespace ShotField.Core
             if (Find(shot.shotId) != null || Find(shortId) != null)
                 throw new InvalidOperationException("镜头 ID 已存在：" + shot.shotId);
             shots.Add(shot);
+            shot.savedRevision = shot.revision;
             RecordUndo(shot);
             MarkDirty();
         }

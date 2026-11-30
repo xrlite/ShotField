@@ -1,0 +1,550 @@
+diff --git a/Assets/Scripts/Core/ShotData.cs b/Assets/Scripts/Core/ShotData.cs
+index 243d2d2..e9c24a9 100644
+--- a/Assets/Scripts/Core/ShotData.cs
++++ b/Assets/Scripts/Core/ShotData.cs
+@@ -152,6 +152,8 @@ namespace ShotField.Core
+         public ShotPassportDto.CheckSummary recordedCheck;
+         [NonSerialized] public string checkedAt;
+         [NonSerialized] public List<ConstraintResult> lastCheck = new List<ConstraintResult>();
++        // 运行时回看墙只展示已落盘镜头；不进入护照 JSON，保持护照格式不变。
++        [NonSerialized] public int savedRevision;
+ 
+         public ShotData Clone()
+         {
+diff --git a/Assets/Scripts/Core/ShotLibrary.cs b/Assets/Scripts/Core/ShotLibrary.cs
+index 7cf46c1..e9f8a25 100644
+--- a/Assets/Scripts/Core/ShotLibrary.cs
++++ b/Assets/Scripts/Core/ShotLibrary.cs
+@@ -34,6 +34,7 @@ namespace ShotField.Core
+             if (Find(shot.shotId) != null || Find(shortId) != null)
+                 throw new InvalidOperationException("镜头 ID 已存在：" + shot.shotId);
+             shots.Add(shot);
++            shot.savedRevision = shot.revision;
+             RecordUndo(shot);
+             MarkDirty();
+         }
+diff --git a/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.cs b/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.cs
+index 7ebb404..69fbed1 100644
+--- a/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.cs
++++ b/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.cs
+@@ -4,7 +4,7 @@ using UnityEngine.UI;
+ namespace ShotField.RuntimeUI
+ {
+     /// <summary>监看卡内容：直接消费 SpatialMonitor 的真实 RenderTexture，不抢相机。</summary>
+-    public sealed class MonitorCardView : MonoBehaviour
++    public sealed partial class MonitorCardView : MonoBehaviour
+     {
+         private SpatialBlockCard _card;
+         private SpatialMonitor _monitor;
+@@ -53,9 +53,10 @@ namespace ShotField.RuntimeUI
+             RuntimeUiFactory.CreateTmpButton(root, "ReviewVideo", "成片对照",
+                 new Vector2(240f, -112f), new Vector2(108f, 48f),
+                 onClick: () => _workbench?.PlayReviewVideo(_workbench.reviewVideoSource));
++            BuildReviewWall(root);
+ 
+             _status = RuntimeUiFactory.CreateTmpLabel(root, "Status", "监看板", 18,
+-                new Vector2(0f, -164f), new Vector2(560f, 32f),
++                new Vector2(-66f, -164f), new Vector2(428f, 32f),
+                 new Color(0.61f, 0.63f, 0.67f));
+             if (_monitor != null && _monitor.sourceCamera != null)
+                 SourceCameraName = _monitor.sourceCamera.name;
+diff --git a/Assets/Scripts/RuntimeUI/DirectorDockPanel.Pages.cs b/Assets/Scripts/RuntimeUI/DirectorDockPanel.Pages.cs
+index dd65f9b..f5c72c4 100644
+--- a/Assets/Scripts/RuntimeUI/DirectorDockPanel.Pages.cs
++++ b/Assets/Scripts/RuntimeUI/DirectorDockPanel.Pages.cs
+@@ -124,8 +124,11 @@ namespace ShotField.RuntimeUI
+                     var workbench = FindAnyObjectByType<SpatialWorkbench>();
+                     int before = workbench?.library?.Count ?? 0;
+                     workbench?.CaptureCurrentViewToShot();
+-                    info.text = (workbench?.library?.Count ?? 0) > before
+-                        ? "已保存当前机位到分镜库" : "未保存机位，请检查摄影机";
++                    bool created = (workbench?.library?.Count ?? 0) > before;
++                    if (created) workbench.SavePassport();
++                    bool saved = created && workbench.SelectedShot?.savedRevision > 0;
++                    info.text = saved ? "机位已保存，可在回看画面墙点击缩略图恢复"
++                        : "未保存机位，请检查摄影机";
+                     SetStatus(info.text);
+                 });
+             CreateDockButton(p, "KfWalkBtn", "走近", new Vector2(-246f, -52f), new Vector2(152f, 44f), onClick: () => SetStatus(_perf.TriggerActionKeyframe("walk")));
+diff --git a/Assets/Scripts/RuntimeUI/SpatialWorkbench.cs b/Assets/Scripts/RuntimeUI/SpatialWorkbench.cs
+index 96d593e..56b810c 100644
+--- a/Assets/Scripts/RuntimeUI/SpatialWorkbench.cs
++++ b/Assets/Scripts/RuntimeUI/SpatialWorkbench.cs
+@@ -44,7 +44,11 @@ namespace ShotField.RuntimeUI
+ 
+         void OnEnable() => captureAction.Enable();
+         void OnDisable() => captureAction.Disable();
+-        void OnDestroy() => captureAction.Dispose();
++        void OnDestroy()
++        {
++            captureAction.Dispose();
++            ReleaseReferenceFrames();
++        }
+ 
+         void Start()
+         {
+@@ -134,33 +138,6 @@ namespace ShotField.RuntimeUI
+             RefreshUI();
+         }
+ 
+-        public void SavePassport()
+-        {
+-            if (library == null || library.Count == 0) return;
+-            var shot = library.Shots[currentShotIndex];
+-            try
+-            {
+-                EvaluateConstraints(shot);
+-
+-                var specs = new System.Collections.Generic.List<ConstraintSpec>(rules.Length);
+-                foreach (var rule in rules)
+-                    if (IsApplicable(rule)) specs.Add(rule.ToSpec());
+-                shot.recordedConstraints = specs.ToArray();
+-
+-                var dto = ShotPassportMapper.FromShot(shot, library.SceneId, shot.recordedConstraints);
+-                var path = ShotPassportStore.SaveNextRevision(dto, ShotPassportStore.ProjectFolder);
+-                shot.revision = dto.revision;
+-                PassportSaved?.Invoke(dto);
+-                ShowNotify($"护照已保存: rev{dto.revision:D3}");
+-                Debug.Log($"[镜场 ShotField] 护照已存至: {path}");
+-            }
+-            catch (System.Exception ex)
+-            {
+-                ShowNotify($"保存失败: {ex.Message}");
+-                Debug.LogError($"[镜场 ShotField] 护照保存异常: {ex}");
+-            }
+-        }
+-
+         private void ToggleAspect()
+         {
+             monitor.ToggleAspect();
+diff --git a/Assets/Scripts/RuntimeUI/WorkbenchPresenter.cs b/Assets/Scripts/RuntimeUI/WorkbenchPresenter.cs
+index 66f895e..6b98abd 100644
+--- a/Assets/Scripts/RuntimeUI/WorkbenchPresenter.cs
++++ b/Assets/Scripts/RuntimeUI/WorkbenchPresenter.cs
+@@ -117,6 +117,7 @@ namespace ShotField.RuntimeUI
+ 
+         public void RefreshUI()
+         {
++            PruneReferenceFrames();
+             if (historyText != null) historyText.text = HistoryState;
+             if (library == null || library.Count == 0)
+             {
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 45976df..3c970e9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,6 +3,11 @@
+ 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/) 规范。
+ 验证状态与门禁日志索引详见 [VERIFICATION.md](VERIFICATION.md)。
+ 
++## [未发布] - 2026-11-29
++
++### 新增 (Added)
++- 保存镜头后按该镜头机位与场景快照生成真实参考帧，并在现有世界空间监看卡内显示可滚动回看画面墙；点击缩略图恢复完整镜头状态。保存回执仅显示镜头 ID 与版本文件名，不显示路径或密钥。
++
+ ## [0.9.0-lab.20261124] - 2026-11-24
+ 
+ ### 新增 (Added)
+diff --git a/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.ReviewWall.cs b/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.ReviewWall.cs
+new file mode 100644
+index 0000000..3b72dae
+--- /dev/null
++++ b/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.ReviewWall.cs
+@@ -0,0 +1,152 @@
++using System.Collections.Generic;
++using ShotField.Core;
++using TMPro;
++using UnityEngine;
++using UnityEngine.UI;
++
++namespace ShotField.RuntimeUI
++{
++    public sealed partial class MonitorCardView
++    {
++        private GameObject _reviewPanel;
++        private ScrollRect _reviewScroll;
++        private RectTransform _reviewContent;
++        private TMP_Text _reviewEmpty;
++        private TMP_Text _reviewReceipt;
++        private readonly List<GameObject> _reviewTiles = new List<GameObject>();
++
++        public void ShowReviewWall(string receipt = null)
++        {
++            if (_reviewPanel == null || _workbench == null) return;
++            if (!string.IsNullOrEmpty(receipt) && _reviewReceipt != null) _reviewReceipt.text = receipt;
++            RefreshReviewWall();
++            SetReviewMode(true);
++        }
++
++        public void ToggleReviewWall()
++        {
++            if (_reviewPanel == null) return;
++            SetReviewMode(!_reviewPanel.activeSelf);
++        }
++
++        private void BuildReviewWall(Transform root)
++        {
++            RuntimeUiFactory.CreateTmpButton(root, "ReviewWallBtn", "回看墙",
++                new Vector2(240f, -164f), new Vector2(108f, 40f), onClick: ToggleReviewWall);
++            _reviewPanel = RuntimeUiFactory.CreatePanel(root, "ShotReviewWall",
++                new Color(0.075f, 0.085f, 0.105f, 0.99f), new Vector2(0f, 12f), new Vector2(588f, 312f));
++            RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Title", "回看画面墙", 20,
++                new Vector2(-70f, 138f), new Vector2(400f, 36f), Color.white, FontStyle.Bold);
++            _reviewReceipt = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Receipt", "保存镜头后自动生成参考帧", 16,
++                new Vector2(-70f, 108f), new Vector2(420f, 24f), new Color(0.87f, 0.82f, 0.72f));
++            RuntimeUiFactory.CreateTmpButton(_reviewPanel.transform, "CloseReviewWall", "收起",
++                new Vector2(238f, 138f), new Vector2(108f, 40f), onClick: () => SetReviewMode(false));
++
++            var viewport = RuntimeUiFactory.CreatePanel(_reviewPanel.transform, "Viewport",
++                new Color(0.05f, 0.06f, 0.08f, 1f), new Vector2(0f, -18f), new Vector2(556f, 212f));
++            viewport.AddComponent<Mask>().showMaskGraphic = false;
++            _reviewScroll = viewport.AddComponent<ScrollRect>();
++            _reviewScroll.horizontal = false;
++            _reviewScroll.vertical = true;
++            _reviewScroll.scrollSensitivity = 24f;
++            _reviewScroll.viewport = (RectTransform)viewport.transform;
++
++            var content = new GameObject("Shots", typeof(RectTransform));
++            content.transform.SetParent(viewport.transform, false);
++            _reviewContent = (RectTransform)content.transform;
++            _reviewContent.anchorMin = new Vector2(0f, 1f);
++            _reviewContent.anchorMax = new Vector2(1f, 1f);
++            _reviewContent.pivot = new Vector2(0.5f, 1f);
++            _reviewContent.sizeDelta = Vector2.zero;
++            var grid = content.AddComponent<GridLayoutGroup>();
++            grid.cellSize = new Vector2(176f, 150f);
++            grid.spacing = new Vector2(8f, 8f);
++            grid.padding = new RectOffset(4, 4, 4, 4);
++            grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
++            grid.startAxis = GridLayoutGroup.Axis.Horizontal;
++            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
++            grid.constraintCount = 3;
++            grid.childAlignment = TextAnchor.UpperCenter;
++            content.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
++            _reviewScroll.content = _reviewContent;
++
++            _reviewEmpty = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Empty", "保存镜头后，这里会出现真实参考帧", 18,
++                new Vector2(0f, -8f), new Vector2(520f, 80f), new Color(0.72f, 0.76f, 0.82f));
++            _reviewPanel.SetActive(false);
++        }
++
++        private void SetReviewMode(bool open)
++        {
++            if (_reviewPanel == null) return;
++            _reviewPanel.SetActive(open);
++            if (open) RefreshReviewWall();
++        }
++
++        private void RefreshReviewWall()
++        {
++            if (_reviewContent == null) return;
++            if (_workbench == null) _workbench = FindAnyObjectByType<SpatialWorkbench>();
++            foreach (var tile in _reviewTiles)
++                if (tile != null)
++                {
++                    tile.SetActive(false);
++                    if (Application.isPlaying) Destroy(tile);
++                    else DestroyImmediate(tile);
++                }
++            _reviewTiles.Clear();
++            int count = 0;
++            if (_workbench?.library != null)
++            {
++                foreach (var shot in _workbench.library.Shots)
++                {
++                    if (shot == null || shot.savedRevision < 1) continue;
++                    CreateReviewTile(shot);
++                    count++;
++                }
++            }
++            _reviewEmpty.gameObject.SetActive(count == 0);
++            _reviewEmpty.text = count == 0 ? "保存镜头后，这里会出现真实参考帧" : "";
++            Canvas.ForceUpdateCanvases();
++            if (_reviewScroll != null) _reviewScroll.verticalNormalizedPosition = 0f;
++        }
++
++        private void CreateReviewTile(ShotData shot)
++        {
++            var frame = _workbench.GetReferenceFrame(shot);
++            var tile = RuntimeUiFactory.CreateTmpButton(_reviewContent, "Shot_" + shot.shotId,
++                $"{shot.shotId} · rev{shot.savedRevision:D3}", Vector2.zero,
++                new Vector2(176f, 150f), new Color(0.15f, 0.17f, 0.21f, 1f),
++                () =>
++                {
++                    _workbench.SelectShot(shot);
++                    SetReviewMode(false);
++                });
++            tile.GetComponent<Image>().color = shot == _workbench.SelectedShot
++                ? new Color(0.79f, 0.66f, 0.38f, 1f)
++                : new Color(0.15f, 0.17f, 0.21f, 1f);
++            var label = tile.GetComponentInChildren<TMP_Text>();
++            label.fontSize = 16;
++            label.rectTransform.anchorMin = new Vector2(0f, 0f);
++            label.rectTransform.anchorMax = new Vector2(1f, 0f);
++            label.rectTransform.sizeDelta = new Vector2(0f, 30f);
++            label.rectTransform.anchoredPosition = new Vector2(0f, 15f);
++
++            var imageGo = new GameObject("ReferenceFrame", typeof(RectTransform), typeof(RawImage));
++            imageGo.transform.SetParent(tile.transform, false);
++            imageGo.transform.SetAsFirstSibling();
++            var image = imageGo.GetComponent<RawImage>();
++            image.texture = frame;
++            image.color = frame != null ? Color.white : new Color(0.09f, 0.10f, 0.13f, 1f);
++            float aspect = frame != null ? (float)frame.width / frame.height : ShotCameraState.NormalizeAspect(shot.camera.aspect);
++            var size = aspect >= 1f
++                ? new Vector2(168f, 168f / aspect)
++                : new Vector2(104f * aspect, 104f);
++            image.rectTransform.sizeDelta = size;
++            image.rectTransform.anchoredPosition = new Vector2(0f, 22f + (104f - size.y) * 0.5f);
++            if (frame == null)
++                RuntimeUiFactory.CreateTmpLabel(imageGo.transform, "Missing", "暂无参考帧", 16,
++                    Vector2.zero, new Vector2(160f, 32f), new Color(0.72f, 0.76f, 0.82f));
++            _reviewTiles.Add(tile.gameObject);
++        }
++    }
++}
+diff --git a/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.ReviewWall.cs.meta b/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.ReviewWall.cs.meta
+new file mode 100644
+index 0000000..9c32bcb
+--- /dev/null
++++ b/Assets/Scripts/RuntimeUI/Blocks/MonitorCardView.ReviewWall.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 9c610d12a4ae4d18bc1b7d34e250f19
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/Assets/Scripts/RuntimeUI/ShotReferenceFrameCapture.cs b/Assets/Scripts/RuntimeUI/ShotReferenceFrameCapture.cs
+new file mode 100644
+index 0000000..b3f1e4d
+--- /dev/null
++++ b/Assets/Scripts/RuntimeUI/ShotReferenceFrameCapture.cs
+@@ -0,0 +1,63 @@
++using ShotField.Core;
++using UnityEngine;
++
++namespace ShotField.RuntimeUI
++{
++    /// <summary>按已保存镜头的机位与场景快照生成真实参考帧，复用既有 PNG 回读链。</summary>
++    internal static class ShotReferenceFrameCapture
++    {
++        private const int MaxDimension = 512;
++
++        public static Texture2D Capture(ShotLibrary library, ShotData shot)
++        {
++            if (library == null || shot?.camera == null || shot.snapshot == null)
++                throw new System.InvalidOperationException("镜头参考帧缺少机位或场景快照。");
++            var source = library.ShotCamera != null ? library.ShotCamera : Camera.main;
++            var sceneBackup = library.CaptureSnapshot();
++            var cameraGo = new GameObject("ShotReferenceFrameCapture")
++            {
++                hideFlags = HideFlags.DontSave
++            };
++            var camera = cameraGo.AddComponent<Camera>();
++            camera.enabled = false;
++            camera.cullingMask = source != null ? source.cullingMask : -1;
++            camera.clearFlags = source != null ? source.clearFlags : CameraClearFlags.SolidColor;
++            camera.backgroundColor = source != null ? source.backgroundColor : new Color(0.12f, 0.14f, 0.18f);
++            shot.camera.ApplyTo(camera);
++
++            float aspect = ShotCameraState.NormalizeAspect(shot.camera.aspect);
++            int width = aspect >= 1f ? MaxDimension : Mathf.Clamp(Mathf.RoundToInt(MaxDimension * aspect), 128, MaxDimension);
++            int height = aspect >= 1f ? Mathf.Clamp(Mathf.RoundToInt(MaxDimension / aspect), 128, MaxDimension) : MaxDimension;
++            RenderTexture target = null;
++            try
++            {
++                library.ApplySnapshot(shot.snapshot);
++                target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32,
++                    RenderTextureReadWrite.Default, 4);
++                camera.targetTexture = target;
++                camera.Render();
++                byte[] png = FrameExportUtility.ReadPng(target, false);
++                var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
++                {
++                    name = $"ShotReference_{shot.shotId}_rev{shot.revision:D3}",
++                    hideFlags = HideFlags.DontSave
++                };
++                if (!texture.LoadImage(png, false))
++                {
++                    if (Application.isPlaying) Object.Destroy(texture);
++                    else Object.DestroyImmediate(texture);
++                    throw new System.InvalidOperationException("参考帧解码失败。");
++                }
++                return texture;
++            }
++            finally
++            {
++                camera.targetTexture = null;
++                if (target != null) RenderTexture.ReleaseTemporary(target);
++                library.ApplySnapshot(sceneBackup);
++                if (Application.isPlaying) Object.Destroy(cameraGo);
++                else Object.DestroyImmediate(cameraGo);
++            }
++        }
++    }
++}
+diff --git a/Assets/Scripts/RuntimeUI/ShotReferenceFrameCapture.cs.meta b/Assets/Scripts/RuntimeUI/ShotReferenceFrameCapture.cs.meta
+new file mode 100644
+index 0000000..2f1d499
+--- /dev/null
++++ b/Assets/Scripts/RuntimeUI/ShotReferenceFrameCapture.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 3831b167719d4bb086b21f30a36d8e71
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/Assets/Scripts/RuntimeUI/SpatialWorkbench.Review.cs b/Assets/Scripts/RuntimeUI/SpatialWorkbench.Review.cs
+new file mode 100644
+index 0000000..f4d8ffa
+--- /dev/null
++++ b/Assets/Scripts/RuntimeUI/SpatialWorkbench.Review.cs
+@@ -0,0 +1,119 @@
++using System;
++using System.Collections.Generic;
++using ShotField.Core;
++using ShotField.Constraints;
++using UnityEngine;
++
++namespace ShotField.RuntimeUI
++{
++    public partial class SpatialWorkbench
++    {
++        private readonly Dictionary<ShotData, Texture2D> referenceFrames = new Dictionary<ShotData, Texture2D>();
++        public string LastSaveReceipt { get; private set; } = "";
++
++        public Texture2D GetReferenceFrame(ShotData shot) =>
++            shot != null && referenceFrames.TryGetValue(shot, out var texture) ? texture : null;
++
++        public void SelectShot(ShotData shot)
++        {
++            if (library == null || shot == null) return;
++            int index = library.IndexOf(shot);
++            if (index < 0) return;
++            currentShotIndex = index;
++            library.ApplyShot(shot);
++            RefreshUI();
++            ShowNotify($"已恢复机位：{shot.shotId}");
++        }
++
++        public void ShowReviewWall()
++        {
++            var workspace = GetComponent<ThreeCardWorkspace>() ?? FindAnyObjectByType<ThreeCardWorkspace>();
++            var card = workspace != null ? workspace.GetCard(ThreeCardWorkspace.MonitorId) : null;
++            var view = card != null ? card.GetComponent<MonitorCardView>() : FindAnyObjectByType<MonitorCardView>();
++            if (workspace != null && card != null) workspace.ShowCard(ThreeCardWorkspace.MonitorId);
++            if (view != null) view.ShowReviewWall(LastSaveReceipt);
++            else ShowNotify("回看画面墙尚未装配");
++        }
++
++        public void SavePassport()
++        {
++            if (library == null || library.Count == 0) return;
++            currentShotIndex = Mathf.Clamp(currentShotIndex, 0, library.Count - 1);
++            var shot = library.Shots[currentShotIndex];
++            try
++            {
++                EvaluateConstraints(shot);
++                var specs = new List<ConstraintSpec>(rules?.Length ?? 0);
++                if (rules != null)
++                    foreach (var rule in rules)
++                        if (IsApplicable(rule)) specs.Add(rule.ToSpec());
++                shot.recordedConstraints = specs.ToArray();
++
++                var dto = ShotPassportMapper.FromShot(shot, library.SceneId, shot.recordedConstraints);
++                ShotPassportStore.SaveNextRevision(dto, ShotPassportStore.ProjectFolder);
++                shot.revision = dto.revision;
++                shot.savedRevision = dto.revision;
++                ForgetReferenceFrame(shot);
++                bool hasFrame = false;
++                try
++                {
++                    StoreReferenceFrame(shot, ShotReferenceFrameCapture.Capture(library, shot));
++                    hasFrame = true;
++                }
++                catch (Exception ex)
++                {
++                    Debug.LogWarning($"[镜场 ShotField] 参考帧生成失败: {ex.Message}");
++                }
++
++                PassportSaved?.Invoke(dto);
++                RefreshUI();
++                LastSaveReceipt = hasFrame
++                    ? $"已保存：{shot.shotId} · rev{dto.revision:D3}.json"
++                    : "护照已保存，参考帧生成失败，请重试";
++                ShowReviewWall();
++                ShowNotify(LastSaveReceipt);
++            }
++            catch (Exception ex)
++            {
++                ShowNotify("保存失败，请检查存储空间后重试");
++                Debug.LogError($"[镜场 ShotField] 护照保存异常: {ex}");
++            }
++        }
++
++        private void StoreReferenceFrame(ShotData shot, Texture2D texture)
++        {
++            if (shot == null || texture == null) return;
++            ForgetReferenceFrame(shot);
++            referenceFrames.Add(shot, texture);
++        }
++
++        private void ForgetReferenceFrame(ShotData shot)
++        {
++            if (shot == null || !referenceFrames.Remove(shot, out var texture)) return;
++            if (texture != null)
++            {
++                if (Application.isPlaying) Destroy(texture);
++                else DestroyImmediate(texture);
++            }
++        }
++
++        private void PruneReferenceFrames()
++        {
++            var stale = new List<ShotData>();
++            foreach (var shot in referenceFrames.Keys)
++                if (library == null || library.IndexOf(shot) < 0) stale.Add(shot);
++            foreach (var shot in stale) ForgetReferenceFrame(shot);
++        }
++
++        private void ReleaseReferenceFrames()
++        {
++            foreach (var texture in referenceFrames.Values)
++                if (texture != null)
++                {
++                    if (Application.isPlaying) Destroy(texture);
++                    else DestroyImmediate(texture);
++                }
++            referenceFrames.Clear();
++        }
++    }
++}
+diff --git a/Assets/Scripts/RuntimeUI/SpatialWorkbench.Review.cs.meta b/Assets/Scripts/RuntimeUI/SpatialWorkbench.Review.cs.meta
+new file mode 100644
+index 0000000..985f592
+--- /dev/null
++++ b/Assets/Scripts/RuntimeUI/SpatialWorkbench.Review.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: f51f5a06c2834cf381b4bccddcc29616
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData:
++  assetBundleName:
++  assetBundleVariant:

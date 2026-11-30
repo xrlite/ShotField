@@ -44,7 +44,11 @@ namespace ShotField.RuntimeUI
 
         void OnEnable() => captureAction.Enable();
         void OnDisable() => captureAction.Disable();
-        void OnDestroy() => captureAction.Dispose();
+        void OnDestroy()
+        {
+            captureAction.Dispose();
+            ReleaseReferenceFrames();
+        }
 
         void Start()
         {
@@ -132,33 +136,6 @@ namespace ShotField.RuntimeUI
             currentShotIndex = library.Count - 1;
             ShowNotify($"已创建分镜: {newShot.shotId}");
             RefreshUI();
-        }
-
-        public void SavePassport()
-        {
-            if (library == null || library.Count == 0) return;
-            var shot = library.Shots[currentShotIndex];
-            try
-            {
-                EvaluateConstraints(shot);
-
-                var specs = new System.Collections.Generic.List<ConstraintSpec>(rules.Length);
-                foreach (var rule in rules)
-                    if (IsApplicable(rule)) specs.Add(rule.ToSpec());
-                shot.recordedConstraints = specs.ToArray();
-
-                var dto = ShotPassportMapper.FromShot(shot, library.SceneId, shot.recordedConstraints);
-                var path = ShotPassportStore.SaveNextRevision(dto, ShotPassportStore.ProjectFolder);
-                shot.revision = dto.revision;
-                PassportSaved?.Invoke(dto);
-                ShowNotify($"护照已保存: rev{dto.revision:D3}");
-                Debug.Log($"[镜场 ShotField] 护照已存至: {path}");
-            }
-            catch (System.Exception ex)
-            {
-                ShowNotify($"保存失败: {ex.Message}");
-                Debug.LogError($"[镜场 ShotField] 护照保存异常: {ex}");
-            }
         }
 
         private void ToggleAspect()

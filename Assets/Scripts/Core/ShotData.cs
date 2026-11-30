@@ -152,6 +152,8 @@ namespace ShotField.Core
         public ShotPassportDto.CheckSummary recordedCheck;
         [NonSerialized] public string checkedAt;
         [NonSerialized] public List<ConstraintResult> lastCheck = new List<ConstraintResult>();
+        // 运行时回看墙只展示已落盘镜头；不进入护照 JSON，保持护照格式不变。
+        [NonSerialized] public int savedRevision;
 
         public ShotData Clone()
         {

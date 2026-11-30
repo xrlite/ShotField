@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace ShotField.RuntimeUI
 {
     /// <summary>监看卡内容：直接消费 SpatialMonitor 的真实 RenderTexture，不抢相机。</summary>
-    public sealed class MonitorCardView : MonoBehaviour
+    public sealed partial class MonitorCardView : MonoBehaviour
     {
         private SpatialBlockCard _card;
         private SpatialMonitor _monitor;
@@ -53,9 +53,10 @@ namespace ShotField.RuntimeUI
             RuntimeUiFactory.CreateTmpButton(root, "ReviewVideo", "成片对照",
                 new Vector2(240f, -112f), new Vector2(108f, 48f),
                 onClick: () => _workbench?.PlayReviewVideo(_workbench.reviewVideoSource));
+            BuildReviewWall(root);
 
             _status = RuntimeUiFactory.CreateTmpLabel(root, "Status", "监看板", 18,
-                new Vector2(0f, -164f), new Vector2(560f, 32f),
+                new Vector2(-66f, -164f), new Vector2(428f, 32f),
                 new Color(0.61f, 0.63f, 0.67f));
             if (_monitor != null && _monitor.sourceCamera != null)
                 SourceCameraName = _monitor.sourceCamera.name;
