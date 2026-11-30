@@ -25,6 +25,8 @@ namespace ShotField.RuntimeUI
         private Light[] _hallLights;
         private bool[] _authoredLightsEnabled;
         private Light _rimLight;
+        private Light _tabletopFillLight;
+        private Light _tabletopKeyLight;
 
         private void Awake()
         {
@@ -53,11 +55,30 @@ namespace ShotField.RuntimeUI
             go.transform.LookAt(transform.position + Vector3.up * 0.85f);
             _rimLight = go.AddComponent<Light>();
             _rimLight.type = LightType.Spot;
-            _rimLight.color = new Color(0.68f, 0.80f, 1.0f, 1f);
-            _rimLight.intensity = 2.2f;
+            _rimLight.color = new Color(1.0f, 0.88f, 0.72f, 1f);
+            _rimLight.intensity = 28f;
             _rimLight.range = 6.5f;
-            _rimLight.spotAngle = 52f;
+            _rimLight.spotAngle = 68f;
             _rimLight.shadows = LightShadows.None;
+
+            var fillGo = new GameObject("WarmHall_TabletopFillLight");
+            fillGo.transform.SetParent(transform, false);
+            fillGo.transform.localPosition = new Vector3(-0.9f, 1.35f, 0.25f);
+            _tabletopFillLight = fillGo.AddComponent<Light>();
+            _tabletopFillLight.type = LightType.Point;
+            _tabletopFillLight.color = new Color(0.72f, 0.82f, 1.0f, 1f);
+            _tabletopFillLight.intensity = 5f;
+            _tabletopFillLight.range = 4f;
+            _tabletopFillLight.shadows = LightShadows.None;
+
+            var keyGo = new GameObject("WarmHall_TabletopKeyLight");
+            keyGo.transform.SetParent(transform, false);
+            _tabletopKeyLight = keyGo.AddComponent<Light>();
+            _tabletopKeyLight.type = LightType.Directional;
+            _tabletopKeyLight.color = new Color(1.0f, 0.93f, 0.82f, 1f);
+            _tabletopKeyLight.intensity = 0.85f;
+            _tabletopKeyLight.shadows = LightShadows.None;
+            keyGo.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
         }
 
         private void HideLegacyStage()
@@ -103,10 +124,14 @@ namespace ShotField.RuntimeUI
             bool passthrough = requested && extensionReady;
             bool tabletopMode = tabletop == null || tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
             bool visible = tabletopMode && !passthrough;
+            bool vstTabletop = tabletopMode && passthrough;
             for (int i = 0; i < _hallLights.Length; i++)
                 if (_hallLights[i] != null)
                     _hallLights[i].enabled = visible && _authoredLightsEnabled[i];
-            if (_rimLight != null) _rimLight.enabled = visible;
+            // VST 里隐藏大厅灯光，但圆桌和演员仍可见；必须保留专用桌灯，否则只剩黑轮廓。
+            if (_rimLight != null) _rimLight.enabled = vstTabletop;
+            if (_tabletopFillLight != null) _tabletopFillLight.enabled = vstTabletop;
+            if (_tabletopKeyLight != null) _tabletopKeyLight.enabled = vstTabletop;
             if (hallEnvironment != null && hallEnvironment.gameObject.activeSelf != visible)
                 hallEnvironment.gameObject.SetActive(visible);
             if (directorTable != null && tabletop != null)
