@@ -77,7 +77,6 @@ namespace ShotField.RuntimeUI
                 case PalmMenuActionKind.ReloadSnapshot: ReloadSnapshot(); return false;
                 case PalmMenuActionKind.ToggleMode: ToggleMode(); return false;
                 case PalmMenuActionKind.ToggleCard: ToggleCard(entry.CardId); return false;
-                case PalmMenuActionKind.ToggleNetwork: ToggleNetwork(); return false;
                 case PalmMenuActionKind.PerformActorTake: ToggleActorPerform(); return false;
                 case PalmMenuActionKind.OpenCommunityCatalog: ToggleCommunity(); return false;
                 case PalmMenuActionKind.ToggleDirectorDock:
@@ -152,12 +151,6 @@ namespace ShotField.RuntimeUI
             {
                 Kind = PalmMenuActionKind.ToggleMode,
                 Label = tabletop ? "回到 1:1 片场" : "进入 1:20 沙盘"
-            });
-            entries.Add(new PalmMenuEntry
-            {
-                Kind = PalmMenuActionKind.ToggleNetwork,
-                Label = Network != null && Network.Visible ? "关闭联机" : "与另一位导演一起创作",
-                Active = Network != null && Network.Visible
             });
             entries.Add(new PalmMenuEntry
             {

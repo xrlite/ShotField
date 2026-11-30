@@ -60,8 +60,9 @@ namespace ShotField.EditorTools
                 var menu = new PalmMenuState { Network = panel };
                 menu.SelectTab(PalmMenuTab.Scene);
                 var entry = menu.BuildEntries().Find(e => e.Kind == PalmMenuActionKind.ToggleNetwork);
-                Check("PalmMenu 场景栏可呼出/关闭联机", entry != null && entry.Active &&
-                    !menu.Execute(entry) && !panel.Visible, ref passed);
+                panel.SetVisible(false);
+                Check("掌心菜单无联机入口且联机面板能完全收起", entry == null &&
+                    !panel.Visible && !panel.PanelRoot.gameObject.activeInHierarchy, ref passed);
                 client.Disconnect(); host.Disconnect();
                 Check("断开后双端回到未连接", client.Session.State == NetworkSession.SessionState.Disconnected &&
                     host.Session.State == NetworkSession.SessionState.Disconnected, ref passed);

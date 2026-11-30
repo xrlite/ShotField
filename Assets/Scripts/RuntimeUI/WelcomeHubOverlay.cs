@@ -12,13 +12,11 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public sealed partial class WelcomeHubOverlay : MonoBehaviour
     {
-        private static readonly Color BgColor = new Color(0.08f, 0.09f, 0.12f, 0.94f);
-        private static readonly Color GoldBg = new Color(0.79f, 0.66f, 0.38f, 0.95f);
-        private static readonly Color GoldSoftBg = new Color(0.24f, 0.21f, 0.15f, 0.94f);
-        private static readonly Color SlateBg = new Color(0.18f, 0.20f, 0.25f, 0.92f);
-        private static readonly Color GoldText = new Color(0.89f, 0.75f, 0.44f, 1f);
-        private static readonly Color DarkInk = new Color(0.08f, 0.09f, 0.12f, 1f);
-        private static readonly Color SubInk = new Color(0.86f, 0.85f, 0.80f, 0.92f);
+        private static readonly Color BgColor = ShotFieldUI.Graphite;
+        private static readonly Color GoldBg = ShotFieldUI.Champagne;
+        private static readonly Color SlateBg = new Color(0.16f, 0.17f, 0.19f, 0.98f);
+        private static readonly Color DarkInk = new Color32(35, 38, 43, 255);
+        private static readonly Color SubInk = ShotFieldUI.Ivory;
 
         public static bool IsOpen { get; private set; }
         private Transform _head;
@@ -60,17 +58,15 @@ namespace ShotField.RuntimeUI
             var root = _panel.transform;
             // B1 实测修正：28 号 Bold 的行高需 40.6 px，原框高 40 差 0.6 px，TMP(Truncate) 直接
             // 生成 0 个字符 → 整条标题不显示。框高提到 44（实测 need 40.6），横向仍 680。
-            RuntimeUiFactory.CreateTmpLabel(root, "Title", "镜场 今天拍什么", 28, new Vector2(0f, 162f), new Vector2(680f, 44f), GoldText, FontStyle.Bold);
-            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "挑一个故事，或者写下你自己的故事。", 16, new Vector2(0f, 126f), new Vector2(680f, 28f), SubInk);
+            RuntimeUiFactory.CreateTmpLabel(root, "Title", "镜场 · 今天拍什么？", 28, new Vector2(0f, 162f), new Vector2(680f, 44f), SubInk, FontStyle.Bold);
 
             BuildMainEntries(root);
             BuildCasesView(root);
             _casesGroup.SetActive(false);
 
-            _statusLabel = RuntimeUiFactory.CreateTmpLabel(root, "HubStatus", "今天想拍什么？", 14, new Vector2(-80f, -168f), new Vector2(520f, 30f), GoldText);
-            CreateEntryButton(root, "SkipHubBtn", "先去沙盘看看", SlateBg, SubInk, new Vector2(280f, -168f), new Vector2(148f, 34f), 13, CloseOverlay);
-            // 重置召回（C-1）：hub 开着时胶囊栏被 SetSuppressed 收起，那个「重置面前」点不到，故在 hub 上补一个。
-            CreateEntryButton(root, "ResetHubBtn", "移到眼前", SlateBg, SubInk, new Vector2(282f, -134f), new Vector2(144f, 30f), 13, RecallToFront);
+            _statusLabel = RuntimeUiFactory.CreateTmpLabel(root, "HubStatus", "", 16, new Vector2(0f, -184f), new Vector2(600f, 28f), ShotFieldUI.Silver);
+            ShotFieldUI.CreateButton(root, ShotFieldUI.ButtonKind.Text, "先去沙盘逛逛", new Vector2(0f, -146f), 210f, CloseOverlay).gameObject.name = "SkipHubBtn";
+            ShotFieldUI.CreateButton(root, ShotFieldUI.ButtonKind.Text, "移到眼前", new Vector2(266f, -146f), 152f, RecallToFront).gameObject.name = "ResetHubBtn";
 
             SpatialUiMotion.AttachButtonMotion(_panel);
             IsOpen = true;
@@ -86,13 +82,13 @@ namespace ShotField.RuntimeUI
             _mainGroup = RuntimeUiFactory.CreatePanel(root, "MainGroup", Color.clear, new Vector2(0f, -14f), new Vector2(710f, 250f));
             _mainGroup.GetComponent<Image>().raycastTarget = false;
             bool hasSaved = WelcomeHubProjectState.HasSavedProject();
-            CreateCard(_mainGroup.transform, "NewIdeaBtn", "我有一个创意", "从一句话开始\n什么故事都行",
-                !hasSaved ? GoldBg : SlateBg, !hasSaved ? DarkInk : Color.white, new Vector2(-228f, 4f), OnNewIdeaClicked);
-            CreateCard(_mainGroup.transform, "CasesBtn", "从案例开始", "先看一段现成的戏\n再换别的故事",
-                !hasSaved ? GoldSoftBg : SlateBg, !hasSaved ? GoldText : Color.white, new Vector2(0f, 4f), () => ShowCasesView(true));
-            string contSub = hasSaved ? "恢复上次保存的项目进度\n与分镜护照状态" : "这里还空着\n先去拍第一场";
-            CreateCard(_mainGroup.transform, "ContinueBtn", "继续我的项目", contSub,
-                hasSaved ? GoldBg : SlateBg, hasSaved ? DarkInk : SubInk, new Vector2(228f, 4f), OnContinueClicked);
+            CreateCard(_mainGroup.transform, "NewIdeaBtn", "从一句话开始", "写下想法，什么故事都行",
+                new Vector2(-236f, 16f), OnNewIdeaClicked, primary: true);
+            CreateCard(_mainGroup.transform, "CasesBtn", "跟着案例拍一遍", "进《桌上的信》边玩边学",
+                new Vector2(0f, 16f), () => ShowCasesView(true));
+            CreateCard(_mainGroup.transform, "ContinueBtn", "继续上次的故事",
+                hasSaved ? "接着上次的镜头继续" : "这里还空着，先去拍第一场",
+                new Vector2(236f, 16f), OnContinueClicked, enabled: hasSaved);
         }
 
         private void BuildCasesView(Transform root)
@@ -102,23 +98,25 @@ namespace ShotField.RuntimeUI
             var t = _casesGroup.transform;
             CreateEntryButton(t, "BackBtn", "← 返回入口", SlateBg, SubInk, new Vector2(-276f, 98f), new Vector2(124f, 34f), 14, () => ShowCasesView(false));
             RuntimeUiFactory.CreateTmpLabel(t, "CasesHeader", "挑一个故事，随时能换", 15, new Vector2(70f, 98f), new Vector2(520f, 32f), SubInk);
-            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》 一封信，两个人，一间屋子", GoldBg, DarkInk, new Vector2(0f, 36f), new Vector2(660f, 52f), 16, OnSelectLetterDemo);
-            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》 太空里，一次交接", GoldSoftBg, GoldText, new Vector2(0f, -26f), new Vector2(660f, 44f), 14, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
-            CreateEntryButton(t, "CaseXianxiaBtn", "《云巅问道》 云海之上，两人拔剑", SlateBg, SubInk, new Vector2(-168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 仙侠山巅：剑修在云海悬崖前拔剑对峙。"));
-            CreateEntryButton(t, "CaseChaseBtn", "《霓虹极速》 夜街深处，两车交错", SlateBg, SubInk, new Vector2(168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 城市夜街追车：两辆车在立交桥下高速交错。"));
+            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》· 一封信，一间屋", GoldBg, DarkInk, new Vector2(0f, 36f), new Vector2(660f, 52f), 16, OnSelectLetterDemo);
+            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》· 太空交接", SlateBg, SubInk, new Vector2(0f, -26f), new Vector2(660f, 44f), 14, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
+            CreateEntryButton(t, "CaseXianxiaBtn", "《云巅问道》· 云海拔剑", SlateBg, SubInk, new Vector2(-168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 仙侠山巅：剑修在云海悬崖前拔剑对峙。"));
+            CreateEntryButton(t, "CaseChaseBtn", "《霓虹极速》· 夜街追逐", SlateBg, SubInk, new Vector2(168f, -82f), new Vector2(322f, 42f), 13, () => OnSelectGenreStarter("外景 城市夜街追车：两辆车在立交桥下高速交错。"));
         }
 
         private static void CreateCard(Transform parent, string name, string title, string sub,
-            Color bg, Color fg, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+            Vector2 pos, UnityEngine.Events.UnityAction onClick, bool primary = false, bool enabled = true)
         {
-            var go = RuntimeUiFactory.CreatePanel(parent, name, bg, pos, new Vector2(212f, 206f));
-            SpatialGlass.Apply(go.GetComponent<Image>(), bg, 22f);
+            var go = RuntimeUiFactory.CreatePanel(parent, name, SlateBg, pos, new Vector2(220f, 150f));
+            var glass = SpatialGlass.Apply(go.GetComponent<Image>(), SlateBg, ShotFieldUI.ButtonCornerPixels);
+            if (primary && glass != null) glass.SetColor("_BorderColor", GoldBg);
             var btn = go.AddComponent<Button>();
+            btn.interactable = enabled;
             btn.onClick.AddListener(onClick);
-            RuntimeUiFactory.CreateTmpLabel(go.transform, "Title", title, 20,
-                new Vector2(0f, 46f), new Vector2(190f, 36f), fg, FontStyle.Bold);
-            RuntimeUiFactory.CreateTmpLabel(go.transform, "Sub", sub, 13,
-                new Vector2(0f, -28f), new Vector2(188f, 88f), fg);
+            RuntimeUiFactory.CreateTmpLabel(go.transform, "Title", title, ShotFieldUI.H2,
+                new Vector2(0f, 36f), new Vector2(206f, 44f), enabled ? SubInk : ShotFieldUI.Silver, FontStyle.Bold);
+            RuntimeUiFactory.CreateTmpLabel(go.transform, "Sub", sub, ShotFieldUI.Caption,
+                new Vector2(0f, -26f), new Vector2(197f, 62f), enabled ? SubInk : ShotFieldUI.Silver);
         }
 
         private static void CreateEntryButton(Transform parent, string name, string text, Color bg, Color fg,
@@ -137,14 +135,14 @@ namespace ShotField.RuntimeUI
             if (_mainGroup != null) _mainGroup.SetActive(!show);
             if (_casesGroup != null) _casesGroup.SetActive(show);
             if (_statusLabel != null)
-                _statusLabel.text = show ? "挑一个故事，随时能换" : "今天想拍什么？";
+                _statusLabel.text = "";
         }
 
         private void OnNewIdeaClicked()
         {
             WelcomeHubProjectState.BeginNewIdea();
             CloseOverlay();
-            FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput("", "请输入你的创意或剧本，点击「1. 拆解时间/地点/人物」");
+            FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput("", "写下你的想法，再点「拆解剧本」");
         }
 
         private void OnSelectLetterDemo()
@@ -152,7 +150,7 @@ namespace ShotField.RuntimeUI
             WelcomeHubProjectState.BeginLetterDemoCase();
             CloseOverlay();
             FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(
-                WelcomeHubProjectState.LetterDemoScript, "已载入示范案例《桌上的信》，可直接拆解或修改");
+                WelcomeHubProjectState.LetterDemoScript, "已打开《桌上的信》，可修改或拆解");
         }
 
         private void OnSelectGenreStarter(string starterScript)

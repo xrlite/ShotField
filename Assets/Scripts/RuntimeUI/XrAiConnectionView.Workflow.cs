@@ -25,9 +25,9 @@ namespace ShotField.RuntimeUI
 
         private void BuildWorkflow(RectTransform parent)
         {
-            _workflow = RuntimeUiFactory.CreatePanel(parent, "DirectorWorkflow", PanelColor,
-                new Vector2(0f, 178f), new Vector2(526f, 264f));
+            _workflow = CreateGroup(parent, "DirectorWorkflow");
             var root = _workflow.transform;
+            root.localScale = Vector3.one * 0.70f;
             _summary = RuntimeUiFactory.CreateTmpLabel(root, "Shots", "", 16, new Vector2(0, 56), new Vector2(488, 136));
             _summary.alignment = TextAlignmentOptions.TopLeft;
             _workflowStatus = RuntimeUiFactory.CreateTmpLabel(root, "WorkflowStatus", "", 14,
@@ -67,8 +67,7 @@ namespace ShotField.RuntimeUI
             _summary.text = _staged.sceneTitle + "\n" +
                 string.Join("\n", _staged.items.ConvertAll(x => $"{x.label}  {x.actionText}"));
             _workflowStatus.text = "请核对镜头，然后确认";
-            _workflow.SetActive(true);
-            _settings.SetActive(false);
+            ShowWorkflow();
             return "在线提案已进入导演工作流";
         }
 
@@ -99,7 +98,7 @@ namespace ShotField.RuntimeUI
         {
             _chain.OnApplied -= Applied;
             _commandsComplete = report.executedCount == _staged.items.Count && report.readbackFailedCount == 0;
-            _workflow.SetActive(true);
+            ShowWorkflow();
             _workflowStatus.text = _commandsComplete
                 ? "三镜头确认完成。排好演员，再进入片场"
                 : $"仅 {report.executedCount} 镜头通过，请处理取消或失败项后重试";
@@ -171,6 +170,7 @@ namespace ShotField.RuntimeUI
 
         private void OnDestroy()
         {
+            DisposeDrawer();
             if (_chain != null) _chain.OnApplied -= Applied;
             if (_tabletopNavigation.valid) _tabletopNavigation.Remove();
         }

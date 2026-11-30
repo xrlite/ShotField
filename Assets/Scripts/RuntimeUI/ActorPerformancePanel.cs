@@ -22,12 +22,12 @@ namespace ShotField.RuntimeUI
             if (_possession == null) _possession = FindAnyObjectByType<ActorPossessionController>();
         }
 
-        public string TogglePossessRecord()
+        public string TogglePossessRecord(Transform leftHand = null, Transform rightHand = null)
         {
             Resolve();
             var actor = ResolveTargetActor();
             if (_possession == null || actor == null)
-                return LastNote = "未找到可附身演员或 Possession 控制器";
+                return LastNote = "请先选择一位能表演的演员";
 
             if (_possession.IsRecording)
             {
@@ -38,8 +38,8 @@ namespace ShotField.RuntimeUI
             }
 
             var cam = Camera.main != null ? Camera.main.transform : null;
-            var left = GameObject.Find("XRController_Left")?.transform ?? cam;
-            var right = GameObject.Find("XRController_Right")?.transform ?? cam;
+            var left = leftHand ?? GameObject.Find("XRController_Left")?.transform ?? cam;
+            var right = rightHand ?? GameObject.Find("XRController_Right")?.transform ?? cam;
             _possession.Possess(actor, cam, left, right);
             _possession.StartRecording($"Perf_{_clipSeq++:00}");
             return LastNote = $"正在 1:1 附身录制 [{actor.name}]… 再次点击结束并回放";

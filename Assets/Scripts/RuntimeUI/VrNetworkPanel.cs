@@ -51,7 +51,7 @@ namespace ShotField.RuntimeUI
             _root.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.15f, 0.97f);
             var rt = (RectTransform)_root.transform;
             rt.sizeDelta = new Vector2(460f, 340f); rt.localScale = Vector3.one * 0.001f;
-            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "一起创作", 26, new Vector2(0f, 140f),
+            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "创作房间", 26, new Vector2(0f, 140f),
                 new Vector2(420f, 40f), Color.white);
             _status = RuntimeUiFactory.CreateTmpLabel(rt, "Status", "未连接", 14, new Vector2(0f, 104f),
                 new Vector2(420f, 44f));
@@ -103,14 +103,14 @@ namespace ShotField.RuntimeUI
         private void Place()
         {
             if (headAnchor == null) return;
-            _root.transform.position = headAnchor.position + headAnchor.forward * 0.8f - headAnchor.up * 0.05f;
+            _root.transform.position = headAnchor.position + headAnchor.forward * 1.05f - headAnchor.up * 0.05f;
             Vector3 away = _root.transform.position - headAnchor.position;
             _root.transform.rotation = Quaternion.LookRotation(away.normalized, headAnchor.up);
         }
 
         private void Refresh()
         {
-            if (_status != null) _status.text = controller != null ? controller.Status : "未绑定联机会话";
+            if (_status != null) _status.text = controller != null ? controller.Status : "联机暂不可用";
         }
 
         private void LateUpdate()

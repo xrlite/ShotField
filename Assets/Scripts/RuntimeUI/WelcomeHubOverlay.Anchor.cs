@@ -147,16 +147,16 @@ namespace ShotField.RuntimeUI
             float yaw = YawAngleTo(_head.forward, transform.position - _head.position);
             _offAngleSeconds = yaw > ReangleDegrees ? _offAngleSeconds + Time.deltaTime : 0f;
             if (ShouldRepose(_offAngleSeconds, IsOutOfRange(_head.position, _anchorHeadPosition))
-                || IsVerticalDrift(transform.position.y, _head.position.y)) BeginRepose();
+                || Mathf.Abs(transform.position.y - FrontWithTabletopClearance().y) > MaxVerticalDrift) BeginRepose();
         }
 
         /// <summary>未锁位前的跟头；位姿未就绪时面板原地不动，等追踪位姿到位。</summary>
         private void FollowHead(bool immediate)
         {
             if (_head == null || !IsHeadPoseValid(_head.position)) return;
-            Vector3 target = FrontOfHead(_head.position, _head.forward);
+            Vector3 target = FrontWithTabletopClearance();
             transform.position = immediate ? target : Vector3.Lerp(transform.position, target, Time.deltaTime * FollowLerp);
-            Vector3 look = transform.position - _head.position;
+            Vector3 look = Vector3.ProjectOnPlane(transform.position - _head.position, Vector3.up);
             if (look.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
         }
 
@@ -166,8 +166,8 @@ namespace ShotField.RuntimeUI
             if (_head == null || !IsHeadPoseValid(_head.position)) return;
             _reposeFromPosition = transform.position;
             _reposeFromRotation = transform.rotation;
-            _reposeToPosition = FrontOfHead(_head.position, _head.forward);
-            Vector3 look = _reposeToPosition - _head.position;
+            _reposeToPosition = FrontWithTabletopClearance();
+            Vector3 look = Vector3.ProjectOnPlane(_reposeToPosition - _head.position, Vector3.up);
             _reposeToRotation = look.sqrMagnitude > 0.001f
                 ? Quaternion.LookRotation(look.normalized, Vector3.up)
                 : _reposeFromRotation;

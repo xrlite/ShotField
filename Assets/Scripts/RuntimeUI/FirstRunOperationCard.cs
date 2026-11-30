@@ -22,9 +22,9 @@ namespace ShotField.RuntimeUI
         private readonly bool[] _done = new bool[3];
         private readonly string[] _stepTexts =
         {
-            "1. 沙盘排走位：拖动 ActorA 调整站位",
-            "2. 一键进片场：点下方「进入 1:1 片场」",
-            "3. 演一镜/拍一镜：左手掌心点「上场演这镜」"
+            "1. 把桌上的演员摆到想拍的位置",
+            "2. 点「进入 1:1 片场」寻找机位",
+            "3. 找好角度后，点「拍一镜」"
         };
 
         private Transform _head;
@@ -64,7 +64,7 @@ namespace ShotField.RuntimeUI
             var glass = RuntimeUiFactory.CreatePanel(rt, "Glass", Glass, Vector2.zero, rt.sizeDelta);
             SpatialGlass.Apply(glass.GetComponent<Image>(), Glass, 32f);
             glass.GetComponent<Image>().raycastTarget = false;
-            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "镜场 - 快速上手 (3 步)", 22,
+            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "快速上手", 22,
                 new Vector2(-60f, 76f), new Vector2(380f, 34f), Gold, FontStyle.Bold);
 
             CreateSkipButton(rt, new Vector2(205f, 76f), new Vector2(110f, 32f));

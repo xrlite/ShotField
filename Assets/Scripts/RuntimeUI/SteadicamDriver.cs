@@ -30,7 +30,7 @@ namespace ShotField.RuntimeUI
             {
                 switch (Mode)
                 {
-                    case CameraStabilizerMode.Steadicam: return "斯坦尼康";
+                    case CameraStabilizerMode.Steadicam: return "平滑";
                     case CameraStabilizerMode.TripodLocked: return "三脚架";
                     default: return "手持";
                 }

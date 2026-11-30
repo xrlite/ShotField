@@ -28,9 +28,7 @@ namespace ShotField.RuntimeUI
 
         private void BuildSettings()
         {
-            var root = _settings.transform;
-            RuntimeUiFactory.CreateTmpLabel(root, "Title", "AI 服务设置", 24, new Vector2(0, 200),
-                new Vector2(600, 36));
+            var root = _aiSection;
             _llmTab = RuntimeUiFactory.CreateTmpButton(root, "LlmTab", "大模型", new Vector2(-100, 166),
                 new Vector2(180, 34), onClick: () => SetServiceTab(0));
             _tripoTab = RuntimeUiFactory.CreateTmpButton(root, "TripoTab", "3D 资产", new Vector2(100, 166),
@@ -158,16 +156,16 @@ namespace ShotField.RuntimeUI
                 _providerButtons[i].GetComponentInChildren<TMP_Text>().text =
                     (i == _providerIndex ? "● " : "") + ProviderNames[i];
                 _providerButtons[i].GetComponent<Image>().color = i == _providerIndex
-                    ? new Color(0.36f, 0.29f, 0.18f, 0.98f) : new Color(0.24f, 0.26f, 0.30f, 0.95f);
+                    ? new Color(0.36f, 0.37f, 0.39f, 0.98f) : ShotFieldUI.Graphite;
             }
         }
 
         private void UpdateTabButtons()
         {
             if (_llmTab != null) _llmTab.GetComponent<Image>().color = _serviceTab == 0
-                ? new Color(0.36f, 0.29f, 0.18f, 0.98f) : new Color(0.24f, 0.26f, 0.30f, 0.95f);
+                ? new Color(0.36f, 0.37f, 0.39f, 0.98f) : ShotFieldUI.Graphite;
             if (_tripoTab != null) _tripoTab.GetComponent<Image>().color = _serviceTab == 1
-                ? new Color(0.36f, 0.29f, 0.18f, 0.98f) : new Color(0.24f, 0.26f, 0.30f, 0.95f);
+                ? new Color(0.36f, 0.37f, 0.39f, 0.98f) : ShotFieldUI.Graphite;
         }
     }
 }

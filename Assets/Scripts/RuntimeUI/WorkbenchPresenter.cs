@@ -77,16 +77,18 @@ namespace ShotField.RuntimeUI
             LastExportPath = null;
             var shot = SelectedShot;
             if (shot == null) { ShowNotify("请先选择镜头"); return; }
-            var folder = Path.Combine(SceneEditStateStore.ResolveFolder(), "ReferencePackages");
-            var path = Path.Combine(folder, $"ShotField_{DateTime.Now:yyyyMMdd_HHmm_ssfff}_{Guid.NewGuid():N}.zip");
+            if (monitor == null) { ShowNotify("监看相机暂不可用"); return; }
             try
             {
-                Directory.CreateDirectory(folder);
-                string msg = SpatialStudioLayout.ExportDynamicOrStatic(this, shot, monitor, path);
-                LastExportPath = path;
-                ShowNotify(msg);
+                LastExportPath = ReferencePackageLocation.Export(this, shot);
+                ShowNotify(ReferencePackageLocation.Receipt);
             }
-            catch (Exception) { ShowNotify("参考包未能保存，请检查存储空间后重试"); }
+            catch (InvalidDataException) { ShowNotify("参考包未通过校验，请重新导出"); }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[ExportReferencePackage] " + ex.GetType().Name);
+                ShowNotify("参考包未能保存，请检查存储空间后重试");
+            }
         }
 
         public void PlayReviewVideo(string source)

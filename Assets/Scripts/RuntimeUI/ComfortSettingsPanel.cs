@@ -64,7 +64,7 @@ namespace ShotField.RuntimeUI
             if (controller == null) return;
             controller.TriggerPanic();
             RefreshUI();
-            ShowFeedback("已触发急救：瞬移+满暗角+最低速！");
+            ShowFeedback("已启用舒适模式");
         }
 
         public void AnswerFirstQuestion(int answerIndex)
@@ -80,13 +80,13 @@ namespace ShotField.RuntimeUI
         {
             if (controller == null) return;
             if (locomotionModeText != null)
-                locomotionModeText.text = $"移动: {LocomotionName(controller.locomotionMode)}";
+                locomotionModeText.text = $"移动方式: {LocomotionName(controller.locomotionMode)}";
             if (vignetteText != null)
                 vignetteText.text = $"暗角: {Mathf.RoundToInt(controller.vignetteIntensity * 100f)}%";
             if (snapAngleText != null)
                 snapAngleText.text = $"转向: {Mathf.RoundToInt(controller.snapTurnAngle)}°";
             if (heightModeText != null)
-                heightModeText.text = $"身高: {HeightName(controller.heightMode)}";
+                heightModeText.text = $"身高匹配: {HeightName(controller.heightMode)}";
         }
 
         private static string LocomotionName(LocomotionMode mode) => mode switch
@@ -122,10 +122,10 @@ namespace ShotField.RuntimeUI
             var rt = host.GetComponent<RectTransform>();
             if (rt != null) rt.sizeDelta = new Vector2(360f, 320f);
 
-            panel.locomotionModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "LocoLabel", "移动: 瞬移", 14, new Vector2(0f, 100f));
+            panel.locomotionModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "LocoLabel", "移动方式: 瞬移", 14, new Vector2(0f, 100f));
             panel.vignetteText = RuntimeUiFactory.CreateTmpLabel(host.transform, "VignetteLabel", "暗角: 60%", 14, new Vector2(0f, 60f));
             panel.snapAngleText = RuntimeUiFactory.CreateTmpLabel(host.transform, "SnapLabel", "转向: 45°", 14, new Vector2(0f, 20f));
-            panel.heightModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "HeightLabel", "身高: 自动", 14, new Vector2(0f, -20f));
+            panel.heightModeText = RuntimeUiFactory.CreateTmpLabel(host.transform, "HeightLabel", "身高匹配: 自动", 14, new Vector2(0f, -20f));
             panel.statusFeedbackText = RuntimeUiFactory.CreateTmpLabel(host.transform, "StatusLabel", "就绪", 12, new Vector2(0f, -60f));
 
             var panicGo = new GameObject("PanicButton");

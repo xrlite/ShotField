@@ -1,71 +1,77 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ShotField.RuntimeUI
 {
-    /// <summary>
-    /// 空间大屏五步导演工作台：与手表快捷菜单职责分离，专注精密设置与全流程串联。
-    /// 5 个标签页：剧本建景 / 沙盘排演 / 1:1 演绎 / 剪辑导轨 / 导出成片。
-    /// </summary>
+    /// <summary>五页导演工作台的内容，随左栏选择显示在同一个右抽屉。</summary>
     public sealed partial class DirectorDockPanel : MonoBehaviour
     {
-        private static readonly Color BgColor = new Color(0.09f, 0.10f, 0.13f, 0.94f);
-        private static readonly Color TabNormal = new Color(0.20f, 0.23f, 0.28f, 0.95f);
-        private static readonly Color TabActive = new Color(0.79f, 0.66f, 0.38f, 1f);
-        private static readonly string[] TabNames = { "剧本建景", "沙盘排演", "1:1 演绎", "剪辑导轨", "导出交接" };
+        private static readonly Color TabNormal = new Color(0.19f, 0.20f, 0.22f, 0.95f);
+        private static readonly Color TabActive = ShotFieldUI.Champagne;
+        private readonly GameObject[] _pages = new GameObject[5];
 
         private GameObject _panel;
-        private readonly GameObject[] _pages = new GameObject[5];
-        private readonly Image[] _tabImgs = new Image[5];
-        private readonly TMP_Text[] _tabLabels = new TMP_Text[5];
-        private static readonly Color ActiveText = new Color(0.13f, 0.10f, 0.07f, 1f);
         private TMP_Text _status;
-        private int _activeTab = -1;
+        private int _activeTab;
+        private Action _openDrawer, _closeDrawer;
+        private ScaleToggleCapsule _capsule;
 
         public bool IsOpen => _panel != null && _panel.activeInHierarchy;
+        internal int ActiveTab => _activeTab;
 
-        public static DirectorDockPanel Create(RectTransform parent)
+        internal static DirectorDockPanel Create(RectTransform parent, ScaleToggleCapsule capsule,
+            Action openDrawer, Action closeDrawer)
         {
-            var dock = parent.gameObject.AddComponent<DirectorDockPanel>();
+            var dock = capsule.gameObject.AddComponent<DirectorDockPanel>();
+            dock._capsule = capsule;
+            dock._openDrawer = openDrawer;
+            dock._closeDrawer = closeDrawer;
             dock.Build(parent);
             return dock;
         }
 
         public void Toggle()
         {
-            if (_panel == null) return;
-            bool next = !_panel.activeSelf;
-            _panel.SetActive(next);
-            if (next && _activeTab < 0) SelectTab(0);
+            if (IsOpen) Close();
+            else OpenTab(_activeTab);
         }
 
         public void OpenTab(int index)
         {
             if (_panel == null) return;
-            _panel.SetActive(true);
             SelectTab(index);
+            _openDrawer();
+            _panel.SetActive(true);
         }
 
         public void Close()
+        {
+            if (IsOpen) _closeDrawer();
+        }
+
+        internal void HidePage()
         {
             if (_panel != null) _panel.SetActive(false);
         }
 
         private void Build(RectTransform parent)
         {
-            _panel = RuntimeUiFactory.CreatePanel(parent, "DirectorDockPanel", BgColor,
-                new Vector2(0f, 360f), new Vector2(740f, 382f));
+            _panel = new GameObject("DirectorDockPanel", typeof(RectTransform));
             var rect = (RectTransform)_panel.transform;
-            rect.anchoredPosition3D = new Vector3(0f, 360f, 500f);
-            rect.localScale = Vector3.one * 1.15f;
-            SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 24f);
-            _panel.AddComponent<SpatialUiMotion>();
+            rect.SetParent(parent, false);
+            rect.sizeDelta = new Vector2(690f, 355f);
+            rect.localScale = Vector3.one * 0.56f;
 
-            BuildTabs(_panel.transform);
-
-            _status = RuntimeUiFactory.CreateTmpLabel(_panel.transform, "DockStatus", "",
-                22, new Vector2(0f, -167f), new Vector2(688f, 38f), new Color(0.87f, 0.82f, 0.72f));
+            for (int i = 0; i < _pages.Length; i++)
+            {
+                var page = new GameObject("Page_" + i, typeof(RectTransform));
+                page.transform.SetParent(rect, false);
+                _pages[i] = page;
+            }
+            _status = RuntimeUiFactory.CreateTmpLabel(rect, "DockStatus", "",
+                22, new Vector2(0f, -174f), new Vector2(688f, 44f), ShotFieldUI.Silver);
 
             BuildPage1ScriptAndScene(_pages[0].transform);
             BuildPage2TabletopRoam(_pages[1].transform);
@@ -73,50 +79,25 @@ namespace ShotField.RuntimeUI
             BuildPage4Timeline(_pages[3].transform);
             BuildPage5Export(_pages[4].transform);
 
+            SelectTab(0);
             SpatialUiMotion.AttachButtonMotion(_panel);
             _panel.SetActive(false);
-        }
-
-        private void BuildTabs(Transform root)
-        {
-            for (int i = 0; i < _pages.Length; i++)
-            {
-                int idx = i;
-                var btn = RuntimeUiFactory.CreateTmpButton(root, "Tab_" + i, TabNames[i],
-                    new Vector2(-280f + i * 140f, 151f), new Vector2(132f, 47f),
-                    TabNormal, () => SelectTab(idx));
-                _tabImgs[i] = btn.GetComponent<Image>();
-                _tabLabels[i] = btn.GetComponentInChildren<TMP_Text>();
-                _tabLabels[i].fontSize = 26f;
-                _tabLabels[i].fontStyle = FontStyles.Bold;
-                var page = RuntimeUiFactory.CreatePanel(root, "Page_" + i, new Color(0f, 0f, 0f, 0f),
-                    new Vector2(0f, -4f), new Vector2(690f, 251f));
-                page.GetComponent<Image>().raycastTarget = false;
-                _pages[i] = page;
-            }
-
         }
 
         private void SelectTab(int index)
         {
             _activeTab = Mathf.Clamp(index, 0, 4);
-            for (int i = 0; i < _pages.Length; i++)
-            {
-                bool active = i == _activeTab;
-                if (_pages[i] != null) _pages[i].SetActive(active);
-                if (_tabImgs[i] != null) _tabImgs[i].color = active ? TabActive : TabNormal;
-                if (_tabLabels[i] != null) _tabLabels[i].color = active ? ActiveText : Color.white;
-            }
+            for (int i = 0; i < _pages.Length; i++) _pages[i].SetActive(i == _activeTab);
             SetStatus("");
         }
 
         private static Button CreateDockButton(Transform parent, string name, string caption, Vector2 position,
             Vector2 size, Color? background = null, UnityEngine.Events.UnityAction onClick = null)
         {
-            var button = RuntimeUiFactory.CreateTmpButton(parent, name, caption, position, size, background, onClick);
+            var button = RuntimeUiFactory.CreateTmpButton(parent, name, caption, position, size, background == TabActive ? TabNormal : background, onClick);
             var label = button.GetComponentInChildren<TMP_Text>();
             label.fontSize = 22f;
-            if (background == TabActive) label.color = ActiveText;
+            label.color = ShotFieldUI.Ivory;
             return button;
         }
 

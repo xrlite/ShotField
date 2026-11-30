@@ -85,7 +85,8 @@ namespace ShotField.RuntimeUI
             }
             catch (Exception ex)
             {
-                if (this != null) SetStatus("请求失败：" + ex.Message);
+                Debug.LogWarning("[SettingsDrawer] " + ex.GetType().Name);
+                if (this != null) SetStatus("连接未完成，请检查服务设置后重试");
             }
             finally
             {

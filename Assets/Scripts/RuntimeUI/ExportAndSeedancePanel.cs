@@ -47,17 +47,14 @@ namespace ShotField.RuntimeUI
             if (workbench.monitor == null)
                 return LastStatus = "导出失败：找不到监看相机，无法生成参考帧";
 
-            string outDir = Path.Combine(Application.persistentDataPath, "Exports");
-            string path = Path.Combine(outDir,
-                $"ShotField_{shot.shotId}_{DateTime.Now:yyyyMMdd_HHmm_ssfff}.zip");
             try
             {
-                Directory.CreateDirectory(outDir);
-                string message = SpatialStudioLayout.ExportDynamicOrStatic(workbench, shot, workbench.monitor, path);
-                if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
-                    !File.Exists(path) || new FileInfo(path).Length == 0 || entries.Count < 3)
-                    return LastStatus = "导出失败：参考包校验未通过（缺少护照、清单或参考帧）";
-                return LastStatus = message;
+                ReferencePackageLocation.Export(workbench, shot);
+                return LastStatus = ReferencePackageLocation.Receipt;
+            }
+            catch (InvalidDataException)
+            {
+                return LastStatus = "参考包未通过校验，请重新导出";
             }
             catch (Exception ex)
             {
