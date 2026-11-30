@@ -27,6 +27,7 @@ namespace ShotField.RuntimeUI
         private Light _rimLight;
         private Light _tabletopFillLight;
         private Light _tabletopKeyLight;
+        private FirstScreenBrandMoment _brandMoment;
 
         private void Awake()
         {
@@ -44,6 +45,8 @@ namespace ShotField.RuntimeUI
             }
             HideLegacyStage();
             EnsureRimLight();
+            _brandMoment = GetComponent<FirstScreenBrandMoment>() ?? gameObject.AddComponent<FirstScreenBrandMoment>();
+            _brandMoment.Play();
         }
 
         private void EnsureRimLight()
@@ -132,6 +135,7 @@ namespace ShotField.RuntimeUI
             if (_rimLight != null) _rimLight.enabled = vstTabletop;
             if (_tabletopFillLight != null) _tabletopFillLight.enabled = vstTabletop;
             if (_tabletopKeyLight != null) _tabletopKeyLight.enabled = vstTabletop;
+            if (vstTabletop && _brandMoment != null) _brandMoment.ApplyWarmPassthroughOnce();
             if (hallEnvironment != null && hallEnvironment.gameObject.activeSelf != visible)
                 hallEnvironment.gameObject.SetActive(visible);
             if (directorTable != null && tabletop != null)

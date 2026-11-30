@@ -12,6 +12,7 @@
     "Unity.XR.CoreUtils",
     "ByteDance.PICO.Platform",
     "ByteDance.PICO.XR",
+    "Unity.XR.OpenXR",
     "Unity.XR.Hands",
     "GUID:774f0e7b520e24644b448f5ac7fa5d94"
   ],
