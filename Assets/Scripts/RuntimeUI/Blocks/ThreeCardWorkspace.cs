@@ -36,7 +36,31 @@ namespace ShotField.RuntimeUI
             RebindEditorPreviewHead();
         }
 
-        private void LateUpdate() => RebindEditorPreviewHead();
+        private void LateUpdate()
+        {
+            RebindEditorPreviewHead();
+            if (Application.isEditor) return;
+
+            // 设备端头部会随 XR 追踪持续移动；卡片不能只在打开瞬间钉在世界坐标。
+            // 只追随未被抓取的卡片，避免和用户的拖拽/缩放打架。
+            var cam = Camera.main;
+            if (cam != null && _head != cam.transform)
+            {
+                _head = cam.transform;
+                if (_registry != null) _registry.headAnchor = _head;
+                foreach (var card in _cards.Values)
+                    if (card != null) card.RebindHead(_head);
+            }
+            if (AnyOpen && _registry != null && _head != null && !AnyGrabbed())
+                _registry.Layout();
+        }
+
+        private bool AnyGrabbed()
+        {
+            foreach (var card in _cards.Values)
+                if (card != null && card.IsGrabbed) return true;
+            return false;
+        }
 
         private void RebindEditorPreviewHead()
         {
