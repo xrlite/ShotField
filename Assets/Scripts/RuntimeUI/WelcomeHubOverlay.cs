@@ -46,7 +46,12 @@ namespace ShotField.RuntimeUI
             rt.sizeDelta = new Vector2(760f, 410f);
             // B1：0.001 → 0.00135，面板世界尺寸 760×410 → 1.026×0.5535 m。
             // 锚位/重贴判据（45°/0.8s/1.5m/0.5m）全走世界坐标与度，不依赖本缩放，故无需联动改。
-            rt.localScale = Vector3.one * 0.00135f;
+            // B2（2026-11-29 · WorkBuddy 模拟器实测）：0.00135 → 0.0020，世界尺寸 1.52×0.82 m。
+            // 依据：pico-cli 空间截图 emu_welcome_01.png，面板在头显里只占约 27% 画幅宽，
+            // 13 px 副标题的实际视角高度 ≈ 0.9°，低于可读下限，三张卡片的说明文字完全读不出。
+            // 0.0020 后 20 px 标题 ≈ 1.8°、13 px 副标题 ≈ 1.2°，且 62° 画幅宽仍留有边距。
+            // 只放大缩放，不动 AnchorDistance=1.25——它与 ReplaceDistance=1.5 的距离余量绑定。
+            rt.localScale = Vector3.one * 0.0020f;
 
             _panel = RuntimeUiFactory.CreatePanel(rt, "WelcomePanel", BgColor, Vector2.zero, rt.sizeDelta);
             SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 28f);

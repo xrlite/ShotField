@@ -15,10 +15,10 @@ namespace ShotField.RuntimeUI
         private void Awake()
         {
             grab = handle.GetComponent<XRGrabInteractable>();
-            CreateModeButton("Free", -231, SelectFree);
-            CreateModeButton("Entry", -77, () => SelectPreset(0));
-            CreateModeButton("Letter", 77, () => SelectPreset(1));
-            CreateModeButton("Reaction", 231, () => SelectPreset(2));
+            CreateModeButton("自由机位", -231, SelectFree);
+            CreateModeButton("全景", -77, () => SelectPreset(0));
+            CreateModeButton("中景", 77, () => SelectPreset(1));
+            CreateModeButton("特写", 231, () => SelectPreset(2));
             SelectFree();
         }
 
@@ -54,23 +54,19 @@ namespace ShotField.RuntimeUI
 
         private void CreateModeButton(string label, float x, UnityEngine.Events.UnityAction action)
         {
-            var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
+            // 2026-11-29 · WorkBuddy：原实现用 UGUI Text + LegacyRuntime.ttf，只能写英文，
+            // 于是四个按钮被硬编码成 Free/Entry/Letter/Reaction——其中 Letter 就是《桌上的信》
+            // 那封信的机位，把示范案例写进了通用 UI。改走 RuntimeUiFactory 的 TMP 通道
+            // （ShotFieldSansSC SDF 带 CJK 字形），中文化并去掉案例专属命名。
+            var go = RuntimeUiFactory.CreatePanel(panel, "Mode_" + label,
+                new Color(.12f, .13f, .14f), new Vector2(x, -40f), new Vector2(145, 56));
             go.layer = panel.gameObject.layer;
             var rect = (RectTransform)go.transform;
-            rect.SetParent(panel, false);
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);
-            rect.anchoredPosition = new Vector2(x, -40f);
-            rect.sizeDelta = new Vector2(145, 56);
-            go.GetComponent<Image>().color = new Color(.12f, .13f, .14f);
-            go.GetComponent<Button>().onClick.AddListener(action);
-            var caption = new GameObject("Caption", typeof(RectTransform), typeof(Text));
-            caption.layer = go.layer;
-            var bounds = (RectTransform)caption.transform;
-            bounds.SetParent(rect, false); bounds.anchorMin = Vector2.zero; bounds.anchorMax = Vector2.one;
-            bounds.offsetMin = bounds.offsetMax = Vector2.zero;
-            var text = caption.GetComponent<Text>(); text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.text = label; text.fontSize = 24; text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white; text.raycastTarget = false;
+            go.AddComponent<Button>().onClick.AddListener(action);
+            var text = RuntimeUiFactory.CreateTmpLabel(go.transform, "Caption", label, 22,
+                Vector2.zero, new Vector2(145, 56), Color.white, FontStyle.Bold);
+            text.raycastTarget = false;
         }
     }
 }
