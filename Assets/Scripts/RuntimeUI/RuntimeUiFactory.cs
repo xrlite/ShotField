@@ -8,6 +8,7 @@ namespace ShotField.RuntimeUI
     public static class RuntimeUiFactory
     {
         private static TMP_FontAsset _cachedFont;
+        private static Material _cachedTextMaterial;
 
         private static TMP_FontAsset GetUiFont()
         {
@@ -17,6 +18,27 @@ namespace ShotField.RuntimeUI
                 if (_cachedFont != null) _cachedFont.isMultiAtlasTexturesEnabled = true;
             }
             return _cachedFont;
+        }
+
+        private static Material GetUiTextMaterial(TMP_FontAsset font)
+        {
+            if (_cachedTextMaterial == null)
+            {
+                var shader = Shader.Find("ShotField/UIAtlasText");
+                if (shader != null) _cachedTextMaterial = new Material(shader) { name = "ShotFieldUIAtlasText" };
+                else if (font != null) _cachedTextMaterial = font.material; // build stripping fallback; never pass null to TMP
+            }
+            if (_cachedTextMaterial != null && font != null)
+                _cachedTextMaterial.SetTexture("_MainTex", font.atlasTexture);
+            return _cachedTextMaterial;
+        }
+
+        private static void ApplyUiText(TMP_Text txt, TMP_FontAsset font)
+        {
+            if (font == null) return;
+            txt.font = font;
+            var material = GetUiTextMaterial(font);
+            if (material != null) txt.fontMaterial = material;
         }
 
         public static GameObject CreatePanel(Transform parent, string name, Color bg, Vector2 pos, Vector2 size)
@@ -78,8 +100,7 @@ namespace ShotField.RuntimeUI
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             var txt = go.GetComponent<TextMeshProUGUI>();
-            var uiFont = GetUiFont();
-            if (uiFont != null) txt.font = uiFont;
+            ApplyUiText(txt, GetUiFont());
             txt.text = text;
             txt.fontSize = fontSize;
             txt.fontStyle = style == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
@@ -114,8 +135,7 @@ namespace ShotField.RuntimeUI
             var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             textGo.transform.SetParent(go.transform, false);
             var text = textGo.GetComponent<TextMeshProUGUI>();
-            var font = GetUiFont();
-            if (font != null) text.font = font;
+            ApplyUiText(text, GetUiFont());
             text.fontSize = 13; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Left;
             var rt = (RectTransform)textGo.transform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
