@@ -124,8 +124,11 @@ namespace ShotField.RuntimeUI
                     var workbench = FindAnyObjectByType<SpatialWorkbench>();
                     int before = workbench?.library?.Count ?? 0;
                     workbench?.CaptureCurrentViewToShot();
-                    info.text = (workbench?.library?.Count ?? 0) > before
-                        ? "已保存当前机位到分镜库" : "未保存机位，请检查摄影机";
+                    bool created = (workbench?.library?.Count ?? 0) > before;
+                    if (created) workbench.SavePassport();
+                    bool saved = created && workbench.SelectedShot?.savedRevision > 0;
+                    info.text = saved ? "机位已保存，可在回看画面墙点击缩略图恢复"
+                        : "未保存机位，请检查摄影机";
                     SetStatus(info.text);
                 });
             CreateDockButton(p, "KfWalkBtn", "走近", new Vector2(-246f, -52f), new Vector2(152f, 44f), onClick: () => SetStatus(_perf.TriggerActionKeyframe("walk")));

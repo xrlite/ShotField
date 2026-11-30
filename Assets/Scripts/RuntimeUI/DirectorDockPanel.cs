@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.UI;
 
 namespace ShotField.RuntimeUI
 {
@@ -27,8 +28,23 @@ namespace ShotField.RuntimeUI
 
         public static DirectorDockPanel Create(RectTransform parent)
         {
-            var dock = parent.gameObject.AddComponent<DirectorDockPanel>();
-            dock.Build(parent);
+            // 独立 Canvas：导演工作台不再共用胶囊栏那块 780x68 的射线画布，
+            // 避免大屏子面板在 XR 射线检测中落在根 Canvas 的交互区域之外。
+            var parentCanvas = parent.GetComponentInParent<Canvas>();
+            var canvasGo = new GameObject("DirectorDockCanvas", typeof(RectTransform), typeof(Canvas),
+                typeof(TrackedDeviceGraphicRaycaster));
+            canvasGo.transform.SetParent(parent, false);
+            var rt = (RectTransform)canvasGo.transform;
+            rt.localPosition = Vector3.zero;
+            rt.localRotation = Quaternion.identity;
+            rt.localScale = Vector3.one;
+            rt.sizeDelta = new Vector2(740f, 382f);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = parentCanvas != null ? parentCanvas.worldCamera : Camera.main;
+            canvas.sortingOrder = Mathf.Max(100, parentCanvas != null ? parentCanvas.sortingOrder + 1 : 100);
+            var dock = canvasGo.AddComponent<DirectorDockPanel>();
+            dock.Build(rt);
             return dock;
         }
 
