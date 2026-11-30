@@ -14,7 +14,7 @@ namespace ShotField.EditorTools
         static readonly Color Beige = new Color(0.847f, 0.812f, 0.753f);
         static readonly Color Graphite = new Color(0.20f, 0.188f, 0.165f);
         static readonly Color WarmGray = new Color(0.431f, 0.404f, 0.361f);
-        static readonly Color Gold = new Color(0.88f, 0.58f, 0.18f);
+        static readonly Color Gold = new Color(0.788f, 0.659f, 0.380f);
 
         static Material Lit(string name, Color c, float smooth)
         {
@@ -118,15 +118,6 @@ namespace ShotField.EditorTools
             Part(root, "ArchMiddle", HallMeshKit.Arch(1.42f, 3.15f, 0.2f, 0.3f, 0.045f, 40), Glow("ArchWarmGray", WarmGray, 0.12f), new Vector3(0f, 0.07f, az + 0.42f), Quaternion.identity);
             Part(root, "ArchInner", HallMeshKit.Arch(1.14f, 2.8f, 0.18f, 0.26f, 0.04f, 40), Glow("ArchGold", Gold, 0.6f), new Vector3(0f, 0.07f, az + 0.84f), Quaternion.identity);
             Part(root, "PortalGlow", HallMeshKit.BevelBox(2.4f, 2.9f, 0.05f, 0.02f), GlowOnly("PortalWarm", new Color(1f, 0.62f, 0.30f), 1.6f), new Vector3(0f, 1.45f, az - 1.1f), Quaternion.identity);
-
-            var monitor = new GameObject("GlassMonitor").transform; monitor.SetParent(root, false);
-            monitor.localPosition = new Vector3(0f, 1.62f, 0.35f);
-            monitor.localRotation = Quaternion.Euler(-8f, 0f, 0f);
-            Box(monitor, "MonitorGlass", Glass("MonitorGlass", new Color(0.08f, 0.09f, 0.10f), 0.82f), Vector3.zero, new Vector3(1.0f, 0.56f, 0.012f), 0.004f);
-            for (int i = 0; i < 4; i++)
-                Box(monitor, "Thumb" + i, Glow("Thumb" + i, new Color(0.35f, 0.33f, 0.30f), 0.05f), new Vector3(0.3f, 0.16f - i * 0.11f, 0.01f), new Vector3(0.24f, 0.08f, 0.004f), 0.002f);
-            Box(monitor, "MainFrame", Glow("MainFrame", new Color(0.40f, 0.38f, 0.34f), 0.06f), new Vector3(-0.14f, 0.02f, 0.01f), new Vector3(0.56f, 0.34f, 0.004f), 0.002f);
-            Box(monitor, "Playhead", goldRim, new Vector3(-0.14f, -0.2f, 0.012f), new Vector3(0.56f, 0.006f, 0.004f), 0.001f);
 
             Lamp(root, "KeySpot", new Vector3(0f, 4.6f, 0.9f), new Vector3(0f, 0.6f, 0.9f), 30f, 58f, true);
             Part(root, "KeyEmitter", HallMeshKit.Disc(0.16f, 0.03f, 0.01f, 32), Glow("Emitter", new Color(1f, 0.93f, 0.8f), 2.2f), new Vector3(0f, 4.6f, 0.9f), Quaternion.identity);

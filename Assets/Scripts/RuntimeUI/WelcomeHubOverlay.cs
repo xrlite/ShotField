@@ -10,8 +10,10 @@ namespace ShotField.RuntimeUI
     /// 启动时引导用户选择「我有一个创意」「从案例开始」或「继续我的项目」，
     /// 不破坏既有场景层级与射线配置，选定后平滑让位。
     /// </summary>
+    [DefaultExecutionOrder(32000)]
     public sealed partial class WelcomeHubOverlay : MonoBehaviour
     {
+        private const float WorldScale = 0.00135f;
         private static readonly Color BgColor = new Color(0.08f, 0.09f, 0.12f, 0.94f);
         private static readonly Color GoldBg = new Color(0.79f, 0.66f, 0.38f, 0.95f);
         private static readonly Color GoldSoftBg = new Color(0.24f, 0.21f, 0.15f, 0.94f);
@@ -46,7 +48,7 @@ namespace ShotField.RuntimeUI
             rt.sizeDelta = new Vector2(760f, 410f);
             // B1：0.001 → 0.00135，面板世界尺寸 760×410 → 1.026×0.5535 m。
             // 锚位/重贴判据（45°/0.8s/1.5m/0.5m）全走世界坐标与度，不依赖本缩放，故无需联动改。
-            rt.localScale = Vector3.one * 0.00135f;
+            rt.localScale = new Vector3(WorldScale, WorldScale, WorldScale);
 
             _panel = RuntimeUiFactory.CreatePanel(rt, "WelcomePanel", BgColor, Vector2.zero, rt.sizeDelta);
             SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 28f);

@@ -63,7 +63,7 @@ namespace ShotField.RuntimeUI
             }
         }
 
-        public static byte[] RenderCameraToPng(Camera camera, int width, int height, Color? bgColor = null)
+        public static byte[] RenderCameraToPng(Camera camera, int width, int height, Color? bgColor = null, bool preserveClear = false)
         {
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
             var image = new Texture2D(width, height, TextureFormat.RGB24, false);
@@ -71,8 +71,11 @@ namespace ShotField.RuntimeUI
             try
             {
                 camera.targetTexture = target;
-                camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = bgColor ?? new Color(0.18f, 0.18f, 0.18f);
+                if (!preserveClear)
+                {
+                    camera.clearFlags = CameraClearFlags.SolidColor;
+                    camera.backgroundColor = bgColor ?? new Color(0.18f, 0.18f, 0.18f);
+                }
                 var request = new RenderPipeline.StandardRequest { destination = target };
                 if (!RenderPipeline.SupportsRenderRequest(camera, request))
                     throw new System.InvalidOperationException("当前渲染管线不支持静帧导出。");

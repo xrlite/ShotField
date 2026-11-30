@@ -58,51 +58,38 @@ namespace ShotField.RuntimeUI
 
         // ── 纯判定（可单测，不碰 transform / Time） ──────────────────────
 
-        /// <summary>
-        /// 水平面内「头部朝向」与「头→面板」方向的夹角（度）。
-        /// 先拍平 y 的理由：面板是按水平前向摆的，若用含俯仰的三维夹角，用户低头看沙盘
-        /// 超过 45° 就会触发重贴，而重贴后夹角依旧超阈值 → 每 0.8s 抖一次，形成自激循环。
-        /// 拍平后「重贴」必然把夹角拉回 0，条件自洽。
-        /// </summary>
-        public static float YawAngleTo(Vector3 headForward, Vector3 headToPanel)
-        {
-            var f = new Vector3(headForward.x, 0f, headForward.z);
-            var d = new Vector3(headToPanel.x, 0f, headToPanel.z);
-            if (f.sqrMagnitude < 1e-4f || d.sqrMagnitude < 1e-4f) return 0f;
-            return Vector3.Angle(f, d);
-        }
-
-        /// <summary>头部是否已离开锁定时刻的锚点超过 <see cref="ReplaceDistance"/>。</summary>
-        public static bool IsOutOfRange(Vector3 headPosition, Vector3 anchorHeadPosition)
-            => (headPosition - anchorHeadPosition).sqrMagnitude > ReplaceDistance * ReplaceDistance;
-
-        /// <summary>偏离计时与位移两项任一命中即重贴；位移是硬条件（够不到就等于没面板）。</summary>
-        public static bool ShouldRepose(float secondsOffAngle, bool outOfRange)
-            => outOfRange || secondsOffAngle >= ReangleHoldSeconds;
-
-        /// <summary>0–1 平滑权重（smoothstep），保证过渡起止都不突。</summary>
-        public static float ReposeSmooth(float k)
-        {
-            k = Mathf.Clamp01(k);
-            return k * k * (3f - 2f * k);
-        }
-
-        /// <summary>头部位姿是否已就绪（XR 追踪生效后才可信）。</summary>
-        public static bool IsHeadPoseValid(Vector3 headPosition) => headPosition.y >= MinValidHeadY;
-
-        /// <summary>面板与「眼平线 + 固定抬高」的垂直错位是否超阈值。</summary>
-        public static bool IsVerticalDrift(float panelY, float headY)
-            => Mathf.Abs(panelY - (headY + AnchorEyeRise)) > MaxVerticalDrift;
-
-        /// <summary>面板摆在头部正前方的世界坐标（水平前向 + 固定抬高）。</summary>
-        public static Vector3 FrontOfHead(Vector3 headPosition, Vector3 headForward)
-        {
-            var fwd = new Vector3(headForward.x, 0f, headForward.z);
-            if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
-            return headPosition + fwd.normalized * AnchorDistance + Vector3.up * AnchorEyeRise;
-        }
-
         // ── 运行时 ──────────────────────────────────────────────────────
+
+        private void OnEnable() => Canvas.willRenderCanvases += OnWillRenderCanvases;
+        private void OnDisable() => Canvas.willRenderCanvases -= OnWillRenderCanvases;
+
+        private void OnWillRenderCanvases() => EnsureVisualInvariant();
+
+        /// <summary>
+        /// 高执行顺序兜底：Editor 的 XR 相机会被 fallback 禁用，Canvas 必须改绑当前主相机；
+        /// 世界画布根缩放是可见性不变量，运行时被归零时立即恢复。设备端仍沿用锁位逻辑。
+        /// </summary>
+        private void LateUpdate() => EnsureVisualInvariant();
+
+        private void EnsureVisualInvariant()
+        {
+            if (transform.localScale.sqrMagnitude < 1e-12f)
+                transform.localScale = new Vector3(WorldScale, WorldScale, WorldScale);
+
+            var canvas = GetComponent<Canvas>();
+            var camera = Camera.main;
+            if (canvas != null && camera != null && canvas.worldCamera != camera)
+                canvas.worldCamera = camera;
+
+            if (Application.isEditor && !UnityEngine.XR.XRSettings.isDeviceActive && camera != null)
+            {
+                Vector3 target = FrontOfHead(camera.transform.position, camera.transform.forward);
+                transform.position = target;
+                Vector3 look = target - camera.transform.position;
+                if (look.sqrMagnitude > 0.001f)
+                    transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            }
+        }
 
         /// <summary>hub 淡入结束（射线刚打开）那一刻锁世界坐标：此时面板已在人眼前，之后不再跟脸动。</summary>
         private void LockAnchorHere()
@@ -155,7 +142,7 @@ namespace ShotField.RuntimeUI
             float yaw = YawAngleTo(_head.forward, transform.position - _head.position);
             _offAngleSeconds = yaw > ReangleDegrees ? _offAngleSeconds + Time.deltaTime : 0f;
             if (ShouldRepose(_offAngleSeconds, IsOutOfRange(_head.position, _anchorHeadPosition))
-                || IsVerticalDrift(transform.position.y, _head.position.y)) BeginRepose();
+                || IsVerticalDrift(transform.position, _head.position, _head.forward)) BeginRepose();
         }
 
         /// <summary>未锁位前的跟头；位姿未就绪时面板原地不动，等追踪位姿到位。</summary>

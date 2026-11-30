@@ -77,7 +77,9 @@ namespace ShotField.RuntimeUI
             // 参考空间类型本版拿不到：Unity 6000.6 的 UnityEngine.XRModule 里只有 TrackingOriginModeFlags 这个类型，
             // 没有 trackingOriginMode 属性也没有 TryGetTrackingOriginMode 扩展（grep 二进制的结论）。
             // 该字段改由设备侧 logcat 提供：XR_REFERENCE_SPACE_TYPE_LOCAL_FLOOR + floor_height 1.650000。
-            sb.Append("headLocalY=").Append(InputTracking.GetLocalPosition(XRNode.Head).y.ToString("F3"));
+            var headDevice = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            headDevice.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 headLocal);
+            sb.Append("headLocalY=").Append(headLocal.y.ToString("F3"));
             var cam = Camera.main;
             sb.Append(" camWorldY=").Append(cam != null ? cam.transform.position.y.ToString("F3") : "null");
             var rig = GameObject.Find("XR_Origin");

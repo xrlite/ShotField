@@ -10,10 +10,14 @@
 
 function Get-GateEndpoint {
   if ($env:SHOTFIELD_UNITY_MCP) { return $env:SHOTFIELD_UNITY_MCP }
-  $cfg = Join-Path (Join-Path $PSScriptRoot "..\..") ".qoder\settings.local.json"
-  if (-not (Test-Path -LiteralPath $cfg)) {
-    return $null
+  $dir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+  $cfg = $null
+  for ($i = 0; $i -lt 4 -and $dir; $i++) {
+    $candidate = Join-Path $dir ".qoder\settings.local.json"
+    if (Test-Path -LiteralPath $candidate) { $cfg = $candidate; break }
+    $dir = Split-Path -Parent $dir
   }
+  if (-not $cfg) { return $null }
   $json = Get-Content -LiteralPath $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
   $url = $json.mcpServers.'shotfield-unity'.url
   return $url

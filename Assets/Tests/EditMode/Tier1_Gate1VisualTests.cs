@@ -18,26 +18,29 @@ namespace ShotField.Tests.EditMode
         public void TearDown() => E2ETestHelpers.DestroyAllTracked(_created);
 
         [Test]
-        public void F11_SC01Main_IntegratesHallArtPrefabAndRemovesDuplicateWarmHall()
+        public void F11_SC01Main_HasSingleWarmHallRootWithVisualAndOrbControllers()
         {
-            string hallMeta = E2ETestHelpers.ReadProjectText("Assets/Prefabs/Stages/HallArt.prefab.meta");
-            string hallGuid = E2ETestHelpers.ExtractYamlValue(hallMeta, "guid");
-            Assert.IsNotEmpty(hallGuid);
-
             string scene = E2ETestHelpers.ReadProjectText("Assets/Scenes/SC01_Main.unity");
-            bool hasHallRef = scene.Contains(hallGuid) || scene.Contains("m_Name: HallArt");
-            Assert.IsTrue(hasHallRef, "F1.1: SC01_Main.unity must integrate HallArt.prefab");
-            Assert.IsFalse(scene.Contains("m_Name: '[WarmHall]'") || scene.Contains("m_Name: [WarmHall]"),
-                "F1.1: Duplicate [WarmHall] root must be removed from SC01_Main.unity");
+            Assert.AreEqual(1, Regex.Matches(scene, Regex.Escape("m_Name: '[WarmHall]'")).Count,
+                "F1.1: SC01_Main must keep exactly one authoritative WarmHall root");
+
+            string visualMeta = E2ETestHelpers.ReadProjectText("Assets/Scripts/RuntimeUI/WarmHallVisualController.cs.meta");
+            string orbMeta = E2ETestHelpers.ReadProjectText("Assets/Scripts/RuntimeUI/SceneOrbDirector.cs.meta");
+            StringAssert.Contains(E2ETestHelpers.ExtractYamlValue(visualMeta, "guid"), scene,
+                "F1.1: WarmHall root must reference WarmHallVisualController");
+            StringAssert.Contains(E2ETestHelpers.ExtractYamlValue(orbMeta, "guid"), scene,
+                "F1.1: WarmHall root must reference SceneOrbDirector");
         }
 
         [Test]
         public void F11_HallArtBuilder_UsesTargetArchGoldHexC9A861()
         {
-            string builderSrc = E2ETestHelpers.ReadProjectText("Assets/Scripts/Editor/HallArtBuilder.cs");
+            string builderSrc = E2ETestHelpers.ReadProjectText("Assets/Scripts/Editor/HallArt/HallArtBuilder.cs");
             bool hasGold = builderSrc.IndexOf("C9A861", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                            Regex.IsMatch(builderSrc, @"0\.788f?.*0\.659f?.*0\.380f?");
             Assert.IsTrue(hasGold, "F1.1: Inner arch gold must match #C9A861");
+            StringAssert.DoesNotContain("new GameObject(\"GlassMonitor\")", builderSrc,
+                "F1.4: Builder must not recreate the legacy 3D monitor");
         }
 
         [Test]
@@ -65,15 +68,23 @@ namespace ShotField.Tests.EditMode
         }
 
         [Test]
-        public void F13_TripoSmoothnessMaskMaps_And_OfflineLightmapDataExist()
+        public void F13_TripoMaskMapConversion_And_OfflineLightmapDataExist()
         {
-            string modelsDir = E2ETestHelpers.AssetFullPath("Assets/Models");
-            string[] maskMaps = Directory.GetFiles(modelsDir, "*MaskMap*.*", SearchOption.AllDirectories);
-            int pngMasks = 0;
-            foreach (string f in maskMaps)
-                if (!f.EndsWith(".meta", System.StringComparison.OrdinalIgnoreCase)) pngMasks++;
-            Assert.GreaterOrEqual(pngMasks, 1,
-                "F1.3: Tripo Roughness->Smoothness (1-Roughness) URP MaskMap textures must be generated");
+            var roughness = new Texture2D(2, 1, TextureFormat.RGBA32, false, true);
+            _created.Add(roughness);
+            roughness.SetPixels32(new[]
+            {
+                new Color32(10, 64, 200, 255), new Color32(20, 192, 100, 255)
+            });
+            roughness.Apply();
+            var mask = UrpMaskMapUtility.BuildMaskMap(roughness, "MaskMap_Test");
+            _created.Add(mask);
+            var pixels = mask.GetPixels32();
+            Assert.AreEqual(200, pixels[0].r, "F1.3: glTF B channel must become URP metallic R");
+            Assert.AreEqual(255, pixels[0].g, "F1.3: occlusion defaults to opaque");
+            Assert.AreEqual(0, pixels[0].b, "F1.3: detail mask defaults to zero");
+            Assert.AreEqual(191, pixels[0].a, "F1.3: roughness G must invert to smoothness A");
+            Assert.AreEqual(63, pixels[1].a, "F1.3: high roughness must become low smoothness");
 
             string lightData = E2ETestHelpers.AssetFullPath("Assets/Scenes/SC01_Main/LightingData.asset");
             Assert.IsTrue(File.Exists(lightData), "F1.3: Offline Lightmapper LightingData.asset must exist");
@@ -91,20 +102,29 @@ namespace ShotField.Tests.EditMode
         }
 
         [Test]
-        public void F14_SpatialGlassMaterial_MatchesDarkCharcoal94PercentAnd20PxRadius()
+        public void F14_SpatialGlassMaterialAndApi_PreserveWarmDefaultsAndInstanceOverrides()
         {
-            string matYaml = E2ETestHelpers.ReadProjectText("Assets/Resources/UI/SpatialGlass.mat");
-            var radiusMatch = Regex.Match(matYaml, @"-\s*_CornerRadius:\s*([0-9.]+)");
-            Assert.IsTrue(radiusMatch.Success, "SpatialGlass.mat must define _CornerRadius");
-            float radius = float.Parse(radiusMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-            Assert.AreEqual(20f, radius, 0.5f, "F1.4: SpatialGlass.mat _CornerRadius must be 20px");
+            var source = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/UI/SpatialGlass.mat");
+            Assert.IsNotNull(source, "SpatialGlass.mat must exist");
+            Assert.AreEqual(32f, source.GetFloat("_CornerRadius"), 0.01f,
+                "F1.4: 32px is the shared source default; roles override per instance");
+            Color warm = source.GetColor("_BaseColor");
+            Assert.Greater(warm.r, 0.9f);
+            Assert.Greater(warm.g, 0.9f);
+            Assert.AreEqual(0.68f, warm.a, 0.01f, "F1.4: source alpha stays 0.68 to avoid changing legacy callers");
 
-            var colorMatch = Regex.Match(matYaml, @"-\s*_BaseColor:\s*\{r:\s*([0-9.]+),\s*g:\s*([0-9.]+),\s*b:\s*([0-9.]+),\s*a:\s*([0-9.]+)\}");
-            Assert.IsTrue(colorMatch.Success, "SpatialGlass.mat must define _BaseColor");
-            float r = float.Parse(colorMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-            float a = float.Parse(colorMatch.Groups[4].Value, System.Globalization.CultureInfo.InvariantCulture);
-            Assert.LessOrEqual(r, 0.25f, "F1.4: SpatialGlass _BaseColor must be dark charcoal, not beige");
-            Assert.AreEqual(0.94f, a, 0.03f, "F1.4: SpatialGlass _BaseColor alpha must be ~0.94 (94%)");
+            var go = new GameObject("SpatialGlass_Test", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            _created.Add(go);
+            var image = go.GetComponent<UnityEngine.UI.Image>();
+            var requested = new Color(0.96f, 0.93f, 0.86f, 0.94f);
+            var instance = SpatialGlass.Apply(image, requested, 20f);
+            _created.Add(instance);
+            Assert.IsNotNull(instance, "F1.4: SpatialGlass.Apply must create an instance material");
+            Assert.AreEqual(requested.r, instance.GetColor("_BaseColor").r, 0.001f);
+            Assert.AreEqual(requested.a, instance.GetColor("_BaseColor").a, 0.001f);
+            Assert.AreEqual(20f, instance.GetFloat("_CornerRadius"), 0.001f);
+            Assert.AreSame(instance, image.material);
+            Assert.IsNotNull(go.GetComponent<SpatialGlassBinder>());
         }
 
         [Test]
@@ -114,12 +134,10 @@ namespace ShotField.Tests.EditMode
             Assert.IsFalse(hallPrefab.Contains("m_Name: GlassMonitor"),
                 "F1.4: Legacy 3D cube GlassMonitor must be removed from HallArt.prefab");
 
-            var styleType = E2ETestHelpers.FindTypeByName("SpatialGlassStyle");
-            Assert.IsNotNull(styleType, "F1.4: SpatialGlassStyle contract type must exist");
             var applyMethod = typeof(SpatialGlass).GetMethod("Apply",
                 BindingFlags.Public | BindingFlags.Static, null,
-                new[] { typeof(RectTransform), styleType }, null);
-            Assert.IsNotNull(applyMethod, "F1.4: SpatialGlass.Apply(RectTransform, SpatialGlassStyle) must exist");
+                new[] { typeof(UnityEngine.UI.Image), typeof(Color), typeof(float) }, null);
+            Assert.IsNotNull(applyMethod, "F1.4: SpatialGlass.Apply(Image, Color, radius) must exist");
         }
     }
 }

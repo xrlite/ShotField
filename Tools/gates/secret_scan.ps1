@@ -9,10 +9,10 @@
 # mojibake and breaks parsing. This file is therefore deliberately ASCII-only; numbered
 # workspace folders are resolved by wildcard instead of by name.
 #
-# Usage:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File 巡检/secret_scan.ps1
-#   powershell -File 巡检/secret_scan.ps1 -Targets resources
-#   powershell -File 巡检/secret_scan.ps1 -Targets tracked,resources -Strict   # exit 1 on hit
+# Usage (replace the path with this script's location):
+#   powershell -NoProfile -ExecutionPolicy Bypass -File <path-to>/secret_scan.ps1
+#   powershell -File <path-to>/secret_scan.ps1 -Targets resources
+#   powershell -File <path-to>/secret_scan.ps1 -Targets tracked,resources -Strict   # exit 1 on hit
 #
 # Output prints only the first 8 characters of any match. Never log the full value.
 
@@ -38,9 +38,19 @@ foreach ($t in $Targets) {
 if ($Targets.Count -eq 0) { $Targets = $Known }
 $planned = @($Targets)
 
-$ProjectRoot = Split-Path -Parent $PSScriptRoot          # .../04_Project
-$RepoRoot    = Join-Path $ProjectRoot "ShotField"        # .../04_Project/ShotField
-$Workspace   = Split-Path -Parent $ProjectRoot           # workspace root
+# Resolve both supported locations: Tools/gates inside the repo, or the 04_Project gate mirror.
+$SourceRepo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$MirrorRepo  = Join-Path (Split-Path -Parent $PSScriptRoot) "ShotField"
+if (Test-Path -LiteralPath (Join-Path $SourceRepo "Assets/Scenes/SC01_Main.unity")) {
+    $RepoRoot = $SourceRepo
+} elseif (Test-Path -LiteralPath (Join-Path $MirrorRepo "Assets/Scenes/SC01_Main.unity")) {
+    $RepoRoot = $MirrorRepo
+} else {
+    Write-Output "SECRET-SCAN=ERROR cannot locate ShotField project root from script location"
+    exit 2
+}
+$ProjectRoot = Split-Path -Parent $RepoRoot           # .../04_Project
+$Workspace   = Split-Path -Parent $ProjectRoot        # workspace root
 
 $Patterns = @(
     'sk-[A-Za-z0-9_\-]{20,}',
@@ -56,8 +66,48 @@ $Patterns = @(
 )
 $Rx = [regex]($Patterns -join '|')
 
+# Exact synthetic values used by the negative scanner test. They are not credentials.
+# Keep the pieces split so this allowlist does not itself trip the scanner.
+$FixtureTokens = @(("sk-" + "AbCdEfGhIjKlMnOpQrStUvWxYz1234"), ("tsk_" + "1234567890abcdefghijklmno"))
+$FixtureAssignments = @($FixtureTokens | ForEach-Object {
+    $value = $_.Substring(0, [Math]::Min(31, $_.Length))
+    "apiKey = " + $value
+})
+
 $hits = New-Object System.Collections.ArrayList
 $script:scanned = 0
+$script:suppressedMetadata = 0
+
+# IL2CPP's global string table contains one synthetic 92-character dictionary literal
+# beginning with "sk-". It is not an API key and is byte-identical across all project
+# builds. Keep this exemption exact: location + SHA-256, never a prefix or broad glob.
+$KnownMetadataFalsePositiveSha256 = "e0f625bc23106b391f22d79fad6a5688bc6946c9e512ad1c41228b9e870e5464"
+
+function Test-Bytes([string]$scope, [string]$path, [byte[]]$bytes) {
+    $text = [System.Text.Encoding]::UTF8.GetString($bytes)
+    foreach ($m in $Rx.Matches($text)) {
+        $v = $m.Value
+        if ($scope -like "apk:*" -and $path -like "*!assets/bin/Data/Managed/Metadata/global-metadata.dat") {
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $digest = [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($v))).Replace('-', '').ToLowerInvariant()
+                if ($digest -eq $KnownMetadataFalsePositiveSha256) {
+                    $script:suppressedMetadata++
+                    continue
+                }
+            } finally {
+                $sha.Dispose()
+            }
+        }
+        $isFixture = $scope -eq "git-tracked" -and
+            $path.Replace('\', '/').Contains('/Tools/tests/e2e/') -and
+            (($FixtureTokens + $FixtureAssignments) -contains $v)
+        if ($isFixture) { continue }
+        $masked = if ($v.Length -gt 8) { $v.Substring(0, 8) + '***' } else { '***' }
+        $line = ($text.Substring(0, $m.Index) -split "`n").Count
+        [void]$hits.Add([pscustomobject]@{ Scope = $scope; File = $path; Line = $line; Key = $masked })
+    }
+}
 
 function Test-File([string]$scope, [string]$path) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
@@ -69,13 +119,7 @@ function Test-File([string]$scope, [string]$path) {
         return
     }
     try { $bytes = [System.IO.File]::ReadAllBytes($path) } catch { return }
-    $text = [System.Text.Encoding]::UTF8.GetString($bytes)
-    foreach ($m in $Rx.Matches($text)) {
-        $v = $m.Value
-        $masked = if ($v.Length -gt 8) { $v.Substring(0, 8) + '***' } else { '***' }
-        $line = ($text.Substring(0, $m.Index) -split "`n").Count
-        [void]$hits.Add([pscustomobject]@{ Scope = $scope; File = $path; Line = $line; Key = $masked })
-    }
+    Test-Bytes $scope $path $bytes
 }
 
 function Resolve-NumberedDir([string]$prefix) {
@@ -87,16 +131,27 @@ function Resolve-NumberedDir([string]$prefix) {
 foreach ($t in $Targets) {
     switch ($t.ToLower()) {
         "tracked" {
-            Push-Location $RepoRoot
-            # PS 5.1 在 ErrorActionPreference=Stop 下，原生命令往 stderr 写一点东西就会抛终止错误，
-            # 把整个分支打死（实测 scannedFiles=0 却打印 PASS 的前身）。这里临时降级。
-            $prev = $ErrorActionPreference
-            $ErrorActionPreference = "SilentlyContinue"
-            # core.quotePath=false 防止 git 把非 ASCII 路径转成八进制转义并加引号，
-            # 那种带引号的路径会让 Test-Path 直接抛错（实测踩过：Assets/Settings/Build Profiles/Android™.asset）。
-            $files = @(& git -c core.quotePath=false ls-files)
-            $ErrorActionPreference = $prev
-            Pop-Location
+            # Use ProcessStartInfo instead of native-command capture. In this host, native
+            # stdout inside the script could be empty without an error; an empty scan must fail.
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = "git"
+            $psi.Arguments = "-c core.quotePath=false ls-files"
+            $psi.WorkingDirectory = $RepoRoot
+            $psi.UseShellExecute = $false
+            $psi.CreateNoWindow = $true
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $proc = [System.Diagnostics.Process]::Start($psi)
+            $outTask = $proc.StandardOutput.ReadToEndAsync()
+            $errTask = $proc.StandardError.ReadToEndAsync()
+            $proc.WaitForExit()
+            $stdout = $outTask.Result
+            $stderr = $errTask.Result
+            if ($proc.ExitCode -ne 0) {
+                Write-Output ("SECRET-SCAN=ERROR git ls-files failed: " + $stderr.Trim())
+                exit 2
+            }
+            $files = @(($stdout -split '\r?\n') | Where-Object { $_ })
             $files = @($files | Where-Object { $_ -and $_ -notlike '"*' })
             foreach ($f in $files) {
                 if ($f -like "*.dll" -or $f -like "*.png" -or $f -like "*.mp4" -or $f -like "*.apk") { continue }
@@ -128,19 +183,41 @@ foreach ($t in $Targets) {
                 $apks += Get-ChildItem -LiteralPath $ev -Recurse -Filter *.apk -ErrorAction SilentlyContinue |
                     Sort-Object LastWriteTime -Descending | Select-Object -First 2
             }
-            $tmp = Join-Path $env:TEMP ("sf_secret_" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+            $archiveErrors = @()
             foreach ($a in ($apks | Sort-Object FullName -Unique)) {
-                $dest = Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($a.Name))
-                New-Item -ItemType Directory -Force -Path $dest | Out-Null
                 try {
-                    [System.IO.Compression.ZipFile]::ExtractToDirectory($a.FullName, $dest)
-                    Get-ChildItem -LiteralPath $dest -Recurse -File -ErrorAction SilentlyContinue |
-                        ForEach-Object { Test-File ("apk:" + $a.Name) $_.FullName }
-                } finally {
-                    Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+                    $zip = [System.IO.Compression.ZipFile]::OpenRead($a.FullName)
+                    try {
+                        foreach ($entry in $zip.Entries) {
+                            if ($entry.Length -gt 300MB) { continue }
+                            $script:scanned++
+                            $entryPath = "apk:" + $a.Name + "!" + $entry.FullName
+                            if ($entry.Name -ieq "ai_credentials.json") {
+                                [void]$hits.Add([pscustomobject]@{ Scope = "apk:" + $a.Name; File = $entryPath; Line = 1; Key = "forbidden-credential-file" })
+                                continue
+                            }
+                            $stream = $entry.Open()
+                            $memory = New-Object System.IO.MemoryStream
+                            try {
+                                $stream.CopyTo($memory)
+                                $bytes = $memory.ToArray()
+                            } finally {
+                                $stream.Dispose()
+                                $memory.Dispose()
+                            }
+                            Test-Bytes ("apk:" + $a.Name) $entryPath $bytes
+                        }
+                    } finally {
+                        $zip.Dispose()
+                    }
+                } catch {
+                    $archiveErrors += ($a.FullName + ": " + $_.Exception.Message)
                 }
             }
-            Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+            if ($archiveErrors.Count -gt 0) {
+                foreach ($message in $archiveErrors) { Write-Output ("SECRET-SCAN=ERROR apk read failed: " + $message) }
+                exit 2
+            }
         }
         "logs" {
             # Post-build logs and logcat dumps may carry the Gradle env dump; scan as shipped evidence.
@@ -164,6 +241,7 @@ Write-Output "SHOTFIELD SECRET SCAN"
 Write-Output ("time=" + (Get-Date -Format "yyyy-MM-dd HH:mm:ss"))
 Write-Output ("targets=" + ($planned -join ","))
 Write-Output ("scannedFiles=" + $script:scanned)
+Write-Output ("suppressedKnownMetadataFalsePositive=" + $script:suppressedMetadata)
 Write-Output ("hitCount=" + $hits.Count)
 
 if ($script:scanned -eq 0) {

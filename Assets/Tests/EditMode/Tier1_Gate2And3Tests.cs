@@ -17,10 +17,26 @@ namespace ShotField.Tests.EditMode
         public void TearDown() => E2ETestHelpers.DestroyAllTracked(_created);
 
         [Test]
-        public void F21_SceneOrbController_ExistsAndNoMultiCameraStencilPortalInSC01()
+        public void F21_SceneOrbDirectorAndOrb_ExistAndNoMultiCameraStencilPortalInSC01()
         {
-            var orbType = E2ETestHelpers.FindTypeByName("SceneOrbController");
-            Assert.IsNotNull(orbType, "F2.1: SceneOrbController contract type must exist");
+            var directorType = E2ETestHelpers.FindTypeByName("SceneOrbDirector");
+            var orbType = E2ETestHelpers.FindTypeByName("SceneOrb");
+            Assert.IsNotNull(directorType, "F2.1: SceneOrbDirector contract type must exist");
+            Assert.IsNotNull(orbType, "F2.1: SceneOrb contract type must exist");
+
+            var host = new GameObject("SceneOrb_Test");
+            _created.Add(host);
+            var tabletop = host.AddComponent<TabletopDirector>();
+            var director = host.AddComponent<SceneOrbDirector>();
+            director.tabletop = tabletop;
+            var orbGo = new GameObject("SceneOrb_Test");
+            _created.Add(orbGo);
+            var orb = orbGo.AddComponent<SceneOrb>();
+            orb.orbId = "street";
+            director.Register(orb);
+            director.Activate(orb);
+            Assert.AreEqual("street", director.ActiveOrb);
+            Assert.AreSame(director, orb.director);
 
             string scene = E2ETestHelpers.ReadProjectText("Assets/Scenes/SC01_Main.unity");
             Assert.IsFalse(scene.Contains("StencilPortalCamera"),

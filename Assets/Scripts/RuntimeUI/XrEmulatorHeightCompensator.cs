@@ -14,7 +14,7 @@ namespace ShotField.RuntimeUI
         public float offset = 1.65f;
         private static bool? _isEmulator;
 
-        private static bool IsEmulator
+        public static bool IsEmulator
         {
             get
             {

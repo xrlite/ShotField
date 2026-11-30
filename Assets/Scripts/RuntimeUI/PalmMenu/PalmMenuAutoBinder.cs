@@ -53,6 +53,9 @@ namespace ShotField.RuntimeUI
                 controller.menuAnchor = FindTransform(LeftControllerName);
             if (controller.headAnchor == null)
                 controller.headAnchor = FindHeadTransform();
+            // Editor 的替代相机没有 XRController_Left；用当前视图相机保持菜单可跟随，
+            // 真机仍优先使用左手控制器与 XR_Headset。
+            if (controller.menuAnchor == null) controller.menuAnchor = controller.headAnchor;
             if (controller.selectRay == null)
                 controller.selectRay = FindRightRay();
             if (controller.leftController == null)
@@ -98,7 +101,11 @@ namespace ShotField.RuntimeUI
         {
             var cam = Camera.main;
             if (cam != null) return cam.transform;
-            return FindTransform("XR_Headset");
+            var headset = FindTransform("XR_Headset");
+            if (headset != null) return headset;
+            // PrevisSandboxCamera 是 Editor 的启用相机，但不必承担 MainCamera tag。
+            var cameras = FindObjectsByType<Camera>(FindObjectsInactive.Exclude);
+            return cameras.Length > 0 ? cameras[0].transform : null;
         }
 
         private static XRRayInteractor FindRightRay()

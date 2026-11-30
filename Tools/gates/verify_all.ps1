@@ -22,10 +22,16 @@ if ($Only.Count -gt 0) {
   if ($map.Count -eq 0) { Write-Host "No verifier matches -Only " ($Only -join ","); exit 2 }
 }
 
+$candidate = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+if (Test-Path -LiteralPath (Join-Path $candidate "Assets/Scenes/SC01_Main.unity")) {
+  $repoRoot = (Resolve-Path $candidate).Path
+} else {
+  $repoRoot = (Resolve-Path (Join-Path $candidate "ShotField")).Path
+}
 if (-not $LogDir) {
   # Resolve the evidence folder without hardcoding its non-ASCII name: this
   # script is read by Windows PowerShell as ANSI, so Chinese literals here are unsafe.
-  $wsRoot = (Get-Item (Join-Path $PSScriptRoot "..\..")).FullName
+  $wsRoot = Split-Path -Parent (Split-Path -Parent $repoRoot)
   $rec = Get-ChildItem -LiteralPath $wsRoot -Directory | Where-Object { $_.Name -like "05_*" } | Select-Object -First 1
   if (-not $rec) { throw "No 05_* evidence folder under $wsRoot" }
   $month = Get-Date -Format "yyyy-MM"
@@ -35,7 +41,6 @@ if (-not (Test-Path -LiteralPath $LogDir)) { New-Item -ItemType Directory -Path 
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $logPath = Join-Path $LogDir ("verify_all_" + $stamp + ".log")
 
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\ShotField")).Path
 $url = try { Get-GateEndpoint } catch { $null }
 $bridgeUp = if ($url) { Test-GateBridge -Url $url } else { $false }
 $sid = if ($bridgeUp) { Start-GateSession -Url $url } else { $null }

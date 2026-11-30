@@ -57,7 +57,16 @@ namespace ShotField.RuntimeUI
 
         public void SwitchMode(ScaleMode targetMode)
         {
-            if (currentMode == targetMode) return;
+            if (currentMode == targetMode)
+            {
+                // 允许测试/运行时在 Awake 之后才绑定根节点与观察相机；
+                // 首次显式进入沙盘时保存独立相机位姿，后续同模式调用才是真正 no-op。
+                if (targetMode == ScaleMode.TabletopMini && observerCamera != null &&
+                    !IsHeadCamera(observerCamera) && !hasSavedPose)
+                    EnterTabletopMini(TabletopAnchor, false);
+                SetTabletopActive(targetMode == ScaleMode.TabletopMini);
+                return;
+            }
             var anchor = TabletopAnchor;
             bool headCamera = IsHeadCamera(observerCamera);
 
@@ -144,44 +153,6 @@ namespace ShotField.RuntimeUI
                 node = node.parent;
             }
             return false;
-        }
-
-        public Vector3 WorldToTabletop(Vector3 worldPos)
-        {
-            Vector3 anchor = TabletopAnchor.position;
-            Quaternion anchorRot = TabletopAnchor.rotation;
-            Vector3 offset = worldPos - (sceneRoot1to1 != null ? sceneRoot1to1.position : Vector3.zero);
-            return anchor + (anchorRot * (offset * miniScale));
-        }
-
-        public Vector3 TabletopToWorld(Vector3 tabletopPos)
-        {
-            Vector3 anchor = TabletopAnchor.position;
-            Quaternion invAnchorRot = Quaternion.Inverse(TabletopAnchor.rotation);
-            Vector3 offset = invAnchorRot * (tabletopPos - anchor);
-            return (sceneRoot1to1 != null ? sceneRoot1to1.position : Vector3.zero) + (offset / (miniScale > 0.0001f ? miniScale : 0.05f));
-        }
-
-        public Quaternion WorldToTabletopRot(Quaternion worldRot) =>
-            TabletopAnchor.rotation * worldRot;
-
-        public Quaternion TabletopToWorldRot(Quaternion tabletopRot) =>
-            Quaternion.Inverse(TabletopAnchor.rotation) * tabletopRot;
-
-        public void SyncProxyToWorld(Transform proxy, Transform worldTarget)
-        {
-            if (proxy == null || worldTarget == null) return;
-            worldTarget.position = TabletopToWorld(proxy.position);
-            worldTarget.rotation = TabletopToWorldRot(proxy.rotation);
-        }
-
-        public void SyncWorldToProxy(Transform worldTarget, Transform proxy)
-        {
-            if (proxy == null || worldTarget == null) return;
-            var w = WorldToTabletop(worldTarget.position);
-            w.y = proxy.position.y;      // 只映射 x/z；y 保留代理自身站立高度（沙盘上人人站同一块地板）
-            proxy.position = w;
-            proxy.rotation = WorldToTabletopRot(worldTarget.rotation);
         }
 
         private void SetTabletopActive(bool active)

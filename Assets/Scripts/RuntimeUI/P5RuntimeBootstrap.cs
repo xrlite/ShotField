@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Inputs;
 
 namespace ShotField.RuntimeUI
 {
@@ -45,6 +46,16 @@ namespace ShotField.RuntimeUI
             networkPanel.Bind(network);
             if (networkPanel.headAnchor == null && Camera.main != null) networkPanel.headAnchor = Camera.main.transform;
             Ensure<ThreeCardWorkspace>(host);
+#if UNITY_EDITOR
+            // 非 XR 的 Editor Play 没有手势子系统，XRI 会逐帧刷 warning；
+            // 只在编辑器且无设备时停用输入模态管理，真机与 Device Simulator 不受影响。
+            if (!UnityEngine.XR.XRSettings.isDeviceActive)
+            {
+                foreach (var modality in Object.FindObjectsByType<XRInputModalityManager>(
+                    FindObjectsInactive.Include))
+                    modality.enabled = false;
+            }
+#endif
 
             Debug.Log("[P5RuntimeBootstrap] 已装配：ActorBudget / BlockPanelRegistry / " +
                       "ViewHeightCalibration / StudioFadeTransition / NetworkSession / VrNetworkPanel / ThreeCardWorkspace。");

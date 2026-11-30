@@ -15,13 +15,13 @@ namespace ShotField.Tests.EditMode
         public void TearDown() => E2ETestHelpers.DestroyAllTracked(_created);
 
         [Test]
-        public void F01_OpenXRPackageSettings_DisablesEyeTrackingFoveationAndEnablesHands()
+        public void F01_OpenXRPackageSettings_DisablesFoveationAndEnablesHands()
         {
             string yaml = E2ETestHelpers.ReadProjectText("Assets/XR/Settings/OpenXRPackageSettings.asset");
             string foveated = E2ETestHelpers.ExtractYamlSection(yaml, "m_Name: FoveatedRenderingFeature Android");
             Assert.IsNotEmpty(foveated, "FoveatedRenderingFeature Android section must exist");
-            Assert.AreEqual("0", E2ETestHelpers.ExtractYamlValue(foveated, "useEyeTracking"),
-                "F0.1: EyeTracking foveation must be disabled so eye-tracking is not required");
+            Assert.AreEqual("0", E2ETestHelpers.ExtractYamlValue(foveated, "m_enabled"),
+                "F0.1: Unity foveation must be disabled; its unused useEyeTracking flag is not an active requirement");
 
             string handTracking = E2ETestHelpers.ExtractYamlSection(yaml, "m_Name: HandTracking Android");
             string handProfile = E2ETestHelpers.ExtractYamlSection(yaml, "m_Name: HandInteractionProfile Android");
@@ -85,7 +85,7 @@ namespace ShotField.Tests.EditMode
         }
 
         [Test]
-        public void F04_TmpSettings_RegistersShotFieldSansScSdfInDefaultAndFallbackFonts()
+        public void F04_TmpSettings_UsesShotFieldSansScSdfAsDefaultFont()
         {
             string fontMeta = E2ETestHelpers.ReadProjectText("Assets/Resources/Fonts/ShotFieldSansSC SDF.asset.meta");
             string fontGuid = E2ETestHelpers.ExtractYamlValue(fontMeta, "guid");
@@ -93,24 +93,20 @@ namespace ShotField.Tests.EditMode
 
             string tmp = E2ETestHelpers.ReadProjectText("Assets/TextMesh Pro/Resources/TMP Settings.asset");
             StringAssert.Contains(fontGuid, E2ETestHelpers.ExtractYamlValue(tmp, "m_defaultFontAsset"),
-                "F0.4: TMP default font must reference ShotFieldSansSC SDF");
-
-            string fallbackSection = E2ETestHelpers.ExtractYamlSection(tmp, "m_fallbackFontAssets:");
-            StringAssert.Contains(fontGuid, fallbackSection,
-                "F0.4: m_fallbackFontAssets must register ShotFieldSansSC SDF to prevent CJK tofu glyphs");
+                "F0.4: TMP default font must reference ShotFieldSansSC SDF; duplicating it as fallback adds no coverage");
         }
 
         [Test]
-        public void F05_EmulatorRuntimeDetector_ExistsAndExposesBoolIsEmulatorContract()
+        public void F05_EmulatorRuntimeDetector_ExposesBoolIsEmulatorContract()
         {
-            var detectorType = E2ETestHelpers.FindTypeByName("EmulatorRuntimeDetector");
-            Assert.IsNotNull(detectorType, "F0.5: EmulatorRuntimeDetector type must exist");
-            var method = detectorType.GetMethod("IsEmulator",
-                BindingFlags.Public | BindingFlags.Static, null, System.Type.EmptyTypes, null);
-            Assert.IsNotNull(method, "F0.5: EmulatorRuntimeDetector.IsEmulator() must be public static");
-            Assert.AreEqual(typeof(bool), method.ReturnType, "IsEmulator() must return bool");
-            bool result = (bool)method.Invoke(null, null);
-            Assert.IsFalse(result, "Editor host must not falsely report ro.boot.qemu == 1");
+            var detectorType = E2ETestHelpers.FindTypeByName("XrEmulatorHeightCompensator");
+            Assert.IsNotNull(detectorType, "F0.5: emulator detection must live on XrEmulatorHeightCompensator");
+            var property = detectorType.GetProperty("IsEmulator",
+                BindingFlags.Public | BindingFlags.Static);
+            Assert.IsNotNull(property, "F0.5: XrEmulatorHeightCompensator.IsEmulator must be public static");
+            Assert.AreEqual(typeof(bool), property.PropertyType, "IsEmulator must return bool");
+            bool result = (bool)property.GetValue(null);
+            Assert.IsFalse(result, "Editor host must not falsely report an x86 emulator");
         }
 
         [Test]

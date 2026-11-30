@@ -26,7 +26,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
-    $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..\ShotField")).Path
+    # Support both the in-project gate (Tools/gates) and the 04_Project mirror.
+    $candidate = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+    if (Test-Path -LiteralPath (Join-Path $candidate "Assets/Scenes/SC01_Main.unity")) {
+        $ProjectPath = (Resolve-Path $candidate).Path
+    } else {
+        $ProjectPath = (Resolve-Path (Join-Path $candidate "ShotField")).Path
+    }
 }
 if ([string]::IsNullOrWhiteSpace($LogDir)) {
     $workspace = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

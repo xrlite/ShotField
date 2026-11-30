@@ -123,3 +123,9 @@ Assets/Scripts/Editor/Sc01ShellMaterialPatch.cs*
 /Assets/Models/Scenes/TianGong*
 /Assets/Prefabs/Stages/TianGong*
 /Assets/Resources/Stages/TianGong*
+
+# 本地 Tripo 英雄资产：二进制只供本机构建，来源/哈希走文本清单，不进公开仓库
+/Assets/Models/LocalGenerated/
+
+# Unity MCP / 自动化测试临时截图（二进制不进公开仓库）
+/_evidence/

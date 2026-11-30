@@ -117,6 +117,7 @@ namespace ShotField.RuntimeUI
 
         public void RefreshUI()
         {
+            PruneReferenceFrames();
             if (historyText != null) historyText.text = HistoryState;
             if (library == null || library.Count == 0)
             {
