@@ -13,8 +13,8 @@ namespace ShotField.RuntimeUI
     [DisallowMultipleComponent]
     public sealed class TabletopMapManipulator : MonoBehaviour
     {
-        public float minScale = 0.5f;
-        public float maxScale = 3f;
+        public float minScale = 0.6f;
+        public float maxScale = 2f;
         public float panLimit = 1.2f;
 
         private Transform _map;
@@ -23,12 +23,15 @@ namespace ShotField.RuntimeUI
         private float _lastPinch;
         private Vector3 _lastPan;
         private Vector3 _basePos;
+        /// <summary>绑定时的基准缩放（沙盘 root 是 0.05）。minScale/maxScale 是相对它的倍率。</summary>
+        private float _baseScale = 1f;
 
         public void Bind(Transform map)
         {
             if (map == null || _map == map) return;
             _map = map;
             _basePos = map.localPosition;
+            _baseScale = Mathf.Abs(map.localScale.x) > 1e-5f ? Mathf.Abs(map.localScale.x) : 1f;
             _grab = map.GetComponent<XRSimpleInteractable>();
             if (_grab == null) _grab = map.gameObject.AddComponent<XRSimpleInteractable>();
             _grab.selectEntered.AddListener(OnEnter);
@@ -61,7 +64,10 @@ namespace ShotField.RuntimeUI
                 float d = PinchDistance();
                 if (_lastPinch > 0.001f && d > 0.001f)
                 {
-                    float k = Mathf.Clamp(_map.localScale.x * (d / _lastPinch), minScale, maxScale);
+                    // minScale/maxScale 是「相对基准的倍率」（0.6×–2.0×），不是绝对 localScale。
+                    // 原写法直接把 0.05 的基准 clamp 到 0.6–2.0，等于放大 12–40 倍，沙盘会飞出桌面。
+                    float k = Mathf.Clamp(_map.localScale.x * (d / _lastPinch),
+                        _baseScale * minScale, _baseScale * maxScale);
                     _map.localScale = Vector3.one * k;
                 }
                 _lastPinch = d;

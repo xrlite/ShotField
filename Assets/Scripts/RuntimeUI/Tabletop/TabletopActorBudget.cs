@@ -7,7 +7,7 @@ namespace ShotField.RuntimeUI
     /// 沙盘演员预算：代理按演员匹配；仅恢复本类改动过的 actor/proxy activeSelf。
     /// </summary>
     [DefaultExecutionOrder(-300)]
-    public sealed class TabletopActorBudget : MonoBehaviour
+    public sealed partial class TabletopActorBudget : MonoBehaviour
     {
         [Header("绑定")]
         public TabletopDirector tabletop;
@@ -27,13 +27,8 @@ namespace ShotField.RuntimeUI
         private TabletopDirector.ScaleMode _lastMode;
         private bool _hasApplied;
         private bool _applying;
+        private bool _budgetDirty;
         private bool _sandboxMode; // 沙盘模式：1:1 根关着是正常的，IsEligible 不看父级
-
-        private sealed class VisibilityState
-        {
-            public bool OriginalActive;
-            public bool ChangedByUs;
-        }
 
         private void OnEnable()
         {
@@ -54,7 +49,13 @@ namespace ShotField.RuntimeUI
         private void Update()
         {
             if (tabletop == null) return;
-            if (_hasApplied && tabletop.currentMode == _lastMode) return;
+            if (_hasApplied && tabletop.currentMode == _lastMode)
+            {
+                if (!_budgetDirty) return;
+                _budgetDirty = false;
+                ApplyBudget();
+                return;
+            }
             _lastMode = tabletop.currentMode;
             _hasApplied = true;
             Apply(_lastMode == TabletopDirector.ScaleMode.TabletopMini);
@@ -62,9 +63,11 @@ namespace ShotField.RuntimeUI
 
         private void OnSelectionChanged(ActorNavigator _)
         {
+            // SetActive 会同步触发演员 OnDisable/Unregister；不要在同一调用栈里再次改显隐，
+            // 否则 Unity 会报 “GameObject is already being activated or deactivated”。
             if (!_applying && isActiveAndEnabled && tabletop != null &&
                 tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini)
-                ApplyBudget();
+                _budgetDirty = true;
         }
 
         /// <summary>按目标模式调整演员显隐。可重复调用，结果一致。</summary>
@@ -96,7 +99,9 @@ namespace ShotField.RuntimeUI
         {
             _actors.Clear();
             _proxies.Clear();
-            foreach (var nav in ActorSelection.All) AddActor(nav);
+            // 沙盘模式要看全 6 个代理，而场景里 4 个 PrevisCast 本身就是 m_IsActive:0，
+            // ActorSelection.All 用 FindObjectsInactive.Exclude 收不到它们 —— 这里改成含 inactive 全收。
+            foreach (var nav in FindObjectsByType<ActorNavigator>(FindObjectsInactive.Include)) AddActor(nav);
             var followers = FindObjectsByType<TabletopProxyFollower>(FindObjectsInactive.Include);
             foreach (var follower in followers)
             {
@@ -153,27 +158,12 @@ namespace ShotField.RuntimeUI
 
         private bool IsEligible(GameObject go, VisibilityState state)
         {
-            if (!state.OriginalActive || (!state.ChangedByUs && !go.activeSelf)) return false;
-            // 沙盘模式只看对象自身激活；非沙盘仍要求父级 activeInHierarchy。
+            // 沙盘模式：代理可独立于 1:1 演员的激活状态显示（用户要求 6 个全可见）。
+            // 1:1 模式仍走严格判定，Apply(false) 会 RestoreAll 还原成原始 2 个 active，Gate2 不受影响。
             if (_sandboxMode) return true;
+            if (!state.OriginalActive || (!state.ChangedByUs && !go.activeSelf)) return false;
             var parent = go.transform.parent;
             return parent == null || parent.gameObject.activeInHierarchy;
-        }
-
-        private static void SetActive(GameObject go, bool active, VisibilityState state)
-        {
-            if (go.activeSelf == active) return;
-            if (!active && !state.OriginalActive && !state.ChangedByUs) return;
-            go.SetActive(active);
-            state.ChangedByUs = true;
-        }
-
-        private VisibilityState GetState(GameObject go)
-        {
-            if (_states.TryGetValue(go, out var state)) return state;
-            state = new VisibilityState { OriginalActive = go.activeSelf };
-            _states.Add(go, state);
-            return state;
         }
 
         private void RestoreAll()

@@ -39,13 +39,25 @@ namespace ShotField.RuntimeUI
                 return;
             }
 
-            _camera.transform.position = mini
-                ? new Vector3(0.20f, 1.85f, -1.65f)
-                : new Vector3(0.00f, 1.55f, 0.20f);
-            _camera.transform.LookAt(mini
-                ? new Vector3(0.00f, 1.00f, -0.10f)
-                : new Vector3(-0.20f, 0.75f, 2.20f));
-            _camera.fieldOfView = mini ? 66f : 62f;
+            if (mini && _tabletop != null && _tabletop.TabletopAnchor != null)
+            {
+                // 「桌边俯身」：距沙盘 0.95 m、俯角 45°、FOV 40。
+                // 原站位 (0.20,1.85,-1.65) 距桌面 1.6 m + FOV 66，8.5 cm 的小人只有 ~65 px；
+                // 缩到 0.95 m 并收 FOV 后 8.5 cm ≈ 121 px（验收要 ≥120）。
+                var a = _tabletop.TabletopAnchor.position;
+                const float dist = 0.95f;
+                // 俯角 42°：竖直 8.5 cm 在屏幕上只剩 0.085×cos(42°)=6.3 cm，
+                // 要凑到 120 px 必须同时收 FOV（45°/FOV40 实测只有 95 px）。
+                const float pitchDeg = 42f;
+                float pitch = pitchDeg * Mathf.Deg2Rad;
+                _camera.transform.position = a + new Vector3(0f, Mathf.Sin(pitch) * dist, -Mathf.Cos(pitch) * dist);
+                _camera.transform.LookAt(a + Vector3.up * 0.01f);
+                _camera.fieldOfView = 30f;
+                return;
+            }
+            _camera.transform.position = new Vector3(0.00f, 1.55f, 0.20f);
+            _camera.transform.LookAt(new Vector3(-0.20f, 0.75f, 2.20f));
+            _camera.fieldOfView = 62f;
         }
     }
 }

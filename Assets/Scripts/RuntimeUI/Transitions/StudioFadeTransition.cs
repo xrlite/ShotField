@@ -67,16 +67,26 @@ namespace ShotField.RuntimeUI
             TransitionTo(target);
         }
 
+        [Header("连续过渡")]
+        [Tooltip("过渡总时长（秒）。规格 0.6–0.8。")]
+        [Range(0.4f, 1.2f)] public float dollyDuration = 0.76f;
+        [Tooltip("true=光斑收拢+相机前推（无黑帧）；false=旧的全屏淡入淡出。")]
+        public bool useGlowDolly = true;
+
         private IEnumerator Run(TabletopDirector.ScaleMode target)
         {
             _running = true;
             try
             {
-                yield return Fade(0f, 1f);
-                tabletop.SwitchMode(target);
-                if (actorBudget != null)
-                    actorBudget.Apply(target == TabletopDirector.ScaleMode.TabletopMini);
-                yield return Fade(1f, 0f);
+                if (useGlowDolly) yield return RunGlowDolly(target);
+                else
+                {
+                    yield return Fade(0f, 1f);
+                    tabletop.SwitchMode(target);
+                    if (actorBudget != null)
+                        actorBudget.Apply(target == TabletopDirector.ScaleMode.TabletopMini);
+                    yield return Fade(1f, 0f);
+                }
             }
             finally
             {
