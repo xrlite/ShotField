@@ -22,13 +22,14 @@ namespace ShotField.RuntimeUI
 
         private static Material GetUiTextMaterial(TMP_FontAsset font)
         {
+            if (font == null) return null;
             if (_cachedTextMaterial == null)
             {
-                var shader = Shader.Find("ShotField/UIAtlasText");
-                if (shader != null) _cachedTextMaterial = new Material(shader) { name = "ShotFieldUIAtlasText" };
-                else if (font != null) _cachedTextMaterial = font.material; // build stripping fallback; never pass null to TMP
+                // 必须保留 TMP 的 SDF 解码 shader；旧 UIAtlasText 直接把 SDF 距离场当普通贴图采样，
+                // 会造成 Android 端字形边缘/透明度错误。克隆字体材质，避免改到资产本体。
+                _cachedTextMaterial = new Material(font.material) { name = "ShotFieldUIText" };
             }
-            if (_cachedTextMaterial != null && font != null)
+            if (font.atlasTexture != null)
                 _cachedTextMaterial.SetTexture("_MainTex", font.atlasTexture);
             return _cachedTextMaterial;
         }
