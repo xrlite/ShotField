@@ -11,6 +11,7 @@ namespace ShotField.RuntimeUI
         private ActorNpcRoamController _roam;
         private ActorPerformancePanel _perf;
         private ExportAndSeedancePanel _export;
+        private CameraShootingConsole _shooter;
         private TMP_InputField _scriptField;
         private TMP_Text _breakdownInfo;
         private Button _parseScriptButton;
@@ -19,8 +20,12 @@ namespace ShotField.RuntimeUI
         {
             OpenTab(0);
             if (_scriptField != null) _scriptField.text = scriptText ?? string.Empty;
-            if (_breakdownInfo != null && !string.IsNullOrEmpty(infoHint)) _breakdownInfo.text = infoHint;
-            if (!string.IsNullOrEmpty(infoHint)) SetStatus(infoHint);
+            if (!string.IsNullOrEmpty(infoHint))
+            {
+                // 同一句提示只允许出现一处：优先页面内说明位，缺位时才落到状态栏。
+                if (_breakdownInfo != null) _breakdownInfo.text = infoHint;
+                else SetStatus(infoHint);
+            }
         }
 
         private void EnsureControllers()
@@ -29,6 +34,7 @@ namespace ShotField.RuntimeUI
             if (_roam == null) _roam = FindAnyObjectByType<ActorNpcRoamController>() ?? gameObject.AddComponent<ActorNpcRoamController>();
             if (_perf == null) _perf = GetComponent<ActorPerformancePanel>() ?? gameObject.AddComponent<ActorPerformancePanel>();
             if (_export == null) _export = GetComponent<ExportAndSeedancePanel>() ?? gameObject.AddComponent<ExportAndSeedancePanel>();
+            if (_shooter == null) _shooter = GetComponent<CameraShootingConsole>() ?? gameObject.AddComponent<CameraShootingConsole>();
         }
 
         private void BuildPage1ScriptAndScene(Transform p)
@@ -44,20 +50,20 @@ namespace ShotField.RuntimeUI
             ph.alignment = TextAlignmentOptions.Left;
             _scriptField.placeholder = ph;
             _breakdownInfo = RuntimeUiFactory.CreateTmpLabel(p, "BreakdownInfo",
-                "拆解剧本后查看时间、地点和人物", 24, new Vector2(0f, 18f), new Vector2(648f, 62f));
-            _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本", new Vector2(-220f, -69f), new Vector2(200f, 48f),
+                "写下创意或剧本，AI 将自动拆分镜并搭好沙盘", 20, new Vector2(0f, 18f), new Vector2(648f, 62f));
+            _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本并建场", new Vector2(-220f, -69f), new Vector2(204f, 48f), TabActive,
                 onClick: async () =>
                 {
                     if (_assembler.IsAnalyzing) return;
                     _parseScriptButton.interactable = false;
-                    SetStatus("正在拆解剧本…");
+                    SetStatus("正在拆解剧本并搭建沙盘…");
                     try { _breakdownInfo.text = await _assembler.AnalyzeScriptAsync(_scriptField.text); }
                     finally { _parseScriptButton.interactable = true; }
                     SetStatus(_breakdownInfo.text);
                 });
-            CreateDockButton(p, "GenSceneBtn", "生成道具", new Vector2(0f, -69f), new Vector2(200f, 48f),
-                onClick: async () => { SetStatus("正在调用 AI 建景…"); _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(_assembler.ScenePrompt); SetStatus(_breakdownInfo.text); });
-            CreateDockButton(p, "GoStep2Btn", "下一步：沙盘", new Vector2(220f, -69f), new Vector2(200f, 48f), TabActive, () => SelectTab(1));
+            CreateDockButton(p, "GenSceneBtn", "添加道具", new Vector2(0f, -69f), new Vector2(192f, 48f),
+                onClick: async () => { SetStatus("正在准备道具…"); _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(_assembler.ScenePrompt); SetStatus(_breakdownInfo.text); });
+            CreateDockButton(p, "GoStep2Btn", "前往摆场", new Vector2(220f, -69f), new Vector2(192f, 48f), null, () => SelectTab(1));
         }
 
         private void BuildPage2TabletopRoam(Transform p)
@@ -69,7 +75,7 @@ namespace ShotField.RuntimeUI
                 onClick: () => { bool on = _roam.ToggleFreeRoam(); label.text = $"演员自由走位已{(on ? "开启" : "暂停")}"; SetStatus(label.text); });
             CreateDockButton(p, "MoveActorBtn", "指派演员走位", new Vector2(0f, -24f), new Vector2(204f, 48f),
                 onClick: () => { SetStatus(_perf.TriggerActionKeyframe("walk")); });
-            CreateDockButton(p, "Enter1to1Btn", "进入 1:1 拍摄", new Vector2(220f, -24f), new Vector2(204f, 48f), TabActive,
+            CreateDockButton(p, "Enter1to1Btn", "进入 1:1 片场", new Vector2(220f, -24f), new Vector2(204f, 48f), null,
                 () =>
                 {
                     var tabletop = FindAnyObjectByType<TabletopDirector>();
@@ -113,53 +119,70 @@ namespace ShotField.RuntimeUI
         {
             EnsureControllers();
             var info = RuntimeUiFactory.CreateTmpLabel(p, "PerfInfo",
-                "在 1:1 片场录下头手动作，或给演员添加动作。", 24, new Vector2(0f, 94f), new Vector2(648f, 52f));
-            RuntimeUiFactory.CreateTmpLabel(p, "HandGuide", "动作录完后可以立即回放", 22, new Vector2(0f, 52f), new Vector2(648f, 34f));
-            CreateDockButton(p, "SpeechLab", "语音转写 [测试]", new Vector2(0f, -112f), new Vector2(234f, 42f), onClick: ToggleSpeech);
-            CreateDockButton(p, "PossessBtn", "附身录制／停止回放", new Vector2(-160f, 9f), new Vector2(278f, 48f), TabActive,
+                "一键选景别，或展开 1/2/3 机位与变焦拍摄。", 20, new Vector2(0f, 108f), new Vector2(648f, 36f));
+            CreateDockButton(p, "PresetWide", "全景交代", new Vector2(-246f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(0)));
+            CreateDockButton(p, "PresetTwo", "双人对话", new Vector2(-82f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(1)));
+            CreateDockButton(p, "PresetClose", "紧张特写", new Vector2(82f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(2)));
+            CreateDockButton(p, "PresetFollow", "跟拍主角", new Vector2(246f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(3)));
+            CreateDockButton(p, "PossessBtn", "附身表演 / 停止", new Vector2(-160f, 10f), new Vector2(278f, 44f), null,
                 () => { info.text = _perf.TogglePossessRecord(); SetStatus(info.text); });
-            CreateDockButton(p, "CaptureTakeBtn", "保存当前机位", new Vector2(160f, 9f), new Vector2(278f, 48f), TabActive,
+            CreateDockButton(p, "CaptureTakeBtn", "拍下当前机位", new Vector2(160f, 10f), new Vector2(278f, 44f), TabActive,
                 () =>
                 {
-                    var workbench = FindAnyObjectByType<SpatialWorkbench>();
-                    int before = workbench?.library?.Count ?? 0;
-                    workbench?.CaptureCurrentViewToShot();
-                    bool created = (workbench?.library?.Count ?? 0) > before;
-                    if (created) workbench.SavePassport();
-                    bool saved = created && workbench.SelectedShot?.savedRevision > 0;
-                    info.text = saved ? "机位已保存，可在回看画面墙点击缩略图恢复"
-                        : "未保存机位，请检查摄影机";
+                    info.text = CaptureDirectorShot();
                     SetStatus(info.text);
                 });
-            CreateDockButton(p, "KfWalkBtn", "走近", new Vector2(-246f, -52f), new Vector2(152f, 44f), onClick: () => SetStatus(_perf.TriggerActionKeyframe("walk")));
-            CreateDockButton(p, "KfTurnBtn", "转身", new Vector2(-82f, -52f), new Vector2(152f, 44f), onClick: () => SetStatus(_perf.TriggerActionKeyframe("turn")));
-            CreateDockButton(p, "KfGrabBtn", "拿取", new Vector2(82f, -52f), new Vector2(152f, 44f), onClick: () => SetStatus(_perf.TriggerActionKeyframe("grab")));
-            CreateDockButton(p, "KfTalkBtn", "对话", new Vector2(246f, -52f), new Vector2(152f, 44f), onClick: () => SetStatus(_perf.TriggerActionKeyframe("talk")));
+            CreateDockButton(p, "Cam1Btn", "1号机位", new Vector2(-246f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(0)));
+            CreateDockButton(p, "Cam2Btn", "2号机位", new Vector2(-82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(1)));
+            CreateDockButton(p, "Cam3Btn", "3号机位", new Vector2(82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(2)));
+            CreateDockButton(p, "GridBtn", "监看与三分线", new Vector2(246f, -44f), new Vector2(148f, 38f), onClick: ToggleDirectorGrid);
+            CreateDockButton(p, "StyleBtn", "拍法切换", new Vector2(-246f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.CycleShootStyle()));
+            CreateDockButton(p, "ZoomBtn", "焦距变焦", new Vector2(-82f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.CycleFocalLength()));
+            CreateDockButton(p, "DofBtn", "景深虚焦", new Vector2(82f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ToggleDepthOfField()));
+            CreateDockButton(p, "SpeechLab", "语音记录", new Vector2(246f, -94f), new Vector2(148f, 38f), onClick: ToggleSpeech);
         }
 
         private void BuildPage4Timeline(Transform p)
         {
             RuntimeUiFactory.CreateTmpLabel(p, "TlInfo",
                 "在时间轴上查看镜头，可按顺序播放整段。", 24, new Vector2(0f, 65f), new Vector2(648f, 58f));
-            CreateDockButton(p, "OpenTlCardBtn", "打开／收起时间轴", new Vector2(-220f, -28f), new Vector2(214f, 48f), TabActive,
-                () => { FindAnyObjectByType<ThreeCardWorkspace>()?.ToggleCard(ThreeCardWorkspace.TimelineId); SetStatus("已切换 5 轨时间轴大卡"); });
-            CreateDockButton(p, "PlayTlBtn", "顺序播放镜头", new Vector2(0f, -28f), new Vector2(204f, 48f),
+            CreateDockButton(p, "OpenTlCardBtn", "打开／收起时间轴", new Vector2(-220f, -28f), new Vector2(214f, 48f), null,
+                () =>
+                {
+                    var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
+                    var card = workspace != null ? workspace.GetCard(ThreeCardWorkspace.TimelineId) : null;
+                    if (card == null) return;
+                    workspace.ToggleCard(ThreeCardWorkspace.TimelineId);
+                    var timeline = card.GetComponent<TimelineCardView>();
+                    SetStatus(TimelineStatusText(card.IsOpen, timeline));
+                });
+            CreateDockButton(p, "PlayTlBtn", "顺序播放镜头", new Vector2(0f, -28f), new Vector2(204f, 48f), TabActive,
                 onClick: () => { FindAnyObjectByType<DirectorTimeline>()?.Play(); SetStatus("正在串联播放时间轴"); });
-            CreateDockButton(p, "GoStep5Btn", "下一步：导出", new Vector2(220f, -28f), new Vector2(204f, 48f), TabActive, () => SelectTab(4));
+            CreateDockButton(p, "GoStep5Btn", "前往出片", new Vector2(220f, -28f), new Vector2(204f, 48f), null, () => SelectTab(4));
         }
 
         private void BuildPage5Export(Transform p)
         {
             EnsureControllers();
-            // 2026-11-29 视觉轮 C：导出页不再要求填「生成服务密钥」。
-            // 密钥属于开发/配置语义，统一收进胶囊栏的「AI 设置」二级页（XrAiConnectionView）；
-            // 导出页只留一句面向用户的结果文案，不放路径、不放密钥。
             var info = RuntimeUiFactory.CreateTmpLabel(p, "ExportInfo",
-                "把镜头存成参考包，别人也能接着改。", 26, new Vector2(0f, 47f), new Vector2(648f, 67f));
-            CreateDockButton(p, "ExportLocalBtn", "导出镜头参考包", new Vector2(-160f, -70f), new Vector2(280f, 49f), TabActive,
+                "导出 16:9 视频，或保存参考包继续创作。", 22, new Vector2(0f, 47f), new Vector2(648f, 67f));
+            CreateDockButton(p, "ExportVideoBtn", "导出 16:9 MP4", new Vector2(-220f, -70f), new Vector2(204f, 49f), TabActive,
+                () => ExportDirectorVideo(info));
+            CreateDockButton(p, "ExportLocalBtn", "导出镜头参考包", new Vector2(0f, -70f), new Vector2(204f, 49f), null,
                 () => { info.text = _export.ExportLocalReferencePackage(); SetStatus(""); });
-            CreateDockButton(p, "SubmitAiBtn", "交给 AI 生成", new Vector2(160f, -70f), new Vector2(280f, 49f),
+            CreateDockButton(p, "SubmitAiBtn", "交给 AI 生成", new Vector2(220f, -70f), new Vector2(204f, 49f),
                 onClick: async () => { SetStatus("正在连接生成服务…"); info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(""); });
+        }
+
+        /// <summary>
+        /// B2：原文案用 VisibleTrackCount，而它只数行引用非空（BuildLayerTracks 恒建 5 行）→ 永远「5 轨」，
+        /// 按下去无论有没有内容都报成功。现改为真实段数 + 有内容行数，0 段直说未载入。
+        /// </summary>
+        private static string TimelineStatusText(bool open, TimelineCardView timeline)
+        {
+            if (!open || timeline == null) return "已收起时间轴";
+            if (timeline.ClipCount <= 0) return "时间轴未载入分镜";
+            return $"已展开 {timeline.ClipCount} 段 · 有内容 {timeline.TrackRowWithClipCount}/{timeline.ActiveTrackCount} 轨";
         }
     }
 }

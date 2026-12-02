@@ -12,13 +12,24 @@ namespace ShotField.RuntimeUI
     public sealed partial class TimelineCardView
     {
         public static readonly string[] LayerNames = { "机位", "演员", "道具/载具", "音频", "灯光" };
+        // 2026-12-01 美术定版：块填充五轨同一色 #2E3238，取消彩虹。
+        // 轨间区分改由「左缘 3px 竖条 + 明度阶梯」承担（相邻档比 1.47 / 1.38 / 1.35 / 1.52）。
+        public static readonly Color BlockFill = new Color32(46, 50, 56, 255);          // #2E3238
+        public static readonly Color BlockFillSelected = new Color32(25, 27, 31, 255);  // #191B1F
+        public static readonly Color GoldFrame = new Color32(201, 169, 97, 255);        // #C9A961
+        public static readonly Color PaperWhite = new Color32(242, 239, 233, 255);      // #F2EFE9
+        public static readonly Color EmptyText = new Color32(194, 196, 199, 255);       // #C2C4C7（8.68:1）
+        public static readonly Color BlockOutline = new Color(0.949f, 0.937f, 0.914f, 0.10f);
+        public static readonly Color TrackRowBg = new Color32(58, 62, 69, 255);         // #3A3E45
+
+        /// <summary>左缘竖条：机位→灯光由暗到亮，是五轨唯一的层级区分手段。</summary>
         public static readonly Color[] LayerColors =
         {
-            new Color(0.20f, 0.42f, 0.56f, 0.96f), // Layer 0: 机位 (蓝灰)
-            new Color(0.38f, 0.29f, 0.48f, 0.96f), // Layer 1: 演员 (紫)
-            new Color(0.25f, 0.45f, 0.35f, 0.96f), // Layer 2: 道具/载具 (绿)
-            new Color(0.55f, 0.38f, 0.22f, 0.96f), // Layer 3: 音频 (橙褐)
-            new Color(0.52f, 0.48f, 0.22f, 0.96f)  // Layer 4: 灯光 (金黄)
+            new Color32(110, 115, 122, 255), // 0 机位 #6E737A
+            new Color32(138, 143, 150, 255), // 1 演员 #8A8F96
+            new Color32(165, 169, 175, 255), // 2 道具/载具 #A5A9AF
+            new Color32(194, 196, 199, 255), // 3 音频 #C2C4C7
+            new Color32(242, 239, 233, 255)  // 4 灯光 #F2EFE9
         };
 
         private readonly RectTransform[] _layerTracks = new RectTransform[5];
@@ -83,12 +94,20 @@ namespace ShotField.RuntimeUI
             return $"{GetLayerName(layer)}轨 (绑定探针: {boundCount}/{ClipCount})";
         }
 
+        private const float TrackHeight = 48f;
+        private const float TrackPitch = 54f;
+        private const float TrackTop = 78f;
+
         private void BuildLayerTracks(Transform root)
         {
-            _layerTracks[0] = _track;
-            _layerTracks[1] = _actorTrack;
-            // 轨道层级指示标签与状态
-            Label(root, "LayersHeader", "1~5层时间轴", new Vector2(-255f, 132f), new Vector2(100f, 32f), 13, new Color(0.65f, 0.68f, 0.75f));
+            for (int i = 0; i < LayerNames.Length; i++)
+            {
+                float y = TrackTop - i * TrackPitch;
+                Label(root, "TrackLabel_" + i, LayerNames[i], new Vector2(-263f, y), new Vector2(72f, TrackHeight), 16);
+                _layerTracks[i] = Panel(root, "Track_" + i, new Vector2(TrackCenter, y),
+                    new Vector2(TrackWidth, TrackHeight), TrackRowBg);
+            }
+            _track = _layerTracks[0];
         }
 
         private void BuildRuler(Transform root)
@@ -97,34 +116,37 @@ namespace ShotField.RuntimeUI
             for (int i = 0; i <= 4; i++)
             {
                 float x = TrackCenter - TrackWidth * 0.5f + TrackWidth * i / 4f;
-                Panel(root, "Tick", new Vector2(x, 87f), new Vector2(2f, 10f), new Color(0.5f, 0.52f, 0.56f));
-                Label(root, "Time", (total * i / 4f).ToString("0.#"), new Vector2(x, 107f), new Vector2(60f, 22f), 14, new Color(0.7f, 0.72f, 0.76f));
+                Panel(root, "Tick", new Vector2(x, 118f), new Vector2(2f, 10f), new Color(0.5f, 0.52f, 0.56f));
+                Label(root, "Time", (total * i / 4f).ToString("0.#"), new Vector2(x, 139f), new Vector2(60f, 22f), 14);
             }
         }
 
         private void RebuildClips()
         {
             _clipRects.Clear();
-            if (_track == null || Model?.clips == null) return;
-            for (int i = _track.childCount - 1; i >= 0; i--) Remove(_track.GetChild(i).gameObject);
-            for (int i = _actorTrack.childCount - 1; i >= 0; i--) Remove(_actorTrack.GetChild(i).gameObject);
-            float total = Model.TotalDuration, start = 0f;
+            if (Model?.clips == null) return;
+            float total = Mathf.Max(0.1f, Model.TotalDuration);
+            float start = 0f;
+            var occupied = new bool[LayerNames.Length];
             for (int i = 0; i < Model.Count; i++)
             {
                 var clip = Model.clips[i];
+                _clipRects.Add(null);
                 if (clip == null) continue;
-                float duration = Mathf.Max(0.1f, clip.durationSeconds), width = TrackWidth * duration / total;
-                float x = -TrackWidth * 0.5f + start + width * 0.5f;
-                var rect = Panel(_track, "Clip_" + i, new Vector2(x, 0f), new Vector2(width, 48f), LayerColors[0]);
-                _clipRects.Add((RectTransform)rect.transform);
-                rect.gameObject.AddComponent<TimelineClipDrag>().Bind(this, i);
-                Label(rect.transform, "Shot", string.IsNullOrEmpty(clip.shotId) ? "Clip" : clip.shotId, Vector2.zero, new Vector2(Mathf.Max(1f, width - 14f), 28f), 14);
-                var trim = Panel(rect.transform, "Trim", new Vector2(-4f, 0f), new Vector2(12f, 48f), new Color(0.95f, 0.64f, 0.24f, 0.98f));
-                trim.gameObject.AddComponent<TimelineTrimHandle>().Bind(this, i);
-                var actor = Panel(_actorTrack, "ActorBlock_" + i, new Vector2(x, 0f), new Vector2(width, 48f), LayerColors[1]);
-                Label(actor.transform, "Actor", string.IsNullOrEmpty(clip.actorId) ? "演员" : clip.actorId.Replace("SC01_Performer_", "演员 "), Vector2.zero, new Vector2(Mathf.Max(1f, width - 14f), 28f), 13);
-                start += duration;
+                int primary = Mathf.Clamp((int)clip.primaryLayer, 0, _layerTracks.Length - 1);
+                float duration = Mathf.Max(0.1f, clip.durationSeconds);
+                float width = TrackWidth * duration / total;
+                float x = start + (width - TrackWidth) * 0.5f;
+                var kind = (TimelineTrackLayer)primary;
+                occupied[primary] = true;
+                _clipRects[i] = BuildClipBlock(clip, i, kind, x, width, kind == _activeLayer);
+                if (clip.actorTake != null && Application.isPlaying)
+                    Debug.Log($"[Timeline] clip={clip.clipId} layer={kind} row={primary} take={clip.actorTake.takeId} frames={clip.actorTake.Count}");
+                start += width;
             }
+            for (int i = 0; i < _layerTracks.Length; i++)
+                if (!occupied[i])
+                    Label(_layerTracks[i], "Empty", "无内容", Vector2.zero, new Vector2(180f, TrackHeight), 16, EmptyText);
         }
     }
 }

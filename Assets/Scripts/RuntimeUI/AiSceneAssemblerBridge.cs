@@ -23,6 +23,18 @@ namespace ShotField.RuntimeUI
 
         public async void AnalyzeScript(string rawScript) => await AnalyzeScriptAsync(rawScript);
 
+        /// <summary>串联「剧本拆解 → 场景道具落场」一键后台流，避免客户分步手动触发。</summary>
+        public async Task<string> AnalyzeAndAssembleAsync(string rawScript, System.Threading.CancellationToken ct = default)
+        {
+            string analysisStatus = await AnalyzeScriptAsync(rawScript);
+            if (ct.IsCancellationRequested) return LastStatus = "已取消生成";
+            if (string.IsNullOrWhiteSpace(rawScript) || analysisStatus.StartsWith("拆解未完成"))
+                return analysisStatus;
+            string propStatus = await GenerateOrSpawnScenePropAsync(ScenePrompt);
+            if (ct.IsCancellationRequested) return LastStatus = "已取消生成";
+            return LastStatus = $"{analysisStatus} · {propStatus}";
+        }
+
         public async Task<string> AnalyzeScriptAsync(string rawScript)
         {
             if (string.IsNullOrWhiteSpace(rawScript))
@@ -41,17 +53,14 @@ namespace ShotField.RuntimeUI
                 var res = await parser.BuildProposalAsync(rawScript);
                 if (version != _analysisVersion) return "已使用最新剧本重新拆解";
                 bool nonInterior = WelcomeHubProjectState.DetectNonInteriorScope(rawScript);
-                TabletopSetComposer.SetNonInteriorScope(nonInterior);
                 WelcomeHubProjectState.SaveProjectMetadata(rawScript, nonInterior);
-                string envTag = nonInterior ? "外景" : "室内";
-                TimeSlot = (rawScript.Contains("夜") ? "夜" : "日") + $" / {envTag}";
-                Location = rawScript.Contains("客厅") ? "客厅"
-                    : rawScript.Contains("工作室") ? "工作室"
-                    : nonInterior ? "外景" : "室内片场";
-                CharactersSummary = rawScript.Contains("老张") || rawScript.Contains("李警官") ? "老张、李警官"
-                    : rawScript.Contains("林宁") || rawScript.Contains("周哲") ? "林宁、周哲" : "主角、对手戏演员";
-                ScenePrompt = $"{Location}, {TimeSlot}, props for {CharactersSummary}";
-                LastStatus = $"已拆解：时间[{TimeSlot}] 地点[{Location}] 人物[{CharactersSummary}]";
+                TimeSlot = res.scope == SpaceScope.GrandScene ? "宏大外景" : "室内戏";
+                Location = res.scenes != null && res.scenes.Count > 0 && !string.IsNullOrEmpty(res.scenes[0].title)
+                    ? res.scenes[0].title
+                    : (string.IsNullOrEmpty(res.projectTitle) ? "创意片场" : res.projectTitle);
+                CharactersSummary = FormatCharacters(res);
+                ScenePrompt = $"{Location}, {TimeSlot}, {CharactersSummary}";
+                LastStatus = AiProductionCoordinator.ApplyProposal(res, rawScript);
                 int shotCount = res?.shots != null ? res.shots.Count : 0;
                 int characterCount = res?.characters != null ? res.characters.Count : 0;
                 int propCount = res?.props != null ? res.props.Count : 0;
@@ -70,6 +79,15 @@ namespace ShotField.RuntimeUI
             {
                 if (version == _analysisVersion) IsAnalyzing = false;
             }
+        }
+
+        private static string FormatCharacters(ProposalContractDto res)
+        {
+            if (res?.characters == null || res.characters.Count == 0) return "未指定角色";
+            int count = Mathf.Min(res.characters.Count, 3);
+            var names = new string[count];
+            for (int i = 0; i < count; i++) names[i] = res.characters[i]?.name ?? $"角色{i + 1}";
+            return string.Join("、", names);
         }
 
         public async Task<string> GenerateOrSpawnScenePropAsync(string propPrompt)

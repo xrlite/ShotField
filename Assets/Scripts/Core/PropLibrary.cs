@@ -100,10 +100,10 @@ namespace ShotField.Core
             // M1 六步链第 2 步要"从资源列表选一个人物"。原先库里只有 actorA 一条，
             // 用户点开面板只能看到同一个人。以下六色是 scenario-01 的正式阵容，
             // 直接登记进库，面板才选得出来。
-            Add(list, "actorRed", "角色 红（Protagonist）", PropCategory.Actor,
+            Add(list, "actorRed", "角色 红（主角）", PropCategory.Actor,
                 SemanticMarker.Kind.ActorSecondary,
                 "Assets/Prefabs/SC01/ActorA_Red.prefab", "六色阵容 · #FF2D2D");
-            Add(list, "actorBlue", "角色 蓝（Antagonist）", PropCategory.Actor,
+            Add(list, "actorBlue", "角色 蓝（对手）", PropCategory.Actor,
                 SemanticMarker.Kind.ActorSecondary,
                 "Assets/Prefabs/SC01/ActorB_Blue.prefab", "六色阵容 · #0055FF");
             Add(list, "actorYellow", "角色 黄", PropCategory.Actor,

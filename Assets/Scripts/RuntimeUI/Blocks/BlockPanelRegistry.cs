@@ -18,6 +18,9 @@ namespace ShotField.RuntimeUI
         [Tooltip("排序权重，小的排左边。同权重时按注册顺序。")]
         public int order;
 
+        [Tooltip("该板首选的距离档（米）。>0 时 Layout 用它而不是全局档位；拖拽吸附结束会写回。")]
+        public float preferredDistance;
+
         public string Id => string.IsNullOrEmpty(panelId) ? name : panelId;
     }
 
@@ -33,7 +36,7 @@ namespace ShotField.RuntimeUI
     /// 本类只算位姿与吸附，不做拖拽抓取。抓取属 XRI 交互层，需真机手感标定，
     /// 留作后续接入；当前提供 <see cref="SnapToSteps"/> 供拖拽结束时调用。
     /// </summary>
-    public sealed class BlockPanelRegistry : MonoBehaviour
+    public sealed partial class BlockPanelRegistry : MonoBehaviour
     {
         [Header("绑定")]
         [Tooltip("头部锚点，弧面以它为圆心。留空时 Awake 取主相机。")]
@@ -94,7 +97,7 @@ namespace ShotField.RuntimeUI
 
             Vector3 headPos = headAnchor.position;
             float baseYaw = headAnchor.eulerAngles.y;
-            float distance = CurrentDistance;
+            float fallbackDistance = CurrentDistance;
             float center = (_slots.Count - 1) * 0.5f;
 
             for (int i = 0; i < _slots.Count; i++)
@@ -103,8 +106,13 @@ namespace ShotField.RuntimeUI
                 float yaw = baseYaw + (i - center) * panelSpacingDeg;
                 Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
 
+                // B4（B 路，2026-12-01 拍板）：取消 timeline 的 +0.25 特判，三卡统一落在 headPos.y − verticalDrop。
+                // 距离改由每张卡自己的 preferredDistance 决定（timeline 1.045 / monitor·drawer 0.90），
+                // 没设过的板回落到全局 currentStepIndex 档位，行为与旧版一致。
+                float distance = slot.preferredDistance > 0.01f ? slot.preferredDistance : fallbackDistance;
                 Vector3 pos = headPos + yawRot * Vector3.forward * distance;
-                pos.y = headPos.y - verticalDrop;
+                float pitchDrop = Mathf.Clamp(headAnchor.forward.y, -0.58f, 0f) * distance;
+                pos.y = headPos.y - verticalDrop + pitchDrop;
 
                 // uGUI 的正面朝 -Z，所以 +Z 必须背离观察者
                 Vector3 away = pos - headPos;

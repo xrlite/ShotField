@@ -23,23 +23,32 @@ namespace ShotField.RuntimeUI
         private const string LastScriptKey = "ShotField.LastScript.v1";
         private const string NonInteriorKey = "ShotField.NonInterior.v1";
 
+        public const string HubStatus = "今天想拍什么？";
+        public const string CasesStatus = "挑一个故事，随时能换";
+        public const string NewIdeaStatus = "请输入你的创意或剧本，点击「1. 拆解时间/地点/人物」";
+        public const string LetterStatus = "已载入示范案例《桌上的信》，可直接拆解或修改";
+        public const string GenreStatus = "场景已备好，写下你的第一句";
+
         public const string LetterDemoTitle = "《桌上的信》";
         public const string LetterDemoScript =
             "《桌上的信》\n第1场 内景 客厅 日\n桌上放着一封未拆开的信，茶几横在中央。\n老张：这封信你看了吗？\n小李：还没，我不敢看。";
 
-        private static readonly string[] NonInteriorKeywords =
-        {
-            "外景", "科幻", "太空", "飞船", "星际", "仙侠", "御剑", "山巅", "古风",
-            "追车", "街头", "城市", "荒野", "废土", "赛道", "户外", "广场",
-            "sci-fi", "space", "city", "street", "outdoor", "xianxia", "chase"
-        };
+        // 题材关键词表已迁到 TabletopScopeDetector（三态判定唯一真源），此处不再保留副本。
 
         public static LaunchEntryMode CurrentMode { get; private set; } = LaunchEntryMode.None;
         public static string PendingScriptText { get; private set; } = string.Empty;
-        // 冷启动默认「中性空台面」（中性格子），不再默认客厅 1:20 微缩。
-        // 三条入口的隔离：BeginLetterDemoCase 自己显式置 false 走客厅；
-        // OnSelectGenreStarter 显式传 nonInterior:true；只有 OnNewIdeaClicked 用本默认值。
-        public static bool IsNonInteriorScope { get; private set; } = true;
+        // 冷启动展示室内微缩片场。选择项目后，仍由入口或题材更新范围。
+        public static bool IsNonInteriorScope { get; private set; }
+        /// <summary>B6：底座三态（客厅 / 街景 / 中性网格）。IsNonInteriorScope 由它派生，别单独改。</summary>
+        public static TabletopScope CurrentScope { get; private set; } = TabletopScope.Interior;
+
+        /// <summary>写 scope + 同步非室内布尔 + 驱动底座。所有入口必须走这里，避免两处口径打架。</summary>
+        public static void SetScope(TabletopScope scope)
+        {
+            CurrentScope = scope;
+            IsNonInteriorScope = scope != TabletopScope.Interior;
+            TabletopSetComposer.SetScope(scope);
+        }
 
         public static bool HasSavedProject()
         {
@@ -53,35 +62,29 @@ namespace ShotField.RuntimeUI
         {
             CurrentMode = LaunchEntryMode.NewIdea;
             PendingScriptText = starterScript ?? string.Empty;
-            IsNonInteriorScope = nonInterior || DetectNonInteriorScope(PendingScriptText);
-            TabletopSetComposer.SetNonInteriorScope(IsNonInteriorScope);
+            // 显式 false ⇒ 客厅；true ⇒ 由题材判三态（追车/城市→街景，科幻/仙侠→中性，卧室题材→客厅）。
+            SetScope(nonInterior ? TabletopScopeDetector.Detect(PendingScriptText) : TabletopScope.Interior);
         }
 
         public static void BeginLetterDemoCase()
         {
             CurrentMode = LaunchEntryMode.DemoCase;
             PendingScriptText = LetterDemoScript;
-            IsNonInteriorScope = false;
-            TabletopSetComposer.SetNonInteriorScope(false);
+            SetScope(TabletopScope.Interior);
         }
 
         public static bool DetectNonInteriorScope(string rawText)
         {
             if (string.IsNullOrWhiteSpace(rawText)) return false;
-            if (rawText.Contains("内景") && rawText.Contains("客厅")) return false;
-            foreach (var kw in NonInteriorKeywords)
-            {
-                if (rawText.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-            }
-            return false;
+            return TabletopScopeDetector.Detect(rawText) != TabletopScope.Interior;
         }
 
         public static void SaveProjectMetadata(string scriptText, bool nonInterior)
         {
             IsNonInteriorScope = nonInterior;
             PlayerPrefs.SetInt(HasSavedKey, 1);
-            if (!string.IsNullOrWhiteSpace(scriptText))
-                PlayerPrefs.SetString(LastScriptKey, scriptText.Trim());
+            PendingScriptText = (scriptText ?? string.Empty).Trim();
+            PlayerPrefs.SetString(LastScriptKey, PendingScriptText);
             PlayerPrefs.SetInt(NonInteriorKey, nonInterior ? 1 : 0);
             PlayerPrefs.Save();
         }
@@ -98,8 +101,8 @@ namespace ShotField.RuntimeUI
             string savedScript = PlayerPrefs.GetString(LastScriptKey, string.Empty);
             bool nonInterior = PlayerPrefs.GetInt(NonInteriorKey, 0) == 1;
             PendingScriptText = savedScript;
-            IsNonInteriorScope = nonInterior;
-            TabletopSetComposer.SetNonInteriorScope(nonInterior);
+            // 存档只落了"是否室内"一个比特，这里按剧本回推三态（追车→街景会被正确还原）。
+            SetScope(nonInterior ? TabletopScopeDetector.Detect(savedScript) : TabletopScope.Interior);
 
             int restoredShots = RestorePassportsIntoLibrary();
             if (restoredShots > 0 || !string.IsNullOrEmpty(savedScript))
@@ -133,7 +136,10 @@ namespace ShotField.RuntimeUI
 
         private static int RestorePassportsIntoLibrary()
         {
-            var lib = UnityEngine.Object.FindAnyObjectByType<ShotLibrary>();
+            // ShotLibrary 可能挂在未激活的工作台根上，FindAnyObjectByType 默认漏 inactive；
+            // 经 SpatialWorkbench.library 取引用，保证重开能真正回填镜头库。
+            var wb = UnityEngine.Object.FindAnyObjectByType<SpatialWorkbench>(UnityEngine.FindObjectsInactive.Include);
+            var lib = wb != null ? wb.library : UnityEngine.Object.FindAnyObjectByType<ShotLibrary>(UnityEngine.FindObjectsInactive.Include);
             if (lib == null) return 0;
             int loaded = 0;
             loaded += LoadFromFolder(lib, ShotPassportStore.ProjectFolder);

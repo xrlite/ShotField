@@ -17,18 +17,9 @@ namespace ShotField.RuntimeUI
         private ActorPossessionController _possession;
         private int _clipSeq = 1;
 
-        private void Resolve()
-        {
-            if (_possession == null) _possession = FindAnyObjectByType<ActorPossessionController>();
-        }
-
         public string TogglePossessRecord()
         {
-            Resolve();
-            var actor = ResolveTargetActor();
-            if (_possession == null || actor == null)
-                return LastNote = "未找到可附身演员或 Possession 控制器";
-
+            if (_possession == null) _possession = ActorPossessionController.FindOrCreate();
             if (_possession.IsRecording)
             {
                 _possession.StopRecording();
@@ -37,6 +28,8 @@ namespace ShotField.RuntimeUI
                 return LastNote = $"已停止录制并回放 ({_possession.activeClip?.Count ?? 0} 帧)";
             }
 
+            var actor = ResolveTargetActor();
+            if (actor == null) return LastNote = "未找到可附身演员";
             var cam = Camera.main != null ? Camera.main.transform : null;
             var left = GameObject.Find("XRController_Left")?.transform ?? cam;
             var right = GameObject.Find("XRController_Right")?.transform ?? cam;
@@ -72,11 +65,13 @@ namespace ShotField.RuntimeUI
             return LastNote = $"已记录动作关键帧 [{actionName}] (累计 {Keyframes.Count} 点)";
         }
 
-        private static GameObject ResolveTargetActor()
+        internal static GameObject ResolveTargetActor()
         {
-            if (ActorSelection.Current != null) return ActorSelection.Current.gameObject;
-            var all = ActorSelection.All;
-            return all != null && all.Count > 0 && all[0] != null ? all[0].gameObject : GameObject.Find("ActorA");
+            var selected = ActorSelection.Current;
+            if (selected != null && selected.gameObject.activeInHierarchy) return selected.gameObject;
+            foreach (var actor in ActorSelection.All)
+                if (actor != null && actor.gameObject.activeInHierarchy) return actor.gameObject;
+            return GameObject.Find("ActorA");
         }
     }
 }

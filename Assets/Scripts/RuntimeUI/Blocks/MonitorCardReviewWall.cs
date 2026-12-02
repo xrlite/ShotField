@@ -114,7 +114,7 @@ namespace ShotField.RuntimeUI
         {
             var frame = _workbench.GetReferenceFrame(shot);
             var tile = RuntimeUiFactory.CreateTmpButton(_reviewContent, "Shot_" + shot.shotId,
-                $"{shot.shotId} · rev{shot.savedRevision:D3}", Vector2.zero,
+                $"镜头 {shot.shotId} · 第{shot.savedRevision}版", Vector2.zero,
                 new Vector2(176f, 150f), new Color(0.15f, 0.17f, 0.21f, 1f),
                 () =>
                 {

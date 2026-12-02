@@ -12,7 +12,8 @@ namespace ShotField.RuntimeUI
         private static readonly string[] StageRootNames =
         {
             "STUDIO_Studio", "STUDIO_Truss", "STUDIO_SetWall", "STUDIO_Lighting_v05",
-            "LGT_STU_Bounce", "SC01_FreeCameraHandle", "SC01_StageTape", "STUDIO_OpenEdge", "sofa_1"
+            "LGT_STU_Bounce", "SC01_FreeCameraHandle", "SC01_StageTape", "STUDIO_OpenEdge", "sofa_1",
+            "SC01_Performer_A", "SC01_Performer_B"
         };
 
         private readonly Dictionary<GameObject, bool> _stageRootStates = new Dictionary<GameObject, bool>();
@@ -40,6 +41,13 @@ namespace ShotField.RuntimeUI
                 if (System.Array.IndexOf(StageRootNames, root.name) < 0) continue;
                 if (root == sceneRoot1to1) continue;
                 _stageRootStates[root] = root.activeSelf;
+            }
+            foreach (var nav in FindObjectsByType<ActorNavigator>(FindObjectsInactive.Include))
+            {
+                if (nav == null || !nav.name.StartsWith("SC01_Performer_")) continue;
+                var geo = nav.transform.Find("Geometry");
+                var target = geo != null ? geo.gameObject : nav.gameObject;
+                if (!_stageRootStates.ContainsKey(target)) _stageRootStates[target] = target.activeSelf;
             }
         }
     }

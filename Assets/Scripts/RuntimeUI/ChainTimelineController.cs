@@ -26,6 +26,7 @@ namespace ShotField.RuntimeUI
         public void Wire()
         {
             if (timeline == null) timeline = FindAnyObjectByType<DirectorTimeline>();
+            if (timeline != null && model != null) timeline.EditingChain = model;
         }
 
         /// <summary>绑定分段模型，同步总时长并跳到首段。</summary>

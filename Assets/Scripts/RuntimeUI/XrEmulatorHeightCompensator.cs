@@ -19,9 +19,34 @@ namespace ShotField.RuntimeUI
             get
             {
                 if (!_isEmulator.HasValue)
-                    _isEmulator = SystemInfo.deviceModel.Contains("x86") || SystemInfo.processorType.Contains("x86");
+                    _isEmulator = DetectEmulator();
                 return _isEmulator.Value;
             }
+        }
+
+        private static bool DetectEmulator()
+        {
+            if (SystemInfo.deviceModel.Contains("x86") || SystemInfo.processorType.Contains("x86"))
+                return true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var build = new AndroidJavaClass("android.os.Build"))
+                {
+                    string fp = build.GetStatic<string>("FINGERPRINT") ?? "";
+                    string hw = build.GetStatic<string>("HARDWARE") ?? "";
+                    string model = build.GetStatic<string>("MODEL") ?? "";
+                    string product = build.GetStatic<string>("PRODUCT") ?? "";
+                    string combined = (fp + " " + hw + " " + model + " " + product).ToLowerInvariant();
+                    if (combined.Contains("generic") || combined.Contains("emulator") ||
+                        combined.Contains("goldfish") || combined.Contains("ranchu") ||
+                        combined.Contains("picosdk") || combined.Contains("x86"))
+                        return true;
+                }
+            }
+            catch { }
+#endif
+            return false;
         }
 
         private void LateUpdate()

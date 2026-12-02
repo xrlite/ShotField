@@ -39,6 +39,7 @@ namespace ShotField.Core
             sb.AppendLine("4. 哪些资产可复用（Reuse）、哪些可灰盒替代（Graybox）、哪些值得 Tripo 生成（Tripo）？→ props[].reuse；清单外资产进 missingAssets。");
             sb.AppendLine("5. 每镜是手持（Handheld）/ 固定（Fixed）/ 轨道（Rail）？→ shots[].cameraStyle 与 cameraSuggestions。");
             sb.AppendLine("6. 有哪些越轴（Axis）/ 穿墙（WallThrough）/ 遮挡（Occlusion）/ 空间不足（SpaceTight）风险？→ risks 与 constraints。");
+            sb.AppendLine("7. 请按双导演协同视角在 modeRationale 中分别写明「导演A（戏剧化分镜建议）」与「导演B（对照原文忠实度与空间约束审核，严禁瞎编不存在的人物道具）」。");
             sb.AppendLine();
             AppendContextConstraints(sb, context);
             return sb.ToString();

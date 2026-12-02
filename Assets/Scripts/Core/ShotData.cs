@@ -154,6 +154,9 @@ namespace ShotField.Core
         [NonSerialized] public List<ConstraintResult> lastCheck = new List<ConstraintResult>();
         // 运行时回看墙只展示已落盘镜头；不进入护照 JSON，保持护照格式不变。
         [NonSerialized] public int savedRevision;
+        // 数据血缘：记录快照对应的场景版本及是否因沙盘/片场改走位而过期。
+        public int baseSceneRevision;
+        public bool isStale;
 
         public ShotData Clone()
         {

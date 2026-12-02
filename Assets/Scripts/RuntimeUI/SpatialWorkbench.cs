@@ -114,6 +114,7 @@ namespace ShotField.RuntimeUI
             library.ShotCamera.transform.SetPositionAndRotation(mainCam.transform.position, mainCam.transform.rotation);
             CreateNewShot();
             ShowNotify("[扳机捕获] 机位已同步至当前视线");
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Shutter, mainCam.transform.position);
         }
 
 

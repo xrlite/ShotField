@@ -39,6 +39,7 @@ Shader "ShotField/SpatialGlass"
             {
                 float4 vertex : POSITION;
                 float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -46,6 +47,7 @@ Shader "ShotField/SpatialGlass"
             {
                 float4 vertex : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -66,6 +68,7 @@ Shader "ShotField/SpatialGlass"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
+                o.color = v.color;
                 return o;
             }
 
@@ -105,7 +108,7 @@ Shader "ShotField/SpatialGlass"
                 alpha = max(alpha, topHighlight * _HighlightColor.a);
                 color += _BorderColor.rgb * innerEdge;
                 alpha = max(alpha, innerEdge * 0.35);
-                return fixed4(color, alpha * mask);
+                return fixed4(color * i.color.rgb, alpha * mask * i.color.a);
             }
             ENDHLSL
         }

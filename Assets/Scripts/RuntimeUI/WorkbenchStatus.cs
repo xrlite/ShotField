@@ -19,7 +19,7 @@ namespace ShotField.RuntimeUI
                 CheckStatus.Pass => "通过",
                 CheckStatus.Violation => "违规",
                 CheckStatus.Pending => "待确认",
-                _ => "未配置"
+                _ => "待设置"
             };
             if (text != null) text.text = label + " [" + detail + "]";
             if (pill != null)

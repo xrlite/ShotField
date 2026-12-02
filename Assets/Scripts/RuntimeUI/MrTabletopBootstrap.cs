@@ -17,8 +17,8 @@ namespace ShotField.RuntimeUI
         public Transform headAnchor;
 
         [Header("虚拟创作台回退")]
-        public float virtualDistance = 1.05f;
-        public float virtualHeight = 0.75f;
+        public float virtualDistance = 1.10f;
+        public float virtualHeight = 0.89f;
 
         [Header("扫描")]
         public float scanInterval = 0.5f;
@@ -132,7 +132,6 @@ namespace ShotField.RuntimeUI
             if (TryFindPlane(mesh, out var center, out var width))
             {
                 tabletop.TabletopAnchor.position = center + Vector3.up * 0.02f;
-                tabletop.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
                 _placed = true;
                 Status = "spatial-mesh";
                 Debug.Log($"[MR-TABLETOP] center={center} width={width:F2}");
@@ -171,8 +170,9 @@ namespace ShotField.RuntimeUI
 
         private void UseFallback(string reason)
         {
-            PlaceAnchorInFrontOfHead();
-            tabletop.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
+            // The scan can finish after the user has already entered the full-scale set.
+            if (tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini)
+                PlaceAnchorInFrontOfHead();
             _placed = true;
             Status = reason;
             Debug.Log($"[MR-TABLETOP] fallback={reason} position={tabletop.TabletopAnchor.position}");

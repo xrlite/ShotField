@@ -27,6 +27,11 @@ namespace ShotField.RuntimeUI
                 if (camera != null && camera.name == "XR_Headset" && camera.gameObject.scene.IsValid())
                     camera.enabled = false;
             if (!autoFrame) return;
+            if (WelcomeHubOverlay.IsOpen)
+            {
+                FrameWelcome();
+                return;
+            }
             if (_tabletop == null) _tabletop = FindAnyObjectByType<TabletopDirector>();
 
             bool mini = _tabletop != null &&
@@ -58,6 +63,18 @@ namespace ShotField.RuntimeUI
             _camera.transform.position = new Vector3(0.00f, 1.55f, 0.20f);
             _camera.transform.LookAt(new Vector3(-0.20f, 0.75f, 2.20f));
             _camera.fieldOfView = 62f;
+        }
+
+        private void FrameWelcome()
+        {
+            if (_tabletop == null) _tabletop = FindAnyObjectByType<TabletopDirector>();
+            if (_tabletop == null) return;
+            var anchor = _tabletop.TabletopAnchor;
+            if (anchor == null) return;
+            Vector3 forward = Vector3.ProjectOnPlane(anchor.forward, Vector3.up).normalized;
+            Vector3 eye = anchor.position - forward * 1.32f + Vector3.up * 0.66f;
+            _camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(forward));
+            _camera.fieldOfView = 55f;
         }
     }
 }

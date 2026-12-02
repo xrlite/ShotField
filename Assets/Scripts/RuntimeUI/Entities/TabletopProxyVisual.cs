@@ -111,9 +111,13 @@ namespace ShotField.RuntimeUI
 
             var geo = new GameObject("Geo");
             geo.transform.SetParent(go.transform, false);
+            geo.layer = LayerMask.NameToLayer("Ignore Raycast");
             geo.transform.localPosition = new Vector3(0f, offsetY, 0f);
             geo.AddComponent<MeshFilter>().sharedMesh = SharedBox(size);
             geo.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            var collider = geo.AddComponent<BoxCollider>();
+            collider.size = size;
+            collider.isTrigger = true;
             return go.transform;
         }
 

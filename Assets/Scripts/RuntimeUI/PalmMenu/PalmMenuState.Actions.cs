@@ -51,9 +51,7 @@ namespace ShotField.RuntimeUI
 
         private void ToggleActorPerform()
         {
-            if (Possession == null) Possession = Object.FindAnyObjectByType<ActorPossessionController>();
-            if (Possession == null)
-                Possession = new GameObject("[ActorPossessionController]").AddComponent<ActorPossessionController>();
+            if (Possession == null) Possession = ActorPossessionController.FindOrCreate();
 
             if (Possession.IsRecording)
             {
@@ -63,8 +61,8 @@ namespace ShotField.RuntimeUI
                 return;
             }
 
-            GameObject actor = ActorSelection.Current != null ? ActorSelection.Current.gameObject : GameObject.Find("ActorA");
-            if (actor == null) { SetStatus("未找到可附身演员 ActorA"); return; }
+            var actor = ActorPerformancePanel.ResolveTargetActor();
+            if (actor == null) { SetStatus("未找到可附身演员"); return; }
 
             Transform head = Camera.main != null ? Camera.main.transform : actor.transform;
             var leftGo = GameObject.Find("XRController_Left");

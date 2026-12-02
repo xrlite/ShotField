@@ -83,7 +83,11 @@ namespace ShotField.RuntimeUI
 
             if (Application.isEditor && !UnityEngine.XR.XRSettings.isDeviceActive && camera != null)
             {
-                Vector3 target = FrontOfHead(camera.transform.position, camera.transform.forward);
+                // 编辑器俯视相机沿视线放面板会沉到桌面高度被沙盘遮挡；改用水平前向、略低于眼高，
+                // 配合 20° 微俯机位让欢迎卡与沙盘同框；设备端水平视线不受此分支影响。
+                Vector3 fwd = camera.transform.forward; fwd.y = 0f;
+                if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
+                Vector3 target = camera.transform.position + fwd.normalized * AnchorDistance - Vector3.up * 0.10f;
                 transform.position = target;
                 Vector3 look = target - camera.transform.position;
                 if (look.sqrMagnitude > 0.001f)

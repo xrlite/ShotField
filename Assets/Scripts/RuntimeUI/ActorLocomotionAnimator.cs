@@ -32,7 +32,7 @@ namespace ShotField.RuntimeUI
         private Vector3 _lastPos;
 
         private bool _hasWalking, _hasRunning, _hasSpeed, _hasIsWalking, _hasSpeed01;
-        private bool _hasWalkingBool, _hasRunningBool;
+        private bool _hasWalkingBool, _hasRunningBool, _hasBasicMotion;
         private float _walk01, _run01, _speed01;
         private float _walkVel, _runVel, _speedVel;
         private bool _wasMoving;
@@ -59,9 +59,11 @@ namespace ShotField.RuntimeUI
             _hasIsWalking = HasParam("IsWalking", AnimatorControllerParameterType.Bool);
             _hasWalkingBool = HasParam("Walking", AnimatorControllerParameterType.Bool);
             _hasRunningBool = HasParam("Running", AnimatorControllerParameterType.Bool);
+            _hasBasicMotion = HasParam("BasicMotion", AnimatorControllerParameterType.Int);
 
             if (!_hasWalking && !_hasRunning && !_hasSpeed && !_hasSpeed01 &&
-                !_hasWalkingBool && !_hasRunningBool)
+                !_hasWalkingBool && !_hasRunningBool && !_hasIsWalking && !_hasBasicMotion &&
+                _animator.runtimeAnimatorController != null && _animator.parameterCount > 0)
             {
                 Debug.LogWarning("[ActorLocomotionAnimator] 控制器里找不到 Walking/Running/Speed 任一参数，" +
                                  "请检查 Animator Controller 的参数名。", this);
@@ -117,6 +119,9 @@ namespace ShotField.RuntimeUI
             if (_hasSpeed) _animator.SetFloat("Speed", _speed01);
             if (_hasSpeed01) _animator.SetFloat("Speed01", _speed01);
             if (_hasIsWalking) _animator.SetBool("IsWalking", moving);
+            if (_hasWalkingBool) _animator.SetBool("Walking", moving && targetRun <= 0f);
+            if (_hasRunningBool) _animator.SetBool("Running", targetRun > 0f);
+            if (_hasBasicMotion) _animator.SetInteger("BasicMotion", targetRun > 0f ? 2 : moving ? 1 : 0);
         }
 
         /// <summary>供验证器/调试读出的诊断串。</summary>

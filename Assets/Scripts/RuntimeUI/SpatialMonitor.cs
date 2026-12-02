@@ -42,7 +42,7 @@ namespace ShotField.RuntimeUI
         const float PosEpsilon = 0.01f;      // 1 cm
         const float RotEpsilonDeg = 0.5f;    // 0.5 度
         const float FovEpsilon = 0.1f;
-        const float TimeEpsilon = 2f;        // 即便不动，2 秒也补一帧
+        const float TimeEpsilon = 0.05f;       // 实时监看约 20fps 刷新，演员走位与切镜即刻可见
 
         void LateUpdate()
         {
@@ -161,10 +161,12 @@ namespace ShotField.RuntimeUI
             monitorCam.nearClipPlane = sourceCamera.nearClipPlane;
             monitorCam.farClipPlane = sourceCamera.farClipPlane;
             monitorCam.clearFlags = sourceCamera.clearFlags;
-            monitorCam.backgroundColor = sourceCamera.backgroundColor;
-            monitorCam.cullingMask = sourceCamera.cullingMask;
+            var background = sourceCamera.backgroundColor;
+            background.a = 1f;
+            monitorCam.backgroundColor = background;
+            monitorCam.cullingMask = sourceCamera.cullingMask & ~LayerMask.GetMask("UI");
             monitorCam.aspect = isPortrait ? ShotCameraState.PortraitAspect : ShotCameraState.DefaultAspect;
-            monitorCam.Render();
+            PrevisCameraRender.RenderScene(monitorCam);
             if (RenderTexture.active != prevActive) RenderTexture.active = prevActive;
         }
 

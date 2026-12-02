@@ -7,7 +7,7 @@ namespace ShotField.RuntimeUI
     /// 只新增运行时 primitive，不改场景资产、不加载外部模型、不伪造资产对账数据。
     /// </summary>
     [DefaultExecutionOrder(-400)]
-    public sealed class TabletopSetComposer : MonoBehaviour
+    public sealed partial class TabletopSetComposer : MonoBehaviour
     {
         private static readonly Color FloorColor = new Color(0.18f, 0.17f, 0.17f, 1f);
         private static readonly Color WallColor = new Color(0.11f, 0.11f, 0.13f, 1f);
@@ -28,18 +28,29 @@ namespace ShotField.RuntimeUI
         private Transform _root;
         private GameObject _genericGrid;
 
+        // 台面中心（本地单位，×0.05 才是米）。八角网格一直用它定位；
+        // 两套白模 2026-12-01 起也用它 —— 否则套件与网格偏心 (1.5,0.5) 本地 = 7.5 cm / 2.5 cm。
+        public const float GridCenterX = 1.5f;
+        public const float GridCenterZ = 0.5f;
+
         public int BuiltCount { get; private set; }
         public bool IsNonInteriorScope { get; private set; }
+        public TabletopScope CurrentScope { get; private set; } = TabletopScope.Neutral;
 
-        public static void SetNonInteriorScope(bool nonInterior)
+        /// <summary>B6：底座三态统一入口。Interior/Street/Neutral 互斥，全部走运行时 SetActive。</summary>
+        public static void SetScope(TabletopScope scope)
         {
             var composer = FindAnyObjectByType<TabletopSetComposer>();
-            if (composer != null) composer.ApplyScope(nonInterior);
-            if (!nonInterior) return;
+            if (composer != null) composer.ApplyScope(scope);
+            if (scope == TabletopScope.Interior) return;
             var director = FindAnyObjectByType<TabletopDirector>();
             if (director != null && director.currentMode != TabletopDirector.ScaleMode.TabletopMini)
                 director.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
         }
+
+        /// <summary>兼容旧调用点：布尔只能表达"室内/非室内"，非室内一律给中性网格。</summary>
+        public static void SetNonInteriorScope(bool nonInterior)
+            => SetScope(nonInterior ? TabletopScope.Neutral : TabletopScope.Interior);
 
         private void Awake()
         {
@@ -57,22 +68,39 @@ namespace ShotField.RuntimeUI
             // 茶几/柜/植物/金边 10 件），而大厅本来就有 DirectorTable + HallEnvironment，
             // 属于重复制造轮子。客厅语义统一交回场景里已有的 MiniSet_Living（SceneOrbBuilder 生成）。
             // 中性模式只留测量网格 GenericGrid，应用内不再生成任何 MiniSet_* 房间对象。
-            ApplyScope(WelcomeHubProjectState.IsNonInteriorScope);
+            ApplyScope(WelcomeHubProjectState.CurrentScope);
         }
 
 
 
-        public void ApplyScope(bool nonInterior)
+        public void ApplyScope(TabletopScope scope)
         {
-            IsNonInteriorScope = nonInterior;
+            CurrentScope = scope;
+            IsNonInteriorScope = scope != TabletopScope.Interior;
             if (_root == null) return;
-            // 客厅 = 场景里已有的 MiniSet_Living（SceneOrbBuilder:111 生成，SceneOrbDirector.livingPreset）。
-            // 中性 = 只剩 GenericGrid 测量网格。二者互斥，不新建任何对象。
+            // 客厅 = 场景里已有的 MiniSet_Living（SceneOrbBuilder 生成）；
+            // 街景 = 场景里已有的 MiniSet_Street（7 节点 6 渲染器，原本 active=False，这里只运行时 SetActive）；
+            // 中性 = 只剩 GenericGrid 测量网格。三者互斥，不新建任何 MiniSet_* 房间对象。
             var living = _root.Find("MiniSet_Living");
-            if (living != null) living.gameObject.SetActive(!nonInterior);
-            if (nonInterior && _genericGrid == null) _genericGrid = BuildGenericGrid(_root);
-            if (_genericGrid != null) _genericGrid.SetActive(nonInterior);
+            if (living != null) living.gameObject.SetActive(scope == TabletopScope.Interior);
+            var street = _root.Find("MiniSet_Street");
+            if (street != null) street.gameObject.SetActive(scope == TabletopScope.Street);
+            // 两套白模：首次用到才生成，之后只切 SetActive（程序化 primitive，0 贴图 0 Collider）。
+            var space = EnsureSet(TabletopScope.Space);
+            if (space != null) space.SetActive(scope == TabletopScope.Space);
+            var cloud = EnsureSet(TabletopScope.Cloud);
+            if (cloud != null) cloud.SetActive(scope == TabletopScope.Cloud);
+            if (scope == TabletopScope.Neutral && _genericGrid == null) _genericGrid = BuildGenericGrid(_root);
+            if (_genericGrid != null) _genericGrid.SetActive(scope == TabletopScope.Neutral);
+            // 主题环境光跟随套件（快照式，Interior/Street/Neutral 逐字还原缓存基线）。
+            ApplyTheme(scope);
+            // 演员可见数跟随套件（只隐藏不移动；Interior=6，其余=0）。
+            ApplyActorVisibilityForScope(scope);
         }
+
+        /// <summary>兼容旧调用点：布尔表达不了三态，非室内一律给中性。</summary>
+        public void ApplyScope(bool nonInterior)
+            => ApplyScope(nonInterior ? TabletopScope.Neutral : TabletopScope.Interior);
 
         private static GameObject BuildGenericGrid(Transform root)
         {
@@ -95,7 +123,7 @@ namespace ShotField.RuntimeUI
             const float R = 7.0f;              // 外接圆半径 local：7.0 × 0.05 = 0.35 m → 直径 0.70 m
             const float apothem = R * 0.9238795f;   // R×cos(22.5°)
             const float sideLen = 2f * R * 0.3826834f;  // 2R×sin(22.5°)
-            const float centerX = 1.5f, centerZ = 0.5f;
+            const float centerX = GridCenterX, centerZ = GridCenterZ;
             for (int i = 0; i < 8; i++)
             {
                 float deg = 22.5f + i * 45f;

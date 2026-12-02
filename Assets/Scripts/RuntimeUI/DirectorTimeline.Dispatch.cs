@@ -10,6 +10,15 @@ namespace ShotField.RuntimeUI
         [Header("多轨扩展联动 (L3载具 / L5空间探针)")]
         public VehiclePathNavigator vehicleNavigator;
         public SpatialProbeVisualizer probeVisualizer;
+        public TimelineChainModel EditingChain { get; set; }
+        private ShotLibrary _shots;
+
+        private ShotLibrary Shots => _shots != null ? _shots :
+            _shots = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include)?.library;
+
+        public bool HasSavedCameraClip => EditingChain?.clips != null &&
+            EditingChain.clips.Exists(clip => clip != null && clip.primaryLayer == TimelineTrackLayer.Camera
+                && Shots?.Find(clip.shotId)?.savedRevision > 0);
 
         partial void AutoWireExtensions()
         {
@@ -28,6 +37,7 @@ namespace ShotField.RuntimeUI
 
         public void DispatchL1CameraTrack()
         {
+            if (ApplySavedCameraClip()) return;
             if (cameraRecorder == null || cameraRecorder.filmCamera == null) return;
             var traj = cameraRecorder.ActiveTrajectory;
             if (traj != null && traj.Count > 0)
@@ -37,6 +47,29 @@ namespace ShotField.RuntimeUI
                 cameraRecorder.filmCamera.transform.SetPositionAndRotation(sample.position, sample.rotation);
                 cameraRecorder.filmCamera.fieldOfView = sample.fieldOfView;
             }
+        }
+
+        private bool ApplySavedCameraClip()
+        {
+            var camera = Shots?.ShotCamera;
+            if (EditingChain == null || camera == null) return false;
+            int index = EditingChain.ClipAt(currentTime, out float localTime);
+            for (int i = index; i >= 0; i--)
+            {
+                var clip = EditingChain.clips[i];
+                if (clip == null || clip.primaryLayer != TimelineTrackLayer.Camera) continue;
+                var shot = Shots.Find(clip.shotId);
+                if (shot?.camera == null) continue;
+                shot.camera.ApplyTo(camera);
+                if (shot.trajectory?.Count > 0)
+                {
+                    var pose = shot.trajectory.Evaluate(i == index ? localTime : clip.durationSeconds);
+                    camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    camera.fieldOfView = pose.fieldOfView;
+                }
+                return true;
+            }
+            return false;
         }
 
         public void DispatchL2ActorTrack()

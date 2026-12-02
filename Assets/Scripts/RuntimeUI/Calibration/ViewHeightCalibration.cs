@@ -62,6 +62,8 @@ namespace ShotField.RuntimeUI
         private float _eyeHeight = 1.65f;
         private float _targetDrop = 0.10f;
         private bool _locked;
+        // 姿态跨档时打一条 [COMFORT-DROP]（不每帧刷），用于回读 targetDrop / actualDrop / limit。
+        private ViewPreset _loggedPreset = (ViewPreset)(-1);
 
         public ViewPreset CurrentPreset => _preset;
         public float EyeHeight => _eyeHeight;
@@ -95,11 +97,21 @@ namespace ShotField.RuntimeUI
                 PresetChanged?.Invoke(_preset);
             }
 
-            // 板的下沉量平滑逼近目标，避免跨档时面板跳一下
+            // 板的下沉量平滑逼近目标，避免跨档时面板跳一下；
+            // 写回前按 −20° 垂直舒适带下沿**动态钳制**（保留各身高自适应，但不突破带宽；判据不动）。
             if (blockRegistry != null)
             {
-                blockRegistry.verticalDrop = Mathf.Lerp(
-                    blockRegistry.verticalDrop, _targetDrop, Time.deltaTime * followLerp);
+                float target = Mathf.Lerp(blockRegistry.verticalDrop, _targetDrop,
+                    Time.deltaTime * followLerp);
+                float clamped = blockRegistry.ClampDropToComfortBand(target);
+                if (_preset != _loggedPreset)
+                {
+                    _loggedPreset = _preset;
+                    blockRegistry.ComfortDropBand(out float floor, out float ceil);
+                    Debug.Log($"[COMFORT-DROP] preset={_preset} targetDrop={_targetDrop:F4} " +
+                              $"actualDrop={clamped:F4} band=[{floor:F4},{ceil:F4}] geo={blockRegistry.GeometryReport()}");
+                }
+                blockRegistry.verticalDrop = clamped;
             }
 
             ApplyTabletopHeight();

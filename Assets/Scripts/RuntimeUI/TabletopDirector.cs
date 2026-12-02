@@ -81,14 +81,31 @@ namespace ShotField.RuntimeUI
                 ExitTabletopMini(headCamera);
                 currentMode = ScaleMode.Immersive1to1;
                 SetTabletopActive(false);
+                CollapseCardsForImmersive();
             }
             MoveRigForScaleMode(targetMode);
+            ShotField.Core.AudioDirector.SetEnvironmentScale(currentMode == ScaleMode.Immersive1to1);
             Debug.Log($"[TabletopDirector] SwitchMode -> {currentMode} ({LastModeNote})");
+        }
+
+        /// <summary>
+        /// B3：进 1:1 时收起三卡，回沙盘**不**自动恢复（拍板：1:1 首帧中央 ±15° 内不能有 UI 面板）。
+        /// 只在运行时生效 —— Edit Mode 的验证器会反复 SwitchMode，不该被这条逻辑波及。
+        /// 挂点选在这里，因为 SwitchMode 是所有模式切换的唯一漏斗（StudioFadeTransition 只跑淡入协程、不碰卡）。
+        /// </summary>
+        private void CollapseCardsForImmersive()
+        {
+            if (!Application.isPlaying) return;
+            var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
+            if (workspace == null) return;
+            workspace.HideAll();
+            Debug.Log("[TabletopDirector] 进 1:1：三卡已收起（回沙盘不自动恢复）");
         }
 
         // 进入沙盘模式：仅独立观察相机走保存/移机位姿分支；头显或未配置相机一律不动相机
         private void EnterTabletopMini(Transform anchor, bool headCamera)
         {
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Gateway, anchor.position);
             if (observerCamera != null && !headCamera)
             {
                 hasSavedPose = true;

@@ -14,7 +14,7 @@ namespace ShotField.RuntimeUI
     public sealed class TabletopMapManipulator : MonoBehaviour
     {
         public float minScale = 0.6f;
-        public float maxScale = 2f;
+        public float maxScale = 3f;
         public float panLimit = 1.2f;
 
         private Transform _map;
@@ -64,7 +64,7 @@ namespace ShotField.RuntimeUI
                 float d = PinchDistance();
                 if (_lastPinch > 0.001f && d > 0.001f)
                 {
-                    // minScale/maxScale 是「相对基准的倍率」（0.6×–2.0×），不是绝对 localScale。
+                    // minScale/maxScale 是「相对基准的倍率」（默认 0.6×–3.0×），不是绝对 localScale。
                     // 原写法直接把 0.05 的基准 clamp 到 0.6–2.0，等于放大 12–40 倍，沙盘会飞出桌面。
                     float k = Mathf.Clamp(_map.localScale.x * (d / _lastPinch),
                         _baseScale * minScale, _baseScale * maxScale);

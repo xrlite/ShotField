@@ -35,14 +35,13 @@ namespace ShotField.RuntimeUI
             ApplyProductGates();
             RebindEditorPreviewHead();
         }
-
         private void LateUpdate()
         {
             RebindEditorPreviewHead();
-            if (Application.isEditor) return;
+            // 原 `Application.isEditor` 会让 Editor Play 也 return → 卡不跟随相机、d 漂移，舒适带崩到 [0,0]。
+            if (!Application.isPlaying) return;
 
-            // 设备端头部会随 XR 追踪持续移动；卡片不能只在打开瞬间钉在世界坐标。
-            // 只追随未被抓取的卡片，避免和用户的拖拽/缩放打架。
+            // 头部会随 XR 追踪移动；卡片不能只在打开瞬间钉在世界坐标。只追随未被抓取的卡，避免和拖拽打架。
             var cam = Camera.main;
             if (cam != null && _head != cam.transform)
             {
@@ -103,7 +102,7 @@ namespace ShotField.RuntimeUI
             var monitorCard = SpatialBlockCard.Create(_root.transform, MonitorId, "监看板", new Vector2(620f, 420f), 0, _registry, _head);
             monitorCard.gameObject.AddComponent<MonitorCardView>().Bind(monitorCard, _monitor);
             _cards[MonitorId] = monitorCard;
-            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(620f, 420f), 1, _registry, _head);
+            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(620f, 560f), 1, _registry, _head);
             var controller = timelineController;
             if (controller == null && useSceneDependencies) controller = FindAnyObjectByType<ChainTimelineController>();
             if (controller == null)
@@ -125,7 +124,7 @@ namespace ShotField.RuntimeUI
             var card = GetCard(id);
             if (card == null) { LastNote = "未知卡片: " + id; Changed?.Invoke(); return; }
             card.SetOpen(!card.IsOpen);
-            if (card.IsOpen) _registry?.Layout();
+            if (card.IsOpen) { _registry?.Layout(); ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.CardOpened, card.transform.position); }
             AnyOpen = false;
             foreach (var c in _cards.Values) if (c != null && c.IsOpen) { AnyOpen = true; break; }
             LastNote = card.Title + (card.IsOpen ? " 已呼出" : " 已收纳");
@@ -137,6 +136,7 @@ namespace ShotField.RuntimeUI
             var card = GetCard(id);
             if (card == null || card.IsOpen) return;
             card.SetOpen(true); _registry?.Layout(); AnyOpen = true;
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.CardOpened, card.transform.position);
             LastNote = card.Title + " 已呼出";
             Debug.Log($"[UI-CLICK] ThreeCardWorkspace.ShowCard({id}) -> open=true");
             Changed?.Invoke();

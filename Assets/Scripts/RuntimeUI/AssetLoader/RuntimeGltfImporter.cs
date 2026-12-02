@@ -157,13 +157,40 @@ namespace ShotField.RuntimeUI
 
         private static void Normalize(GameObject model, Vector3 position, float targetHeight)
         {
+            FixMaterialsToUrpLit(model);
             var bounds = GetLocalBounds(model);
             if (bounds.size.y <= 0.0001f) throw new InvalidDataException("GLB 高度为 0");
             float scale = targetHeight / bounds.size.y;
             model.transform.localScale = new Vector3(scale, scale, scale);
             var scaledBounds = GetLocalBounds(model);
-            model.transform.position = position - new Vector3(scaledBounds.center.x, scaledBounds.min.y, scaledBounds.center.z);
+            // GetLocalBounds 返回模型局部空间包围盒（不含根缩放），接地偏移须乘 scale，否则放大后陷地。
+            model.transform.position = position - new Vector3(scaledBounds.center.x, scaledBounds.min.y, scaledBounds.center.z) * scale;
             Physics.SyncTransforms();
+        }
+
+        private static void FixMaterialsToUrpLit(GameObject model)
+        {
+            var urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) return;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null) continue;
+                    string sn = m.shader != null ? m.shader.name : "";
+                    if (sn == "Universal Render Pipeline/Lit") continue;
+                    Texture tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap")
+                        : (m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null);
+                    Color col = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor")
+                        : (m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white);
+                    m.shader = urpLit;
+                    if (tex != null && m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+                }
+            }
         }
     }
 }

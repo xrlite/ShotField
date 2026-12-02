@@ -123,8 +123,8 @@ namespace ShotField.RuntimeUI
             bool requested = usePassthroughState && !Application.isEditor &&
                              PassthroughFeature.EnableVideoSeeThrough;
             bool extensionReady = !Application.isEditor && PassthroughFeature.isExtensionEnable;
-            // 2026-11-29（待裁定 §4.1）：不再按 IsEmulator 硬关；扩展不可用时 requested 自然为 false。
-            bool passthrough = requested && extensionReady;
+            // 2026-12-01 D5（待裁定 §4.1 裁决）：模拟器上扩展虽 ready 但系统 VST 色流 disabled，回退暖厅；真机一字不动。
+            bool passthrough = requested && extensionReady && !XrEmulatorHeightCompensator.IsEmulator;
             bool tabletopMode = tabletop == null || tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
             bool visible = tabletopMode && !passthrough;
             bool vstTabletop = tabletopMode && passthrough;
@@ -151,8 +151,19 @@ namespace ShotField.RuntimeUI
             {
                 _lastHallVisible = visible;
                 RenderSettings.fog = visible && _useHallFog;
+                SyncMainCameraBackground(vstTabletop);
                 Debug.Log($"[WarmHall] environment={(visible ? "VR" : tabletopMode ? "VST" : "STUDIO")} requested={requested} extensionReady={extensionReady}");
             }
+        }
+
+        private static void SyncMainCameraBackground(bool vstActive)
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = vstActive
+                ? new Color(0f, 0f, 0f, 0f)
+                : new Color(0.03f, 0.028f, 0.025f, 1f);
         }
     }
 }

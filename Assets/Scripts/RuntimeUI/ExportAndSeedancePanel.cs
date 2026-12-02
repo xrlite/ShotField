@@ -43,9 +43,9 @@ namespace ShotField.RuntimeUI
             var workbench = FindAnyObjectByType<SpatialWorkbench>();
             var shot = workbench != null ? workbench.SelectedShot : null;
             if (shot == null)
-                return LastStatus = "先保存一个镜头，再导出参考包";
+                return ReportExportError("先保存一个镜头，再导出参考包");
             if (workbench.monitor == null)
-                return LastStatus = "导出失败：找不到监看相机，无法生成参考帧";
+                return ReportExportError("导出失败：找不到监看相机，无法生成参考帧");
 
             string outDir = Path.Combine(Application.persistentDataPath, "Exports");
             string path = Path.Combine(outDir,
@@ -56,16 +56,23 @@ namespace ShotField.RuntimeUI
                 string message = SpatialStudioLayout.ExportDynamicOrStatic(workbench, shot, workbench.monitor, path);
                 if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
                     !File.Exists(path) || new FileInfo(path).Length == 0 || entries.Count < 3)
-                    return LastStatus = "导出失败：参考包校验未通过（缺少护照、清单或参考帧）";
+                    return ReportExportError("导出失败：参考包校验未通过（缺少护照、清单或参考帧）");
                 // 2026-11-29 视觉轮 C：绝对路径属开发细节，只写日志不上屏。
                 Debug.Log($"[Export] 参考包已写入 {path}（{entries.Count} 项）｜{message}");
+                ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.ExportComplete, transform.position);
                 return LastStatus = "参考包已保存 · 在本机文件的 ShotField 文件夹";
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[ExportAndSeedance] Reference package failed: {ex.GetType().Name}");
-                return LastStatus = "参考包未能保存，请检查存储空间后重试";
+                return ReportExportError("参考包未能保存，请检查存储空间后重试");
             }
+        }
+
+        private string ReportExportError(string message)
+        {
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Error, transform.position);
+            return LastStatus = message;
         }
 
         public async Task<string> SubmitOrPreviewSeedanceAsync(string prompt)

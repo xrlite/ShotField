@@ -10,7 +10,7 @@ namespace ShotField.Export
     /// 文件名 / 绝对路径 / 时长 / 体积。≥3 个真实切镜由场景相机动画保证，
     /// 本组件不负责机位调度。失败显式上报，不产出假文件。
     /// </summary>
-    public sealed class VideoRecorderController : MonoBehaviour
+    public sealed partial class VideoRecorderController : MonoBehaviour, IPrevisVideoRecorder
     {
         [Header("Source（二选一，优先 RenderTexture）")]
         [SerializeField] private Camera sourceCamera;
@@ -28,12 +28,30 @@ namespace ShotField.Export
         private VideoExportState _state = VideoExportState.Idle;
         private Texture2D _readBuffer;
         private float _startTime;
+        private Action<float> _seekFrame;
+        private Action<bool, string> _exportCompleted;
+        private int _exportFrame;
+        private int _exportFrameCount;
 
         public VideoExportResult LastResult { get; private set; }
         public bool IsRecording => _state == VideoExportState.Recording;
 
         public event Action<VideoExportResult> OnCompleted;
         public event Action<string> OnFailed;
+
+        public void ExportTimeline(Camera camera, float seconds, Action<float> seek, Action<bool, string> completed)
+        {
+            if (IsRecording || _state == VideoExportState.Processing) { completed(false, "正在导出视频"); return; }
+            if (camera == null || camera == Camera.main || seek == null || seconds <= 0 || !float.IsFinite(seconds))
+            { completed(false, "需要至少一个已保存的摄影机镜头"); return; }
+            if (!VideoExportSession.PlatformSupported(out string reason)) { completed(false, reason); return; }
+            sourceCamera = camera;
+            _seekFrame = seek;
+            _exportCompleted = completed;
+            _exportFrame = 0;
+            _exportFrameCount = Mathf.CeilToInt(seconds * targetFps);
+            StartVideoRecording();
+        }
 
         public void StartVideoRecording()
         {
@@ -71,71 +89,25 @@ namespace ShotField.Export
             FinishSession();
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             if (_state != VideoExportState.Recording) return;
+            if (_seekFrame != null)
+            {
+                if (_exportFrame >= _exportFrameCount) { StopVideoRecording(); return; }
+                try { _seekFrame(_exportFrame / (float)targetFps); }
+                catch (Exception ex) { Fail(ex.Message); return; }
+                CaptureAndPush((long)_exportFrame * 1_000_000 / targetFps);
+                _exportFrame++;
+                return;
+            }
             if (Time.unscaledTime - _startTime >= durationSeconds)
             {
                 StopVideoRecording();
                 return;
             }
             if (!_clock.PollSample(Time.unscaledTime, targetFps, out _)) return;
-            CaptureAndPush();
-        }
-
-        private void CaptureAndPush()
-        {
-            byte[] rgba;
-            try { rgba = ReadRgba(); }
-            catch (Exception ex) { Fail("抓帧失败：" + ex.Message); return; }
-
-            if (rgba == null || rgba.Length == 0) { Fail("抓帧为空"); return; }
-
-            long us = (long)((Time.unscaledTime - _startTime) * 1_000_000.0);
-            try { _session.PushFrame(rgba, us); }
-            catch (Exception ex) { Fail("喂帧失败：" + ex.Message); }
-        }
-
-        private byte[] ReadRgba()
-        {
-            RenderTexture rt = sourceTexture;
-            RenderTexture temporary = null;
-            if (rt == null && sourceCamera != null)
-            {
-                temporary = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
-                RenderTexture prevTarget = sourceCamera.targetTexture;
-                sourceCamera.targetTexture = temporary;
-                sourceCamera.Render();
-                sourceCamera.targetTexture = prevTarget;
-                rt = temporary;
-            }
-            if (rt == null) return null;
-
-            if (rt.width != width || rt.height != height)
-                throw new InvalidOperationException(
-                    $"源纹理分辨率 {rt.width}x{rt.height} 与导出尺寸 {width}x{height} 不一致");
-
-            RenderTexture previous = RenderTexture.active;
-            try
-            {
-                RenderTexture.active = rt;
-                EnsureReadBuffer(rt.width, rt.height);
-                _readBuffer.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-                _readBuffer.Apply(false);
-                return _readBuffer.GetRawTextureData<byte>().ToArray();
-            }
-            finally
-            {
-                RenderTexture.active = previous;
-                if (temporary != null) RenderTexture.ReleaseTemporary(temporary);
-            }
-        }
-
-        private void EnsureReadBuffer(int w, int h)
-        {
-            if (_readBuffer != null && _readBuffer.width == w && _readBuffer.height == h) return;
-            if (_readBuffer != null) Destroy(_readBuffer);
-            _readBuffer = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            CaptureAndPush((long)((Time.unscaledTime - _startTime) * 1_000_000.0));
         }
 
         private void FinishSession()
@@ -157,11 +129,14 @@ namespace ShotField.Export
             if (result.Ok)
             {
                 _state = VideoExportState.Done;
+                Debug.Log($"[MP4] path={result.AbsolutePath} frames={result.FrameCount} durationMs={result.DurationMs}");
+                CompleteExport(true, result.FileName);
                 OnCompleted?.Invoke(result);
             }
             else
             {
                 _state = VideoExportState.Failed;
+                CompleteExport(false, result.ErrorMessage);
                 OnFailed?.Invoke(result.ErrorMessage);
             }
         }
@@ -181,7 +156,16 @@ namespace ShotField.Export
             LastResult = new VideoExportResult { State = VideoExportState.Failed, ErrorMessage = message };
             _session?.Dispose();
             _session = null;
+            CompleteExport(false, message);
             OnFailed?.Invoke(message);
+        }
+
+        private void CompleteExport(bool success, string message)
+        {
+            var completed = _exportCompleted;
+            _seekFrame = null;
+            _exportCompleted = null;
+            completed?.Invoke(success, message);
         }
 
         private void OnDestroy()

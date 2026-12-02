@@ -13,16 +13,16 @@ namespace ShotField.RuntimeUI
     public sealed class FirstRunOperationCard : MonoBehaviour
     {
         private const string SeenKey = "ShotField.FirstRunCardSeen.v1";
-        private static readonly Color Glass = new Color(0.96f, 0.93f, 0.86f, 0.68f);
-        private static readonly Color Gold = new Color(0.45f, 0.32f, 0.13f, 1f);
-        private static readonly Color DoneColor = new Color(0.16f, 0.45f, 0.24f, 1f);
-        private static readonly Color DimColor = new Color(0.16f, 0.15f, 0.14f, 1f);
+        private static readonly Color Glass = new Color32(35, 38, 43, 240);
+        private static readonly Color Gold = new Color32(201, 169, 97, 255);
+        private static readonly Color DoneColor = new Color32(201, 169, 97, 255);
+        private static readonly Color DimColor = new Color32(242, 239, 233, 255);
 
         private readonly TMP_Text[] _stepLabels = new TMP_Text[3];
         private readonly bool[] _done = new bool[3];
         private readonly string[] _stepTexts =
         {
-            "1. 沙盘排走位：拖动 ActorA 调整站位",
+            "1. 沙盘排走位：拖动小人调整站位",
             "2. 一键进片场：点下方「进入 1:1 片场」",
             "3. 演一镜/拍一镜：左手掌心点「上场演这镜」"
         };
@@ -36,6 +36,7 @@ namespace ShotField.RuntimeUI
         private ShotLibrary _shotLib;
         private int _initialShotCount;
         private float _completeTimer = -1f;
+        private bool _placed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -82,10 +83,11 @@ namespace ShotField.RuntimeUI
 
         private void CreateSkipButton(RectTransform root, Vector2 pos, Vector2 size)
         {
-            var go = RuntimeUiFactory.CreatePanel(root, "SkipButton", new Color(0.24f, 0.27f, 0.32f, 0.88f), pos, size);
-            SpatialGlass.Apply(go.GetComponent<Image>(), new Color(0.24f, 0.27f, 0.32f, 0.88f), 20f);
+            var skipBg = new Color32(46, 50, 56, 240);
+            var go = RuntimeUiFactory.CreatePanel(root, "SkipButton", skipBg, pos, size);
+            SpatialGlass.Apply(go.GetComponent<Image>(), skipBg, 20f);
             var btn = go.AddComponent<Button>();
-            RuntimeUiFactory.CreateTmpLabel(go.transform, "Label", "跳过引导", 14, Vector2.zero, size, Color.white);
+            RuntimeUiFactory.CreateTmpLabel(go.transform, "Label", "跳过引导", 16, Vector2.zero, size, DimColor);
             btn.onClick.AddListener(OnSkipClicked);
             go.AddComponent<UguiHoverEffect>();
         }
@@ -96,6 +98,13 @@ namespace ShotField.RuntimeUI
             CompleteAndClose();
         }
 
+        public static void MarkGuideSkipped()
+        {
+            PlayerPrefs.SetInt(SeenKey, 1); PlayerPrefs.Save();
+            var card = FindAnyObjectByType<FirstRunOperationCard>(FindObjectsInactive.Include);
+            if (card != null) Destroy(card.gameObject);
+        }
+
         private void Update()
         {
             if (_head == null || _head.position.y < 0.30f)
@@ -104,8 +113,7 @@ namespace ShotField.RuntimeUI
                 if (cam != null) _head = cam.transform;
             }
             if (_tabletop == null) _tabletop = FindAnyObjectByType<TabletopDirector>();
-            // Unity 重载了 ==，但 ?? 走真正的 null 判断：GetComponent 拿到的
-            // "伪 null" 会被当成非空，随后 .alpha 每帧抛 MissingComponentException。
+            // GetComponent 的"伪 null"会被 ?? 当成非空，须用 == 判空，否则 .alpha 每帧抛异常。
             var cg = GetComponent<CanvasGroup>();
             if (cg == null) cg = gameObject.AddComponent<CanvasGroup>();
             bool yieldToAi = XrAiConnectionView.IsAnyPanelOpen || WelcomeHubOverlay.IsOpen;
@@ -173,20 +181,19 @@ namespace ShotField.RuntimeUI
 
         private void PlaceAboveTabletop()
         {
-            if (_head == null) return;
+            if (_placed || _head == null || _head.position.y < 0.30f) return;
             Vector3 fwd = new Vector3(_head.forward.x, 0f, _head.forward.z);
             if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
-            Vector3 target = _head.position + fwd.normalized * 1.35f + Vector3.up * 0.34f;
-            transform.position = Vector3.Lerp(transform.position, target, Time.deltaTime * 6f);
+            transform.position = _head.position + fwd.normalized * 1.35f + Vector3.up * 0.34f;
             Vector3 look = transform.position - _head.position;
             if (look.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            _placed = true;
         }
 
         private void CompleteAndClose()
         {
             Debug.Log("[UI-CLICK] FirstRunOperationCard.CompleteAndClose");
-            PlayerPrefs.SetInt(SeenKey, 1);
-            PlayerPrefs.Save();
+            PlayerPrefs.SetInt(SeenKey, 1); PlayerPrefs.Save();
             Destroy(gameObject);
         }
     }

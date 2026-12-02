@@ -33,6 +33,14 @@ namespace ShotField.RuntimeUI
         public bool IsRecording => currentState == State.Recording;
         public bool IsPossessing => possessedActor != null && currentState != State.Idle;
 
+        internal static ActorPossessionController FindOrCreate()
+        {
+            var controller = FindAnyObjectByType<ActorPossessionController>();
+            return controller != null
+                ? controller
+                : new GameObject("[ActorPossessionController]").AddComponent<ActorPossessionController>();
+        }
+
         public void Possess(GameObject actor, Transform head, Transform leftHand, Transform rightHand)
         {
             if (actor == null) return;
@@ -73,7 +81,10 @@ namespace ShotField.RuntimeUI
 
         public void StopRecording()
         {
-            if (currentState == State.Recording) currentState = State.Idle;
+            if (currentState != State.Recording) return;
+            currentState = State.Idle;
+            if (activeClip != null && activeClip.Count >= 2)
+                ActorTakePlayer.PublishRecordedTake(activeClip.ToActorTake());
         }
 
         public void StartReplay(ActorPerformanceClip clip)

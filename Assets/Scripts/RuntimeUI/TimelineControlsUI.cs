@@ -109,7 +109,27 @@ namespace ShotField.RuntimeUI
         private void RefreshStatus()
         {
             if (presetStatusText != null)
-                presetStatusText.text = $"运镜:{currentMotion} | 姿态:{currentPose}";
+                presetStatusText.text = $"运镜:{MotionLabel(currentMotion)} | 姿态:{PoseLabel(currentPose)}";
         }
+
+        private static string MotionLabel(CameraMotionType m) => m switch
+        {
+            CameraMotionType.DollyPush => "推近",
+            CameraMotionType.DollyPull => "拉远",
+            CameraMotionType.TruckPan => "横移",
+            CameraMotionType.ArcOrbit => "环绕",
+            CameraMotionType.HandheldShake => "手持",
+            _ => m.ToString()
+        };
+
+        private static string PoseLabel(ActorPoseType p) => p switch
+        {
+            ActorPoseType.Idle => "待机",
+            ActorPoseType.Sit => "坐姿",
+            ActorPoseType.LeanForward => "前倾",
+            ActorPoseType.ReachEnvelope => "递信",
+            ActorPoseType.StandUp => "起身",
+            _ => p.ToString()
+        };
     }
 }

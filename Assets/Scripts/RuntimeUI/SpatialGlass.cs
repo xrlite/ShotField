@@ -23,6 +23,11 @@ namespace ShotField.RuntimeUI
             var material = new Material(_source);
             material.SetColor("_BaseColor", color);
             material.SetFloat("_CornerRadius", radius);
+            material.SetFloat("_BorderWidth", 1f);
+            material.SetColor("_BorderColor", new Color(0.96f, 0.90f, 0.80f, 0.35f));
+            material.SetColor("_HighlightColor", new Color(1f, 0.96f, 0.88f, 0.16f));
+            material.SetFloat("_HighlightHeight", 10f);
+            material.SetFloat("_InnerGlow", 0.14f);
             material.SetVector("_RectSize", new Vector4(image.rectTransform.rect.width,
                 image.rectTransform.rect.height, 0f, 0f));
             image.color = Color.white;

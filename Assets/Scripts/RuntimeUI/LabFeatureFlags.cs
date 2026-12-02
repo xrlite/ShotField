@@ -21,6 +21,9 @@ namespace ShotField.RuntimeUI
         /// <summary>即梦 / Seedance 在线视频生成：实验功能，默认关。</summary>
         public static bool OnlineGenLabEnabled { get; private set; }
 
+        /// <summary>多人联机 / 观众试看：实验功能，默认关，收进设置「实验功能」分区，不占主表面。</summary>
+        public static bool MultiplayerLabEnabled { get; private set; }
+
         /// <summary>离线演示：关闭 AI 在线解析，走本地结构化；默认关（配置接通时走在线）。</summary>
         public static bool OfflineDemo { get; private set; }
 
@@ -36,6 +39,7 @@ namespace ShotField.RuntimeUI
 
         public static void SetMrLabEnabled(bool enabled) => MrLabEnabled = enabled;
         public static void SetOnlineGenLabEnabled(bool enabled) => OnlineGenLabEnabled = enabled;
+        public static void SetMultiplayerLabEnabled(bool enabled) => MultiplayerLabEnabled = enabled;
         public static void SetOfflineDemo(bool enabled) => OfflineDemo = enabled;
     }
 }

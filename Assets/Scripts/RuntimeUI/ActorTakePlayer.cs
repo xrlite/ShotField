@@ -56,6 +56,16 @@ namespace ShotField.RuntimeUI
             if (CurrentState != PlayState.Recording) return;
             RecordSample(clock.EndRecording(Time.time));
             CurrentState = PlayState.Idle;
+            PublishRecordedTake(currentTake);
+        }
+
+        internal static void PublishRecordedTake(ActorTake take)
+        {
+            if (!Application.isPlaying || take == null || take.Count < 2 || take.duration <= 0f) return;
+            var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
+            if (workspace == null) return;
+            var card = workspace.GetCard(ThreeCardWorkspace.TimelineId);
+            if (card != null && card.TryGetComponent<TimelineCardView>(out var view)) view.AddRecordedTake(take);
         }
 
         public void StartPlayback()

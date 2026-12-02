@@ -150,7 +150,7 @@ namespace ShotField.Core.Community
                 return req.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? req.downloadHandler.text : null;
             }
 #else
-            if (File.Exists(path)) return File.ReadAllText(path);
+            if (File.Exists(path)) return await File.ReadAllTextAsync(path);
             return null;
 #endif
         }
@@ -165,7 +165,7 @@ namespace ShotField.Core.Community
                 return req.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? req.downloadHandler.data : null;
             }
 #else
-            if (File.Exists(path)) return File.ReadAllBytes(path);
+            if (File.Exists(path)) return await File.ReadAllBytesAsync(path);
             return null;
 #endif
         }

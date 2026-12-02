@@ -75,9 +75,8 @@ namespace ShotField.RuntimeUI
                 PassportSaved?.Invoke(dto);
                 RefreshUI();
                 LastSaveReceipt = hasFrame
-                    ? $"已保存：{shot.shotId} · rev{dto.revision:D3}.json"
-                    : "护照已保存，参考帧生成失败，请重试";
-                ShowReviewWall();
+                    ? $"已保存镜头 {shot.shotId} · 第{dto.revision}版"
+                    : "镜头已保存，参考帧生成失败，请重试";
                 ShowNotify(LastSaveReceipt);
             }
             catch (Exception ex)

@@ -22,7 +22,7 @@ namespace ShotField.RuntimeUI
         public float CurrentDistance { get; private set; } = 0.70f;
         public float MinDistance = 0.50f;
         public float MaxDistance = 3.00f;
-        public float[] DistanceSteps = { 0.50f, 0.70f, 0.80f, 1.20f, 2.00f, 3.00f };
+        public float[] DistanceSteps = { 0.50f, 0.70f, 0.80f, 0.90f, 1.05f, 1.20f, 2.00f, 3.00f };
         private XRGrabInteractable _grab;
         public static SpatialBlockCard Create(Transform parent, string id, string title,
             Vector2 pixelSize, int order, BlockPanelRegistry registry, Transform headAnchor)
@@ -34,6 +34,12 @@ namespace ShotField.RuntimeUI
             go.transform.SetParent(parent, false);
             var card = go.GetComponent<SpatialBlockCard>();
             card.CardId = id; card.Title = title; card.PixelSize = pixelSize;
+            // B4（按 12-01 主理人指令改）：不重排数组，只在原 6 档里补 0.90 / 1.05 两档（见 :25 字段初值）；
+            // 每卡的默认落点改到新档（timeline 1.05 / monitor·drawer 0.90）。
+            // 注意：距离档在 Create() 里显式赋值，**不依赖字段初值** —— 场景里确有 6 个序列化过的
+            // SpatialBlockCard（都在两套待删残留子树里），字段初值会被它们的序列化值覆盖，而本行不会。
+            bool timeline = id == ThreeCardWorkspace.TimelineId;
+            card.CurrentDistance = timeline ? 1.05f : 0.90f;
             card.Registry = registry; card.HeadAnchor = headAnchor;
             card.Build(order);
             go.SetActive(false);
@@ -50,6 +56,7 @@ namespace ShotField.RuntimeUI
             var background = GetComponent<Image>();
             background.color = new Color(0.11f, 0.12f, 0.14f, 0.88f); background.raycastTarget = false;
             Slot = GetComponent<BlockPanelSlot>(); Slot.panelId = CardId; Slot.sizeMeters = PixelSize * 0.001f; Slot.order = order;
+            Slot.preferredDistance = CurrentDistance;
             var body = GetComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
             var collider = GetComponent<BoxCollider>();
             collider.size = new Vector3(PixelSize.x, 60f, 20f); collider.center = new Vector3(0f, (PixelSize.y - 60f) * 0.5f, 10f);
@@ -101,12 +108,15 @@ namespace ShotField.RuntimeUI
         public void Layout()
         {
             if (!IsOpen || Registry == null) return;
-            Registry.Layout(); CurrentDistance = Registry.CurrentDistance;
+            Registry.Layout();
+            // B4：以卡自己的 preferredDistance 为准，Registry.CurrentDistance 只作回落。
+            CurrentDistance = Slot != null && Slot.preferredDistance > 0.01f ? Slot.preferredDistance : Registry.CurrentDistance;
         }
         public void SetDistance(float distance)
         {
             if (HeadAnchor == null) return;
             CurrentDistance = Mathf.Clamp(distance, MinDistance, MaxDistance);
+            if (Slot != null) Slot.preferredDistance = CurrentDistance;
             Vector3 dir = transform.position - HeadAnchor.position;
             if (dir.sqrMagnitude < 0.0001f) dir = HeadAnchor.forward;
             transform.position = HeadAnchor.position + dir.normalized * CurrentDistance; FaceHead();

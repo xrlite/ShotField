@@ -14,7 +14,7 @@ namespace ShotField.RuntimeUI
 
         [Header("预算")]
         [Tooltip("沙盘模式下最多同时显示的演员数，含当前选中演员。默认 6 = 现有六具预演演员全保留。")]
-        [Range(1, 8)] public int maxVisibleInTabletop = 6;
+        [Range(0, 8)] public int maxVisibleInTabletop = 6;
 
         [Tooltip("是否把当前选中演员无条件保留在沙盘里。")]
         public bool alwaysKeepSelected = true;
@@ -119,12 +119,16 @@ namespace ShotField.RuntimeUI
         private void BuildKeepList()
         {
             _keepList.Clear();
-            int keep = Mathf.Max(1, maxVisibleInTabletop);
+            int keep = Mathf.Max(0, maxVisibleInTabletop);
             _selected = alwaysKeepSelected ? ActorSelection.Current : null;
-            if (_selected != null) _keepList.Add(_selected);
+            // keep == 0 = 本题材沙盘上不放人（Space / Cloud / Street）。此时候连选中项也不放，
+            // 否则仍会剩 1 根柱子立在套件正中挡布景 —— 那就白改了。
+            if (_selected != null && keep > 0 && _proxies.Exists(p => p != null && p.actor == _selected.transform))
+                _keepList.Add(_selected);
 
-            foreach (var nav in _actors)
+            foreach (var proxy in _proxies)
             {
+                var nav = proxy != null && proxy.actor != null ? proxy.actor.GetComponent<ActorNavigator>() : null;
                 if (nav == null || _keepList.Count >= keep || _keepList.Contains(nav)) continue;
                 if (IsEligible(nav.gameObject, GetState(nav.gameObject))) _keepList.Add(nav);
             }

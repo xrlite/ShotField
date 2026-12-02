@@ -153,12 +153,16 @@ namespace ShotField.RuntimeUI
                 Kind = PalmMenuActionKind.ToggleMode,
                 Label = tabletop ? "回到 1:1 片场" : "进入 1:20 沙盘"
             });
-            entries.Add(new PalmMenuEntry
+            // 多人联机属实验功能（默认关），收进设置「实验功能」分区，不在主掌心菜单常驻。
+            if (LabFeatureFlags.MultiplayerLabEnabled)
             {
-                Kind = PalmMenuActionKind.ToggleNetwork,
-                Label = Network != null && Network.Visible ? "关闭联机" : "与另一位导演一起创作",
-                Active = Network != null && Network.Visible
-            });
+                entries.Add(new PalmMenuEntry
+                {
+                    Kind = PalmMenuActionKind.ToggleNetwork,
+                    Label = Network != null && Network.Visible ? "关闭联机" : "与另一位导演一起创作",
+                    Active = Network != null && Network.Visible
+                });
+            }
             entries.Add(new PalmMenuEntry
             {
                 Kind = PalmMenuActionKind.PerformActorTake,

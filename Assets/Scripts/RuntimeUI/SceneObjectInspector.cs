@@ -49,7 +49,7 @@ namespace ShotField.RuntimeUI
                 objects.Add(new SceneObjectEntry
                 {
                     id = id,
-                    displayName = m.gameObject.name,
+                    displayName = FriendlyName(m.gameObject.name),
                     target = m.gameObject,
                     initialPos = m.transform.position,
                     initialRot = m.transform.rotation,
@@ -68,6 +68,7 @@ namespace ShotField.RuntimeUI
             var entry = Find(id);
             if (entry == null || entry.target == null) return false;
             SelectedId = entry.id;
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.TabChanged, entry.target.transform.position);
             if (selectedLabel != null) selectedLabel.text = $"选中: {entry.displayName}";
             if (focusMarker != null) focusMarker.position = entry.target.transform.position;
             return true;
@@ -135,6 +136,20 @@ namespace ShotField.RuntimeUI
         {
             var grab = go.GetComponent<XRGrabInteractable>();
             return grab != null && !grab.enabled;
+        }
+
+        /// <summary>把工程对象名（PrevisCast_C_Yellow / Actor_Red_Protagonist）转成创作者可读名。</summary>
+        private static string FriendlyName(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return raw;
+            string n = raw;
+            if (n.StartsWith("PrevisCast_")) n = n.Substring("PrevisCast_".Length);
+            int us = n.IndexOf('_');
+            if (us >= 0 && us <= 2) n = n.Substring(us + 1);
+            string[,] colors = { { "Red", "红" }, { "Blue", "蓝" }, { "Yellow", "黄" }, { "Green", "绿" }, { "Orange", "橙" }, { "Purple", "紫" }, { "Pink", "品红" } };
+            for (int i = 0; i < colors.GetLength(0); i++)
+                if (n.Contains(colors[i, 0])) return "角色 " + colors[i, 1];
+            return n;
         }
     }
 }

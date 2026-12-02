@@ -22,7 +22,7 @@ namespace ShotField.Core
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i].Trim();
-                if (i == 0 && (line.StartsWith("内景") || line.StartsWith("外景"))) continue;
+                if (lines.Length > 1 && i == 0 && (line.StartsWith("内景") || line.StartsWith("外景"))) continue;
                 var clauses = line.Split(new[] { '，', ',', '；', ';' }, StringSplitOptions.RemoveEmptyEntries);
                 var subBeats = clauses.Length > 1 ? clauses : new[] { line };
                 foreach (var clause in subBeats)

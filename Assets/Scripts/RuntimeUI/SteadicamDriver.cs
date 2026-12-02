@@ -20,6 +20,9 @@ namespace ShotField.RuntimeUI
         private Vector3 _rawPos;
         private Quaternion _rawRot;
         private bool _hasRaw;
+        private Pose _writtenPose;
+        private bool _hasWrittenPose;
+        private DirectorTimeline _timeline;
 
         public CameraStabilizerMode Mode =>
             _stabilizer != null ? _stabilizer.mode : CameraStabilizerMode.Steadicam;
@@ -84,7 +87,19 @@ namespace ShotField.RuntimeUI
         public void SetMode(CameraStabilizerMode mode)
         {
             EnsureStabilizer();
-            if (_stabilizer != null) _stabilizer.mode = mode;
+            if (_stabilizer == null) return;
+            _stabilizer.mode = mode;
+            ResetPose();
+        }
+
+        public void ResetPose()
+        {
+            if (targetCamera == null) return;
+            _rawPos = targetCamera.transform.position;
+            _rawRot = targetCamera.transform.rotation;
+            _hasRaw = true;
+            _hasWrittenPose = false;
+            _stabilizer?.ResetFilters(_rawPos, _rawRot);
         }
 
         private void EnsureStabilizer()
@@ -101,20 +116,30 @@ namespace ShotField.RuntimeUI
         private void LateUpdate()
         {
             if (!applyToCamera || targetCamera == null) return;
+            if (_timeline == null) _timeline = FindAnyObjectByType<DirectorTimeline>();
+            if (_timeline != null && _timeline.isPlaying)
+            {
+                ResetPose();
+                return;
+            }
             EnsureStabilizer();
             if (_stabilizer == null) return;
 
             var tr = targetCamera.transform;
-            if (!_hasRaw) { _rawPos = tr.position; _rawRot = tr.rotation; _hasRaw = true; return; }
+            if (!_hasRaw) ResetPose();
+            if (!_hasWrittenPose || (tr.position - _writtenPose.position).sqrMagnitude > 0.00000001f)
+                _rawPos = tr.position;
+            if (!_hasWrittenPose || Quaternion.Angle(tr.rotation, _writtenPose.rotation) > 0.01f)
+                _rawRot = tr.rotation;
 
             float dt = Mathf.Max(0.001f, Time.deltaTime);
-            var filteredPos = _stabilizer.FilterPosition(_rawPos, dt);
-            var filteredRot = _stabilizer.FilterRotation(_rawRot, dt);
-            if (_stabilizer.lockHorizon) filteredRot = _stabilizer.ApplyHorizonLock(filteredRot);
-            tr.SetPositionAndRotation(filteredPos, filteredRot);
-
-            _rawPos = tr.position;
-            _rawRot = tr.rotation;
+            var pos = Mode == CameraStabilizerMode.TripodLocked && _hasWrittenPose
+                ? _writtenPose.position : _stabilizer.FilterPosition(_rawPos, dt);
+            var rot = _stabilizer.FilterRotation(_rawRot, dt);
+            if (_stabilizer.lockHorizon) rot = _stabilizer.ApplyHorizonLock(rot);
+            tr.SetPositionAndRotation(pos, rot);
+            _writtenPose = new Pose(pos, rot);
+            _hasWrittenPose = true;
         }
     }
 }

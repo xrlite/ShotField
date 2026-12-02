@@ -6,6 +6,7 @@
     "ShotField.Core",
     "ShotField.Constraints",
     "UnityEngine.UI",
+    "Unity.RenderPipelines.Universal.Runtime",
     "Unity.TextMeshPro",
     "Unity.InputSystem",
     "Unity.XR.Interaction.Toolkit",

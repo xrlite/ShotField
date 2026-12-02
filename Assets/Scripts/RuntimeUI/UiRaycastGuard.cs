@@ -118,20 +118,11 @@ namespace ShotField.RuntimeUI
         {
             bool changed = false;
 
-            if (canvas.GetComponent<TrackedDeviceGraphicRaycaster>() == null)
-            {
-                canvas.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
-                changed = true;
-            }
-
-            // World Space UI 只走 XR TrackedDeviceGraphicRaycaster。
-            // 再挂 GraphicRaycaster 会形成第二套鼠标射线，和 XRUIInputModule 争抢同一块 Canvas。
-            if (canvas.renderMode == RenderMode.ScreenSpaceOverlay &&
-                canvas.GetComponent<GraphicRaycaster>() == null)
-            {
-                canvas.gameObject.AddComponent<GraphicRaycaster>();
-                changed = true;
-            }
+            var xrRaycaster = canvas.GetComponent<TrackedDeviceGraphicRaycaster>();
+            if (xrRaycaster == null) { xrRaycaster = canvas.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>(); changed = true; }
+            if (!xrRaycaster.checkFor3DOcclusion) { xrRaycaster.checkFor3DOcclusion = true; changed = true; }
+            if (canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.GetComponent<GraphicRaycaster>() == null)
+            { canvas.gameObject.AddComponent<GraphicRaycaster>(); changed = true; }
 
             if (changed)
                 Debug.Log("[UiRaycastGuard] " + canvas.name + " renderMode=" + canvas.renderMode +

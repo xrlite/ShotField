@@ -99,12 +99,14 @@ namespace ShotField.RuntimeUI
             if (currentTime >= duration && !loop) currentTime = 0f;
             isPlaying = true;
             OnPlayStateChanged?.Invoke(true);
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.PlayPause, transform.position);
         }
 
         public void Pause()
         {
             isPlaying = false;
             OnPlayStateChanged?.Invoke(false);
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.PlayPause, transform.position);
         }
 
         public void TogglePlay()
@@ -120,6 +122,7 @@ namespace ShotField.RuntimeUI
             ApplyCurrentFrame();
             OnPlayStateChanged?.Invoke(false);
             OnTimeUpdated?.Invoke(0f);
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Stop, transform.position);
         }
 
         public void Seek(float timeInSeconds)

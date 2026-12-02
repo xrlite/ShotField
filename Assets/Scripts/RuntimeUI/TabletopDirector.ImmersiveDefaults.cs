@@ -12,6 +12,7 @@ namespace ShotField.RuntimeUI
     {
         private void EnsureDefaultActor()
         {
+            if (currentMode != ScaleMode.Immersive1to1) return;
             if (string.IsNullOrEmpty(immersiveDefaultActorName)) return;
             var all = FindObjectsByType<ActorNavigator>(FindObjectsInactive.Include);
             foreach (var n in all)

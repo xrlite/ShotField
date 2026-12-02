@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using TMPro;
 
 namespace ShotField.RuntimeUI
 {
@@ -50,6 +51,38 @@ namespace ShotField.RuntimeUI
             Debug.Log("[UiRefactorBootstrap] XRSimpleInteractable=" + interactables.Length +
                       "，新挂统一 hover 反馈=" + added + "；uGUI Button=" + buttons.Length +
                       "，新挂=" + uiAdded + "（已存在的不覆盖）。");
+
+            SetWorldUiCaptureLayer();
+            NormalizeFontFloor();
+        }
+
+        private static void SetWorldUiCaptureLayer()
+        {
+            int layer = LayerMask.NameToLayer("UI");
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+                if (canvas.renderMode == RenderMode.WorldSpace) canvas.gameObject.layer = layer;
+        }
+
+        /// <summary>
+        /// 字号下限规范化：工作台等面板的标签是场景序列化对象（fontSize 烤进 .unity），
+        /// 不经过 RuntimeUiFactory 的运行时钳制。此处在 Play 启动统一把 &lt;16 的 UI 文本抬到 16，
+        /// 零场景写入、幂等，满足 V4.0 最小可读字号。
+        /// </summary>
+        private static void NormalizeFontFloor()
+        {
+            const int floor = RuntimeUiFactory.MinReadableFontSize;
+            int bumped = 0;
+            foreach (var t in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include))
+            {
+                if (t == null || t.fontSize >= floor) continue;
+                t.fontSize = floor; bumped++;
+            }
+            foreach (var t in Object.FindObjectsByType<Text>(FindObjectsInactive.Include))
+            {
+                if (t == null || t.fontSize >= floor) continue;
+                t.fontSize = floor; bumped++;
+            }
+            Debug.Log("[UiRefactorBootstrap] 字号下限规范化：抬到 " + floor + "px 的文本=" + bumped);
         }
     }
 }

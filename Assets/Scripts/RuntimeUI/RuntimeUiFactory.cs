@@ -8,44 +8,67 @@ namespace ShotField.RuntimeUI
     public static class RuntimeUiFactory
     {
         private static TMP_FontAsset _cachedFont;
-        private static Material _cachedTextMaterial;
+        private static TMP_FontAsset _fallbackFont;
 
         private static TMP_FontAsset GetUiFont()
         {
             if (_cachedFont == null)
             {
                 _cachedFont = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
-                if (_cachedFont != null) _cachedFont.isMultiAtlasTexturesEnabled = true;
+                if (_cachedFont != null)
+                {
+                    EnsureFallbackFont(_cachedFont);
+                }
             }
             return _cachedFont;
         }
 
-        private static Material GetUiTextMaterial(TMP_FontAsset font)
+        private static void EnsureFallbackFont(TMP_FontAsset primary)
         {
-            if (font == null) return null;
-            if (_cachedTextMaterial == null)
-            {
-                // 必须保留 TMP 的 SDF 解码 shader；旧 UIAtlasText 直接把 SDF 距离场当普通贴图采样，
-                // 会造成 Android 端字形边缘/透明度错误。克隆字体材质，避免改到资产本体。
-                _cachedTextMaterial = new Material(font.material) { name = "ShotFieldUIText" };
-            }
-            if (font.atlasTexture != null)
-                _cachedTextMaterial.SetTexture("_MainTex", font.atlasTexture);
-            return _cachedTextMaterial;
+            if (primary == null) return;
+            if (primary.fallbackFontAssetTable == null)
+                primary.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset>();
+            // 运行时 CreateFontAsset 产物不持久化，保存后只剩 null 空槽；空槽会占位但补不了字，先清掉再补。
+            primary.fallbackFontAssetTable.RemoveAll(f => f == null);
+            var symbols = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (symbols != null && symbols != primary && !primary.fallbackFontAssetTable.Contains(symbols))
+                primary.fallbackFontAssetTable.Add(symbols);
+            if (_fallbackFont == null) _fallbackFont = BuildFallbackFont();
+            if (_fallbackFont == null) return;
+            if (!primary.fallbackFontAssetTable.Contains(_fallbackFont))
+                primary.fallbackFontAssetTable.Add(_fallbackFont);
+        }
+
+        private static TMP_FontAsset BuildFallbackFont()
+        {
+            // 只用工程自带的 Assets/Fonts/ShotFieldSansSC-Regular.otf 建回退，
+            // 禁止引用任何操作系统字体名（Windows 字体在 Android 上不存在，是 dev.18 缺字根因）。
+            // 主图集覆盖内置界面。独立回退图集处理用户剧本中的生僻字。
+            var primary = _cachedFont;
+            if (primary == null || primary.sourceFontFile == null) return null;
+            var fa = TMP_FontAsset.CreateFontAsset(primary.sourceFontFile, 72, 6,
+                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024,
+                AtlasPopulationMode.Dynamic, true);
+            if (fa == null) return null;
+            fa.name = "ShotFieldFallback_Bundled";
+            fa.isMultiAtlasTexturesEnabled = true;
+            return fa;
         }
 
         private static void ApplyUiText(TMP_Text txt, TMP_FontAsset font)
         {
-            if (font == null) return;
+            if (font == null || txt == null) return;
             txt.font = font;
-            var material = GetUiTextMaterial(font);
-            if (material != null) txt.fontMaterial = material;
         }
 
         public static GameObject CreatePanel(Transform parent, string name, Color bg, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(parent, false);
+            var canvas = go.GetComponentInParent<Canvas>(true);
+            if (canvas != null && canvas.renderMode == RenderMode.WorldSpace)
+                canvas.gameObject.layer = go.layer;
             var img = go.GetComponent<Image>();
             img.color = bg;
             var rt = (RectTransform)go.transform;
@@ -68,10 +91,11 @@ namespace ShotField.RuntimeUI
         public static Text CreateLabel(Transform parent, string name, string text, int fontSize, Vector2 pos, Vector2? size = null, Color? color = null, Font font = null, FontStyle style = FontStyle.Normal)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(parent, false);
             var txt = go.GetComponent<Text>();
             txt.text = text;
-            txt.fontSize = fontSize;
+            txt.fontSize = Mathf.Max(fontSize, MinReadableFontSize);
             txt.fontStyle = style;
             txt.color = color ?? Color.white;
             txt.alignment = TextAnchor.MiddleCenter;
@@ -99,6 +123,7 @@ namespace ShotField.RuntimeUI
             // 注意：抬高字号后原有的固定高度框可能裁切，需要时改 rect 高度，不要回退字号。
             if (fontSize < MinReadableFontSize) fontSize = MinReadableFontSize;
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(parent, false);
             var txt = go.GetComponent<TextMeshProUGUI>();
             ApplyUiText(txt, GetUiFont());
@@ -134,10 +159,11 @@ namespace ShotField.RuntimeUI
             var go = CreatePanel(parent, name, new Color(0.08f, 0.09f, 0.11f, 0.98f), Vector2.zero, size);
             var field = go.AddComponent<TMP_InputField>();
             var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.layer = LayerMask.NameToLayer("UI");
             textGo.transform.SetParent(go.transform, false);
             var text = textGo.GetComponent<TextMeshProUGUI>();
             ApplyUiText(text, GetUiFont());
-            text.fontSize = 13; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Left;
+            text.fontSize = MinReadableFontSize; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Left;
             var rt = (RectTransform)textGo.transform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(10f, 5f); rt.offsetMax = new Vector2(-10f, -5f);

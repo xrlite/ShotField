@@ -44,6 +44,7 @@ namespace ShotField.Core
         public float durationSeconds = 4.0f;
         public string intent = "";
         public TimelineTrackLayer primaryLayer = TimelineTrackLayer.Camera;
+        public ActorTake actorTake;
         public List<SpatialProbeBindingDto> probeBindings = new List<SpatialProbeBindingDto>();
 
         public void BindProbe(TimelineTrackLayer layer, string targetId, Vector3 pos, bool bound = true)
@@ -173,6 +174,7 @@ namespace ShotField.Core
                 var clip = new TimelineClipDto
                 {
                     clipId = shot.itemId,
+                    primaryLayer = TimelineTrackLayer.Camera,
                     shotId = shot.itemId,
                     cameraPresetId = shot.cameraPresetId,
                     anchor = shot.position,
