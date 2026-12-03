@@ -16,10 +16,13 @@ namespace ShotField.RuntimeUI
         public GameObject[] vstHiddenObjects;
         public TabletopDirector tabletop;
         public GameObject[] legacyStageRoots;
-        public bool followTabletopAnchor = true;
+        // 房间是固定虚拟场景，沙盘锚点只决定沙盘落点；开启后大厅每帧追锚点会让拱门与首屏 logo 漂移。
+        public bool followTabletopAnchor = false;
         public bool usePassthroughState = true;
 
         private bool? _lastHallVisible;
+        private Vector3 _followOffset;
+        private bool _followOffsetReady;
         private bool _useHallFog;
         private bool _dupSofaHidden;
         private Light[] _hallLights;
@@ -113,11 +116,21 @@ namespace ShotField.RuntimeUI
             HideLegacyStage();
             if (followTabletopAnchor && tabletop != null)
             {
+                // 只跟随锚点的位移，不吞掉大厅自身的作者偏移：早先直接把 x/z 写成锚点，
+                // 会让拱门与首屏 logo 在进 Play 的瞬间整体跳 0.1 m 并随重定位漂移。
+                if (!_followOffsetReady)
+                {
+                    var a0 = tabletop.TabletopAnchor.position;
+                    var p0 = transform.position;
+                    _followOffset = new Vector3(p0.x - a0.x, 0f, p0.z - a0.z);
+                    _followOffsetReady = true;
+                }
                 var anchor = tabletop.TabletopAnchor.position;
                 var p = transform.position;
-                p.x = anchor.x;
-                p.z = anchor.z;
-                transform.position = p;
+                float tx = anchor.x + _followOffset.x;
+                float tz = anchor.z + _followOffset.z;
+                if (Mathf.Abs(p.x - tx) > 0.0005f || Mathf.Abs(p.z - tz) > 0.0005f)
+                    transform.position = new Vector3(tx, p.y, tz);
             }
 
             bool requested = usePassthroughState && !Application.isEditor &&

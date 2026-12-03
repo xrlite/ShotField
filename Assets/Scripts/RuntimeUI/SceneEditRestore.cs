@@ -65,6 +65,10 @@ namespace ShotField.RuntimeUI
                 // 失活待添加的演员不参与本次快照恢复，静默跳过，不报缺失。
                 if (!nav.gameObject.activeInHierarchy) continue;
                 if (nav.agent == null) { failures.Add($"{saved.id} 无 NavMeshAgent"); continue; }
+                // 存档可能来自另一高度层（桌景快照 y≈0.94）。跨层强行 TryPlace 会把演员塞进
+                // 彼此重叠的错误落点，这里按地面高度差拒绝，保持场景里的出生位。
+                if (Mathf.Abs(saved.position.y - nav.transform.position.y) > 0.25f)
+                { failures.Add($"{saved.id} 存于另一高度层，未恢复"); continue; }
                 if (nav.TryPlace(saved.position, SampleRadius, out _))
                     nav.transform.rotation = Quaternion.Euler(saved.eulerAngles);
                 else failures.Add($"{saved.id} 落点不可行走，未恢复");
