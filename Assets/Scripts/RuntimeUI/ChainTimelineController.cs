@@ -29,14 +29,14 @@ namespace ShotField.RuntimeUI
             if (timeline != null && model != null) timeline.EditingChain = model;
         }
 
-        /// <summary>绑定分段模型，同步总时长并跳到首段。</summary>
-        public void Bind(TimelineChainModel chain)
+        /// <summary>绑定分段模型，可选预览首段。界面初始化仅绑定，保留场景中的演员站位。</summary>
+        public void Bind(TimelineChainModel chain, bool previewFirstClip = true)
         {
             model = chain;
             _currentClip = -1;
             Wire();
             if (timeline != null && model != null) timeline.SetDuration(model.TotalDuration);
-            if (model != null && model.Count > 0) JumpToClip(0);
+            if (previewFirstClip && model != null && model.Count > 0) JumpToClip(0);
         }
 
         public void Play() { Wire(); timeline?.Play(); }

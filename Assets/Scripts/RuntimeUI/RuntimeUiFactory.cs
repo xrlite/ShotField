@@ -12,14 +12,10 @@ namespace ShotField.RuntimeUI
 
         private static TMP_FontAsset GetUiFont()
         {
-            if (_cachedFont == null)
-            {
-                _cachedFont = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
-                if (_cachedFont != null)
-                {
-                    EnsureFallbackFont(_cachedFont);
-                }
-            }
+            if (_cachedFont == null) _cachedFont = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
+            if (_cachedFont != null &&
+                (_fallbackFont == null || _cachedFont.fallbackFontAssetTable?.Contains(_fallbackFont) != true))
+                EnsureFallbackFont(_cachedFont);
             return _cachedFont;
         }
 

@@ -56,7 +56,7 @@ namespace ShotField.RuntimeUI
             // 那是既有差异、不属本批回归，别在前后对照里记成本批变化）。
             backdrop.color = new Color32(35, 38, 43, 255);
             if (Model == null || Model.Count == 0) Model = CreateDefaultChain();
-            if (controller != null) { controller.timeline = timeline; controller.Bind(Model); }
+            if (controller != null) { controller.timeline = timeline; controller.Bind(Model, previewFirstClip: false); }
             BuildContent();
             Subscribe();
         }

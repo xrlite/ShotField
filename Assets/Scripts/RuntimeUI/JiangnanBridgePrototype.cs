@@ -1,4 +1,6 @@
+#if UNITY_EDITOR
 using System.IO;
+using UnityEditor;
 using UnityEngine;
 using ShotField.Core;
 
@@ -11,7 +13,26 @@ namespace ShotField.RuntimeUI
     public sealed class JiangnanBridgePrototype : MonoBehaviour
     {
         public const string AssetId = "jiangnan_bridge_v01";
-        private const string GlbPath = "F:/pico/06_素材/SGS/20261202/JiangnanStoneBridge_v01.glb";
+        private const string EnabledKey = "ShotField.JiangnanBridgePrototype.Enabled";
+        private const string PathKey = "ShotField.JiangnanBridgePrototype.Path";
+        private static bool Enabled => EditorPrefs.GetBool(EnabledKey, false);
+
+        [MenuItem("ShotField/实验/启用江南桥原型")]
+        private static void EnablePrototype()
+        {
+            var path = EditorUtility.OpenFilePanel("选择江南桥 GLB", "", "glb");
+            if (string.IsNullOrEmpty(path)) return;
+            EditorPrefs.SetString(PathKey, path);
+            EditorPrefs.SetBool(EnabledKey, true);
+            if (Application.isPlaying) Bootstrap();
+        }
+
+        [MenuItem("ShotField/实验/停用江南桥原型")]
+        private static void DisablePrototype()
+        {
+            EditorPrefs.SetBool(EnabledKey, false);
+            if (_instance != null && _instance._bridge != null) _instance._bridge.SetActive(false);
+        }
         private const float MiniScale = 0.05f;
         private static JiangnanBridgePrototype _instance;
         private GameObject _bridge;
@@ -27,7 +48,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (_instance == null) new GameObject("JiangnanBridgePrototype").AddComponent<JiangnanBridgePrototype>();
+            if (Enabled && _instance == null) new GameObject("JiangnanBridgePrototype").AddComponent<JiangnanBridgePrototype>();
         }
 
         private void Awake() => _instance = this;
@@ -35,13 +56,15 @@ namespace ShotField.RuntimeUI
         /// <summary>载入桥 GLB（稳定 ID），记录 1:1 基准变换。已载入则复用。</summary>
         public static GameObject EnsureImported()
         {
-            if (_instance == null || !Application.isEditor || !File.Exists(GlbPath)) return null;
+            if (!Enabled || _instance == null) return null;
+            var glbPath = EditorPrefs.GetString(PathKey);
+            if (!File.Exists(glbPath)) return null;
             if (_instance._bridge != null) return _instance._bridge;
             var td = Object.FindAnyObjectByType<TabletopDirector>();
             Vector3 anchor = td != null ? td.TabletopAnchor.position : new Vector3(0f, 0.88f, 3f);
             Vector3 p = anchor + new Vector3(0.6f, 0f, 0f);
             RuntimeAssetReconciliation rec;
-            var model = RuntimeGltfImporter.Import(GlbPath, null, p, out rec, 1.5f, AssetId);
+            var model = RuntimeGltfImporter.Import(glbPath, null, p, out rec, 1.5f, AssetId);
             if (model == null) return null;
             _instance._bridge = model;
             _instance._baseScale = model.transform.localScale;
@@ -53,6 +76,7 @@ namespace ShotField.RuntimeUI
 
         private void Update()
         {
+            if (!Enabled) return;
             if (_td == null) _td = Object.FindAnyObjectByType<TabletopDirector>();
             if (!_restored && WelcomeHubProjectState.CurrentMode == LaunchEntryMode.ContinueProject)
             {
@@ -100,3 +124,4 @@ namespace ShotField.RuntimeUI
         private class BridgeState { public Vector3 pos; public Quaternion rot; public Vector3 scale; }
     }
 }
+#endif

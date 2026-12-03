@@ -23,7 +23,7 @@ namespace ShotField.RuntimeUI
             if (!string.IsNullOrEmpty(infoHint))
             {
                 // 同一句提示只允许出现一处：优先页面内说明位，缺位时才落到状态栏。
-                if (_breakdownInfo != null) _breakdownInfo.text = infoHint;
+                if (_breakdownInfo != null) { _breakdownInfo.text = infoHint; SetStatus(string.Empty); }
                 else SetStatus(infoHint);
             }
         }
@@ -56,13 +56,18 @@ namespace ShotField.RuntimeUI
                 {
                     if (_assembler.IsAnalyzing) return;
                     _parseScriptButton.interactable = false;
-                    SetStatus("正在拆解剧本…");
+                    SetStatus(string.Empty);
+                    _breakdownInfo.text = "正在拆解剧本…";
                     try { _breakdownInfo.text = await _assembler.AnalyzeScriptAsync(_scriptField.text); }
                     finally { _parseScriptButton.interactable = true; }
-                    SetStatus(_breakdownInfo.text);
                 });
             CreateDockButton(p, "GenSceneBtn", "添加道具", new Vector2(0f, -69f), new Vector2(192f, 48f),
-                onClick: async () => { SetStatus("正在准备道具…"); _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(_assembler.ScenePrompt); SetStatus(_breakdownInfo.text); });
+                onClick: async () =>
+                {
+                    SetStatus(string.Empty);
+                    _breakdownInfo.text = "正在准备道具…";
+                    _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(_assembler.ScenePrompt);
+                });
             CreateDockButton(p, "GoStep2Btn", "前往摆场", new Vector2(220f, -69f), new Vector2(192f, 48f), null, () => SelectTab(1));
         }
 
