@@ -26,6 +26,29 @@ namespace ShotField.RuntimeUI
             return "镜头已保存并加入时间轴";
         }
 
+        /// <summary>任一已保存机位里只要有演员躯干落在画幅安全区，就允许导出。</summary>
+        private static bool HasSubjectInFrame(ShotLibrary library)
+        {
+            if (library == null) return false;
+            var markers = SemanticMarker.All(FindObjectsInactive.Include);
+            foreach (var marker in markers)
+            {
+                if (marker == null || !marker.gameObject.activeInHierarchy) continue;
+                if (marker.kind != SemanticMarker.Kind.ActorPrimary &&
+                    marker.kind != SemanticMarker.Kind.ActorSecondary) continue;
+                // 演员 pivot 在脚底；取躯干中心作为主体代表点，快照存的也是脚底位。
+                var subject = marker.transform.position + Vector3.up * 1.2f;
+                foreach (var shot in library.Shots)
+                {
+                    if (shot?.camera == null) continue;
+                    if (shot.camera.TryProjectToViewport(subject, out var vp) &&
+                        vp.x >= 0.05f && vp.x <= 0.95f && vp.y >= 0.05f && vp.y <= 0.95f)
+                        return true;
+                }
+            }
+            return false;
+        }
+
         private void ToggleDirectorGrid()
         {
             FindAnyObjectByType<ThreeCardWorkspace>()?.ShowCard(ThreeCardWorkspace.MonitorId);
@@ -44,6 +67,9 @@ namespace ShotField.RuntimeUI
             if (recorder.IsRecording) return;
             if (!director.HasSavedCameraClip)
             { info.text = "请先从实拍页拍下至少一个镜头"; return; }
+            // 主体入画硬闸：复用 ShotCameraState 的投影判据，护照里没有任何演员在画幅内就不出片。
+            if (!HasSubjectInFrame(bench.library))
+            { info.text = "主体未入画，已取消导出（请重选机位或走位）"; return; }
 
             float previousTime = director.currentTime;
             bool wasPlaying = director.isPlaying;

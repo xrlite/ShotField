@@ -43,7 +43,7 @@ namespace ShotField.RuntimeUI
             _scriptField = RuntimeUiFactory.CreateTmpInputField(p, "DockScript",
                 WelcomeHubProjectState.PendingScriptText, new Vector2(648f, 55f), 600);
             _scriptField.textComponent.fontSize = 24f;
-            ((RectTransform)_scriptField.transform).anchoredPosition = new Vector2(0f, 90f);
+            ((RectTransform)_scriptField.transform).anchoredPosition = new Vector2(0f, 78f);
             var ph = RuntimeUiFactory.CreateTmpLabel(_scriptField.transform, "Placeholder",
                 "写下你的创意或剧本…",
                 24, Vector2.zero, new Vector2(628f, 48f), new Color(0.76f, 0.79f, 0.82f, 1f));
@@ -61,12 +61,12 @@ namespace ShotField.RuntimeUI
                     try { _breakdownInfo.text = await _assembler.AnalyzeScriptAsync(_scriptField.text); }
                     finally { _parseScriptButton.interactable = true; }
                 });
-            CreateDockButton(p, "GenSceneBtn", "添加道具", new Vector2(0f, -69f), new Vector2(192f, 48f),
+            CreateDockButton(p, "GenSceneBtn", "准备关键道具", new Vector2(0f, -69f), new Vector2(192f, 48f),
                 onClick: async () =>
                 {
                     SetStatus(string.Empty);
                     _breakdownInfo.text = "正在准备道具…";
-                    _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(_assembler.ScenePrompt);
+                    _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(null);
                 });
             CreateDockButton(p, "GoStep2Btn", "前往摆场", new Vector2(220f, -69f), new Vector2(192f, 48f), null, () => SelectTab(1));
         }

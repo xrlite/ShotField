@@ -50,6 +50,15 @@ public static partial class BuildAndroid
             Debug.Log("[BuildAndroid] bundleVersion -> " + ver);
         }
 
+        string versionCode = System.Environment.GetEnvironmentVariable("SHOTFIELD_VERSION_CODE");
+        if (string.IsNullOrEmpty(versionCode))
+            PlayerSettings.Android.bundleVersionCode = Mathf.Max(23, PlayerSettings.Android.bundleVersionCode);
+        else if (int.TryParse(versionCode, out int parsedCode) && parsedCode >= 23)
+            PlayerSettings.Android.bundleVersionCode = parsedCode;
+        else
+            throw new System.ArgumentException("SHOTFIELD_VERSION_CODE must be an integer >= 23");
+        Debug.Log("[BuildAndroid] versionCode=" + PlayerSettings.Android.bundleVersionCode);
+
         var scenes = new EditorBuildSettingsScene[]
         {
             new EditorBuildSettingsScene(ScenePath, true)

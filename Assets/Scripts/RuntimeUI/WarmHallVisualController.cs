@@ -17,7 +17,7 @@ namespace ShotField.RuntimeUI
         public TabletopDirector tabletop;
         public GameObject[] legacyStageRoots;
         // 房间是固定虚拟场景，沙盘锚点只决定沙盘落点；开启后大厅每帧追锚点会让拱门与首屏 logo 漂移。
-        public bool followTabletopAnchor = false;
+        public bool followTabletopAnchor = true;
         public bool usePassthroughState = true;
 
         private bool? _lastHallVisible;
@@ -169,14 +169,29 @@ namespace ShotField.RuntimeUI
             }
         }
 
+        internal bool TryGetFixedTableSurface(out Vector3 position)
+        {
+            position = default;
+            if (followTabletopAnchor || directorTable == null) return false;
+            var tabletopDeck = directorTable.Find("Table_Inset");
+            if (tabletopDeck == null || !tabletopDeck.TryGetComponent<Renderer>(out var renderer)) return false;
+            var bounds = renderer.bounds;
+            position = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            return true;
+        }
+
         private static void SyncMainCameraBackground(bool vstActive)
         {
             var cam = Camera.main;
-            if (cam == null) return;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = vstActive
-                ? new Color(0f, 0f, 0f, 0f)
-                : new Color(0.03f, 0.028f, 0.025f, 1f);
+            if (cam != null)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = vstActive
+                    ? new Color(0f, 0f, 0f, 0f)
+                    : new Color(0.03f, 0.028f, 0.025f, 1f);
+            }
+            var shotCam = FindAnyObjectByType<Core.ShotLibrary>(FindObjectsInactive.Include)?.ShotCamera;
+            CameraShootingConsole.EnsureStudioClearFlags(shotCam);
         }
     }
 }

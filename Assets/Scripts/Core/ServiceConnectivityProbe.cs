@@ -63,10 +63,9 @@ namespace ShotField.Core
                 using var resp = await http.GetAsync(config.BalanceEndpoint).ConfigureAwait(false);
                 string raw = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-                // 余额接口在本机被 Cloudflare 边缘拦截（403 / error 1010），不代表 Key 或生成域名不可用；
-                // 降级为「已连接（额度未知）」。401 才是 Key 无效，判未连接。
+                // 403 表示密钥无权限、账号被限或被网络边缘拒绝；绝不伪报成“已连接”。
                 if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                    return new ProbeResult(true, "已连接（额度未知）· 余额接口被网络边缘拦截");
+                    return new ProbeResult(false, "余额接口被拒绝（HTTP 403），请检查 Key 权限或网络");
                 if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                     return new ProbeResult(false, "Key 无效（401）");
                 if (!resp.IsSuccessStatusCode)

@@ -109,12 +109,13 @@ namespace ShotField.RuntimeUI
 
         public void CaptureCurrentViewToShot()
         {
-            var mainCam = Camera.main;
-            if (library == null || mainCam == null || library.ShotCamera == null || mainCam == library.ShotCamera) return;
-            library.ShotCamera.transform.SetPositionAndRotation(mainCam.transform.position, mainCam.transform.rotation);
+            // BUG-02/05 定因修复：这里原来把 Camera.main（头显）位姿写进 ShotCamera，
+            // 与「三机位各拍一镜」同帧触发时三份护照都会变成头显位姿，成片回放也是头显空镜。
+            // 导演摄影机位姿只允许由 CameraShootingConsole 设置；本入口只负责拍下当前导演机位。
+            if (library == null || library.ShotCamera == null) return;
             CreateNewShot();
-            ShowNotify("[扳机捕获] 机位已同步至当前视线");
-            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Shutter, mainCam.transform.position);
+            ShowNotify("[扳机捕获] 已用导演机位拍下当前构图");
+            ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Shutter, library.ShotCamera.transform.position);
         }
 
 
@@ -152,6 +153,9 @@ namespace ShotField.RuntimeUI
 
         private bool IsApplicable(ShotConstraint rule) =>
             rule != null && rule.isActiveAndEnabled && rule.gameObject.scene == library.gameObject.scene;
+
+        /// <summary>供走位等外部入口复用同一条通知通道，避免失败静默。</summary>
+        public void Notify(string msg) => ShowNotify(msg);
 
         private void ShowNotify(string msg)
         {

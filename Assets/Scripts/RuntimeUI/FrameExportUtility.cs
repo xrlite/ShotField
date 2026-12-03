@@ -65,6 +65,9 @@ namespace ShotField.RuntimeUI
 
         public static byte[] RenderCameraToPng(Camera camera, int width, int height, Color? bgColor = null, bool preserveClear = false)
         {
+            // 参考帧与成片共用同一条护栏：抓帧期间隐藏 UI 与调试线，结束后自动恢复。
+            using (ShotField.Core.CaptureVisibilityGuard.Begin(camera))
+            {
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
             var image = new Texture2D(width, height, TextureFormat.RGB24, false);
             var previous = RenderTexture.active;
@@ -92,6 +95,7 @@ namespace ShotField.RuntimeUI
                 camera.targetTexture = null;
                 if (Application.isPlaying) Object.Destroy(image); else Object.DestroyImmediate(image);
                 RenderTexture.ReleaseTemporary(target);
+            }
             }
         }
     }

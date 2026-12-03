@@ -20,6 +20,8 @@ namespace ShotField.RuntimeUI
         public string LastStatus { get; private set; } = "等待拆解剧本";
         public bool IsAnalyzing { get; private set; }
         private int _analysisVersion;
+        private string _propPrompt = "";
+        private bool _generatingProp;
 
         public async void AnalyzeScript(string rawScript) => await AnalyzeScriptAsync(rawScript);
 
@@ -30,7 +32,7 @@ namespace ShotField.RuntimeUI
             if (ct.IsCancellationRequested) return LastStatus = "已取消生成";
             if (string.IsNullOrWhiteSpace(rawScript) || analysisStatus.StartsWith("拆解未完成"))
                 return analysisStatus;
-            string propStatus = await GenerateOrSpawnScenePropAsync(ScenePrompt);
+            string propStatus = await GenerateOrSpawnScenePropAsync(null);
             if (ct.IsCancellationRequested) return LastStatus = "已取消生成";
             return LastStatus = $"{analysisStatus} · {propStatus}";
         }
@@ -59,6 +61,7 @@ namespace ShotField.RuntimeUI
                     : (string.IsNullOrEmpty(res.projectTitle) ? "创意片场" : res.projectTitle);
                 CharactersSummary = FormatCharacters(res);
                 ScenePrompt = $"{Location}, {TimeSlot}, {CharactersSummary}";
+                _propPrompt = res.props?.Find(prop => prop != null && !string.IsNullOrWhiteSpace(prop.name))?.name ?? "";
                 LastStatus = (useLocal ? "本地拆解 · " : "") + AiProductionCoordinator.ApplyProposal(res, rawScript);
                 WelcomeHubProjectState.SaveProjectMetadata(rawScript, WelcomeHubProjectState.IsNonInteriorScope);
                 int shotCount = res?.shots != null ? res.shots.Count : 0;
@@ -92,7 +95,9 @@ namespace ShotField.RuntimeUI
 
         public async Task<string> GenerateOrSpawnScenePropAsync(string propPrompt)
         {
-            string query = string.IsNullOrWhiteSpace(propPrompt) ? ScenePrompt : propPrompt.Trim();
+            if (_generatingProp) return "正在准备上一件道具";
+            string query = string.IsNullOrWhiteSpace(propPrompt) ? _propPrompt : propPrompt.Trim();
+            if (string.IsNullOrWhiteSpace(query)) return "先拆解剧本，确认要准备哪件道具";
             var tripo = LocalAiConfig.LoadTripo();
             if (tripo == null || !tripo.IsConfigured)
             {
@@ -103,15 +108,17 @@ namespace ShotField.RuntimeUI
 
             try
             {
+                _generatingProp = true;
                 LastStatus = "正在生成 3D 道具…";
                 string fileName = $"ShotFieldTripo_{DateTime.Now:yyyyMMdd_HHmmssfff}.glb";
                 string localDirectory = Path.Combine(Application.persistentDataPath, "TripoModels");
                 var adapter = new TripoModelAdapter(tripo);
-                var result = await adapter.GenerateModelAsync(query, fileName, localDirectory);
+                var result = await adapter.GenerateModelAsync(
+                    $"Single prop: {query}. Isolated object, level base, no surrounding scene.", fileName, localDirectory);
                 if (!result.HasAsset) throw new InvalidDataException("生成结果没有本地 GLB");
 
                 LastStatus = "3D 道具已生成，正在导入片场…";
-                var model = ImportGeneratedModel(result.localModelPath);
+                var model = ImportGeneratedModel(result.localModelPath, query);
                 LastStatus = "已将生成的道具放入片场";
                 Debug.Log("[AiSceneAssembler] " + LastStatus + " object=" + model.name);
                 return LastStatus;
@@ -122,26 +129,30 @@ namespace ShotField.RuntimeUI
                 LastStatus = "道具生成失败，请检查建景服务后重试";
                 return LastStatus;
             }
+            finally { _generatingProp = false; }
         }
 
-        private static GameObject ImportGeneratedModel(string glbPath)
+        public static GameObject ImportGeneratedModel(string glbPath, string propName)
         {
             Transform table = null;
-            var transforms = UnityEngine.Object.FindObjectsByType<Transform>(UnityEngine.FindObjectsInactive.Include);
-            for (int i = 0; i < transforms.Length; i++)
+            var director = FindAnyObjectByType<TabletopDirector>();
+            var stage = director != null ? director.sceneRoot1to1 : null;
+            var transforms = stage != null ? stage.GetComponentsInChildren<Transform>(!stage.gameObject.activeInHierarchy) :
+                FindObjectsByType<Transform>();
+            foreach (var item in transforms)
             {
-                if (transforms[i] == null || transforms[i].name != "CoffeeTable") continue;
-                table = transforms[i];
+                if (item.name != "CoffeeTable" || !item.gameObject.activeSelf) continue;
+                table = item;
                 break;
             }
-            var parent = table != null ? table : GameObject.Find("TabletopAnchor")?.transform;
-            float top = table != null
-                ? table.GetComponentInChildren<Renderer>()?.bounds.max.y ?? table.transform.position.y + 0.5f
-                : 0.9f;
-            var position = table != null
-                ? new Vector3(table.transform.position.x, top + 0.01f, table.transform.position.z)
-                : new Vector3(0f, top, 1.2f);
-            return RuntimeGltfImporter.Import(glbPath, parent, position, 0.35f, "tripo_generated");
+            var renderer = table != null ? table.GetComponentInChildren<Renderer>(true) : null;
+            var position = renderer != null
+                ? new Vector3(renderer.bounds.center.x, renderer.bounds.max.y + 0.001f, renderer.bounds.center.z)
+                : new Vector3(0f, 0.9f, 1.2f);
+            bool cup = !string.IsNullOrEmpty(propName) &&
+                (propName.Contains("杯") || propName.IndexOf("cup", StringComparison.OrdinalIgnoreCase) >= 0);
+            return RuntimeGltfImporter.Import(glbPath, table != null ? table : stage, position,
+                cup ? 0.075f : 0.35f, "tripo_generated");
         }
 
         private static bool SpawnFallbackProp(string query)

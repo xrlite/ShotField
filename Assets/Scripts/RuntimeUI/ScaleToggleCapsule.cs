@@ -30,6 +30,7 @@ namespace ShotField.RuntimeUI
         private SteadicamDriver _steadicam;
         private DirectorDockPanel _dock;
         private ThreeCardWorkspace _cards;
+        private RectTransform _controls;
         private TabletopDirector.ScaleMode _lastMode = (TabletopDirector.ScaleMode)(-1);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -48,30 +49,35 @@ namespace ShotField.RuntimeUI
             var canvas = GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = Camera.main;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 3100;
             _head = Camera.main != null ? Camera.main.transform : null;
 
             var rt = (RectTransform)transform;
             rt.sizeDelta = new Vector2(640f, 68f);
             rt.localScale = Vector3.one * 0.001f;
 
-            var capBg = RuntimeUiFactory.CreatePanel(rt, "CapsuleBg", BgColor, Vector2.zero, rt.sizeDelta);
+            _controls = new GameObject("CapsuleControls", typeof(RectTransform)).GetComponent<RectTransform>();
+            _controls.SetParent(rt, false);
+            _controls.sizeDelta = rt.sizeDelta;
+            var capBg = RuntimeUiFactory.CreatePanel(_controls, "CapsuleBg", BgColor, Vector2.zero, rt.sizeDelta);
             capBg.GetComponent<Image>().raycastTarget = false;
             var capRim = capBg.AddComponent<Outline>();
             capRim.effectColor = new Color(0.95f, 0.94f, 0.91f, 0.22f);
             capRim.effectDistance = new Vector2(1f, -1f);
             // P1：同屏只许 1 个金色实底主 CTA（故事页「拆解剧本并建场」）。本钮属高频导航，
             // 降级为「灰底 + 金文字」的文字钮，避免与主 CTA 争视觉重心。
-            _modeLabel = CreateButton(rt, "ToggleScaleBtn", "进入 1:1 片场", SecondaryColor, WarmWhite,
+            _modeLabel = CreateButton(_controls, "ToggleScaleBtn", "进入 1:1 片场", SecondaryColor, WarmWhite,
                 new Vector2(-200f, 0f), new Vector2(200f, 48f), OnToggleScaleClicked);
-            _stabLabel = CreateButton(rt, "StabilizeBtn", "稳像:斯坦尼康", SecondaryColor, WarmWhite,
+            _stabLabel = CreateButton(_controls, "StabilizeBtn", "稳像:斯坦尼康", SecondaryColor, WarmWhite,
                 new Vector2(-15f, 0f), new Vector2(142f, 48f), OnStabilizeClicked);
             if (_stabLabel != null) _stabLabel.fontSize = 16f;
-            CreateButton(rt, "RecenterBtn", "重置面前", SecondaryColor, WarmWhite,
+            CreateButton(_controls, "RecenterBtn", "重置面前", SecondaryColor, WarmWhite,
                 new Vector2(128f, 0f), new Vector2(116f, 48f), OnRecenterClicked);
             var dock = _dock = DirectorDockPanel.Create(rt);
             var settings = XrAiConnectionView.Create(rt);
             SpatialLeftNavBar.Create(rt, dock, settings);
-            CreateButton(rt, "DockBtn", "工作台", SecondaryColor, WarmWhite,
+            CreateButton(_controls, "DockBtn", "工作台", SecondaryColor, WarmWhite,
                 new Vector2(248f, 0f), new Vector2(102f, 48f), () => { if (XrAiConnectionView.IsAnyPanelOpen && !dock.IsOpen) settings.Toggle(); dock.Toggle(); });
 
             PlaceInComfortZone();
@@ -113,18 +119,6 @@ namespace ShotField.RuntimeUI
             string label = _steadicam.CycleMode();
             if (_stabLabel != null) _stabLabel.text = "稳定:" + label;
             Debug.Log("[UI-CLICK] StabilizeBtn -> " + label);
-        }
-
-        private void OnRecenterClicked()
-        {
-            ResolveRefs();
-            Debug.Log("[UI-CLICK] ScaleToggleCapsule.RecenterBtn clicked");
-            if (_tabletop == null || _head == null) return;
-            Vector3 fwd = new Vector3(_head.forward.x, 0f, _head.forward.z);
-            if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
-            _tabletop.TabletopAnchor.position = _head.position + fwd.normalized * 1.05f;
-            _tabletop.TabletopAnchor.position = new Vector3(_tabletop.TabletopAnchor.position.x,
-                Mathf.Max(0.65f, _head.position.y - 0.65f), _tabletop.TabletopAnchor.position.z);
         }
 
         private void LateUpdate()
@@ -181,6 +175,8 @@ namespace ShotField.RuntimeUI
             Vector3 look = transform.position - _head.position;
             if (look.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
             if (_dock != null) _dock.PlaceForEye(_head.position);
+            if (_controls != null)
+                _controls.anchoredPosition3D = _dock != null && _dock.IsOpen ? new Vector3(0f, -190f, 90f) : Vector3.zero;
         }
 
         private void ResolveRefs()

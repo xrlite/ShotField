@@ -53,6 +53,18 @@ namespace ShotField.Export
             _frameCount = 0;
         }
 
+        public void ConfigureAudio(int sampleRate, int channels, int bitrate = 128000)
+        {
+            if (!_configured || _encoder == null) return;
+            _encoder.Call("configureAudio", sampleRate, channels, bitrate);
+        }
+
+        public void PushAudioPcm(byte[] pcm16)
+        {
+            if (!_configured || _encoder == null || pcm16 == null || pcm16.Length == 0) return;
+            _encoder.Call("pushAudioPcm", pcm16);
+        }
+
         public void PushFrame(byte[] rgba, long timestampUs)
         {
             if (!_configured || _encoder == null) throw new InvalidOperationException("session not started");

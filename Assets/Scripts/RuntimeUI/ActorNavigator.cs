@@ -73,7 +73,8 @@ namespace ShotField.RuntimeUI
 
         public bool MoveTo(Vector3 destination, bool run = false)
         {
-            if (!isActiveAndEnabled || agent == null || !agent.isOnNavMesh) return false;
+            // 离网不再静默失败：EnsureOnNavMesh 原地吸附后再按路径自然走过去。
+            if (!isActiveAndEnabled || agent == null || !EnsureOnNavMesh()) return false;
             if (_path == null) _path = new NavMeshPath();
             var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
             if (!NavMesh.SamplePosition(destination, out var hit, 2f, filter) ||

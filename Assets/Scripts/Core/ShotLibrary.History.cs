@@ -64,6 +64,13 @@ namespace ShotField.Core
             {
                 var folder = Path.Combine(ShotPassportStore.ProjectFolder, "AutoSave");
                 var dto = ShotPassportMapper.FromShot(Latest, sceneId, Latest.recordedConstraints ?? Array.Empty<ConstraintSpec>());
+                var previous = ShotPassportStore.LoadLatest(dto.shot_id, folder);
+                if (previous != null)
+                {
+                    previous.revision = dto.revision;
+                    previous.updated_at = dto.updated_at;
+                    if (JsonUtility.ToJson(previous) == JsonUtility.ToJson(dto)) return;
+                }
                 var path = ShotPassportStore.SaveNextRevision(dto, folder);
                 OnAutoSaved?.Invoke(path);
                 Debug.Log($"[ShotLibrary AutoSave] 自动保存成功: {path}");

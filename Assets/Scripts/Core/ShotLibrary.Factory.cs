@@ -25,6 +25,9 @@ namespace ShotField.Core
             };
 
             shot.camera = CaptureCamera();
+            UnifiedProjectState.Current.SyncFromSnapshot(shot.snapshot, shot.camera);
+            shot.baseSceneRevision = UnifiedProjectState.Current.SceneRevision;
+            shot.isStale = false;
             shots.Add(shot);
             RecordUndo(shot);
             MarkDirty();
@@ -49,6 +52,9 @@ namespace ShotField.Core
         {
             RecordUndo(shot);
             shot.snapshot = CaptureSnapshot();
+            UnifiedProjectState.Current.SyncFromSnapshot(shot.snapshot, shot.camera);
+            shot.baseSceneRevision = UnifiedProjectState.Current.SceneRevision;
+            shot.isStale = false;
             shot.revision += 1;
             shot.lastCheck.Clear();
             shot.checkedAt = null;
@@ -59,13 +65,16 @@ namespace ShotField.Core
 
         private string NextShotId()
         {
-            int n = shots.Count + 1;
-            string id = sceneId + "-S" + n.ToString("00");
-            while (Find(id) != null || Find(id.Substring(sceneId.Length + 1)) != null)
+            // 不用 Count+1 作基线：删掉高号镜头后 Count 变小会让新建反复撞旧高号并 n++ 膨胀。
+            int n = Mathf.Max(lastShotSequence, shots.Count) + 1;
+            string id;
+            while (true)
             {
-                n++;
                 id = sceneId + "-S" + n.ToString("00");
+                if (Find(id) == null && Find(id.Substring(sceneId.Length + 1)) == null) break;
+                n++;
             }
+            lastShotSequence = n;
             return id;
         }
     }

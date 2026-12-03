@@ -54,6 +54,7 @@ namespace ShotField.RuntimeUI
         public float tabletopSurfaceOffset = 0.014f;
 
         private Renderer _surfaceRenderer;
+        private MrTabletopBootstrap _tabletopBootstrap;
 
         [Header("平滑")]
         [Range(1f, 30f)] public float followLerp = 6f;
@@ -80,6 +81,7 @@ namespace ShotField.RuntimeUI
             }
             if (blockRegistry == null) blockRegistry = FindAnyObjectByType<BlockPanelRegistry>();
             if (tabletop == null) tabletop = FindAnyObjectByType<TabletopDirector>();
+            _tabletopBootstrap = FindAnyObjectByType<MrTabletopBootstrap>();
         }
 
         private void Update()
@@ -153,6 +155,7 @@ namespace ShotField.RuntimeUI
         private void ApplyTabletopHeight()
         {
             if (tabletop == null) return;
+            if (_tabletopBootstrap != null && _tabletopBootstrap.Status == "spatial-mesh") return;
             var anchor = tabletop.TabletopAnchor;
             if (anchor == null) return;
 
@@ -164,12 +167,12 @@ namespace ShotField.RuntimeUI
             anchor.position = pos;
         }
 
-        /// <summary>桌面顶世界高度：优先读 Table_IvorySlab 实际 bounds，缺对象时退回字段值。</summary>
+        /// <summary>桌面顶世界高度：优先读微缩布景所在的桌盘表面。</summary>
         private float TabletopTopY()
         {
             if (_surfaceRenderer == null)
             {
-                var slab = GameObject.Find("Table_IvorySlab");
+                var slab = GameObject.Find("Table_Inset") ?? GameObject.Find("Table_IvorySlab");
                 if (slab != null) _surfaceRenderer = slab.GetComponent<Renderer>();
             }
             return _surfaceRenderer != null ? _surfaceRenderer.bounds.max.y : tabletopSurfaceY;

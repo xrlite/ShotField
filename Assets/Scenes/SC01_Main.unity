@@ -28467,8 +28467,8 @@ MonoBehaviour:
   m_SerializedVersion: 0
   m_AgentTypeID: 0
   m_CollectObjects: 1
-  m_Size: {x: 6, y: 2.8, z: 4}
-  m_Center: {x: 0, y: 1.4499999, z: 0}
+  m_Size: {x: 6.2, y: 3.3999999, z: 4.2}
+  m_Center: {x: 0, y: 1.3999999, z: 0}
   m_LayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -28482,7 +28482,7 @@ MonoBehaviour:
   m_OverrideVoxelSize: 0
   m_VoxelSize: 0.1
   m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 23800000, guid: 76b56842bd440584da748a93ab5a9e65, type: 2}
+  m_NavMeshData: {fileID: 23800000, guid: 41593489cdbb1734d863c252d453bb4b, type: 2}
   m_BuildHeightMesh: 0
 --- !u!114 &416846927
 MonoBehaviour:
@@ -42603,6 +42603,7 @@ MonoBehaviour:
   shots: []
   defaultUpdatedBy: unknown
   sceneId: SC01
+  lastShotSequence: 0
   ShotCamera: {fileID: 625889564}
 --- !u!320 &625889566
 PlayableDirector:
@@ -130822,7 +130823,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.5, z: 0.5}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -160855,7 +160856,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.6, y: 0.22, z: 0.3}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -161508,7 +161509,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.35, y: 0.6, z: 0.35}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -162841,7 +162842,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.45, z: 0.175}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -164085,7 +164086,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.4, y: 0.45, z: 0.4}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -164218,7 +164219,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 1, y: 0.425, z: 0.4}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5

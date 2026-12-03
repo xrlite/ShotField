@@ -43,5 +43,24 @@ namespace ShotField.RuntimeUI
             _group.blocksRaycasts = on;
             _group.interactable = on;
         }
+        private void OnRecenterClicked()
+        {
+            ResolveRefs();
+            Debug.Log("[UI-CLICK] ScaleToggleCapsule.RecenterBtn clicked");
+            if (_tabletop == null || _head == null) return;
+            if (FindAnyObjectByType<MrTabletopBootstrap>() is { Status: "spatial-mesh" }) return;
+            var hall = FindAnyObjectByType<WarmHallVisualController>(FindObjectsInactive.Include);
+            if (hall != null && hall.TryGetFixedTableSurface(out var tableSurface))
+            {
+                _tabletop.TabletopAnchor.position = tableSurface;
+                return;
+            }
+            Vector3 fwd = new Vector3(_head.forward.x, 0f, _head.forward.z);
+            if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
+            _tabletop.TabletopAnchor.position = _head.position + fwd.normalized * 1.05f;
+            _tabletop.TabletopAnchor.position = new Vector3(_tabletop.TabletopAnchor.position.x,
+                Mathf.Max(0.65f, _head.position.y - 0.65f), _tabletop.TabletopAnchor.position.z);
+        }
+
     }
 }

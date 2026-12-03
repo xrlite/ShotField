@@ -33,13 +33,15 @@ namespace ShotField.RuntimeUI
             var rt = (RectTransform)go.transform;
             rt.localScale = Vector3.one;
             rt.sizeDelta = new Vector2(132f, 360f);
-            rt.anchoredPosition3D = new Vector3(-430f, 195f, -30f);
+            rt.anchoredPosition3D = new Vector3(-430f, 215f, -45f);
             rt.localRotation = Quaternion.Euler(0f, -8f, 0f);
 
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = parentCanvas != null ? parentCanvas.worldCamera : Camera.main;
-            canvas.sortingOrder = Mathf.Max(95, parentCanvas != null ? parentCanvas.sortingOrder + 1 : 95);
+            // 与 DirectorDockCanvas 同理由：嵌套 Canvas 必须 overrideSorting，否则导航末项被三卡射线压住。
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 3302;
 
             var nav = go.AddComponent<SpatialLeftNavBar>();
             nav._dock = dock;
@@ -71,7 +73,7 @@ namespace ShotField.RuntimeUI
             }
 
             var setBtn = RuntimeUiFactory.CreateTmpButton(_panel.transform, "Nav_Settings", "设置",
-                new Vector2(0f, -138f), new Vector2(104f, 42f), ItemNormal, OnSettingsClicked);
+                new Vector2(0f, -128f), new Vector2(104f, 44f), ItemNormal, OnSettingsClicked);
             var setLbl = setBtn.GetComponentInChildren<TMP_Text>();
             setLbl.fontSize = 16f;
             setLbl.color = WarmWhite;
@@ -93,6 +95,7 @@ namespace ShotField.RuntimeUI
 
         private void OnSettingsClicked()
         {
+            Debug.Log("[UI-CLICK] Nav_Settings");
             if (_dock != null && _dock.IsOpen) _dock.Close();
             Highlight(-1);
             _settings?.Toggle();

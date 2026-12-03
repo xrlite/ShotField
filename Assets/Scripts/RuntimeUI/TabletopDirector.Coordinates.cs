@@ -16,7 +16,7 @@ namespace ShotField.RuntimeUI
         private void GetMapProjection(out Vector3 origin, out float scale)
         {
             origin = TabletopAnchor.position;
-            scale = Mathf.Max(0.0001f, miniScale);
+            scale = float.IsFinite(miniScale) && miniScale > 0.0001f ? miniScale : 0.05f;
             var manipulator = GetMapManipulator();
             if (manipulator == null) return;
             manipulator.GetMapProjection(origin, out origin, out float ratio);

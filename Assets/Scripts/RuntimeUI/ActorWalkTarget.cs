@@ -141,7 +141,12 @@ namespace ShotField.RuntimeUI
         public bool TryWalkPoint(ActorNavigator target, Vector3 point, bool run)
         {
             if (!TryPlanPoint(target, point, _previewPath) ||
-                !_tabletop.TryStartPlannedWalk(target, _previewPath, run)) return false;
+                !_tabletop.TryStartPlannedWalk(target, _previewPath, run))
+            {
+                // BUG-01：以前绿落点出现但走位被静默拒绝；现在同一条通知通道明确反馈。
+                FindAnyObjectByType<SpatialWorkbench>()?.Notify("落点不可达或演员不在导航网格，未移动");
+                return false;
+            }
             var roam = FindAnyObjectByType<ActorNpcRoamController>();
             if (roam != null) roam.freeRoamEnabled = false;
             var crowd = FindAnyObjectByType<NpcCrowdDirector>();

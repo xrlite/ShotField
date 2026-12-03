@@ -53,7 +53,7 @@ namespace ShotField.RuntimeUI
         {
             var camera = Shots?.ShotCamera;
             if (EditingChain == null || camera == null) return false;
-            int index = EditingChain.ClipAt(currentTime, out float localTime);
+            int index = EditingChain.ClipAt(currentTime, TimelineTrackLayer.Camera, out float localTime);
             for (int i = index; i >= 0; i--)
             {
                 var clip = EditingChain.clips[i];

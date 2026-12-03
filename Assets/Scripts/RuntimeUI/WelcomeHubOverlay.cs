@@ -37,7 +37,9 @@ namespace ShotField.RuntimeUI
             var canvas = GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = cam;
-            canvas.sortingOrder = 20;
+            // 跳过引导必须能被射线命中：欢迎浮层显式置顶，不被 3200+ 的三卡画布遮住。
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 3400;
             _head = cam.transform;
             var rt = (RectTransform)transform;
             rt.sizeDelta = new Vector2(760f, 406f);

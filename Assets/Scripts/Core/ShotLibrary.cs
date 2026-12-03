@@ -18,6 +18,8 @@ namespace ShotField.Core
         // 真实署名由调用方在保存镜头时填入（ShotPassport 的 updatedBy）。
         [SerializeField] private string defaultUpdatedBy = "unknown";
         [SerializeField] private string sceneId = "SC01";
+        // BUG-11：镜头号取持久化最大序号，删镜后不再用 Count+1 反复撞号膨胀。
+        [SerializeField] private int lastShotSequence;
 
         public string SceneId => sceneId;
         public Camera ShotCamera;
@@ -34,9 +36,19 @@ namespace ShotField.Core
             if (Find(shot.shotId) != null || Find(shortId) != null)
                 throw new InvalidOperationException("镜头 ID 已存在：" + shot.shotId);
             shots.Add(shot);
+            NoteLoadedId(shot.shotId);
             shot.savedRevision = shot.revision;
             RecordUndo(shot);
             MarkDirty();
+        }
+
+        /// <summary>记录已存在镜头的最大序号；加载历史护照时也要顶住序号基线。</summary>
+        internal void NoteLoadedId(string shotId)
+        {
+            string shortId = shotId != null && shotId.StartsWith(sceneId + "-", StringComparison.Ordinal)
+                ? shotId.Substring(sceneId.Length + 1) : shotId ?? "";
+            if (int.TryParse(shortId.TrimStart('S', 's'), out int n) && n > lastShotSequence)
+                lastShotSequence = n;
         }
 
         public ShotData Find(string shotId)

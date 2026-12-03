@@ -40,22 +40,26 @@ namespace ShotField.RuntimeUI
 
         public string ExportLocalReferencePackage()
         {
-            var workbench = FindAnyObjectByType<SpatialWorkbench>();
+            Debug.Log("[UI-CLICK] ExportLocalBtn");
+            var workbench = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include);
             var shot = workbench != null ? workbench.SelectedShot : null;
             if (shot == null)
                 return ReportExportError("先保存一个镜头，再导出参考包");
-            if (workbench.monitor == null)
+            if (workbench.monitor == null || workbench.monitor.sourceCamera == null || shot.camera == null)
                 return ReportExportError("导出失败：找不到监看相机，无法生成参考帧");
 
             string outDir = Path.Combine(Application.persistentDataPath, "Exports");
             string path = Path.Combine(outDir,
                 $"ShotField_{shot.shotId}_{DateTime.Now:yyyyMMdd_HHmm_ssfff}.zip");
+            var tabletop = FindAnyObjectByType<TabletopDirector>();
+            bool wasMiniature = tabletop != null && tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
             try
             {
+                if (wasMiniature) tabletop.SwitchMode(TabletopDirector.ScaleMode.Immersive1to1);
                 Directory.CreateDirectory(outDir);
                 string message = SpatialStudioLayout.ExportDynamicOrStatic(workbench, shot, workbench.monitor, path);
                 if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
-                    !File.Exists(path) || new FileInfo(path).Length == 0 || entries.Count < 3)
+                    !entries.Exists(entry => entry.EndsWith(".png", StringComparison.OrdinalIgnoreCase)))
                     return ReportExportError("导出失败：参考包校验未通过（缺少护照、清单或参考帧）");
                 // 2026-11-29 视觉轮 C：绝对路径属开发细节，只写日志不上屏。
                 Debug.Log($"[Export] 参考包已写入 {path}（{entries.Count} 项）｜{message}");
@@ -64,13 +68,18 @@ namespace ShotField.RuntimeUI
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[ExportAndSeedance] Reference package failed: {ex.GetType().Name}");
+                Debug.LogWarning($"[ZIP] failed path={path} reason={ex.GetType().Name}: {ex.Message}");
                 return ReportExportError("参考包未能保存，请检查存储空间后重试");
+            }
+            finally
+            {
+                if (wasMiniature) tabletop.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
             }
         }
 
         private string ReportExportError(string message)
         {
+            Debug.Log($"[ZIP] {message}");
             ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.Error, transform.position);
             return LastStatus = message;
         }

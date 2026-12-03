@@ -6,19 +6,10 @@ namespace ShotField.Core
     {
         public static void RenderScene(Camera camera)
         {
-            // An offscreen camera should see the set even when a release UI canvas sits in its frustum.
-            var canvases = Object.FindObjectsByType<Canvas>();
-            for (int i = 0; i < canvases.Length; i++)
+            // 离屏相机不应拍到 UI 与调试辅助线；统一走抓帧护栏，异常时也会恢复。
+            using (CaptureVisibilityGuard.Begin(camera))
             {
-                var canvas = canvases[i];
-                if (!canvas.enabled || canvas.renderMode != RenderMode.WorldSpace) canvases[i] = null;
-                else canvas.enabled = false;
-            }
-            try { camera.Render(); }
-            finally
-            {
-                foreach (var canvas in canvases)
-                    if (canvas != null) canvas.enabled = true;
+                camera.Render();
             }
         }
     }

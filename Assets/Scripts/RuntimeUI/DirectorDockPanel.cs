@@ -43,7 +43,10 @@ namespace ShotField.RuntimeUI
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = parentCanvas != null ? parentCanvas.worldCamera : Camera.main;
-            canvas.sortingOrder = Mathf.Max(100, parentCanvas != null ? parentCanvas.sortingOrder + 1 : 100);
+            // 嵌套 Canvas 不开 overrideSorting 时 sortingOrder 会被父级吞掉（MCP 实测为 0），
+            // 三卡 3200+ 因此压住工作台。工作台显式抬到卡片之上，保持在锁定的让位位姿。
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 3300;
             var dock = canvasGo.AddComponent<DirectorDockPanel>();
             dock.Build(rt);
             return dock;
@@ -54,8 +57,8 @@ namespace ShotField.RuntimeUI
             // 眼位无效（追踪未就绪 / 传入零向量）时不动：本函数用 SetPositionAndRotation 立即跳位，
             // 拿原点当眼位会先闪到脚下再跳回。只跳过定位，不影响 Toggle/OpenTab。
             if (eyePosition.y < 0.30f || eyePosition.sqrMagnitude < 0.01f) return;
-            const float yawDegrees = 18f;
-            const float liftMeters = 0.08f;
+            const float yawDegrees = 12f;
+            const float liftMeters = 0.10f;
             var parent = transform.parent;
             var yaw = Quaternion.Euler(0f, yawDegrees, 0f);
             // The capsule pivot is already in front of the eye, so orbit the canvas around the eye.

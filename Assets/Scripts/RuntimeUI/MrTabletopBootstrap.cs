@@ -67,6 +67,12 @@ namespace ShotField.RuntimeUI
 
         private void PlaceAnchorInFrontOfHead()
         {
+            var hall = FindAnyObjectByType<WarmHallVisualController>(FindObjectsInactive.Include);
+            if (hall != null && hall.TryGetFixedTableSurface(out var tableSurface))
+            {
+                tabletop.TabletopAnchor.position = tableSurface;
+                return;
+            }
             var forward = headAnchor != null ? headAnchor.forward : Vector3.forward;
             forward.y = 0f;
             if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;

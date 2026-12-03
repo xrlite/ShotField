@@ -13,17 +13,7 @@ namespace ShotField.RuntimeUI
         public void AddCapturedShot(ShotData shot)
         {
             Model = _controller?.model ?? Model;
-            if (shot == null || Model == null || Model.clips.Exists(clip => clip?.shotId == shot.shotId)) return;
-            Model.clips.RemoveAll(clip => clip?.primaryLayer == TimelineTrackLayer.Camera &&
-                clip.clipId?.StartsWith("clip_SH_", System.StringComparison.Ordinal) == true);
-            Model.Add(new TimelineClipDto
-            {
-                clipId = shot.shotId,
-                shotId = shot.shotId,
-                primaryLayer = TimelineTrackLayer.Camera,
-                durationSeconds = shot.trajectory?.totalDuration > 0f ? shot.trajectory.totalDuration : 5f,
-                intent = shot.intent
-            });
+            if (Model?.AddCapture(shot) != true) return;
             _timeline?.SetDuration(Model.TotalDuration);
             LastNote = "已加入拍摄镜头";
             Debug.Log($"[Timeline] clip={shot.shotId} layer=Camera row=0");

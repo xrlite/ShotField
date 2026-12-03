@@ -78,10 +78,10 @@ namespace ShotField.Core
 
     /// <summary>
     /// clip 有序列表：拼接 / 排序 / 删段 / 按时间定位分段。
-    /// 时间区间按顺序累计时长，不维护独立时间轴关键帧（机位轨迹仍归 CameraTrajectory）。
+    /// 每轨独立顺序累计，五轨并行播放。
     /// </summary>
     [Serializable]
-    public class TimelineChainModel
+    public partial class TimelineChainModel
     {
         public List<TimelineClipDto> clips = new List<TimelineClipDto>();
 
@@ -92,7 +92,8 @@ namespace ShotField.Core
             get
             {
                 float total = 0f;
-                for (int i = 0; i < Count; i++) total += Mathf.Max(0.1f, clips[i].durationSeconds);
+                for (int i = 0; i < Count; i++)
+                    if (clips[i] != null) total = Mathf.Max(total, StartTime(i) + ClipDuration(clips[i]));
                 return total;
             }
         }
@@ -100,6 +101,30 @@ namespace ShotField.Core
         public void Add(TimelineClipDto clip)
         {
             if (clip != null) clips.Add(clip);
+        }
+
+        public bool AddCapture(ShotData shot)
+        {
+            if (shot == null || clips.Exists(clip => clip?.shotId == shot.shotId)) return false;
+            int draft = clips.FindIndex(clip => clip?.primaryLayer == TimelineTrackLayer.Camera &&
+                clip.clipId?.StartsWith("cam_", StringComparison.Ordinal) == true);
+            var replacement = new TimelineClipDto
+            {
+                clipId = shot.shotId,
+                shotId = shot.shotId,
+                primaryLayer = TimelineTrackLayer.Camera,
+                durationSeconds = shot.trajectory?.totalDuration > 0f
+                    ? shot.trajectory.totalDuration : draft >= 0 ? ClipDuration(clips[draft]) : 5f,
+                intent = shot.intent
+            };
+            if (draft >= 0) clips[draft] = replacement;
+            else
+            {
+                clips.RemoveAll(clip => clip?.primaryLayer == TimelineTrackLayer.Camera &&
+                    clip.clipId?.StartsWith("clip_SH_", StringComparison.Ordinal) == true);
+                Add(replacement);
+            }
+            return true;
         }
 
         public bool RemoveAt(int index)
@@ -126,69 +151,44 @@ namespace ShotField.Core
         /// <summary>第 index 段的起始秒数。</summary>
         public float StartTime(int index)
         {
+            if (index < 0 || index >= Count || clips[index] == null) return 0f;
             float t = 0f;
-            for (int i = 0; i < index && i < Count; i++) t += Mathf.Max(0.1f, clips[i].durationSeconds);
+            var layer = clips[index].primaryLayer;
+            for (int i = 0; i < index; i++)
+                if (clips[i]?.primaryLayer == layer) t += ClipDuration(clips[i]);
             return t;
         }
 
         /// <summary>按当前时间定位分段；越界返回最近端分段，localTime 钳制在本段内。</summary>
         public int ClipAt(float time, out float localTime)
         {
+            int camera = ClipAt(time, TimelineTrackLayer.Camera, out localTime);
+            if (camera >= 0) return camera;
+            var first = clips?.Find(clip => clip != null);
+            return first != null ? ClipAt(time, first.primaryLayer, out localTime) : -1;
+        }
+
+        public int ClipAt(float time, TimelineTrackLayer layer, out float localTime)
+        {
             localTime = 0f;
-            if (Count == 0) return -1;
+            int last = -1;
+            float start = 0f;
             for (int i = 0; i < Count; i++)
             {
-                float dur = Mathf.Max(0.1f, clips[i].durationSeconds);
-                if (time < StartTime(i) + dur)
+                if (clips[i]?.primaryLayer != layer) continue;
+                float dur = ClipDuration(clips[i]);
+                if (time < start + dur)
                 {
-                    localTime = Mathf.Clamp(time - StartTime(i), 0f, dur);
+                    localTime = Mathf.Clamp(time - start, 0f, dur);
                     return i;
                 }
+                start += dur;
+                last = i;
             }
-            localTime = Mathf.Max(0.1f, clips[Count - 1].durationSeconds);
-            return Count - 1;
+            if (last >= 0) localTime = ClipDuration(clips[last]);
+            return last;
         }
 
-        /// <summary>
-        /// 从已确认提案生成 clip 列表：接受的 Shot 条目成段，
-        /// 同序号接受的 Actor 条目提供 actorId 与动作引用；拒绝条目不进入时间轴。
-        /// </summary>
-        public static TimelineChainModel FromProposal(ChainProposalDto proposal)
-        {
-            var model = new TimelineChainModel();
-            if (proposal == null || proposal.items == null) return model;
-
-            var acceptedShots = new List<ProposalItemDto>();
-            var acceptedActors = new List<ProposalItemDto>();
-            foreach (var item in proposal.items)
-            {
-                if (item == null || !item.IsAccepted) continue;
-                if (item.kind == ProposalItemKind.Shot) acceptedShots.Add(item);
-                else if (item.kind == ProposalItemKind.Actor) acceptedActors.Add(item);
-            }
-
-            for (int i = 0; i < acceptedShots.Count; i++)
-            {
-                var shot = acceptedShots[i];
-                var actor = i < acceptedActors.Count ? acceptedActors[i] : null;
-                var clip = new TimelineClipDto
-                {
-                    clipId = shot.itemId,
-                    primaryLayer = TimelineTrackLayer.Camera,
-                    shotId = shot.itemId,
-                    cameraPresetId = shot.cameraPresetId,
-                    anchor = shot.position,
-                    actorId = actor != null ? actor.actorId : "",
-                    actionTag = actor != null ? actor.actionText : "",
-                    durationSeconds = Mathf.Max(0.1f, shot.durationSeconds),
-                    intent = shot.intent
-                };
-                clip.BindProbe(TimelineTrackLayer.Camera, shot.itemId, shot.position.ToUnityVector3(), true);
-                if (actor != null && !string.IsNullOrEmpty(actor.actorId))
-                    clip.BindProbe(TimelineTrackLayer.Actor, actor.actorId, actor.position.ToUnityVector3(), true);
-                model.Add(clip);
-            }
-            return model;
-        }
+        private static float ClipDuration(TimelineClipDto clip) => Mathf.Max(0.1f, clip.durationSeconds);
     }
 }

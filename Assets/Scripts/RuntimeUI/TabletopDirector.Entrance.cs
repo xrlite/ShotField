@@ -33,6 +33,7 @@ namespace ShotField.RuntimeUI
             tabletopRigPosition = origin.position;
             hasTabletopRigPose = true;
             PlaceAtImmersiveSpawn(origin, immersiveRig.Camera.transform);
+            ClearImmersiveEntry(immersiveRig.Camera.transform);
             LastModeNote = "已切换至客厅入场位，保留头显追踪高度";
         }
 
@@ -42,6 +43,20 @@ namespace ShotField.RuntimeUI
             Vector3 delta = immersiveSpawn.position - head.position;
             delta.y = immersiveSpawn.position.y - origin.position.y;
             origin.position += delta;
+        }
+
+        private void ClearImmersiveEntry(Transform head)
+        {
+            if (sceneRoot1to1 == null) return;
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
+            if (forward.sqrMagnitude < 0.001f) forward = immersiveSpawn.forward;
+            foreach (var actor in sceneRoot1to1.GetComponentsInChildren<ActorNavigator>())
+            {
+                Vector3 separation = Vector3.ProjectOnPlane(actor.transform.position - head.position, Vector3.up);
+                if (separation.sqrMagnitude >= 1.6f * 1.6f) continue;
+                if (!actor.TryClearEntrance(head.position, forward))
+                    Debug.LogWarning($"[StageEntry] no reachable stand-in for {actor.name}");
+            }
         }
     }
 }

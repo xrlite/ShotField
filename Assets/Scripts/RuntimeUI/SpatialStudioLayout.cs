@@ -29,57 +29,70 @@ namespace ShotField.RuntimeUI
             }
         }
 
-        public static List<byte[]> SampleTimelineFrames(
-            SpatialMonitor monitor,
-            DirectorTimeline timeline,
-            int fps = 12,
-            int maxFrames = 60)
-        {
-            var frames = new List<byte[]>();
-            if (monitor == null || monitor.sourceCamera == null || timeline == null) return frames;
-
-            int total = Mathf.Clamp(Mathf.RoundToInt(timeline.duration * fps), 2, maxFrames);
-            float prevTime = timeline.currentTime;
-            bool wasPlaying = timeline.isPlaying;
-            timeline.Pause();
-
-            try
-            {
-                for (int i = 0; i < total; i++)
-                {
-                    float norm = total > 1 ? (float)i / (total - 1) : 0f;
-                    timeline.SeekNormalized(norm);
-                    frames.Add(RuntimeClayCapture.Capture(monitor));
-                }
-            }
-            finally
-            {
-                timeline.Seek(prevTime);
-                if (wasPlaying) timeline.Play();
-            }
-            return frames;
-        }
-
         public static string ExportDynamicOrStatic(
             SpatialWorkbench wb,
             ShotData shot,
             SpatialMonitor monitor,
             string outputZipPath)
         {
-            var timeline = wb != null ? wb.GetComponent<DirectorTimeline>() : null;
-            if (timeline != null && timeline.duration > 0.1f &&
-                (timeline.cameraRecorder?.ActiveTrajectory?.Count > 1 || timeline.actorPlayer?.currentTake?.Count > 1))
+            var library = wb.library;
+            var camera = monitor.sourceCamera;
+            var previousCamera = ShotCameraState.FromCamera(camera);
+            var previousSnapshot = library.CaptureSnapshot();
+            var timeline = wb.GetComponent<DirectorTimeline>();
+            bool wasPlaying = timeline != null && timeline.isPlaying;
+            if (wasPlaying) timeline.Pause();
+            try
             {
-                var frames = SampleTimelineFrames(monitor, timeline, 12, 36);
-                if (frames.Count > 1)
+                library.ApplySnapshot(shot.snapshot);
+                shot.camera.ApplyTo(camera);
+                var actor = FindTakeActor(shot.take, camera.gameObject.scene);
+                bool movingCamera = shot.trajectory?.Count > 1;
+                if (movingCamera || actor != null)
                 {
-                    ShotPackageDynamicExporter.ExportDynamicPackageToFile(shot, frames, outputZipPath, 12);
+                    float duration = movingCamera ? shot.trajectory.totalDuration : shot.take.duration;
+                    int fps = Mathf.Clamp(Mathf.FloorToInt(36f / Mathf.Max(0.1f, duration)), 1, 12);
+                    int count = Mathf.Clamp(Mathf.CeilToInt(duration * fps), 2, 36);
+                    var frames = new List<byte[]>(count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        float time = Mathf.Lerp(0f, duration, (float)i / (count - 1));
+                        if (movingCamera)
+                        {
+                            var pose = shot.trajectory.Evaluate(time);
+                            camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                            camera.fieldOfView = pose.fieldOfView;
+                        }
+                        if (actor != null)
+                        {
+                            var pose = shot.take.Evaluate(time);
+                            actor.SetPositionAndRotation(pose.position, pose.rotation);
+                        }
+                        frames.Add(RuntimeClayCapture.Capture(monitor));
+                    }
+                    ShotPackageDynamicExporter.ExportDynamicPackageToFile(shot, frames, outputZipPath, fps);
                     return $"已生成镜头护照参考包，含 {frames.Count} 帧参考画面";
                 }
+                ShotPackageExporter.ExportPackageToFile(shot, RuntimeClayCapture.Capture(monitor), outputZipPath);
+                return "已生成镜头护照参考包";
             }
-            var clayPng = RuntimeClayCapture.Capture(monitor);
-            ShotPackageExporter.ExportPackageToFile(shot, clayPng, outputZipPath);
-            return "已生成镜头护照参考包";
+            finally
+            {
+                library.ApplySnapshot(previousSnapshot);
+                previousCamera.ApplyTo(camera);
+                monitor.RequestRender();
+                if (wasPlaying) timeline.Play();
+            }
+        }
+
+        private static Transform FindTakeActor(ActorTake take, UnityEngine.SceneManagement.Scene scene)
+        {
+            if (take == null || take.Count < 2 || string.IsNullOrWhiteSpace(take.actorId)) return null;
+            foreach (var marker in SemanticMarker.All())
+                if (marker.gameObject.scene == scene && marker.markerId == take.actorId &&
+                    (marker.kind == SemanticMarker.Kind.ActorPrimary || marker.kind == SemanticMarker.Kind.ActorSecondary))
+                    return marker.transform;
+            return null;
         }
     }
 }

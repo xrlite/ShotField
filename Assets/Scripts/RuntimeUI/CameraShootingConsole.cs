@@ -13,15 +13,15 @@ namespace ShotField.RuntimeUI
 
         private readonly Vector3[] _slotPos =
         {
-            new Vector3(0.0f, 1.55f, 0.15f),
-            new Vector3(0.35f, 1.42f, 0.52f),
-            new Vector3(-0.30f, 1.25f, 0.95f)
+            new Vector3(-0.20f, 1.68f, -0.55f),
+            new Vector3(1.15f, 1.48f, -0.25f),
+            new Vector3(-0.35f, 1.38f, 0.85f)
         };
         private readonly Vector3[] _slotLook =
         {
-            new Vector3(0.0f, 1.05f, 2.40f),
-            new Vector3(0.0f, 1.10f, 2.25f),
-            new Vector3(0.05f, 1.18f, 2.20f)
+            new Vector3(-0.10f, 0.95f, 1.80f),
+            new Vector3(-0.15f, 1.18f, 1.65f),
+            new Vector3(-1.40f, 1.28f, 2.20f)
         };
 
         public int ActiveSlot { get; private set; }
@@ -42,22 +42,22 @@ namespace ShotField.RuntimeUI
                 case 0:
                     FocalIndex = 0; Style = ShootStyle.Handheld; SetDof(false);
                     SetStabilizer(CameraStabilizerMode.TripodLocked);
-                    SelectCameraSlot(0);
+                    ApplyCameraSlot(0);
                     return "已切至「全景交代」（24mm 广角 · 三脚架稳像）";
                 case 1:
                     FocalIndex = 1; Style = ShootStyle.Handheld; SetDof(false);
                     SetStabilizer(CameraStabilizerMode.Steadicam);
-                    SelectCameraSlot(1);
+                    ApplyCameraSlot(1);
                     return "已切至「双人对话」（35mm 中景 · 斯坦尼康）";
                 case 2:
                     FocalIndex = 3; Style = ShootStyle.Handheld; SetDof(true);
                     SetStabilizer(CameraStabilizerMode.Steadicam);
-                    SelectCameraSlot(2);
+                    ApplyCameraSlot(2);
                     return "已切至「紧张特写」（85mm 长焦 · 景深虚焦开）";
                 default:
                     FocalIndex = 1; Style = ShootStyle.AutoFollow; SetDof(false);
                     SetStabilizer(CameraStabilizerMode.Steadicam);
-                    SelectCameraSlot(1);
+                    ApplyCameraSlot(1);
                     _followTarget = ResolveFollowTarget();
                     return _followTarget != null ? "已切至「跟拍主角」（35mm）" : "当前机位未找到前方演员，保留构图";
             }
@@ -65,13 +65,20 @@ namespace ShotField.RuntimeUI
 
         public string SelectCameraSlot(int index)
         {
+            FocalIndex = index <= 0 ? 0 : index == 1 ? 1 : 3;
+            return ApplyCameraSlot(index);
+        }
+
+        private string ApplyCameraSlot(int index)
+        {
             ActiveSlot = Mathf.Clamp(index, 0, 2);
             var wb = FindAnyObjectByType<SpatialWorkbench>();
             var shotCam = wb?.library != null ? wb.library.ShotCamera : null;
             if (shotCam == null || shotCam == Camera.main) return "没有可用的片场摄影机";
-            var position = StagePoint(_slotPos[ActiveSlot]);
-            var rotation = Quaternion.LookRotation(StagePoint(_slotLook[ActiveSlot]) - position, Vector3.up);
+            ComputeSlotPose(ActiveSlot, out var position, out var lookAt);
+            var rotation = Quaternion.LookRotation(lookAt - position, Vector3.up);
             shotCam.transform.SetPositionAndRotation(position, rotation);
+            EnsureStudioClearFlags(shotCam);
             ApplyFov(shotCam);
             shotCam.GetComponent<SteadicamDriver>()?.ResetPose();
             SyncMonitorOverlay();

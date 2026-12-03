@@ -27,7 +27,10 @@ namespace ShotField.RuntimeUI
 
         public bool WalkPlannedPath(NavMeshPath path, bool run)
         {
-            if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh ||
+            // BUG-01：TryPlanWalk 在 agent 离网时也能算出合法路径并画绿落点，
+            // 旧实现在这里因 !isOnNavMesh 静默 return false，才出现"绿点出现人不动"。
+            // 先原地吸附回网格，再照常 SetPath 走完整条路径——不是把人直接搬到终点。
+            if (agent == null || !agent.isActiveAndEnabled || !EnsureOnNavMesh() ||
                 path.status != NavMeshPathStatus.PathComplete || path.corners.Length == 0 ||
                 !agent.SetPath(path)) return false;
             _isRunning = run;
@@ -77,9 +80,25 @@ namespace ShotField.RuntimeUI
             snapped = worldPos;
             if (agent == null || !isActiveAndEnabled) return false;
             if (!CanStandAt(worldPos, sampleRadius, out snapped)) return false;
-            if (!agent.isOnNavMesh || !agent.Warp(snapped)) return false;
+            if (!EnsureOnNavMesh() || !agent.Warp(snapped)) return false;
             Stop();
             return true;
+        }
+
+        /// <summary>
+        /// 恢复态兜底：agent 离网时在原地附近吸附回导航网格（不是搬去目标点），
+        /// 让后续的 SetPath 仍沿路径自然走过去。吸附失败则明确拒绝，不静默吞掉。
+        /// </summary>
+        private bool EnsureOnNavMesh()
+        {
+            if (agent == null) return false;
+            if (!agent.enabled) agent.enabled = true;
+            if (agent.isOnNavMesh) return true;
+            var filter = BuildFilter();
+            if (!NavMesh.SamplePosition(transform.position, out var start, 1.2f, filter)) return false;
+            float flat = Vector2.Distance(new Vector2(start.position.x, start.position.z),
+                new Vector2(transform.position.x, transform.position.z));
+            return flat <= 0.55f && agent.Warp(start.position);
         }
 
         private NavMeshQueryFilter BuildFilter()
@@ -89,6 +108,35 @@ namespace ShotField.RuntimeUI
                 agentTypeID = agent.agentTypeID,
                 areaMask = agent.areaMask
             };
+        }
+
+        internal bool TryClearEntrance(Vector3 eyePosition, Vector3 forward)
+        {
+            var right = Vector3.Cross(Vector3.up, forward);
+            foreach (float distance in new[] { 1.75f, 2.15f, 2.55f })
+            {
+                foreach (float offset in new[] { 0f, -0.85f, 0.85f, -1.45f, 1.45f })
+                {
+                    var candidate = eyePosition + forward * distance + right * offset;
+                    candidate.y = transform.position.y;
+                    if (!CanStandAt(candidate, 0.12f, out var landing)) continue;
+                    var occupied = Physics.OverlapSphere(landing + Vector3.up * 0.5f, 0.45f,
+                        ~0, QueryTriggerInteraction.Ignore);
+                    bool otherActor = false;
+                    foreach (var hit in occupied)
+                    {
+                        var actor = hit.GetComponentInParent<ActorNavigator>();
+                        if (actor != null && actor != this) { otherActor = true; break; }
+                    }
+                    if (otherActor) continue;
+                    if (!agent.enabled) agent.enabled = true;
+                    if (!agent.Warp(landing)) continue;
+                    Stop();
+                    Debug.Log($"[StageEntry] actor={name} landing={landing:F3}");
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

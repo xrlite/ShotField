@@ -113,7 +113,8 @@ namespace ShotField.RuntimeUI
                 {
                     clipId = $"cam_{shotId}_{i}",
                     shotId = shotId,
-                    cameraPresetId = i,
+                    // 机位建议来源改为 AI 提案（风格→预设），不再按镜头序号硬取 0/1/2。
+                    cameraPresetId = AiShotFraming.PresetIdFor(AiShotFraming.SuggestionStyle(proposal, i)),
                     primaryLayer = TimelineTrackLayer.Camera,
                     durationSeconds = 5.0f,
                     intent = s.summary ?? ""
@@ -184,6 +185,9 @@ namespace ShotField.RuntimeUI
                 for (int i = 0; i < n; i++)
                     workbench.library.CreateShot(SceneCaptureMode.Empty, proposal.shots[i].summary ?? $"镜{i + 1}");
             }
+            // 让 AI 机位建议真正写进每镜 ShotCameraState，而不是只留在时间轴 clip 的整数里。
+            if (workbench != null && workbench.library != null)
+                AiShotFraming.Apply(proposal, workbench.library);
         }
     }
 }

@@ -126,7 +126,6 @@ namespace ShotField.RuntimeUI
             _clipRects.Clear();
             if (Model?.clips == null) return;
             float total = Mathf.Max(0.1f, Model.TotalDuration);
-            float start = 0f;
             var occupied = new bool[LayerNames.Length];
             for (int i = 0; i < Model.Count; i++)
             {
@@ -136,13 +135,12 @@ namespace ShotField.RuntimeUI
                 int primary = Mathf.Clamp((int)clip.primaryLayer, 0, _layerTracks.Length - 1);
                 float duration = Mathf.Max(0.1f, clip.durationSeconds);
                 float width = TrackWidth * duration / total;
-                float x = start + (width - TrackWidth) * 0.5f;
+                float x = TrackWidth * Model.StartTime(i) / total + (width - TrackWidth) * 0.5f;
                 var kind = (TimelineTrackLayer)primary;
                 occupied[primary] = true;
                 _clipRects[i] = BuildClipBlock(clip, i, kind, x, width, kind == _activeLayer);
                 if (clip.actorTake != null && Application.isPlaying)
                     Debug.Log($"[Timeline] clip={clip.clipId} layer={kind} row={primary} take={clip.actorTake.takeId} frames={clip.actorTake.Count}");
-                start += width;
             }
             for (int i = 0; i < _layerTracks.Length; i++)
                 if (!occupied[i])

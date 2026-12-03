@@ -58,7 +58,7 @@ namespace ShotField.EditorTools
             }
         }
 
-        internal static void BakeFloorNavMesh()
+        public static void BakeFloorNavMesh()
         {
             string[] obstacles = { "CoffeeTable", "Sofa", "Chair", "Plant", "HighCabinet", "ShoeCabinet", "Fridge" };
             foreach (var obs in obstacles)
@@ -79,7 +79,14 @@ namespace ShotField.EditorTools
             var floor = (HierarchySearch.FindDeep("Floor") ?? HierarchySearch.FindDeep("Ground"))?.gameObject; if (floor == null) return;
             var surface = floor.GetComponent<NavMeshSurface>(); if (!surface) surface = floor.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Volume; surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            surface.center = floor.transform.InverseTransformDirection(new Vector3(0f, 1.4f, 2f) - floor.transform.position); surface.size = new Vector3(6f, 2.8f, 4f);
+            if (!floor.TryGetComponent<BoxCollider>(out var floorCollider))
+                throw new System.InvalidOperationException("SC01 Floor needs an enabled collider for the bake.");
+            Physics.SyncTransforms();
+            var volume = floorCollider.bounds;
+            volume.Encapsulate(new Vector3(volume.center.x, volume.max.y + 2.8f, volume.center.z));
+            volume.Expand(new Vector3(0.2f, 0.5f, 0.2f));
+            surface.center = Quaternion.Inverse(floor.transform.rotation) * (volume.center - floor.transform.position);
+            surface.size = volume.size;
             surface.BuildNavMesh();
             var baked = surface.navMeshData;
             if (!baked) throw new System.InvalidOperationException("SC01 NavMesh baking produced no data.");

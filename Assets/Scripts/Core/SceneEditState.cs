@@ -83,6 +83,8 @@ namespace ShotField.Core
             var path = ResolvePath();
             var json = JsonUtility.ToJson(state, true);
             File.WriteAllText(path, json, new UTF8Encoding(false));
+            var lib = UnityEngine.Object.FindAnyObjectByType<ShotLibrary>(FindObjectsInactive.Include);
+            UnifiedProjectState.Current.SyncFromEditState(state, lib);
             return path;
         }
 
