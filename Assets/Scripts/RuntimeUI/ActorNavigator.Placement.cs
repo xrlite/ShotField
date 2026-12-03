@@ -9,6 +9,36 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public partial class ActorNavigator
     {
+        public bool TryPlanWalk(Vector3 destination, NavMeshPath path)
+        {
+            const float horizontalTolerance = 0.08f;
+            if (agent == null || !CanStandAt(destination, horizontalTolerance, out var end) ||
+                Mathf.Abs(end.y - destination.y) > 0.22f) return false;
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                return agent.CalculatePath(end, path) && path.status == NavMeshPathStatus.PathComplete;
+
+            var filter = BuildFilter();
+            return NavMesh.SamplePosition(transform.position, out var start, 1.2f, filter) &&
+                Vector2.Distance(new Vector2(start.position.x, start.position.z),
+                    new Vector2(transform.position.x, transform.position.z)) <= horizontalTolerance &&
+                NavMesh.CalculatePath(start.position, end, filter, path) &&
+                path.status == NavMeshPathStatus.PathComplete;
+        }
+
+        public bool WalkPlannedPath(NavMeshPath path, bool run)
+        {
+            if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh ||
+                path.status != NavMeshPathStatus.PathComplete || path.corners.Length == 0 ||
+                !agent.SetPath(path)) return false;
+            _isRunning = run;
+            _isMoving = true;
+            agent.speed = run ? runSpeed : walkSpeed;
+            _path = path;
+            RefreshPathLine();
+            OnDestinationSet?.Invoke(path.corners[path.corners.Length - 1]);
+            return true;
+        }
+
         /// <summary>只采样不改状态：落点能否站得住。snapped 为采样吸附点。</summary>
         public bool CanStandAt(Vector3 worldPos, float sampleRadius, out Vector3 snapped)
         {

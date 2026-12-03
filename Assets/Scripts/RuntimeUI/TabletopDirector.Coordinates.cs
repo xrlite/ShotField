@@ -4,20 +4,39 @@ namespace ShotField.RuntimeUI
 {
     public partial class TabletopDirector
     {
+        private TabletopMapManipulator _projectionManipulator;
+
+        internal TabletopMapManipulator GetMapManipulator()
+        {
+            if (_projectionManipulator == null)
+                _projectionManipulator = FindAnyObjectByType<TabletopMapManipulator>();
+            return _projectionManipulator;
+        }
+
+        private void GetMapProjection(out Vector3 origin, out float scale)
+        {
+            origin = TabletopAnchor.position;
+            scale = Mathf.Max(0.0001f, miniScale);
+            var manipulator = GetMapManipulator();
+            if (manipulator == null) return;
+            manipulator.GetMapProjection(origin, out origin, out float ratio);
+            scale *= ratio;
+        }
+
         public Vector3 WorldToTabletop(Vector3 worldPos)
         {
-            Vector3 anchor = TabletopAnchor.position;
+            GetMapProjection(out var anchor, out var scale);
             Quaternion anchorRot = TabletopAnchor.rotation;
             Vector3 offset = worldPos - (sceneRoot1to1 != null ? sceneRoot1to1.position : Vector3.zero);
-            return anchor + (anchorRot * (offset * miniScale));
+            return anchor + (anchorRot * (offset * scale));
         }
 
         public Vector3 TabletopToWorld(Vector3 tabletopPos)
         {
-            Vector3 anchor = TabletopAnchor.position;
+            GetMapProjection(out var anchor, out var scale);
             Quaternion invAnchorRot = Quaternion.Inverse(TabletopAnchor.rotation);
             Vector3 offset = invAnchorRot * (tabletopPos - anchor);
-            return (sceneRoot1to1 != null ? sceneRoot1to1.position : Vector3.zero) + (offset / (miniScale > 0.0001f ? miniScale : 0.05f));
+            return (sceneRoot1to1 != null ? sceneRoot1to1.position : Vector3.zero) + (offset / scale);
         }
 
         public Quaternion WorldToTabletopRot(Quaternion worldRot) =>

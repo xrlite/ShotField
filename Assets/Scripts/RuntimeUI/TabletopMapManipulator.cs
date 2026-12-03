@@ -34,6 +34,7 @@ namespace ShotField.RuntimeUI
             _baseScale = Mathf.Abs(map.localScale.x) > 1e-5f ? Mathf.Abs(map.localScale.x) : 1f;
             _grab = map.GetComponent<XRSimpleInteractable>();
             if (_grab == null) _grab = map.gameObject.AddComponent<XRSimpleInteractable>();
+            _grab.selectMode = InteractableSelectMode.Multiple;
             _grab.selectEntered.AddListener(OnEnter);
             _grab.selectExited.AddListener(OnExit);
         }
@@ -66,9 +67,7 @@ namespace ShotField.RuntimeUI
                 {
                     // minScale/maxScale 是「相对基准的倍率」（默认 0.6×–3.0×），不是绝对 localScale。
                     // 原写法直接把 0.05 的基准 clamp 到 0.6–2.0，等于放大 12–40 倍，沙盘会飞出桌面。
-                    float k = Mathf.Clamp(_map.localScale.x * (d / _lastPinch),
-                        _baseScale * minScale, _baseScale * maxScale);
-                    _map.localScale = Vector3.one * k;
+                    ZoomBy(d / _lastPinch);
                 }
                 _lastPinch = d;
             }
@@ -77,13 +76,31 @@ namespace ShotField.RuntimeUI
                 Vector3 p = PrimaryPose();
                 Vector3 delta = p - _lastPan;
                 delta.y = 0f;
-                Vector3 next = _map.localPosition + delta;
+                Vector3 next = _map.localPosition + (_map.parent != null ?
+                    _map.parent.InverseTransformVector(delta) : delta);
                 Vector3 off = next - _basePos;
                 off.y = 0f;
                 if (off.magnitude > panLimit) next = _basePos + off.normalized * panLimit + Vector3.up * (next.y - _basePos.y);
                 _map.localPosition = next;
                 _lastPan = p;
             }
+        }
+
+        public void ZoomBy(float ratio)
+        {
+            if (_map == null || ratio <= 0f) return;
+            float scale = Mathf.Clamp(_map.localScale.x * ratio, _baseScale * minScale, _baseScale * maxScale);
+            _map.localScale = Vector3.one * scale;
+        }
+
+        internal void GetMapProjection(Vector3 anchor, out Vector3 origin, out float ratio)
+        {
+            origin = anchor;
+            ratio = 1f;
+            if (_map == null) return;
+            ratio = _map.localScale.x / _baseScale;
+            var baseline = _map.parent != null ? _map.parent.TransformPoint(_basePos) : _basePos;
+            origin = _map.position + (anchor - baseline) * ratio;
         }
 
         private float PinchDistance()

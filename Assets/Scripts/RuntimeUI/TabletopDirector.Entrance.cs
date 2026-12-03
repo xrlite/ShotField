@@ -9,7 +9,7 @@ namespace ShotField.RuntimeUI
         [SerializeField] private XROrigin immersiveRig;
         [SerializeField] private Transform immersiveSpawn;
 
-        private Pose tabletopRigPose;
+        private Vector3 tabletopRigPosition;
         private bool hasTabletopRigPose;
 
         internal Transform ImmersiveSpawn => immersiveSpawn;
@@ -24,13 +24,13 @@ namespace ShotField.RuntimeUI
             {
                 if (!hasTabletopRigPose) return;
 
-                origin.SetPositionAndRotation(tabletopRigPose.position, tabletopRigPose.rotation);
+                origin.position = tabletopRigPosition;
                 hasTabletopRigPose = false;
                 LastModeNote = "已回到沙盘站位";
                 return;
             }
 
-            tabletopRigPose = new Pose(origin.position, origin.rotation);
+            tabletopRigPosition = origin.position;
             hasTabletopRigPose = true;
             PlaceAtImmersiveSpawn(origin, immersiveRig.Camera.transform);
             LastModeNote = "已切换至客厅入场位，保留头显追踪高度";
@@ -38,13 +38,7 @@ namespace ShotField.RuntimeUI
 
         private void PlaceAtImmersiveSpawn(Transform origin, Transform head)
         {
-            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.001f) forward = origin.forward;
-
-            float yaw = Vector3.SignedAngle(forward, immersiveSpawn.forward, Vector3.up);
-            origin.RotateAround(head.position, Vector3.up, yaw);
-
-            // 落点是地面锚点。只改原点位置和水平朝向，保留头显俯仰及追踪视高。
+            // 只平移追踪原点，保留用户当前朝向及追踪高度。
             Vector3 delta = immersiveSpawn.position - head.position;
             delta.y = immersiveSpawn.position.y - origin.position.y;
             origin.position += delta;

@@ -33,15 +33,22 @@ namespace ShotField.RuntimeUI
             if (_actorBudget.maxVisibleInTabletop == target)
             {
                 // 数值没变也要再 Apply 一次：切回 Interior 时 budget 可能仍停在别处调用留下的状态。
-                _actorBudget.Apply(true);
+                ApplyTabletopBudget();
                 return;
             }
             _actorBudget.maxVisibleInTabletop = target;
-            _actorBudget.Apply(true);
+            ApplyTabletopBudget();
             Debug.Log($"[ScopeActors] scope={scope} maxVisible={target}");
         }
 
         /// <summary>回读用：当前预算值与几个关键计数，供断言。</summary>
+        private void ApplyTabletopBudget()
+        {
+            if (_actorBudget.tabletop != null &&
+                _actorBudget.tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini)
+                _actorBudget.Apply(true);
+        }
+
         public string ActorVisibilityProbe()
         {
             if (_actorBudget == null) _actorBudget = FindAnyObjectByType<TabletopActorBudget>();

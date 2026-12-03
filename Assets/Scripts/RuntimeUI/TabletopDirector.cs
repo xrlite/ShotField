@@ -181,6 +181,7 @@ namespace ShotField.RuntimeUI
             if (hasProxy && sceneRoot1to1 != null)
                 sceneRoot1to1.gameObject.SetActive(!active);
             SetStageRootsActive(!active);
+            UpdateTabletopNavigation(active);
         }
     }
 }

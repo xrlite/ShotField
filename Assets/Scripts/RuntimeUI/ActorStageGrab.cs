@@ -41,8 +41,6 @@ namespace ShotField.RuntimeUI
         private Vector3 _rehearseTarget;
         private ActorNavigator _rehearseActor;
         private float _savedStopping = 0.15f;
-        private bool _directMove;              // MoveTo 不可用时的直线降级
-        private Vector3 _directFrom;
         private float _sampleTimer;
         /// <summary>排演轨迹采样（每 0.2 s 一点，世界坐标，y 归零）。</summary>
         public readonly System.Collections.Generic.List<Vector3> RehearsalSamples = new System.Collections.Generic.List<Vector3>();
@@ -140,7 +138,7 @@ namespace ShotField.RuntimeUI
 
         private void SyncVisuals()
         {
-            if (_proxy == null || _handle == null) return;
+            if (_dragging || _proxy == null || _handle == null) return;
             float headY = ProxyHeadY();
             float footY = ProxyFootY();
             var p = _proxy.position;

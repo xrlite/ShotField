@@ -42,10 +42,6 @@ namespace ShotField.RuntimeUI
         {
             var composer = FindAnyObjectByType<TabletopSetComposer>();
             if (composer != null) composer.ApplyScope(scope);
-            if (scope == TabletopScope.Interior) return;
-            var director = FindAnyObjectByType<TabletopDirector>();
-            if (director != null && director.currentMode != TabletopDirector.ScaleMode.TabletopMini)
-                director.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
         }
 
         /// <summary>兼容旧调用点：布尔只能表达"室内/非室内"，非室内一律给中性网格。</summary>
