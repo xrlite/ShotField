@@ -129,3 +129,4 @@ Assets/Scripts/Editor/Sc01ShellMaterialPatch.cs*
 
 # Unity MCP / 自动化测试临时截图（二进制不进公开仓库）
 /_evidence/
+/DataStore/
