@@ -23,9 +23,9 @@ namespace ShotField.RuntimeUI
         private const string LastScriptKey = "ShotField.LastScript.v1";
         private const string NonInteriorKey = "ShotField.NonInterior.v1";
 
-        public const string HubStatus = "今天想拍什么？";
+        public const string HubStatus = "";
         public const string CasesStatus = "挑一个故事，随时能换";
-        public const string NewIdeaStatus = "请输入你的创意或剧本，点击「1. 拆解时间/地点/人物」";
+        public const string NewIdeaStatus = "写下创意或剧本，再点「拆解剧本」。";
         public const string LetterStatus = "已载入示范案例《桌上的信》，可直接拆解或修改";
         public const string GenreStatus = "场景已备好，写下你的第一句";
 
@@ -52,10 +52,9 @@ namespace ShotField.RuntimeUI
 
         public static bool HasSavedProject()
         {
-            if (PlayerPrefs.GetInt(HasSavedKey, 0) == 1) return true;
-            var lib = UnityEngine.Object.FindAnyObjectByType<ShotLibrary>();
-            if (lib != null && lib.Count > 0) return true;
-            return CountPassportFiles(ShotPassportStore.ProjectFolder) > 0;
+            if (PlayerPrefs.GetInt(HasSavedKey, 0) == 1 &&
+                !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(LastScriptKey, string.Empty))) return true;
+            return ReadPassports(null) > 0;
         }
 
         public static void BeginNewIdea(string starterScript = "", bool nonInterior = true)
@@ -113,25 +112,8 @@ namespace ShotField.RuntimeUI
                 return true;
             }
 
-            var lib = UnityEngine.Object.FindAnyObjectByType<ShotLibrary>();
-            if (lib != null && lib.Count > 0)
-            {
-                status = $"已恢复当前场次项目：{lib.Count} 个镜头";
-                return true;
-            }
-
             status = "没有找到可恢复的故事，请先挑一个故事或写下你的创意。";
             return false;
-        }
-
-        private static int CountPassportFiles(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return 0;
-            try
-            {
-                return Directory.GetFiles(folder, "rev*.json", SearchOption.AllDirectories).Length;
-            }
-            catch (Exception) { return 0; }
         }
 
         private static int RestorePassportsIntoLibrary()
@@ -140,19 +122,19 @@ namespace ShotField.RuntimeUI
             // 经 SpatialWorkbench.library 取引用，保证重开能真正回填镜头库。
             var wb = UnityEngine.Object.FindAnyObjectByType<SpatialWorkbench>(UnityEngine.FindObjectsInactive.Include);
             var lib = wb != null ? wb.library : UnityEngine.Object.FindAnyObjectByType<ShotLibrary>(UnityEngine.FindObjectsInactive.Include);
-            if (lib == null) return 0;
-            int loaded = 0;
-            loaded += LoadFromFolder(lib, ShotPassportStore.ProjectFolder);
-            loaded += LoadFromFolder(lib, Path.Combine(ShotPassportStore.ProjectFolder, "AutoSave"));
-            if (lib.Latest != null) lib.ApplyShot(lib.Latest);
-            return loaded;
+            return lib == null ? 0 : ReadPassports(lib);
         }
 
-        private static int LoadFromFolder(ShotLibrary lib, string folder)
+        private static int ReadPassports(ShotLibrary lib)
         {
+            string folder = ShotPassportStore.ProjectFolder;
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return 0;
+            string[] directories;
+            try { directories = Directory.GetDirectories(folder); }
+            catch (IOException) { return 0; }
+            catch (UnauthorizedAccessException) { return 0; }
             int count = 0;
-            foreach (var dir in Directory.GetDirectories(folder))
+            foreach (var dir in directories)
             {
                 string id = Path.GetFileName(dir);
                 if (string.IsNullOrEmpty(id) || id == "AutoSave") continue;
@@ -160,9 +142,9 @@ namespace ShotField.RuntimeUI
                 {
                     var dto = ShotPassportStore.LoadLatest(id, folder);
                     if (dto == null) continue;
+                    if (lib == null) return 1;
                     var shot = dto.ToShot();
-                    if (lib.Find(shot.shotId) != null) continue;
-                    lib.AddLoaded(shot);
+                    if (lib.Find(shot.shotId) == null) lib.AddLoaded(shot);
                     count++;
                 }
                 catch (Exception) { /* 跳过不兼容或非当前场次的护照文件 */ }

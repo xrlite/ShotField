@@ -31,8 +31,12 @@ namespace ShotField.RuntimeUI
             if (orb == null || tabletop == null) return;
             ActiveOrb = orb.orbId;
             bool street = orb.orbId == "street";
-            if (livingPreset != null) livingPreset.gameObject.SetActive(!street);
-            if (streetPreset != null) streetPreset.gameObject.SetActive(street);
+            WelcomeHubProjectState.SetScope(street ? TabletopScope.Street : TabletopScope.Interior);
+            if (FindAnyObjectByType<TabletopSetComposer>() == null)
+            {
+                if (livingPreset != null) livingPreset.gameObject.SetActive(!street);
+                if (streetPreset != null) streetPreset.gameObject.SetActive(street);
+            }
             if (manipulator != null) manipulator.Bind(tabletop.tabletopProxyRoot);
             if (transition != null) transition.TransitionTo(TabletopDirector.ScaleMode.TabletopMini);
             else tabletop.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);

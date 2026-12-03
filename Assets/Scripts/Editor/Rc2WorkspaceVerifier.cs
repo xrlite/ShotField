@@ -8,6 +8,60 @@ namespace ShotField.EditorTools
 {
     internal static class Rc2WorkspaceVerifier
     {
+        [MenuItem("ShotField/Verifiers/RC2/Check welcome choices")]
+        private static void VerifyWelcomeChoices()
+        {
+            RequirePlayMode();
+            Check("welcome open", WelcomeHubOverlay.IsOpen);
+            Check("no preview image", GameObject.Find("ViewfinderPreview") == null);
+            bool saved = WelcomeHubProjectState.HasSavedProject();
+            Check("continue follows local save", (GameObject.Find("ContinueBtn") != null) == saved);
+            var skip = GameObject.Find("SkipGuideBtn").GetComponent<RectTransform>();
+            Check("skip button height", skip.rect.height >= 44f);
+            var ai = ShotField.Core.DeepSeekConfig.Load();
+            Debug.Log($"[WELCOME-FLOW] saved={saved} onlineConfigured={ai != null && ai.IsConfigured}");
+        }
+
+        [MenuItem("ShotField/Verifiers/RC2/Check scale round trip")]
+        private static void VerifyScaleRoundTrip()
+        {
+            RequirePlayMode();
+            if (WelcomeHubOverlay.IsOpen) Click("NewIdeaBtn");
+            var table = Object.FindAnyObjectByType<TabletopDirector>();
+            Check("opens in 1:1", table.currentMode == TabletopDirector.ScaleMode.Immersive1to1);
+            Check("1:1 roots isolated", table.sceneRoot1to1.gameObject.activeInHierarchy &&
+                !table.tabletopProxyRoot.gameObject.activeInHierarchy);
+            var follower = Object.FindObjectsByType<TabletopProxyFollower>(FindObjectsInactive.Include)
+                .FirstOrDefault(item => item.director == table && item.actor != null);
+            Check("miniature has an actor binding", follower != null && follower.proxy != null);
+            var actor = follower.actor;
+            var start = actor.position;
+            var rotation = actor.rotation;
+            var library = Object.FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include).library;
+            table.SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
+            Check("1:20 roots isolated", table.tabletopProxyRoot.gameObject.activeInHierarchy &&
+                !table.sceneRoot1to1.gameObject.activeInHierarchy);
+            var target = start + new Vector3(0.25f, 0f, 0.10f);
+            follower.proxy.position = table.WorldToTabletop(target);
+            table.SyncProxyToWorld(follower.proxy, actor);
+            table.SwitchMode(TabletopDirector.ScaleMode.Immersive1to1);
+            try
+            {
+                Check("same actor after 1:20 position edit", Vector3.Distance(actor.position, target) < 0.001f);
+                Check("same shot library", library != null &&
+                    library == Object.FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include).library);
+            }
+            finally { actor.SetPositionAndRotation(start, rotation); }
+        }
+
+        [MenuItem("ShotField/Verifiers/RC2/Show tabletop")]
+        private static void ShowTabletop()
+        {
+            RequirePlayMode();
+            Object.FindAnyObjectByType<DirectorDockPanel>()?.Close();
+            Object.FindAnyObjectByType<TabletopDirector>().SwitchMode(TabletopDirector.ScaleMode.TabletopMini);
+        }
+
         [MenuItem("ShotField/Verifiers/RC2/Open saved story")]
         private static void OpenSavedStory()
         {

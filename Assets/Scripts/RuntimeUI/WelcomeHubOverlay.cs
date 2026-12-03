@@ -12,7 +12,6 @@ namespace ShotField.RuntimeUI
         private const float WorldScale = 0.00135f;
         private static readonly Color WarmWhite = new Color32(242, 239, 233, 255);
         private static readonly Color DarkInk = new Color32(35, 38, 43, 255);
-        private static readonly Color SlateBg = new Color32(138, 143, 150, 255);
         // 12-01 美术定版：案例条底 #2E3238 + 纸白字 #F2EFE9 = 11.23:1。
         // 原 SlateBg 底 + DarkInk 字只有 4.66:1，四条案例没有一条过 7:1，这是"糊成一团"的原因。
         private static readonly Color EntryBg = new Color32(46, 50, 56, 255);
@@ -41,7 +40,7 @@ namespace ShotField.RuntimeUI
             canvas.sortingOrder = 20;
             _head = cam.transform;
             var rt = (RectTransform)transform;
-            rt.sizeDelta = new Vector2(760f, 458f);
+            rt.sizeDelta = new Vector2(760f, 406f);
             rt.localScale = new Vector3(WorldScale, WorldScale, WorldScale);
             _panel = RuntimeUiFactory.CreatePanel(rt, "WelcomePanel", BgColor, Vector2.zero, rt.sizeDelta);
             _panel.GetComponent<Image>().raycastTarget = false;
@@ -49,15 +48,15 @@ namespace ShotField.RuntimeUI
             _panel.AddComponent<SpatialUiMotion>();
             var root = _panel.transform;
             var title = RuntimeUiFactory.CreateTmpLabel(root, "Title", "镜场 今天拍什么", 24,
-                new Vector2(0f, 174f), new Vector2(680f, 42f), WarmWhite);
+                new Vector2(0f, 150f), new Vector2(680f, 48f), WarmWhite);
             title.characterSpacing = 7f;
-            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "1:20 沙盘调度全局  |  1:1 片场拍摄近景", 18,
-                new Vector2(0f, 120f), new Vector2(650f, 34f), WarmWhite);
+            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "1:1 拍对话与细节  |  1:20 排大型场面", 18,
+                new Vector2(0f, 108f), new Vector2(650f, 34f), WarmWhite);
             BuildMainEntries(root);
             BuildCasesView(root);
             _casesGroup.SetActive(false);
             _statusLabel = RuntimeUiFactory.CreateTmpLabel(root, "HubStatus", WelcomeHubProjectState.HubStatus,
-                16, new Vector2(0f, -186f), new Vector2(440f, 29f), SlateBg);
+                16, new Vector2(-92f, -144f), new Vector2(446f, 38f), WarmWhite);
             SpatialUiMotion.AttachButtonMotion(_panel);
             IsOpen = true;
             UpdatePose(true);
@@ -108,15 +107,15 @@ namespace ShotField.RuntimeUI
 
         private void OnNewIdeaClicked()
         {
-            WelcomeHubProjectState.BeginNewIdea();
-            CloseOverlay();
+            WelcomeHubProjectState.BeginNewIdea(nonInterior: false);
+            OpenWorkspace(TabletopDirector.ScaleMode.Immersive1to1);
             FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput("", WelcomeHubProjectState.NewIdeaStatus);
         }
 
         private void OnSelectLetterDemo()
         {
             WelcomeHubProjectState.BeginLetterDemoCase();
-            CloseOverlay();
+            OpenWorkspace(TabletopDirector.ScaleMode.Immersive1to1);
             FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(
                 WelcomeHubProjectState.LetterDemoScript, WelcomeHubProjectState.LetterStatus);
         }
@@ -124,7 +123,7 @@ namespace ShotField.RuntimeUI
         private void OnSelectGenreStarter(string starterScript)
         {
             WelcomeHubProjectState.BeginNewIdea(starterScript, nonInterior: true);
-            CloseOverlay();
+            OpenWorkspace(TabletopDirector.ScaleMode.TabletopMini);
             FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(
                 starterScript, WelcomeHubProjectState.GenreStatus);
         }
@@ -134,11 +133,18 @@ namespace ShotField.RuntimeUI
             if (WelcomeHubProjectState.TryRestoreSavedProject(out string status))
             {
                 RestoreTimelineShots();
-                CloseOverlay();
+                OpenWorkspace(WelcomeHubProjectState.IsNonInteriorScope
+                    ? TabletopDirector.ScaleMode.TabletopMini : TabletopDirector.ScaleMode.Immersive1to1);
                 FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(WelcomeHubProjectState.PendingScriptText, status);
                 return;
             }
             if (_statusLabel != null) _statusLabel.text = status;
+        }
+
+        private void OpenWorkspace(TabletopDirector.ScaleMode mode)
+        {
+            CloseOverlay();
+            FindAnyObjectByType<TabletopDirector>()?.SwitchMode(mode);
         }
 
         private void CloseOverlay()

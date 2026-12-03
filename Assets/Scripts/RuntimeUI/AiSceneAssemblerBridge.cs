@@ -49,18 +49,18 @@ namespace ShotField.RuntimeUI
             try
             {
                 var cfg = DeepSeekConfig.Load();
-                var parser = new AiScriptParser { IsOfflineMock = cfg == null || !cfg.IsConfigured };
+                bool useLocal = cfg == null || !cfg.IsConfigured;
+                var parser = new AiScriptParser { IsOfflineMock = useLocal };
                 var res = await parser.BuildProposalAsync(rawScript);
                 if (version != _analysisVersion) return "已使用最新剧本重新拆解";
-                bool nonInterior = WelcomeHubProjectState.DetectNonInteriorScope(rawScript);
-                WelcomeHubProjectState.SaveProjectMetadata(rawScript, nonInterior);
                 TimeSlot = res.scope == SpaceScope.GrandScene ? "宏大外景" : "室内戏";
                 Location = res.scenes != null && res.scenes.Count > 0 && !string.IsNullOrEmpty(res.scenes[0].title)
                     ? res.scenes[0].title
                     : (string.IsNullOrEmpty(res.projectTitle) ? "创意片场" : res.projectTitle);
                 CharactersSummary = FormatCharacters(res);
                 ScenePrompt = $"{Location}, {TimeSlot}, {CharactersSummary}";
-                LastStatus = AiProductionCoordinator.ApplyProposal(res, rawScript);
+                LastStatus = (useLocal ? "本地拆解 · " : "") + AiProductionCoordinator.ApplyProposal(res, rawScript);
+                WelcomeHubProjectState.SaveProjectMetadata(rawScript, WelcomeHubProjectState.IsNonInteriorScope);
                 int shotCount = res?.shots != null ? res.shots.Count : 0;
                 int characterCount = res?.characters != null ? res.characters.Count : 0;
                 int propCount = res?.props != null ? res.props.Count : 0;

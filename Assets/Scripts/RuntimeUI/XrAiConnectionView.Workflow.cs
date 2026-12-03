@@ -1,9 +1,7 @@
 using System;
 using ShotField.Core;
 using TMPro;
-using Unity.AI.Navigation;
 using UnityEngine;
-using UnityEngine.AI;
 using UnityEngine.UI;
 
 namespace ShotField.RuntimeUI
@@ -21,7 +19,6 @@ namespace ShotField.RuntimeUI
         private ShotData _saved;
         private bool _laidOut;
         private bool _commandsComplete;
-        private NavMeshDataInstance _tabletopNavigation;
 
         private void BuildWorkflow(RectTransform parent)
         {
@@ -83,11 +80,6 @@ namespace ShotField.RuntimeUI
                 _workflowStatus.text = "请先回到沙盘，再确认提案";
                 return;
             }
-
-            var surface = _tabletop.sceneRoot1to1 != null
-                ? _tabletop.sceneRoot1to1.GetComponentInChildren<NavMeshSurface>(true) : null;
-            if (!_tabletopNavigation.valid && surface != null && !surface.isActiveAndEnabled && surface.navMeshData != null)
-                _tabletopNavigation = NavMesh.AddNavMeshData(surface.navMeshData, surface.transform.position, surface.transform.rotation);
 
             foreach (var item in _staged.items) item.decision = ProposalDecision.Accepted;
             _chain.OnApplied += Applied;
@@ -160,7 +152,6 @@ namespace ShotField.RuntimeUI
         private void LateUpdate()
         {
             bool onTable = _tabletop != null && _tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
-            if (!onTable && _tabletopNavigation.valid) _tabletopNavigation.Remove();
             if (_workflow == null || !_workflow.activeSelf) return;
             _confirm.interactable = !_commandsComplete;
             _left.interactable = _right.interactable = _commandsComplete && onTable;
@@ -172,7 +163,6 @@ namespace ShotField.RuntimeUI
         private void OnDestroy()
         {
             if (_chain != null) _chain.OnApplied -= Applied;
-            if (_tabletopNavigation.valid) _tabletopNavigation.Remove();
         }
     }
 }

@@ -24,9 +24,9 @@ namespace ShotField.RuntimeUI
                     ? Mathf.Clamp(proposal.characters.Count, 1, 6)
                     : 2;
                 composer.SetRequestedActorCount(charCount);
-                composer.ApplyScope(scope);
                 SpawnSemanticProps(composer.transform, proposal.props);
             }
+            WelcomeHubProjectState.SetScope(scope);
 
             SyncTimelineAndShots(proposal, scope);
             string title = string.IsNullOrEmpty(proposal.projectTitle) ? "未命名场次" : proposal.projectTitle;
@@ -36,7 +36,7 @@ namespace ShotField.RuntimeUI
                 ? "导演A：按场次拆出建立、动作与特写三镜。\n导演B：人物与道具与原文一致。"
                 : proposal.modeRationale;
             ScriptCompareSidePanel.SetReviewSummary($"《{title}》\n{rationale}");
-            return $"《{title}》已落场：{shots} 镜 · {chars} 名角色 · {ScopeLabel(scope)}";
+            return $"《{title}》已拆解：{shots} 镜 · {chars} 名角色 · {ScopeLabel(scope)}";
         }
 
         private static TabletopScope ResolveScope(ProposalContractDto proposal, string rawScript)

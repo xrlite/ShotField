@@ -50,13 +50,13 @@ namespace ShotField.RuntimeUI
             ph.alignment = TextAlignmentOptions.Left;
             _scriptField.placeholder = ph;
             _breakdownInfo = RuntimeUiFactory.CreateTmpLabel(p, "BreakdownInfo",
-                "写下创意或剧本，AI 将自动拆分镜并搭好沙盘", 20, new Vector2(0f, 18f), new Vector2(648f, 62f));
-            _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本并建场", new Vector2(-220f, -69f), new Vector2(204f, 48f), TabActive,
+                "写下创意或剧本，拆出人物和镜头。未接入在线 AI 时使用本地提案。", 20, new Vector2(0f, 18f), new Vector2(648f, 62f));
+            _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本", new Vector2(-220f, -69f), new Vector2(204f, 48f), TabActive,
                 onClick: async () =>
                 {
                     if (_assembler.IsAnalyzing) return;
                     _parseScriptButton.interactable = false;
-                    SetStatus("正在拆解剧本并搭建沙盘…");
+                    SetStatus("正在拆解剧本…");
                     try { _breakdownInfo.text = await _assembler.AnalyzeScriptAsync(_scriptField.text); }
                     finally { _parseScriptButton.interactable = true; }
                     SetStatus(_breakdownInfo.text);
@@ -70,11 +70,13 @@ namespace ShotField.RuntimeUI
         {
             EnsureControllers();
             var label = RuntimeUiFactory.CreateTmpLabel(p, "RoamInfo",
-                "点选演员安排走位，或让演员在场景中自由走动。", 24, new Vector2(0f, 64f), new Vector2(648f, 58f));
+                "选演员后点地面。绿色可走，红色不可达。", 24, new Vector2(0f, 64f), new Vector2(648f, 58f));
             CreateDockButton(p, "ToggleRoamBtn", "演员自由走位", new Vector2(-220f, -24f), new Vector2(204f, 48f),
                 onClick: () => { bool on = _roam.ToggleFreeRoam(); label.text = $"演员自由走位已{(on ? "开启" : "暂停")}"; SetStatus(label.text); });
-            CreateDockButton(p, "MoveActorBtn", "指派演员走位", new Vector2(0f, -24f), new Vector2(204f, 48f),
-                onClick: () => { SetStatus(_perf.TriggerActionKeyframe("walk")); });
+            CreateDockButton(p, "ShrinkTabletopBtn", "缩小沙盘", new Vector2(-52f, -24f), new Vector2(94f, 48f),
+                onClick: () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(0.8f) != true) SetStatus("请先打开沙盘"); });
+            CreateDockButton(p, "EnlargeTabletopBtn", "放大沙盘", new Vector2(52f, -24f), new Vector2(94f, 48f),
+                onClick: () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(1.25f) != true) SetStatus("请先打开沙盘"); });
             CreateDockButton(p, "Enter1to1Btn", "进入 1:1 片场", new Vector2(220f, -24f), new Vector2(204f, 48f), null,
                 () =>
                 {

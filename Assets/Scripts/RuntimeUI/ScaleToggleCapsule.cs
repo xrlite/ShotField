@@ -141,12 +141,9 @@ namespace ShotField.RuntimeUI
             if (suppressed != _suppressed) SetSuppressed(suppressed);
             if (_tabletop != null && _tabletop.currentMode != _lastMode)
             {
-                bool transitioned = (int)_lastMode >= 0;
                 _lastMode = _tabletop.currentMode;
                 if (_modeLabel != null)
-                    _modeLabel.text = _lastMode == TabletopDirector.ScaleMode.TabletopMini ? "进入 1:1 片场" : "回到 1:20 沙盘";
-                if (transitioned && _dock != null && _dock.IsOpen)
-                    _dock.OpenTab(_lastMode == TabletopDirector.ScaleMode.Immersive1to1 ? 2 : 1);
+                    _modeLabel.text = _lastMode == TabletopDirector.ScaleMode.TabletopMini ? "进入 1:1 片场" : "打开 1:20 沙盘";
             }
             PlaceInComfortZone();
         }
