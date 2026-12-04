@@ -5,15 +5,17 @@ using UnityEngine;
 namespace ShotField.Export
 {
     /// <summary>
-    /// Android MediaCodec / MediaMuxer 编码器的 C# 包装（路线 1-B，buffer 回读）。
-    /// 非 Android 运行时不创建原生对象；所有失败都显式抛异常或写进回执，
-    /// 不允许静默产出空文件/黑屏文件。
+    /// 封装 Android 原生编码与 Windows Unity 预览编码，统一返回成片回执。
     /// </summary>
-    public sealed class VideoExportSession : IDisposable
+    public sealed partial class VideoExportSession : IDisposable
     {
+#if !UNITY_EDITOR_WIN
         private const string JavaClassName = "com.haoyunlai.shotfield.ShotFieldVideoEncoder";
+#endif
 
+#if !UNITY_EDITOR_WIN
         private AndroidJavaObject _encoder;
+#endif
         private bool _configured;
         private int _frameCount;
 
@@ -22,11 +24,10 @@ namespace ShotField.Export
 
         public static bool PlatformSupported(out string reason)
         {
-            if (Application.isEditor)
-            {
-                reason = "编辑器内不编码；请打包到 Android 后验证导出";
-                return false;
-            }
+#if UNITY_EDITOR_WIN
+            reason = null;
+            return true;
+#else
             if (Application.platform != RuntimePlatform.Android)
             {
                 reason = "当前平台不支持应用内 mp4 导出";
@@ -34,6 +35,7 @@ namespace ShotField.Export
             }
             reason = null;
             return true;
+#endif
         }
 
         public void Begin(int width, int height, int fps, int bitrate, string fileName)
@@ -43,33 +45,29 @@ namespace ShotField.Export
             if (_configured) throw new InvalidOperationException("session already started");
             if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("file name is empty");
 
+#if UNITY_EDITOR_WIN
+            BeginEditor(width, height, fps, fileName);
+#else
             using var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
             using var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
             if (activity == null) throw new InvalidOperationException("Android activity unavailable");
 
             _encoder = new AndroidJavaObject(JavaClassName, activity);
             _encoder.Call("configure", width, height, fps, bitrate, fileName);
+#endif
             _configured = true;
             _frameCount = 0;
         }
 
-        public void ConfigureAudio(int sampleRate, int channels, int bitrate = 128000)
+        public void PushFrame(Texture2D frame, long timestampUs)
         {
-            if (!_configured || _encoder == null) return;
-            _encoder.Call("configureAudio", sampleRate, channels, bitrate);
-        }
-
-        public void PushAudioPcm(byte[] pcm16)
-        {
-            if (!_configured || _encoder == null || pcm16 == null || pcm16.Length == 0) return;
-            _encoder.Call("pushAudioPcm", pcm16);
-        }
-
-        public void PushFrame(byte[] rgba, long timestampUs)
-        {
-            if (!_configured || _encoder == null) throw new InvalidOperationException("session not started");
-            if (rgba == null) throw new ArgumentNullException(nameof(rgba));
-            _encoder.Call("pushFrame", rgba, timestampUs);
+            if (!_configured) throw new InvalidOperationException("session not started");
+            if (frame == null) throw new ArgumentNullException(nameof(frame));
+#if UNITY_EDITOR_WIN
+            if (!_editorEncoder.AddFrame(frame)) throw new InvalidOperationException("编辑器编码器拒绝了视频帧");
+#else
+            _encoder.Call("pushFrame", frame.GetRawTextureData<byte>().ToArray(), timestampUs);
+#endif
             _frameCount++;
         }
 
@@ -86,6 +84,9 @@ namespace ShotField.Export
 
             try
             {
+#if UNITY_EDITOR_WIN
+                return FinishEditor();
+#else
                 _encoder.Call("stop");
                 string absolutePath = SafeCallString("getOutputPath");
                 result.AbsolutePath = absolutePath ?? string.Empty;
@@ -110,6 +111,7 @@ namespace ShotField.Export
                 {
                     result.State = VideoExportState.Done;
                 }
+#endif
             }
             catch (Exception ex)
             {
@@ -125,15 +127,20 @@ namespace ShotField.Export
 
         public void Dispose()
         {
+#if UNITY_EDITOR_WIN
+            CloseEditorEncoder();
+#else
             if (_encoder != null)
             {
                 try { _encoder.Call("release"); } catch { /* 回收失败不掩盖原错误 */ }
                 _encoder.Dispose();
                 _encoder = null;
             }
+#endif
             _configured = false;
         }
 
+ #if !UNITY_EDITOR_WIN
         private string SafeCallString(string method)
         {
             try { return _encoder.Call<string>(method); } catch { return null; }
@@ -148,5 +155,6 @@ namespace ShotField.Export
         {
             try { return _encoder.Call<int>(method); } catch { return 0; }
         }
+#endif
     }
 }

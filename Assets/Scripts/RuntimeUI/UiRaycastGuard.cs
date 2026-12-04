@@ -84,6 +84,11 @@ namespace ShotField.RuntimeUI
         {
             Scans++;
             int patched = 0;
+            // P0-1：实测右手与双手手部射线运行期 enableUIInteraction=false（rays=5 activeUI=1），每秒强制补齐
+            var rays = FindObjectsByType<XRRayInteractor>(FindObjectsInactive.Include);
+            int rayFixed = 0;
+            for (int i = 0; i < rays.Length; i++) { var r = rays[i]; if (r != null && !r.enableUIInteraction) { r.enableUIInteraction = true; rayFixed++; } }
+            if (rayFixed > 0) Debug.Log($"[UiRaycastGuard] 已为 {rayFixed} 条 XR 射线开启 UI 交互。");
             var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
             for (int i = 0; i < canvases.Length; i++)
             {
@@ -120,8 +125,12 @@ namespace ShotField.RuntimeUI
 
             var xrRaycaster = canvas.GetComponent<TrackedDeviceGraphicRaycaster>();
             if (xrRaycaster == null) { xrRaycaster = canvas.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>(); changed = true; }
-            if (!xrRaycaster.checkFor3DOcclusion) { xrRaycaster.checkFor3DOcclusion = true; changed = true; }
-            if (canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.GetComponent<GraphicRaycaster>() == null)
+            // P0-5：3D 遮挡会让演员/家具挡住面板点击（实测 hit3d=PrevisCast 时 overUI=False），UI 必须优先
+            if (xrRaycaster.checkFor3DOcclusion) { xrRaycaster.checkFor3DOcclusion = false; changed = true; }
+            bool editorPointer = Application.isEditor && !UnityEngine.XR.XRSettings.isDeviceActive && canvas.isActiveAndEnabled;
+            if (editorPointer && (canvas.worldCamera == null || !canvas.worldCamera.isActiveAndEnabled)) canvas.worldCamera = Camera.main;
+            if ((canvas.renderMode == RenderMode.ScreenSpaceOverlay || editorPointer) &&
+                canvas.GetComponent<GraphicRaycaster>() == null)
             { canvas.gameObject.AddComponent<GraphicRaycaster>(); changed = true; }
 
             if (changed)

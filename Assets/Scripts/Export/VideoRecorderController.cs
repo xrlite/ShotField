@@ -75,7 +75,6 @@ namespace ShotField.Export
                 return;
             }
 
-            PrepareOptionalAudio();
             _clock = new TimedCaptureClock();
             _clock.BeginRecording(Time.unscaledTime, targetFps);
             _startTime = Time.unscaledTime;
@@ -173,7 +172,6 @@ namespace ShotField.Export
         {
             _session?.Dispose();
             _session = null;
-            if (_exportRt != null) { _exportRt.Release(); Destroy(_exportRt); _exportRt = null; }
             if (_readBuffer != null) Destroy(_readBuffer);
         }
     }

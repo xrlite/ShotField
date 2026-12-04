@@ -36,5 +36,23 @@ namespace ShotField.RuntimeUI
             var fwd = headForward.sqrMagnitude > 1e-4f ? headForward.normalized : Vector3.forward;
             return headPosition + fwd * AnchorDistance + Vector3.up * AnchorEyeRise;
         }
+        private bool _checkedEmulatorPitch;
+
+        private void CheckEmulatorStartupPose()
+        {
+            if (_checkedEmulatorPitch || Application.isEditor || !XrEmulatorHeightCompensator.IsEmulator ||
+                _head == null || !IsHeadPoseValid(_head.position)) return;
+            var inputs = new System.Collections.Generic.List<UnityEngine.XR.XRInputSubsystem>();
+            SubsystemManager.GetSubsystems(inputs);
+            foreach (var input in inputs)
+            {
+                if (!input.running) continue;
+                _checkedEmulatorPitch = true;
+                if (_head.forward.y > 0.34f)
+                    Debug.Log($"[WelcomePose] emulatorUp={_head.forward.y:F2} recenterAccepted={input.TryRecenter()}");
+                return;
+            }
+        }
+
     }
 }

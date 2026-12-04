@@ -42,14 +42,13 @@ public static partial class BuildAndroid
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
         PlayerSettings.productName = ProductName;
-        // 内部包版本号：SHOTFIELD_VERSION 覆盖（如 0.1.1-dev.1）。内部包不进 07_提交包。
+        // 内部包版本号：SHOTFIELD_VERSION 覆盖（如 0.1.1-rc.5）。内部包不进 07_提交包。
         string ver = System.Environment.GetEnvironmentVariable("SHOTFIELD_VERSION");
         if (!string.IsNullOrEmpty(ver))
         {
             PlayerSettings.bundleVersion = ver;
             Debug.Log("[BuildAndroid] bundleVersion -> " + ver);
         }
-
         string versionCode = System.Environment.GetEnvironmentVariable("SHOTFIELD_VERSION_CODE");
         if (string.IsNullOrEmpty(versionCode))
             PlayerSettings.Android.bundleVersionCode = Mathf.Max(23, PlayerSettings.Android.bundleVersionCode);

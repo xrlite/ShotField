@@ -54,6 +54,7 @@ namespace ShotField.RuntimeUI
         public float tabletopSurfaceOffset = 0.014f;
 
         private Renderer _surfaceRenderer;
+        private Renderer _miniFloor;
         private MrTabletopBootstrap _tabletopBootstrap;
 
         [Header("平滑")]
@@ -163,6 +164,13 @@ namespace ShotField.RuntimeUI
             float targetY = tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini
                 ? TabletopTopY() - tabletopSurfaceOffset
                 : _eyeHeight - tabletopDrop;
+            if (tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini)
+            {
+                if (_miniFloor == null)
+                    _miniFloor = tabletop.tabletopProxyRoot?.Find("MiniSet_Living/MiniSet_Floor")?.GetComponent<Renderer>();
+                if (_miniFloor != null && _miniFloor.gameObject.activeInHierarchy)
+                    targetY = pos.y + TabletopTopY() - _miniFloor.bounds.min.y;
+            }
             pos.y = Mathf.Lerp(pos.y, targetY, Time.deltaTime * followLerp);
             anchor.position = pos;
         }

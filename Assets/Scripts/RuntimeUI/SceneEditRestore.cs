@@ -27,6 +27,9 @@ namespace ShotField.RuntimeUI
             var failures = new List<string>();
             RestoreActors(dto, failures);
             RestoreProps(dto);
+            // C2：按恢复后场景的真实位姿回写枢纽，消除 scene_edit.json 与 UnifiedProjectState 漂移。
+            // 不写 dto 理论值——TryPlace 拒绝的落点会保住出生位，枢纽必须反映实际位置。
+            SyncHubFromScene();
             restoredUtc = dto.savedUtc;
             message = failures.Count == 0
                 ? $"已恢复 {dto.savedUtc}"
@@ -87,6 +90,25 @@ namespace ShotField.RuntimeUI
                 var instance = Spawn(entry, saved.position);
                 if (instance != null) placedProps.Add(new KeyValuePair<string, GameObject>(entry.id, instance));
             }
+        }
+
+        /// <summary>
+        /// C2：把枢纽实体表对齐到"恢复后场景的真实状态"。
+        /// 演员取 Actors() 的当前 transform，道具取 placedProps 的当前 transform，
+        /// 逐个 UpsertEntity；不推进 sceneRevision（恢复是重放，非新编辑），不改镜头护照。
+        /// </summary>
+        private void SyncHubFromScene()
+        {
+            var hub = UnifiedProjectState.Current;
+            foreach (var nav in Actors())
+                if (nav != null)
+                    hub.UpsertEntity(nav.name, "actor", nav.transform.position,
+                        nav.transform.rotation, nav.transform.lossyScale, nav.gameObject.activeInHierarchy);
+            foreach (var pair in placedProps)
+                if (pair.Value != null)
+                    hub.UpsertEntity(pair.Key, "prop", pair.Value.transform.position,
+                        pair.Value.transform.rotation, pair.Value.transform.lossyScale,
+                        pair.Value.activeInHierarchy);
         }
 
         private ActorNavigator FindActor(IEnumerable<ActorNavigator> actors, string id)

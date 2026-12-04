@@ -37,7 +37,7 @@ namespace ShotField.RuntimeUI
             return LastStatus = $"{analysisStatus} · {propStatus}";
         }
 
-        public async Task<string> AnalyzeScriptAsync(string rawScript)
+        public async Task<string> AnalyzeScriptAsync(string rawScript, bool localOnly = false)
         {
             if (string.IsNullOrWhiteSpace(rawScript))
             {
@@ -50,7 +50,7 @@ namespace ShotField.RuntimeUI
             var stopwatch = Stopwatch.StartNew();
             try
             {
-                var cfg = DeepSeekConfig.Load();
+                var cfg = localOnly ? null : DeepSeekConfig.Load();
                 bool useLocal = cfg == null || !cfg.IsConfigured;
                 var parser = new AiScriptParser { IsOfflineMock = useLocal };
                 var res = await parser.BuildProposalAsync(rawScript);
@@ -93,12 +93,15 @@ namespace ShotField.RuntimeUI
             return string.Join("、", names);
         }
 
-        public async Task<string> GenerateOrSpawnScenePropAsync(string propPrompt)
+        public async Task<string> GenerateOrSpawnScenePropAsync(string propPrompt, bool localOnly = false)
         {
             if (_generatingProp) return "正在准备上一件道具";
             string query = string.IsNullOrWhiteSpace(propPrompt) ? _propPrompt : propPrompt.Trim();
-            if (string.IsNullOrWhiteSpace(query)) return "先拆解剧本，确认要准备哪件道具";
-            var tripo = LocalAiConfig.LoadTripo();
+            if (string.IsNullOrWhiteSpace(query))
+                return _analysisVersion > 0 && !LastStatus.StartsWith("拆解未完成")
+                    ? "提案尚未指定道具，请在片场手动摆放"
+                    : "先拆解剧本，确认要准备哪件道具";
+            var tripo = localOnly ? null : LocalAiConfig.LoadTripo();
             if (tripo == null || !tripo.IsConfigured)
             {
                 LastStatus = SpawnFallbackProp(query)

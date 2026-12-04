@@ -12,6 +12,14 @@ namespace ShotField.RuntimeUI
         public SpatialProbeVisualizer probeVisualizer;
         public TimelineChainModel EditingChain { get; set; }
         private ShotLibrary _shots;
+        private bool _seekingExport;
+
+        internal void SeekForExport(float time)
+        {
+            _seekingExport = true;
+            try { Seek(time); }
+            finally { _seekingExport = false; }
+        }
 
         private ShotLibrary Shots => _shots != null ? _shots :
             _shots = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include)?.library;
@@ -74,18 +82,26 @@ namespace ShotField.RuntimeUI
 
         public void DispatchL2ActorTrack()
         {
+            Transform recordedActor = null;
             if (actorPlayer != null && actorPlayer.actorTransform != null && actorPlayer.currentTake != null && actorPlayer.currentTake.Count > 0)
             {
                 var take = actorPlayer.currentTake;
                 var sample = take.Evaluate(NormalizedTime * take.duration);
-                actorPlayer.actorTransform.SetPositionAndRotation(sample.position, sample.rotation);
+                recordedActor = actorPlayer.actorTransform;
+                recordedActor.SetPositionAndRotation(sample.position, sample.rotation);
             }
-            if (actorA != null)
+
+            var entry = WelcomeHubProjectState.CurrentMode;
+            if (_seekingExport || entry == LaunchEntryMode.NewIdea ||
+                (entry == LaunchEntryMode.ContinueProject &&
+                 WelcomeHubProjectState.PendingScriptText != WelcomeHubProjectState.LetterDemoScript)) return;
+
+            if (actorA != null && actorA.transform != recordedActor)
             {
                 actorA.transform.position = Sc01PrevisShotData.EvaluateActorA(currentTime);
                 actorA.transform.rotation = Sc01PrevisShotData.EvaluateActorARotation(currentTime);
             }
-            if (actorB != null)
+            if (actorB != null && actorB.transform != recordedActor)
             {
                 actorB.transform.position = Sc01PrevisShotData.EvaluateActorB(currentTime);
                 actorB.transform.rotation = Sc01PrevisShotData.EvaluateActorBRotation(currentTime);

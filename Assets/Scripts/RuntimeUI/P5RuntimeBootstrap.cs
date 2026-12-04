@@ -24,6 +24,11 @@ namespace ShotField.RuntimeUI
         private static void Bootstrap()
         {
             EditorCameraFallback.Ensure();
+            // P0-2：ACTION_SEND 接收器过去只被 Editor 的 PlatformServicesVerifier 临时 new 出来，
+            // 运行场景里从未存在，外部剧本永远进不来（2026-12-04 Editor Run 实测 receiver=False）。
+            // 这里补挂，且幂等：已有实例就跳过。
+            if (Object.FindAnyObjectByType<ExternalScriptReceiver>(FindObjectsInactive.Include) == null)
+                new GameObject("ExternalScriptReceiver").AddComponent<ExternalScriptReceiver>();
             var director = Object.FindAnyObjectByType<TabletopDirector>();
             if (director == null)
             {
@@ -33,6 +38,14 @@ namespace ShotField.RuntimeUI
             }
 
             var host = director.gameObject;
+
+            // 2026-12-04：旧工作台画布 1140×860 @0.0018 = 2.05×1.55m，是「面板墙」的来源。
+            // 但同一个对象上还挂着 TabletopDirector / SpatialWorkbench / DirectorTimeline /
+            // VideoRecorderController —— 整对象 SetActive(false) 会把导演台数据中枢一起关掉，
+            // 实测 bench=None、director=None，拍摄/时间轴/导出全部不可用。
+            // 正确做法：保留 GameObject 激活以维持组件生命，只关渲染与射线。
+            var legacyWorkbench = GameObject.Find("Spatial_Workbench_Canvas");
+            if (legacyWorkbench != null) SuppressLegacyWorkbenchVisuals(legacyWorkbench);
 
             Ensure<TabletopSetComposer>(host);
             var budget = Ensure<TabletopActorBudget>(host);
@@ -67,6 +80,25 @@ namespace ShotField.RuntimeUI
             var existing = host.GetComponent<T>();
             if (existing != null) return existing;
             return host.AddComponent<T>();
+        }
+
+        /// <summary>
+        /// 只关旧工作台的可见性与射线，不动 GameObject.activeSelf。
+        /// 该对象是导演台中枢的宿主，关对象等于把 TabletopDirector / SpatialWorkbench /
+        /// DirectorTimeline / VideoRecorderController 一起停掉。
+        /// </summary>
+        private static void SuppressLegacyWorkbenchVisuals(GameObject root)
+        {
+            foreach (var canvas in root.GetComponentsInChildren<Canvas>(true))
+            {
+                if (canvas == null) continue;
+                canvas.enabled = false;
+            }
+            foreach (var raycaster in root.GetComponentsInChildren<UnityEngine.UI.GraphicRaycaster>(true))
+            {
+                if (raycaster == null) continue;
+                raycaster.enabled = false;
+            }
         }
     }
 }

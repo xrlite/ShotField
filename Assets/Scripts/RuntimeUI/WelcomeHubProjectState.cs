@@ -17,7 +17,7 @@ namespace ShotField.RuntimeUI
     /// 欢迎页三入口与通用项目状态管理：
     /// 负责识别非室内题材、检测本地已保存项目/护照，以及恢复最近项目进度。
     /// </summary>
-    public static class WelcomeHubProjectState
+    public static partial class WelcomeHubProjectState
     {
         private const string HasSavedKey = "ShotField.HasSavedProject.v1";
         private const string LastScriptKey = "ShotField.LastScript.v1";
@@ -37,6 +37,21 @@ namespace ShotField.RuntimeUI
 
         public static LaunchEntryMode CurrentMode { get; private set; } = LaunchEntryMode.None;
         public static string PendingScriptText { get; private set; } = string.Empty;
+        /// <summary>P0-2：外部分享（ACTION_SEND / 文字分享）暂存的剧本，供欢迎页带入输入框，取用后清空。</summary>
+        public static string ExternalDraft { get; private set; } = string.Empty;
+
+        public static void SetExternalDraft(string rawScript)
+        {
+            ExternalDraft = (rawScript ?? string.Empty).Trim();
+            if (ExternalDraft.Length > 0) BeginNewIdea(ExternalDraft);
+        }
+
+        public static string TakeExternalDraft()
+        {
+            string carried = ExternalDraft;
+            ExternalDraft = string.Empty;
+            return carried;
+        }
         // 冷启动展示室内微缩片场。选择项目后，仍由入口或题材更新范围。
         public static bool IsNonInteriorScope { get; private set; }
         /// <summary>B6：底座三态（客厅 / 街景 / 中性网格）。IsNonInteriorScope 由它派生，别单独改。</summary>
@@ -54,11 +69,13 @@ namespace ShotField.RuntimeUI
         {
             if (PlayerPrefs.GetInt(HasSavedKey, 0) == 1 &&
                 !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(LastScriptKey, string.Empty))) return true;
-            return ReadPassports(null) > 0;
+            var index = GetSavedShotIndex();
+            return index == null ? ReadPassports(null) > 0 : ReadIndexedPassports(index, null) > 0;
         }
 
         public static void BeginNewIdea(string starterScript = "", bool nonInterior = true)
         {
+            StartRecentShotIndex();
             CurrentMode = LaunchEntryMode.NewIdea;
             PendingScriptText = starterScript ?? string.Empty;
             // 显式 false ⇒ 客厅；true ⇒ 由题材判三态（追车/城市→街景，科幻/仙侠→中性，卧室题材→客厅）。
@@ -67,6 +84,7 @@ namespace ShotField.RuntimeUI
 
         public static void BeginLetterDemoCase()
         {
+            StartRecentShotIndex();
             CurrentMode = LaunchEntryMode.DemoCase;
             PendingScriptText = LetterDemoScript;
             SetScope(TabletopScope.Interior);
@@ -85,6 +103,7 @@ namespace ShotField.RuntimeUI
             PendingScriptText = (scriptText ?? string.Empty).Trim();
             PlayerPrefs.SetString(LastScriptKey, PendingScriptText);
             PlayerPrefs.SetInt(NonInteriorKey, nonInterior ? 1 : 0);
+            if (_recentShots != null) PlayerPrefs.SetString(RecentShotsKey, JsonUtility.ToJson(_recentShots));
             PlayerPrefs.Save();
         }
 
@@ -103,6 +122,7 @@ namespace ShotField.RuntimeUI
             // 存档只落了"是否室内"一个比特，这里按剧本回推三态（追车→街景会被正确还原）。
             SetScope(nonInterior ? TabletopScopeDetector.Detect(savedScript) : TabletopScope.Interior);
 
+            _recentShots = GetSavedShotIndex();
             int restoredShots = RestorePassportsIntoLibrary();
             if (restoredShots > 0 || !string.IsNullOrEmpty(savedScript))
             {
@@ -122,7 +142,12 @@ namespace ShotField.RuntimeUI
             // 经 SpatialWorkbench.library 取引用，保证重开能真正回填镜头库。
             var wb = UnityEngine.Object.FindAnyObjectByType<SpatialWorkbench>(UnityEngine.FindObjectsInactive.Include);
             var lib = wb != null ? wb.library : UnityEngine.Object.FindAnyObjectByType<ShotLibrary>(UnityEngine.FindObjectsInactive.Include);
-            return lib == null ? 0 : ReadPassports(lib);
+            if (lib == null) return 0;
+            if (_recentShots != null) return ReadIndexedPassports(_recentShots, lib);
+            int count = ReadPassports(lib);
+            StartRecentShotIndex();
+            foreach (var shot in lib.Shots) RegisterSavedShot(shot);
+            return count;
         }
 
         private static int ReadPassports(ShotLibrary lib)

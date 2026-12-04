@@ -60,6 +60,7 @@ ai_credentials.json
 .kitwright/
 
 # >>> pico-cli managed: do not edit >>>
+/.agents/skills/pico-unity-build/
 /.agents/skills/pico-unity-buildingblocks/
 /.agents/skills/pico-unity-init/
 /.agents/skills/pico-unity-package-manager/
@@ -67,13 +68,16 @@ ai_credentials.json
 /.agents/skills/spatialadapter-camera-window-api/
 /.agents/skills/spatialadapter-components-api/
 /.agents/skills/spatialadapter-input-api/
+/.agents/skills/spatialadapter-lighting/
 /.agents/skills/spatialadapter-runtime-core-api/
 /.agents/skills/spatialadapter-runtime-overview/
 /.agents/skills/spatialadapter-scene-setup/
 /.agents/skills/spatialadapter-spatial-camera-focus/
+/.agents/skills/spatialadapter-ui/
 /.agents/skills/spatialml-debugging/
 /.agents/skills/spatialml/
 /.agents/skills/update-pico-unity-sdk/
+/.cursor/skills/pico-unity-build/
 /.cursor/skills/pico-unity-buildingblocks/
 /.cursor/skills/pico-unity-init/
 /.cursor/skills/pico-unity-package-manager/
@@ -81,10 +85,12 @@ ai_credentials.json
 /.cursor/skills/spatialadapter-camera-window-api/
 /.cursor/skills/spatialadapter-components-api/
 /.cursor/skills/spatialadapter-input-api/
+/.cursor/skills/spatialadapter-lighting/
 /.cursor/skills/spatialadapter-runtime-core-api/
 /.cursor/skills/spatialadapter-runtime-overview/
 /.cursor/skills/spatialadapter-scene-setup/
 /.cursor/skills/spatialadapter-spatial-camera-focus/
+/.cursor/skills/spatialadapter-ui/
 /.cursor/skills/spatialml-debugging/
 /.cursor/skills/spatialml/
 /.cursor/skills/update-pico-unity-sdk/

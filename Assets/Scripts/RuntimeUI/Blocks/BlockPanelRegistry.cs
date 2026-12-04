@@ -104,6 +104,7 @@ namespace ShotField.RuntimeUI
             {
                 var slot = _slots[i];
                 float yaw = baseYaw + (i - center) * panelSpacingDeg;
+                if (_slots.Count == 1 && slot.Id == ThreeCardWorkspace.TimelineId) yaw += 8f;
                 Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
 
                 // B4（B 路，2026-12-01 拍板）：取消 timeline 的 +0.25 特判，三卡统一落在 headPos.y − verticalDrop。

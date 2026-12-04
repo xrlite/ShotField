@@ -16,6 +16,7 @@ namespace ShotField.RuntimeUI
 
         internal void UpdateTabletopNavigation(bool miniature)
         {
+            if (miniature && !Application.isPlaying) return;
             if (!miniature)
             {
                 if (_miniNavigation.valid) _miniNavigation.Remove();

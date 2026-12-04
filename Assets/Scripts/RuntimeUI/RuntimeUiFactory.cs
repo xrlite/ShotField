@@ -153,6 +153,9 @@ namespace ShotField.RuntimeUI
             int characterLimit = 64)
         {
             var go = CreatePanel(parent, name, new Color(0.08f, 0.09f, 0.11f, 0.98f), Vector2.zero, size);
+            // 2026-12-04：textViewport 上没有任何 mask，TMP 的 Masking 溢出模式等于不裁切，
+            // 长剧本会把白字铺满整个场景（Editor 实测 9090 字糊屏）。补 RectMask2D 才真正裁在框内。
+            if (go.GetComponent<RectMask2D>() == null) go.AddComponent<RectMask2D>();
             var field = go.AddComponent<TMP_InputField>();
             var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             textGo.layer = LayerMask.NameToLayer("UI");

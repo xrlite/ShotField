@@ -111,8 +111,17 @@ namespace ShotField.Core
             return true;
         }
 
-        public static float NormalizeAspect(float value) =>
-            value > 0f && !float.IsInfinity(value) ? value : DefaultAspect;
+        // 产品画幅只有 16:9 / 9:16 两档。XR 双眼渲染会把相机 aspect 报成 1:1（近 1.0），
+        // 那是显示纹理比例而非拍摄画幅；原先直接透传，导致参考包 manifest 写 aspect=1.0、
+        // 提示词写 1.0000，把方图指令交给生成模型（2026-12-04 实测 SC01-S01 参考包）。
+        public static float NormalizeAspect(float value)
+        {
+            if (!(value > 0f) || float.IsInfinity(value)) return DefaultAspect;
+            if (Mathf.Abs(value - 1f) <= 0.12f) return DefaultAspect;
+            float d16 = Mathf.Abs(value - DefaultAspect);
+            float d9 = Mathf.Abs(value - PortraitAspect);
+            return d9 < d16 ? PortraitAspect : DefaultAspect;
+        }
     }
 
     [Serializable]

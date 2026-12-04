@@ -42,13 +42,11 @@ namespace ShotField.RuntimeUI
                 case 0:
                     FocalIndex = 0; Style = ShootStyle.Handheld; SetDof(false);
                     SetStabilizer(CameraStabilizerMode.TripodLocked);
-                    ApplyCameraSlot(0);
-                    return "已切至「全景交代」（24mm 广角 · 三脚架稳像）";
+                    return "全景交代 · " + ApplyCameraSlot(0);
                 case 1:
                     FocalIndex = 1; Style = ShootStyle.Handheld; SetDof(false);
                     SetStabilizer(CameraStabilizerMode.Steadicam);
-                    ApplyCameraSlot(1);
-                    return "已切至「双人对话」（35mm 中景 · 斯坦尼康）";
+                    return "双人对话 · " + ApplyCameraSlot(1);
                 case 2:
                     FocalIndex = 3; Style = ShootStyle.Handheld; SetDof(true);
                     SetStabilizer(CameraStabilizerMode.Steadicam);
@@ -59,7 +57,7 @@ namespace ShotField.RuntimeUI
                     SetStabilizer(CameraStabilizerMode.Steadicam);
                     ApplyCameraSlot(1);
                     _followTarget = ResolveFollowTarget();
-                    return _followTarget != null ? "已切至「跟拍主角」（35mm）" : "当前机位未找到前方演员，保留构图";
+                    return _followTarget != null ? "已切至「跟拍主角」" : "当前机位未找到前方演员，保留构图";
             }
         }
 
@@ -74,15 +72,18 @@ namespace ShotField.RuntimeUI
             ActiveSlot = Mathf.Clamp(index, 0, 2);
             var wb = FindAnyObjectByType<SpatialWorkbench>();
             var shotCam = wb?.library != null ? wb.library.ShotCamera : null;
-            if (shotCam == null || shotCam == Camera.main) return "没有可用的片场摄影机";
+            // P0-7：库未接线时回退到主相机。此前 shotCam==Camera.main 也直接放弃，导致 1/2/3 号机位整条静默失效。
+            if (shotCam == null) shotCam = Camera.main;
+            if (shotCam == null) return "没有可用的片场摄影机";
             ComputeSlotPose(ActiveSlot, out var position, out var lookAt);
             var rotation = Quaternion.LookRotation(lookAt - position, Vector3.up);
             shotCam.transform.SetPositionAndRotation(position, rotation);
             EnsureStudioClearFlags(shotCam);
             ApplyFov(shotCam);
+            FitPresetActors(shotCam, ActiveSlot);
             shotCam.GetComponent<SteadicamDriver>()?.ResetPose();
             SyncMonitorOverlay();
-            return AppendBoundsNotice(shotCam, $"已切至 {ActiveSlot + 1} 号机位（{FocalLengths[FocalIndex]:0}mm · {StyleNames[(int)Style]}）");
+            return AppendBoundsNotice(shotCam, $"已切至 {ActiveSlot + 1} 号机位（{DescribeLens(shotCam)} · {StyleNames[(int)Style]}）");
         }
 
         public string CycleShootStyle()
@@ -176,7 +177,8 @@ namespace ShotField.RuntimeUI
         private void SyncMonitorOverlay()
         {
             string dof = DofEnabled ? " · 虚焦开" : "";
-            string badge = $"机位 {ActiveSlot + 1} · {FocalLengths[FocalIndex]:0}mm · {StyleNames[(int)Style]}{dof}";
+            var liveCamera = FindAnyObjectByType<SpatialWorkbench>()?.library?.ShotCamera;
+            string badge = $"机位 {ActiveSlot + 1} · {DescribeLens(liveCamera)} · {StyleNames[(int)Style]}{dof}";
             var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
             var view = workspace?.GetCard(ThreeCardWorkspace.MonitorId)?.GetComponent<MonitorCardView>();
             view?.SetFramingOverlay(FramingVisible, badge);

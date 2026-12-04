@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ShotField.Core;
 using TMPro;
 using UnityEngine;
@@ -20,33 +21,66 @@ namespace ShotField.RuntimeUI
             if (bench.library.Count <= previousCount || shot == null) return "未能拍下当前机位";
             bench.SavePassport();
             if (shot.savedRevision <= 0) return "镜头已拍下，护照保存失败";
+            WelcomeHubProjectState.RegisterSavedShot(shot);
             WelcomeHubProjectState.SaveProjectMetadata(_scriptField.text, WelcomeHubProjectState.IsNonInteriorScope);
             timeline.AddCapturedShot(shot);
+            // A1：拍摄落盘后立即把时间轴最新 chain 装填到导演时间轴。
+            // 原链路只写 controller.model，EditingChain 要等 Wire()（Start/Bind/Play）才刷新，
+            // 导致导出判据读到 null 或旧容器。此处在同步点直接对齐，非轮询。
+            var director = FindAnyObjectByType<DirectorTimeline>();
+            if (director != null && timeline.Model != null) director.EditingChain = timeline.Model;
             AudioDirector.PlaySfx(SfxId.Shutter, camera.transform.position);
             return "镜头已保存并加入时间轴";
         }
 
-        /// <summary>任一已保存机位里只要有演员躯干落在画幅安全区，就允许导出。</summary>
-        private static bool HasSubjectInFrame(ShotLibrary library)
+        private readonly struct SavedCameraRange
         {
-            if (library == null) return false;
-            var markers = SemanticMarker.All(FindObjectsInactive.Include);
-            foreach (var marker in markers)
+            public readonly ShotData Shot;
+            public readonly float SourceStart;
+            public readonly float Length;
+
+            public SavedCameraRange(ShotData shot, float sourceStart, float length)
             {
-                if (marker == null || !marker.gameObject.activeInHierarchy) continue;
-                if (marker.kind != SemanticMarker.Kind.ActorPrimary &&
-                    marker.kind != SemanticMarker.Kind.ActorSecondary) continue;
-                // 演员 pivot 在脚底；取躯干中心作为主体代表点，快照存的也是脚底位。
-                var subject = marker.transform.position + Vector3.up * 1.2f;
-                foreach (var shot in library.Shots)
-                {
-                    if (shot?.camera == null) continue;
-                    if (shot.camera.TryProjectToViewport(subject, out var vp) &&
-                        vp.x >= 0.05f && vp.x <= 0.95f && vp.y >= 0.05f && vp.y <= 0.95f)
-                        return true;
-                }
+                Shot = shot;
+                SourceStart = sourceStart;
+                Length = length;
             }
-            return false;
+        }
+
+        private static List<SavedCameraRange> BuildExportRanges(ShotLibrary library,
+            TimelineChainModel chain, out float totalLength)
+        {
+            var result = new List<SavedCameraRange>();
+            float laneTime = 0f;
+            totalLength = 0f;
+            foreach (var clip in chain.clips)
+            {
+                if (clip == null || clip.primaryLayer != TimelineTrackLayer.Camera) continue;
+                float length = Mathf.Max(0.1f, clip.durationSeconds);
+                var shot = library.Find(clip.shotId);
+                if (shot?.camera != null && shot.savedRevision > 0)
+                {
+                    result.Add(new SavedCameraRange(shot, laneTime, length));
+                    totalLength += length;
+                }
+                laneTime += length;
+            }
+            return result;
+        }
+
+        private static void SeekExportFrame(ShotLibrary library, DirectorTimeline director,
+            List<SavedCameraRange> ranges, float time)
+        {
+            foreach (var range in ranges)
+            {
+                if (time < range.Length)
+                {
+                    library.ApplySnapshot(range.Shot.snapshot);
+                    director.SeekForExport(range.SourceStart + time);
+                    return;
+                }
+                time -= range.Length;
+            }
         }
 
         private void ToggleDirectorGrid()
@@ -65,10 +99,13 @@ namespace ShotField.RuntimeUI
             if (director == null || bench?.library?.ShotCamera == null || recorder == null)
             { info.text = "视频导出暂不可用"; return; }
             if (recorder.IsRecording) return;
-            if (!director.HasSavedCameraClip)
+            if (director.EditingChain?.clips == null)
             { info.text = "请先从实拍页拍下至少一个镜头"; return; }
-            // 主体入画硬闸：复用 ShotCameraState 的投影判据，护照里没有任何演员在画幅内就不出片。
-            if (!HasSubjectInFrame(bench.library))
+            var library = bench.library;
+            var ranges = BuildExportRanges(library, director.EditingChain, out float seconds);
+            if (ranges.Count == 0)
+            { info.text = "请先从实拍页拍下至少一个镜头"; return; }
+            if (!ranges.Exists(range => ShotSubjectInFrame.Evaluate(range.Shot)))
             { info.text = "主体未入画，已取消导出（请重选机位或走位）"; return; }
 
             float previousTime = director.currentTime;
@@ -77,16 +114,28 @@ namespace ShotField.RuntimeUI
             if (table != null && previousMode == TabletopDirector.ScaleMode.TabletopMini)
                 table.SwitchMode(TabletopDirector.ScaleMode.Immersive1to1);
             if (wasPlaying) director.Pause();
-            info.text = "正在导出 16:9 视频…";
-            recorder.ExportTimeline(bench.library.ShotCamera, director.duration, director.Seek, (success, message) =>
+            var previousScene = library.CaptureSnapshot();
+            var previousCamera = library.CaptureCamera();
+            bool previousRoam = _roam != null && _roam.freeRoamEnabled;
+            if (_roam != null) _roam.freeRoamEnabled = false;
+            ExportMessage = $"正在导出 {ranges.Count} 个已拍镜头 · {seconds:0.#} 秒";
+            if (info != null) info.text = ExportMessage;
+            recorder.ExportTimeline(library.ShotCamera, seconds,
+                time => SeekExportFrame(library, director, ranges, time), (success, message) =>
             {
-                if (director != null)
+                if (director != null) director.Seek(previousTime);
+                if (library != null)
                 {
-                    director.Seek(previousTime);
-                    if (wasPlaying) director.Play();
+                    library.ApplySnapshot(previousScene);
+                    previousCamera.ApplyTo(library.ShotCamera);
                 }
+                if (_roam != null) _roam.freeRoamEnabled = previousRoam;
                 if (table != null && table.currentMode != previousMode) table.SwitchMode(previousMode);
-                if (info != null) info.text = success ? "视频已保存  |  " + message : "导出失败  |  " + message;
+                if (director != null && wasPlaying) director.Play();
+                // 切换尺度会重建出片页，旧 info 可能已销毁；值先落字段，重进页面由 BuildPage5Export 回填。
+                ExportMessage = success ? "视频已保存  |  " + message : "导出失败  |  " + message;
+                if (info != null) info.text = ExportMessage;
+                SetStatus(success ? "视频已保存" : "导出失败");
             });
         }
     }

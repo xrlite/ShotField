@@ -54,7 +54,7 @@ namespace ShotField.RuntimeUI
             var rt = (RectTransform)transform;
             rt.sizeDelta = PixelSize; rt.localScale = Vector3.one * 0.001f; rt.pivot = new Vector2(0.5f, 0.5f);
             var background = GetComponent<Image>();
-            background.color = new Color(0.11f, 0.12f, 0.14f, 0.88f); background.raycastTarget = false;
+            background.color = new Color32(35, 38, 43, 240); background.raycastTarget = false;
             Slot = GetComponent<BlockPanelSlot>(); Slot.panelId = CardId; Slot.sizeMeters = PixelSize * 0.001f; Slot.order = order;
             Slot.preferredDistance = CurrentDistance;
             var body = GetComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
@@ -73,8 +73,18 @@ namespace ShotField.RuntimeUI
                 new Vector2(0f, (PixelSize.y - 60f) * 0.5f), new Vector2(PixelSize.x, 60f));
             header.GetComponent<Image>().raycastTarget = false;
             var title = RuntimeUiFactory.CreateTmpLabel(header.transform, "Title", Title, 28,
-                new Vector2(-24f, 0f), new Vector2(PixelSize.x - 120f, 44f), Color.white);
+                new Vector2(-24f, 0f), new Vector2(PixelSize.x - 120f, 44f), new Color32(242, 239, 233, 255));
             title.alignment = TextAlignmentOptions.Left;
+            if (CardId == ThreeCardWorkspace.TimelineId)
+                RuntimeUiFactory.CreateTmpButton(header.transform, "CloseTimelineBtn", "收起",
+                    new Vector2(PixelSize.x * 0.5f - 52f, 0f), new Vector2(88f, 44f), onClick: CloseTimeline);
+        }
+        private void CloseTimeline()
+        {
+            var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
+            if (workspace?.GetCard(CardId) != this) return;
+            workspace.ToggleCard(CardId);
+            FindAnyObjectByType<DirectorDockPanel>()?.OpenTab(3);
         }
         private void BuildContent()
         {
@@ -89,9 +99,9 @@ namespace ShotField.RuntimeUI
             go.transform.SetParent(transform, false);
             var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.5f);
             rt.anchoredPosition = new Vector2(20f, -30f); rt.sizeDelta = new Vector2(40f, 120f);
-            go.GetComponent<Image>().color = new Color(0.95f, 0.64f, 0.24f, 0.90f);
+            go.GetComponent<Image>().color = new Color32(65, 69, 75, 242);
             var label = RuntimeUiFactory.CreateTmpLabel(go.transform, "Label", "缩放", 16,
-                Vector2.zero, new Vector2(40f, 120f), new Color(0.11f, 0.12f, 0.14f));
+                Vector2.zero, new Vector2(40f, 120f), new Color32(242, 239, 233, 255));
             label.alignment = TextAlignmentOptions.Center;
             go.GetComponent<BoxCollider>().size = new Vector3(40f, 120f, 20f);
             var body = go.GetComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
@@ -135,6 +145,8 @@ namespace ShotField.RuntimeUI
         public void RebindHead(Transform head)
         {
             HeadAnchor = head;
+            if (Canvas != null && head != null && head.TryGetComponent<Camera>(out var camera))
+                Canvas.worldCamera = camera;
             if (IsOpen) Layout();
         }
 

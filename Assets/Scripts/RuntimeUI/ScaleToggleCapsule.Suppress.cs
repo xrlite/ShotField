@@ -9,16 +9,41 @@ namespace ShotField.RuntimeUI
     public sealed partial class ScaleToggleCapsule
     {
         private CanvasGroup _group;
+        private CanvasGroup _welcomeGroup;
         private bool _suppressed;
         private Coroutine _fadeRoutine;
+        private SpatialLeftNavBar _leftNav;
 
-        /// <summary>收起/放回胶囊栏。由 LateUpdate 根据 WelcomeHubOverlay.IsOpen 驱动。</summary>
+        private void KeepControlsVisible()
+        {
+            var camera = Camera.main;
+            if (camera == null) return;
+            if (_leftNav != null)
+            {
+                var nav = (RectTransform)_leftNav.transform;
+                nav.anchoredPosition3D = new Vector3(-345f, 240f, -55f);
+                nav.position += DirectorDockPanel.ViewportCorrection(camera, nav.position, 0.30f, 0.70f);
+            }
+            if (_controls != null)
+                _controls.position += DirectorDockPanel.ViewportCorrection(camera, _controls.position, 0.20f, 0.64f);
+        }
+
+        private void SetHubSuppressed(bool on)
+        {
+            if (_welcomeGroup == null) _welcomeGroup = gameObject.AddComponent<CanvasGroup>();
+            if (_welcomeGroup.blocksRaycasts == !on) return;
+            _welcomeGroup.alpha = on ? 0f : 1f;
+            _welcomeGroup.blocksRaycasts = !on;
+            _welcomeGroup.interactable = !on;
+        }
+
+        /// <summary>工具卡只收起胶囊按钮。导航、工作台和设置仍可操作。</summary>
         public void SetSuppressed(bool on)
         {
             if (_group == null)
             {
-                _group = GetComponent<CanvasGroup>();
-                if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
+                if (_controls == null) return;
+                _group = _controls.gameObject.AddComponent<CanvasGroup>();
             }
             _suppressed = on;
             _group.blocksRaycasts = false;
@@ -38,7 +63,7 @@ namespace ShotField.RuntimeUI
                 yield return null;
             }
             _group.alpha = target;
-            // 淡入结束后才开射线：UiRaycastGuard 会把「alpha≈0 但仍挡射线」的组强制解锁且永不恢复。
+            // 淡入结束后才恢复按钮命中。
             bool on = target > 0.5f;
             _group.blocksRaycasts = on;
             _group.interactable = on;

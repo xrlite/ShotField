@@ -5,10 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 
 namespace ShotField.RuntimeUI
 {
-    /// <summary>
-    /// 空间大屏五步导演工作台：与手表快捷菜单职责分离，专注精密设置与全流程串联。
-    /// 5 个标签页：剧本建景 / 沙盘排演 / 1:1 演绎 / 剪辑导轨 / 导出成片。
-    /// </summary>
+    /// <summary>空间导演工作台，提供故事、摆场、实拍、剪辑和出片入口。</summary>
     public sealed partial class DirectorDockPanel : MonoBehaviour
     {
         private static readonly Color BgColor = new Color32(35, 38, 43, 240);
@@ -20,6 +17,7 @@ namespace ShotField.RuntimeUI
         private static readonly string[] TabNames = { "故事", "摆场", "实拍", "剪辑", "出片" };
 
         private GameObject _panel;
+        private BoxCollider _grabSurface;
         private readonly GameObject[] _pages = new GameObject[5];
         private readonly Image[] _tabImgs = new Image[5];
         private readonly TMP_Text[] _tabLabels = new TMP_Text[5];
@@ -31,60 +29,62 @@ namespace ShotField.RuntimeUI
 
         public static DirectorDockPanel Create(RectTransform parent)
         {
-            // 独立 Canvas：导演工作台不再共用胶囊栏那块 780x68 的射线画布，
-            // 避免大屏子面板在 XR 射线检测中落在根 Canvas 的交互区域之外。
             var parentCanvas = parent.GetComponentInParent<Canvas>();
             var canvasGo = new GameObject("DirectorDockCanvas", typeof(RectTransform), typeof(Canvas),
                 typeof(TrackedDeviceGraphicRaycaster));
             canvasGo.transform.SetParent(parent, false);
             var rt = (RectTransform)canvasGo.transform;
-            rt.localScale = Vector3.one;
+            // 2026-12-04：父级胶囊 scale=0.001 时面板只有 0.74×0.38m，头显里字小要凑近看。
+            // 放大 25%（→0.93×0.48m），中心位置不动。
+            rt.localScale = new Vector3(1.25f, 1.25f, 1.25f);
             rt.sizeDelta = new Vector2(740f, 382f);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = parentCanvas != null ? parentCanvas.worldCamera : Camera.main;
-            // 嵌套 Canvas 不开 overrideSorting 时 sortingOrder 会被父级吞掉（MCP 实测为 0），
-            // 三卡 3200+ 因此压住工作台。工作台显式抬到卡片之上，保持在锁定的让位位姿。
             canvas.overrideSorting = true;
             canvas.sortingOrder = 3300;
+            // 抓取碰撞体随面板显隐，避免收起时截住物体操作射线。
+            var box = canvasGo.GetComponent<BoxCollider>();
+            if (box == null) box = canvasGo.AddComponent<BoxCollider>();
+            box.center = Vector3.zero;
+            box.size = new Vector3(rt.sizeDelta.x, rt.sizeDelta.y, 6f);
+            if (canvasGo.GetComponent<Rigidbody>() == null) canvasGo.AddComponent<Rigidbody>();
+            if (canvasGo.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>() == null)
+                canvasGo.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (canvasGo.GetComponent<DirectorDockGrab>() == null) canvasGo.AddComponent<DirectorDockGrab>();
             var dock = canvasGo.AddComponent<DirectorDockPanel>();
+            dock._grabSurface = box;
             dock.Build(rt);
             return dock;
-        }
-
-        internal void PlaceForEye(Vector3 eyePosition)
-        {
-            // 眼位无效（追踪未就绪 / 传入零向量）时不动：本函数用 SetPositionAndRotation 立即跳位，
-            // 拿原点当眼位会先闪到脚下再跳回。只跳过定位，不影响 Toggle/OpenTab。
-            if (eyePosition.y < 0.30f || eyePosition.sqrMagnitude < 0.01f) return;
-            const float yawDegrees = 12f;
-            const float liftMeters = 0.10f;
-            var parent = transform.parent;
-            var yaw = Quaternion.Euler(0f, yawDegrees, 0f);
-            // The capsule pivot is already in front of the eye, so orbit the canvas around the eye.
-            var position = eyePosition + yaw * (parent.position - eyePosition) + Vector3.up * liftMeters;
-            transform.SetPositionAndRotation(position, yaw * parent.rotation);
         }
 
         public void Toggle()
         {
             if (_panel == null) return;
             bool next = !_panel.activeSelf;
-            _panel.SetActive(next);
+            SetPanelVisible(next);
             if (next && _activeTab < 0) SelectTab(0);
         }
 
         public void OpenTab(int index)
         {
             if (_panel == null) return;
-            if (Camera.main != null) PlaceForEye(Camera.main.transform.position);
-            _panel.SetActive(true);
+            // 2026-12-04：胶囊每帧会按自己的距离摆位，那个距离是为「胶囊里的小按钮」定的，
+            // 面板跟着它就被推得太远。面板有自己的抓取组件，直接让它落回视线正前 1.35m。
+            var grab = GetComponent<DirectorDockGrab>();
+            if (grab != null && !grab.ManualPlacement) grab.SnapInFront();
+            else if (Camera.main != null) PlaceForEye(Camera.main.transform.position);
+            SetPanelVisible(true);
             SelectTab(index);
         }
 
-        public void Close()
+        public void Close() => SetPanelVisible(false);
+
+        private void SetPanelVisible(bool visible)
         {
-            if (_panel != null) _panel.SetActive(false);
+            if (_panel == null) return;
+            _panel.SetActive(visible);
+            if (_grabSurface != null) _grabSurface.enabled = visible;
         }
 
         private void Build(RectTransform parent)
@@ -92,12 +92,28 @@ namespace ShotField.RuntimeUI
             _panel = RuntimeUiFactory.CreatePanel(parent, "DirectorDockPanel", BgColor,
                 new Vector2(0f, 360f), new Vector2(740f, 382f));
             var rect = (RectTransform)_panel.transform;
-            rect.anchoredPosition3D = new Vector3(0f, 360f, 500f);
-            rect.localScale = Vector3.one * 1.15f;
+            // 2026-12-04：原来 z=500/y=360 的偏移让面板中心比画布根往前多出 0.5m，
+            // 拖动和「居中」按画布根算距离时会算错。改成与画布根同心，面板中心即抓取中心。
+            rect.anchoredPosition3D = Vector3.zero;
+            // 内层不再额外放大：画布根已 ×1.25，两层叠起来面板世界宽 1.06m、1.35m 处占 43°，
+            // 头显里会顶到视野边缘。单层 1.25 后 0.925×0.478m，占 34° 才是可边看边操作的大小。
+            rect.localScale = Vector3.one;
             SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 36f);
+            _panel.GetComponent<Image>().raycastTarget = false;
             _panel.AddComponent<SpatialUiMotion>();
 
             BuildTabs(_panel.transform);
+
+            // 面板可自由拖动后需要一个回来的入口：右上角小圆钮，把窗口摆回视线正前方 1.05m。
+            var recenter = RuntimeUiFactory.CreateTmpButton(_panel.transform, "DockCenterBtn", "归位",
+                new Vector2(322f, 160f), new Vector2(58f, 36f), TabNormal,
+                () =>
+                {
+                    GetComponent<DirectorDockGrab>()?.SnapInFront();
+                    SetStatus("面板已回到视野正前方");
+                });
+            var centerLabel = recenter.GetComponentInChildren<TMP_Text>();
+            if (centerLabel != null) { centerLabel.fontSize = 17f; centerLabel.fontStyle = FontStyles.Bold; }
 
             _status = RuntimeUiFactory.CreateTmpLabel(_panel.transform, "DockStatus", "",
                 22, new Vector2(0f, -167f), new Vector2(688f, 38f), new Color(0.87f, 0.82f, 0.72f));
@@ -109,7 +125,7 @@ namespace ShotField.RuntimeUI
             BuildPage5Export(_pages[4].transform);
 
             SpatialUiMotion.AttachButtonMotion(_panel);
-            _panel.SetActive(false);
+            SetPanelVisible(false);
         }
 
         private void BuildTabs(Transform root)
@@ -118,11 +134,13 @@ namespace ShotField.RuntimeUI
             {
                 int idx = i;
                 var btn = RuntimeUiFactory.CreateTmpButton(root, "Tab_" + i, TabNames[i],
-                    new Vector2(-272f + i * 136f, 128f), new Vector2(116f, 47f),
+                    new Vector2(-280f + i * 130f, 118f), new Vector2(122f, 46f),
                     TabNormal, () => SelectTab(idx));
                 _tabImgs[i] = btn.GetComponent<Image>();
                 _tabLabels[i] = btn.GetComponentInChildren<TMP_Text>();
-                _tabLabels[i].fontSize = 26f;
+                // 26 号字在 116 宽的按钮里，中文两字加粗后左右各只剩 6px 余量，
+                // 头显里一有轻微视角倾斜就顶边被裁。降到 22 号、按钮放宽到 122。
+                _tabLabels[i].fontSize = 22f;
                 _tabLabels[i].fontStyle = FontStyles.Bold;
                 var page = RuntimeUiFactory.CreatePanel(root, "Page_" + i, new Color(0f, 0f, 0f, 0f),
                     new Vector2(0f, -17f), new Vector2(660f, 251f));
@@ -134,6 +152,9 @@ namespace ShotField.RuntimeUI
 
         private void SelectTab(int index)
         {
+            var cards = FindAnyObjectByType<ThreeCardWorkspace>();
+            if (cards != null && cards.IsOpen(ThreeCardWorkspace.TimelineId))
+                cards.ToggleCard(ThreeCardWorkspace.TimelineId);
             int nextTab = Mathf.Clamp(index, 0, 4);
             if (Application.isPlaying && _activeTab != nextTab)
             {
@@ -163,6 +184,12 @@ namespace ShotField.RuntimeUI
             if (background == TabActive) label.color = ActiveText;
             return button;
         }
+
+        /// <summary>
+        /// 出片页状态文案。导出会把沙盘切到 1:1，出片页 TMP 随之重建，旧的 info 引用变成已销毁对象，
+        /// 完成回调写不进去（2026-12-04 设备上只看到「正在导出…」永不结束）。值存字段，重进页面时回填。
+        /// </summary>
+        internal string ExportMessage;
 
         public void SetStatus(string msg)
         {

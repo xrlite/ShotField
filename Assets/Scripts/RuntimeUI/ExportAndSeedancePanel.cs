@@ -42,7 +42,7 @@ namespace ShotField.RuntimeUI
         {
             Debug.Log("[UI-CLICK] ExportLocalBtn");
             var workbench = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include);
-            var shot = workbench != null ? workbench.SelectedShot : null;
+            var shot = workbench != null ? (workbench.SelectedShot ?? workbench.library?.Latest) : null;
             if (shot == null)
                 return ReportExportError("先保存一个镜头，再导出参考包");
             if (workbench.monitor == null || workbench.monitor.sourceCamera == null || shot.camera == null)

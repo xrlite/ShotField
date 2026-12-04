@@ -38,10 +38,7 @@ namespace ShotField.RuntimeUI
         private void LateUpdate()
         {
             RebindEditorPreviewHead();
-            // 原 `Application.isEditor` 会让 Editor Play 也 return → 卡不跟随相机、d 漂移，舒适带崩到 [0,0]。
             if (!Application.isPlaying) return;
-
-            // 头部会随 XR 追踪移动；卡片不能只在打开瞬间钉在世界坐标。只追随未被抓取的卡，避免和拖拽打架。
             var cam = Camera.main;
             if (cam != null && _head != cam.transform)
             {
@@ -53,7 +50,6 @@ namespace ShotField.RuntimeUI
             if (AnyOpen && _registry != null && _head != null && !AnyGrabbed())
                 _registry.Layout();
         }
-
         private bool AnyGrabbed()
         {
             foreach (var card in _cards.Values)
@@ -124,6 +120,7 @@ namespace ShotField.RuntimeUI
             var card = GetCard(id);
             if (card == null) { LastNote = "未知卡片: " + id; Changed?.Invoke(); return; }
             card.SetOpen(!card.IsOpen);
+            if (card.IsOpen && id == TimelineId) CloseDirectorDock();
             if (card.IsOpen) { _registry?.Layout(); ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.CardOpened, card.transform.position); }
             AnyOpen = false;
             foreach (var c in _cards.Values) if (c != null && c.IsOpen) { AnyOpen = true; break; }
@@ -136,14 +133,17 @@ namespace ShotField.RuntimeUI
             var card = GetCard(id);
             if (card == null || card.IsOpen) return;
             card.SetOpen(true); _registry?.Layout(); AnyOpen = true;
+            if (id == TimelineId) CloseDirectorDock();
             ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.CardOpened, card.transform.position);
             LastNote = card.Title + " 已呼出";
             Debug.Log($"[UI-CLICK] ThreeCardWorkspace.ShowCard({id}) -> open=true");
             Changed?.Invoke();
         }
+        private static void CloseDirectorDock() => FindAnyObjectByType<DirectorDockPanel>()?.Close();
         public void ShowAll()
         {
             foreach (var card in _cards.Values) if (card != null) card.SetOpen(true);
+            if (IsOpen(TimelineId)) CloseDirectorDock();
             _registry?.Layout(); AnyOpen = true; LastNote = "三卡已呼出"; Changed?.Invoke();
         }
         public void HideAll()

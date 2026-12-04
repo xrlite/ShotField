@@ -130,6 +130,7 @@ namespace ShotField.RuntimeUI
         private void TickPanelPose(bool snap)
         {
             _diagFrame++;
+            CheckEmulatorStartupPose();
             if (_diagFrame == 30 || _diagFrame == 150 || _diagFrame == 600) DiagPose(_diagFrame);
             if (snap) { FollowHead(true); return; }
             if (_reposing) { StepRepose(); return; }

@@ -37,47 +37,13 @@ namespace ShotField.RuntimeUI
             if (_shooter == null) _shooter = GetComponent<CameraShootingConsole>() ?? gameObject.AddComponent<CameraShootingConsole>();
         }
 
-        private void BuildPage1ScriptAndScene(Transform p)
-        {
-            EnsureControllers();
-            _scriptField = RuntimeUiFactory.CreateTmpInputField(p, "DockScript",
-                WelcomeHubProjectState.PendingScriptText, new Vector2(648f, 55f), 600);
-            _scriptField.textComponent.fontSize = 24f;
-            ((RectTransform)_scriptField.transform).anchoredPosition = new Vector2(0f, 78f);
-            var ph = RuntimeUiFactory.CreateTmpLabel(_scriptField.transform, "Placeholder",
-                "写下你的创意或剧本…",
-                24, Vector2.zero, new Vector2(628f, 48f), new Color(0.76f, 0.79f, 0.82f, 1f));
-            ph.alignment = TextAlignmentOptions.Left;
-            _scriptField.placeholder = ph;
-            _breakdownInfo = RuntimeUiFactory.CreateTmpLabel(p, "BreakdownInfo",
-                "写下创意或剧本，拆出人物和镜头。未接入在线 AI 时使用本地提案。", 20, new Vector2(0f, 18f), new Vector2(648f, 62f));
-            _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本", new Vector2(-220f, -69f), new Vector2(204f, 48f), TabActive,
-                onClick: async () =>
-                {
-                    if (_assembler.IsAnalyzing) return;
-                    _parseScriptButton.interactable = false;
-                    SetStatus(string.Empty);
-                    _breakdownInfo.text = "正在拆解剧本…";
-                    try { _breakdownInfo.text = await _assembler.AnalyzeScriptAsync(_scriptField.text); }
-                    finally { _parseScriptButton.interactable = true; }
-                });
-            CreateDockButton(p, "GenSceneBtn", "准备关键道具", new Vector2(0f, -69f), new Vector2(192f, 48f),
-                onClick: async () =>
-                {
-                    SetStatus(string.Empty);
-                    _breakdownInfo.text = "正在准备道具…";
-                    _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(null);
-                });
-            CreateDockButton(p, "GoStep2Btn", "前往摆场", new Vector2(220f, -69f), new Vector2(192f, 48f), null, () => SelectTab(1));
-        }
-
         private void BuildPage2TabletopRoam(Transform p)
         {
             EnsureControllers();
-            var label = RuntimeUiFactory.CreateTmpLabel(p, "RoamInfo",
+            RuntimeUiFactory.CreateTmpLabel(p, "RoamInfo",
                 "选演员后点地面。绿色可走，红色不可达。", 24, new Vector2(0f, 64f), new Vector2(648f, 58f));
             CreateDockButton(p, "ToggleRoamBtn", "演员自由走位", new Vector2(-220f, -24f), new Vector2(204f, 48f),
-                onClick: () => { bool on = _roam.ToggleFreeRoam(); label.text = $"演员自由走位已{(on ? "开启" : "暂停")}"; SetStatus(label.text); });
+                onClick: () => { bool on = _roam.ToggleFreeRoam(); SetStatus($"演员自由走位已{(on ? "开启" : "暂停")}"); });
             CreateDockButton(p, "ShrinkTabletopBtn", "缩小沙盘", new Vector2(-52f, -24f), new Vector2(94f, 48f),
                 onClick: () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(0.8f) != true) SetStatus("请先打开沙盘"); });
             CreateDockButton(p, "EnlargeTabletopBtn", "放大沙盘", new Vector2(52f, -24f), new Vector2(94f, 48f),
@@ -125,20 +91,16 @@ namespace ShotField.RuntimeUI
         private void BuildPage3Performance(Transform p)
         {
             EnsureControllers();
-            var info = RuntimeUiFactory.CreateTmpLabel(p, "PerfInfo",
+            RuntimeUiFactory.CreateTmpLabel(p, "PerfInfo",
                 "一键选景别，或展开 1/2/3 机位与变焦拍摄。", 20, new Vector2(0f, 108f), new Vector2(648f, 36f));
             CreateDockButton(p, "PresetWide", "全景交代", new Vector2(-246f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(0)));
             CreateDockButton(p, "PresetTwo", "双人对话", new Vector2(-82f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(1)));
             CreateDockButton(p, "PresetClose", "紧张特写", new Vector2(82f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(2)));
             CreateDockButton(p, "PresetFollow", "跟拍主角", new Vector2(246f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(3)));
             CreateDockButton(p, "PossessBtn", "附身表演 / 停止", new Vector2(-160f, 10f), new Vector2(278f, 44f), null,
-                () => { info.text = _perf.TogglePossessRecord(); SetStatus(info.text); });
+                () => SetStatus(_perf.TogglePossessRecord()));
             CreateDockButton(p, "CaptureTakeBtn", "拍下当前机位", new Vector2(160f, 10f), new Vector2(278f, 44f), TabActive,
-                () =>
-                {
-                    info.text = CaptureDirectorShot();
-                    SetStatus(info.text);
-                });
+                () => SetStatus(CaptureDirectorShot()));
             CreateDockButton(p, "Cam1Btn", "1号机位", new Vector2(-246f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(0)));
             CreateDockButton(p, "Cam2Btn", "2号机位", new Vector2(-82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(1)));
             CreateDockButton(p, "Cam3Btn", "3号机位", new Vector2(82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(2)));
@@ -162,6 +124,7 @@ namespace ShotField.RuntimeUI
                     workspace.ToggleCard(ThreeCardWorkspace.TimelineId);
                     var timeline = card.GetComponent<TimelineCardView>();
                     SetStatus(TimelineStatusText(card.IsOpen, timeline));
+                    if (card.IsOpen) Close();
                 });
             CreateDockButton(p, "PlayTlBtn", "顺序播放镜头", new Vector2(0f, -28f), new Vector2(204f, 48f), TabActive,
                 onClick: () => { FindAnyObjectByType<DirectorTimeline>()?.Play(); SetStatus("正在串联播放时间轴"); });
@@ -172,13 +135,14 @@ namespace ShotField.RuntimeUI
         {
             EnsureControllers();
             var info = RuntimeUiFactory.CreateTmpLabel(p, "ExportInfo",
-                "导出 16:9 视频，或保存参考包继续创作。", 22, new Vector2(0f, 47f), new Vector2(648f, 67f));
+                string.IsNullOrEmpty(ExportMessage) ? "导出 16:9 视频，或保存参考包继续创作。" : ExportMessage,
+                22, new Vector2(0f, 47f), new Vector2(648f, 67f));
             CreateDockButton(p, "ExportVideoBtn", "导出 16:9 MP4", new Vector2(-220f, -70f), new Vector2(204f, 49f), TabActive,
-                () => ExportDirectorVideo(info));
+                () => { Debug.Log("[UI-CLICK] ExportVideoBtn"); ExportDirectorVideo(info); });
             CreateDockButton(p, "ExportLocalBtn", "导出镜头参考包", new Vector2(0f, -70f), new Vector2(204f, 49f), null,
-                () => { info.text = _export.ExportLocalReferencePackage(); SetStatus(""); });
+                () => { ExportMessage = info.text = _export.ExportLocalReferencePackage(); SetStatus(""); });
             CreateDockButton(p, "SubmitAiBtn", "交给 AI 生成", new Vector2(220f, -70f), new Vector2(204f, 49f),
-                onClick: async () => { SetStatus("正在连接生成服务…"); info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(""); });
+                onClick: async () => { SetStatus("正在连接生成服务…"); ExportMessage = info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(""); });
         }
 
         /// <summary>

@@ -17,12 +17,16 @@ namespace ShotField.RuntimeUI
         /// 走到一起后谁也走不开，观感就是"两个人撞在一块卡住"。</summary>
         public float minActorSeparation = 0.90f;
 
+        private const float ViewerClearance = 0.90f;
+        private NavMeshPath _roamPath;
         private float _nextTick;
         private TabletopDirector _tabletop;
         private ActorPossessionController _possession;
 
         private void Awake()
         {
+            // NavMeshPath 不能在 MonoBehaviour 构造/字段初始化阶段 new（Unity 会抛 InitializeNavMeshPath 异常），
+            // 放在 Awake 也偶发被判成构造上下文，改为首次使用时惰性创建。
             _tabletop = FindAnyObjectByType<TabletopDirector>();
             _possession = FindAnyObjectByType<ActorPossessionController>();
             _nextTick = Time.time + 1.5f;
@@ -38,6 +42,7 @@ namespace ShotField.RuntimeUI
         private void Update()
         {
             if (!freeRoamEnabled || Time.time < _nextTick) return;
+            if (_roamPath == null) _roamPath = new NavMeshPath();
             _nextTick = Time.time + Random.Range(minWaitSeconds, maxWaitSeconds);
 
             var all = ActorSelection.All;
@@ -60,12 +65,44 @@ namespace ShotField.RuntimeUI
                     Vector3 candidate = nav.transform.position + offset;
                     if (!NavMesh.SamplePosition(candidate, out var hit, 1.5f, NavMesh.AllAreas)) continue;
                     if (!nav.CanStandAt(hit.position, 0.10f, out _)) continue;
-                    if (Crowded(all, nav, hit.position)) continue;
+                    if (Crowded(all, nav, hit.position) || CrossesViewer(nav, hit.position)) continue;
                     nav.MoveTo(hit.position, false);
                     break;
                 }
             }
         }
+
+        private bool CrossesViewer(ActorNavigator nav, Vector3 target)
+        {
+            if (_tabletop == null || _tabletop.currentMode != TabletopDirector.ScaleMode.Immersive1to1)
+                return false;
+            var camera = Camera.main;
+            if (camera == null) return false;
+            var viewer = Flat(camera.transform.position);
+            var start = Flat(nav.transform.position);
+            float startDistance = Vector3.Distance(start, viewer);
+            var end = Flat(target);
+            if ((end - viewer).sqrMagnitude < ViewerClearance * ViewerClearance) return true;
+            if (!nav.agent.CalculatePath(target, _roamPath) || _roamPath.status != NavMeshPathStatus.PathComplete)
+                return true;
+            // If the viewer walked close to an actor, still allow the actor to move away.
+            float clearance = Mathf.Min(ViewerClearance, Mathf.Max(0f, startDistance - .025f));
+            foreach (var corner in _roamPath.corners)
+            {
+                end = Flat(corner);
+                var segment = end - start;
+                float distance = segment.sqrMagnitude;
+                if (distance > .0001f)
+                {
+                    float t = Mathf.Clamp01(Vector3.Dot(viewer - start, segment) / distance);
+                    if ((start + segment * t - viewer).sqrMagnitude < clearance * clearance) return true;
+                }
+                start = end;
+            }
+            return false;
+        }
+
+        private static Vector3 Flat(Vector3 point) => new Vector3(point.x, 0f, point.z);
 
         private bool Crowded(System.Collections.Generic.IReadOnlyList<ActorNavigator> all, ActorNavigator self, Vector3 target)
         {

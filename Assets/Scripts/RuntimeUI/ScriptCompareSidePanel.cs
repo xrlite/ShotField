@@ -89,7 +89,7 @@ namespace ShotField.RuntimeUI
         {
             string raw = string.IsNullOrWhiteSpace(WelcomeHubProjectState.PendingScriptText)
                 ? "【原始剧本】\n尚未输入剧本"
-                : "【原始剧本】\n" + WelcomeHubProjectState.PendingScriptText;
+                : "【原始剧本】\n" + TmpGlyph.Safe(WelcomeHubProjectState.PendingScriptText);
             if (_rawScriptText != null) _rawScriptText.text = raw;
             if (_reviewText != null) _reviewText.text = "【双导演校阅】\n" + LatestReviewSummary;
         }

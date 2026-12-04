@@ -97,7 +97,8 @@ namespace ShotField.RuntimeUI
             RebuildClips();
             _playhead = Panel(root, "Playhead", Vector2.zero, new Vector2(2f, TrackHeight + TrackPitch * (LayerNames.Length - 1)), PaperWhite).GetComponent<Image>();
             _playhead.raycastTarget = false;
-            _noteLabel = Label(root, "TimelineNote", $"轨道 {ActiveTrackCount}/{LayerNames.Length}  |  {LastNote}", new Vector2(0f, -197f), new Vector2(550f, 32f), 16, new Color(0.72f, 0.74f, 0.78f));
+            // D2：与主状态栏同口径——分子真有内容的轨数、分母启用轨数，措辞统一为「有内容 X/Y 轨」。
+            _noteLabel = Label(root, "TimelineNote", FormatNote(LastNote), new Vector2(0f, -197f), new Vector2(550f, 32f), 16, new Color(0.72f, 0.74f, 0.78f));
             RefreshPlayhead();
         }
 
@@ -138,7 +139,9 @@ namespace ShotField.RuntimeUI
             return true;
         }
 
-        private bool Note(string note) { LastNote = note; if (_noteLabel != null) _noteLabel.text = note; return false; }
+        // D2-P1：口径统一到唯一出口，任何 note 更新都保留「有内容 X/Y 轨」前缀。
+        private string FormatNote(string note) => $"有内容 {TrackRowWithClipCount}/{ActiveTrackCount} 轨  |  {note}";
+        private bool Note(string note) { LastNote = note; if (_noteLabel != null) _noteLabel.text = FormatNote(note); return false; }
 
         public int GetDropIndex(int from, PointerEventData data)
         {

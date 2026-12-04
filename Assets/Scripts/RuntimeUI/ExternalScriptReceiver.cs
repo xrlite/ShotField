@@ -74,6 +74,8 @@ namespace ShotField.RuntimeUI
             if (string.IsNullOrWhiteSpace(rawScript)) return false;
 
             LastImportedScript = rawScript;
+            // P0-2：导入结果过去只落在字段里，运行期 UI 无消费者，用户永远看到空输入框。推到欢迎页待用剧本。
+            WelcomeHubProjectState.SetExternalDraft(rawScript);
             if (_parser == null) _parser = DeepSeekConfig.CreateParser(LabFeatureFlags.OfflineDemo);
 
             bool offline = LabFeatureFlags.OfflineDemo || !DeepSeekConfig.Load().IsConfigured;

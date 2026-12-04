@@ -29,6 +29,7 @@ namespace ShotField.RuntimeUI
         private TMP_Text _stabLabel;
         private SteadicamDriver _steadicam;
         private DirectorDockPanel _dock;
+        private bool _dockWasOpen;
         private ThreeCardWorkspace _cards;
         private RectTransform _controls;
         private TabletopDirector.ScaleMode _lastMode = (TabletopDirector.ScaleMode)(-1);
@@ -76,9 +77,9 @@ namespace ShotField.RuntimeUI
                 new Vector2(128f, 0f), new Vector2(116f, 48f), OnRecenterClicked);
             var dock = _dock = DirectorDockPanel.Create(rt);
             var settings = XrAiConnectionView.Create(rt);
-            SpatialLeftNavBar.Create(rt, dock, settings);
+            _leftNav = SpatialLeftNavBar.Create(rt, dock, settings);
             CreateButton(_controls, "DockBtn", "工作台", SecondaryColor, WarmWhite,
-                new Vector2(248f, 0f), new Vector2(102f, 48f), () => { if (XrAiConnectionView.IsAnyPanelOpen && !dock.IsOpen) settings.Toggle(); dock.Toggle(); });
+                new Vector2(248f, 0f), new Vector2(102f, 48f), () => { settings.Close(); dock.Toggle(); });
 
             PlaceInComfortZone();
         }
@@ -127,12 +128,10 @@ namespace ShotField.RuntimeUI
             // 首屏只留一条路：欢迎浮层存在期间胶囊栏闭嘴（它自己 Bootstrap、无延迟，否则第 0 秒就能点到
             // 「回到 1:20 沙盘」，比主入口早两秒多）。用 IsOpen 自检，避免两家 Bootstrap 顺序不确定。
             bool hubOpen = WelcomeHubOverlay.IsOpen;
-            // B5：三卡打开时胶囊栏一并让位 —— 否则 1.05 m 的胶囊栏横在卡下沿，和卡投影重叠。
-            // 与欢迎浮层同一套 _suppressed 通道，退出条件为「两者都不在」。
             bool cardsOpen = _cards != null && (_cards.IsOpen(ThreeCardWorkspace.TimelineId) ||
                 _cards.IsOpen(ThreeCardWorkspace.DrawerId));
-            bool suppressed = hubOpen || cardsOpen;
-            if (suppressed != _suppressed) SetSuppressed(suppressed);
+            SetHubSuppressed(hubOpen);
+            if (cardsOpen != _suppressed) SetSuppressed(cardsOpen);
             if (_tabletop != null && _tabletop.currentMode != _lastMode)
             {
                 _lastMode = _tabletop.currentMode;
@@ -174,9 +173,14 @@ namespace ShotField.RuntimeUI
                 : Vector3.Lerp(transform.position, target, Time.deltaTime * 8f);
             Vector3 look = transform.position - _head.position;
             if (look.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
-            if (_dock != null) _dock.PlaceForEye(_head.position);
+            // 2026-12-04：原来每帧都调 PlaceForEye，面板被死死钉在固定位，抓都抓不住。
+            // 改成只在「关→开」那一刻摆一次，之后位置归用户（DirectorDockGrab 负责拖拽）。
+            bool dockOpen = _dock != null && _dock.IsOpen;
+            if (_dock != null && dockOpen && !_dockWasOpen) _dock.PlaceForEye(_head.position);
+            _dockWasOpen = dockOpen;
             if (_controls != null)
-                _controls.anchoredPosition3D = _dock != null && _dock.IsOpen ? new Vector3(0f, -190f, 90f) : Vector3.zero;
+                _controls.anchoredPosition3D = _dock != null && _dock.IsOpen ? new Vector3(0f, -260f, 180f) : Vector3.zero;
+            KeepControlsVisible();
         }
 
         private void ResolveRefs()

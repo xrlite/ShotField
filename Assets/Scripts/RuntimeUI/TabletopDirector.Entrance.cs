@@ -55,7 +55,13 @@ namespace ShotField.RuntimeUI
                 Vector3 separation = Vector3.ProjectOnPlane(actor.transform.position - head.position, Vector3.up);
                 if (separation.sqrMagnitude >= 1.6f * 1.6f) continue;
                 if (!actor.TryClearEntrance(head.position, forward))
-                    Debug.LogWarning($"[StageEntry] no reachable stand-in for {actor.name}");
+                {
+                    Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+                    Vector3 fallback = head.position + forward * 1.9f + right * 0.65f;
+                    fallback.y = actor.transform.position.y;
+                    actor.transform.position = fallback;
+                    Debug.LogWarning($"[StageEntry] fallback stand-in for {actor.name} -> {fallback:F2}");
+                }
             }
         }
     }

@@ -31,10 +31,11 @@ namespace ShotField.RuntimeUI
                 typeof(TrackedDeviceGraphicRaycaster));
             go.transform.SetParent(capsuleRoot, false);
             var rt = (RectTransform)go.transform;
-            rt.localScale = Vector3.one;
-            rt.sizeDelta = new Vector2(132f, 360f);
-            rt.anchoredPosition3D = new Vector3(-430f, 215f, -45f);
-            rt.localRotation = Quaternion.Euler(0f, -8f, 0f);
+            // 与导演机面板同步放大 25%，否则两栏视觉比例失衡。
+            rt.localScale = new Vector3(1.25f, 1.25f, 1.25f);
+            rt.sizeDelta = new Vector2(132f, 400f);
+            rt.anchoredPosition3D = new Vector3(-345f, 240f, -55f);
+            rt.localRotation = Quaternion.Euler(0f, -5f, 0f);
 
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
@@ -42,6 +43,10 @@ namespace ShotField.RuntimeUI
             // 与 DirectorDockCanvas 同理由：嵌套 Canvas 必须 overrideSorting，否则导航末项被三卡射线压住。
             canvas.overrideSorting = true;
             canvas.sortingOrder = 3302;
+
+            // 2026-12-04：导航条不放抓取。它挂在 scale=0.001 的胶囊下、由 ScaleToggleCapsule
+            // 每帧算显隐与位置，一旦被摘出来就会与胶囊的显示逻辑打架（实测摘出来后整条消失）。
+            // 可拖的只有导演机主面板这一块，导航保持跟随。
 
             var nav = go.AddComponent<SpatialLeftNavBar>();
             nav._dock = dock;
@@ -62,9 +67,11 @@ namespace ShotField.RuntimeUI
             for (int i = 0; i < StepLabels.Length; i++)
             {
                 int idx = i;
-                float y = 132f - i * 52f;
+                // 2026-12-04：原 104×44px（10.4×4.4cm）比 VR 舒适触控下限还低，
+                // 模拟器点「故事/摆场/实拍」常只出 hover 不出 press；抬到 5.6cm 并拉开节距。
+                float y = 150f - i * 62f;
                 var btn = RuntimeUiFactory.CreateTmpButton(_panel.transform, "Nav_" + i, StepLabels[i],
-                    new Vector2(0f, y), new Vector2(104f, 44f), ItemNormal, () => OnStepClicked(idx));
+                    new Vector2(0f, y), new Vector2(104f, 56f), ItemNormal, () => OnStepClicked(idx));
                 _btnImgs[i] = btn.GetComponent<Image>();
                 _btnLabels[i] = btn.GetComponentInChildren<TMP_Text>();
                 _btnLabels[i].fontSize = 18f;
@@ -73,7 +80,7 @@ namespace ShotField.RuntimeUI
             }
 
             var setBtn = RuntimeUiFactory.CreateTmpButton(_panel.transform, "Nav_Settings", "设置",
-                new Vector2(0f, -128f), new Vector2(104f, 44f), ItemNormal, OnSettingsClicked);
+                new Vector2(0f, -160f), new Vector2(104f, 56f), ItemNormal, OnSettingsClicked);
             var setLbl = setBtn.GetComponentInChildren<TMP_Text>();
             setLbl.fontSize = 16f;
             setLbl.color = WarmWhite;
@@ -81,7 +88,7 @@ namespace ShotField.RuntimeUI
 
         private void OnStepClicked(int idx)
         {
-            if (_settings != null && XrAiConnectionView.IsAnyPanelOpen) _settings.Toggle();
+            if (_settings != null) _settings.Close();
             if (_dock == null) return;
             if (_dock.IsOpen && _selected == idx)
             {

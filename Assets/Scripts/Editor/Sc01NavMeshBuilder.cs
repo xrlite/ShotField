@@ -60,36 +60,47 @@ namespace ShotField.EditorTools
 
         public static void BakeFloorNavMesh()
         {
-            string[] obstacles = { "CoffeeTable", "Sofa", "Chair", "Plant", "HighCabinet", "ShoeCabinet", "Fridge" };
-            foreach (var obs in obstacles)
+            var blockout = HierarchySearch.FindDeep("SC01_Blockout")?.gameObject;
+            bool wasBlockoutActive = blockout == null || blockout.activeSelf;
+            var disabledObstacles = new System.Collections.Generic.List<NavMeshObstacle>();
+            if (blockout != null && !wasBlockoutActive) blockout.SetActive(true);
+            try
             {
-                var t = HierarchySearch.FindDeep(obs); if (t == null) continue;
-                var mod = t.GetComponent<NavMeshModifier>(); if (!mod) mod = t.gameObject.AddComponent<NavMeshModifier>();
-                mod.overrideArea = true; mod.area = 1; mod.applyToChildren = true;
-                var o = t.GetComponent<NavMeshObstacle>(); if (!o) o = t.gameObject.AddComponent<NavMeshObstacle>();
-                if (t.TryGetComponent<BoxCollider>(out var box)) { o.shape = NavMeshObstacleShape.Box; o.center = box.center; o.size = box.size; }
-                o.carving = true;
-            }
-            foreach (var ign in new[] { "STUDIO_Boundary", "STUDIO_OpenEdge" })
-            {
-                var t = HierarchySearch.FindDeep(ign); if (t == null) continue;
-                var mod = t.GetComponent<NavMeshModifier>(); if (!mod) mod = t.gameObject.AddComponent<NavMeshModifier>();
-                mod.ignoreFromBuild = true; mod.applyToChildren = true;
-            }
-            var floor = (HierarchySearch.FindDeep("Floor") ?? HierarchySearch.FindDeep("Ground"))?.gameObject; if (floor == null) return;
-            var surface = floor.GetComponent<NavMeshSurface>(); if (!surface) surface = floor.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.Volume; surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            if (!floor.TryGetComponent<BoxCollider>(out var floorCollider))
-                throw new System.InvalidOperationException("SC01 Floor needs an enabled collider for the bake.");
-            Physics.SyncTransforms();
-            var volume = floorCollider.bounds;
-            volume.Encapsulate(new Vector3(volume.center.x, volume.max.y + 2.8f, volume.center.z));
-            volume.Expand(new Vector3(0.2f, 0.5f, 0.2f));
-            surface.center = Quaternion.Inverse(floor.transform.rotation) * (volume.center - floor.transform.position);
-            surface.size = volume.size;
-            surface.BuildNavMesh();
-            var baked = surface.navMeshData;
-            if (!baked) throw new System.InvalidOperationException("SC01 NavMesh baking produced no data.");
+                string[] obstacles = { "CoffeeTable", "Sofa", "Chair", "Plant", "HighCabinet", "ShoeCabinet", "Fridge" };
+                foreach (var obs in obstacles)
+                {
+                    var t = HierarchySearch.FindDeep(obs); if (t == null) continue;
+                    var mod = t.GetComponent<NavMeshModifier>(); if (!mod) mod = t.gameObject.AddComponent<NavMeshModifier>();
+                    mod.overrideArea = true; mod.area = 1; mod.applyToChildren = true;
+                    var o = t.GetComponent<NavMeshObstacle>(); if (!o) o = t.gameObject.AddComponent<NavMeshObstacle>();
+                    if (t.TryGetComponent<BoxCollider>(out var box)) { o.shape = NavMeshObstacleShape.Box; o.center = box.center; o.size = box.size; }
+                    o.carving = true;
+                    if (o.enabled) { o.enabled = false; disabledObstacles.Add(o); }
+                }
+                foreach (var ign in new[] { "STUDIO_Boundary", "STUDIO_OpenEdge" })
+                {
+                    var t = HierarchySearch.FindDeep(ign); if (t == null) continue;
+                    var mod = t.GetComponent<NavMeshModifier>(); if (!mod) mod = t.gameObject.AddComponent<NavMeshModifier>();
+                    mod.ignoreFromBuild = true; mod.applyToChildren = true;
+                }
+                var floor = (HierarchySearch.FindDeep("Floor") ?? HierarchySearch.FindDeep("Ground"))?.gameObject; if (floor == null) return;
+                var surface = floor.GetComponent<NavMeshSurface>(); if (!surface) surface = floor.AddComponent<NavMeshSurface>();
+                surface.collectObjects = CollectObjects.Volume; surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+                if (!floor.TryGetComponent<BoxCollider>(out var floorCollider))
+                    throw new System.InvalidOperationException("SC01 Floor needs an enabled collider for the bake.");
+                Physics.SyncTransforms();
+                var volume = floorCollider.bounds;
+                volume.Encapsulate(new Vector3(volume.center.x, volume.max.y + 2.8f, volume.center.z));
+                volume.Expand(new Vector3(0.2f, 0.5f, 0.2f));
+                surface.center = Quaternion.Inverse(floor.transform.rotation) * (volume.center - floor.transform.position);
+                surface.size = volume.size;
+                surface.BuildNavMesh();
+                var baked = surface.navMeshData;
+                if (!baked) throw new System.InvalidOperationException("SC01 NavMesh baking produced no data.");
+                var tri = NavMesh.CalculateTriangulation();
+                Debug.Log($"[NavMeshBuilder] Volume={volume.size:F2} Triangulation vertices={tri.vertices.Length} indices={tri.indices.Length}");
+                if (tri.vertices.Length < 12)
+                    throw new System.InvalidOperationException($"SC01 NavMesh too small/empty: vertices={tri.vertices.Length}");
             var existing = AssetDatabase.LoadAssetAtPath<NavMeshData>(NavDataPath);
             if (existing)
             {
@@ -99,8 +110,14 @@ namespace ShotField.EditorTools
                 surface.AddData();
                 EditorUtility.SetDirty(existing);
             }
-            else AssetDatabase.CreateAsset(baked, NavDataPath);
-            Debug.Log("[NavMeshBuilder] NavMeshSurface successfully baked on " + floor.name);
+                else AssetDatabase.CreateAsset(baked, NavDataPath);
+                Debug.Log("[NavMeshBuilder] NavMeshSurface successfully baked on " + floor.name);
+            }
+            finally
+            {
+                foreach (var o in disabledObstacles) if (o != null) o.enabled = true;
+                if (blockout != null && !wasBlockoutActive) blockout.SetActive(false);
+            }
         }
 
         private static Material GetOrCreateMaterial(string path, Color col, string name)

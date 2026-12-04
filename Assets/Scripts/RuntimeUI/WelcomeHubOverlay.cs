@@ -109,9 +109,13 @@ namespace ShotField.RuntimeUI
 
         private void OnNewIdeaClicked()
         {
-            WelcomeHubProjectState.BeginNewIdea(nonInterior: false);
+            // P0-2：外部分享进来的剧本不要被清空成空框，直接带入。
+            string carried = WelcomeHubProjectState.TakeExternalDraft();
+            bool hasCarried = !string.IsNullOrEmpty(carried);
+            WelcomeHubProjectState.BeginNewIdea(carried, nonInterior: hasCarried);
             OpenWorkspace(TabletopDirector.ScaleMode.Immersive1to1);
-            FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput("", WelcomeHubProjectState.NewIdeaStatus);
+            FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(carried,
+                hasCarried ? "已带入外部导入的剧本，可直接点「拆解剧本」" : WelcomeHubProjectState.NewIdeaStatus);
         }
 
         private void OnSelectLetterDemo()
@@ -137,7 +141,7 @@ namespace ShotField.RuntimeUI
                 RestoreTimelineShots();
                 OpenWorkspace(WelcomeHubProjectState.IsNonInteriorScope
                     ? TabletopDirector.ScaleMode.TabletopMini : TabletopDirector.ScaleMode.Immersive1to1);
-                FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(WelcomeHubProjectState.PendingScriptText, status);
+                FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(TmpGlyph.Safe(WelcomeHubProjectState.PendingScriptText), status);
                 return;
             }
             if (_statusLabel != null) _statusLabel.text = status;

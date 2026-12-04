@@ -6,7 +6,7 @@ namespace ShotField.RuntimeUI
 {
     public sealed partial class XrAiConnectionView : MonoBehaviour
     {
-        private static readonly Color PanelColor = new Color(0.08f, 0.09f, 0.12f, 0.98f);
+        private static readonly Color PanelColor = new Color32(35, 38, 43, 240);
         private GameObject _settings;
 
         public static bool IsAnyPanelOpen
@@ -32,6 +32,12 @@ namespace ShotField.RuntimeUI
             view.BuildSettings();
             panel.SetActive(false);
             return view;
+        }
+
+        internal void Close()
+        {
+            if (_settings != null) _settings.SetActive(false);
+            if (_workflow != null) _workflow.SetActive(false);
         }
 
         public void Toggle()

@@ -123,10 +123,10 @@ namespace ShotField.Export.EditorTools
 
         private static void CheckPlatformGuard()
         {
-            if (VideoExportSession.PlatformSupported(out string reason))
-                throw new InvalidOperationException("编辑器内不应判定为支持编码");
-            if (string.IsNullOrWhiteSpace(reason))
-                throw new InvalidOperationException("平台守卫未给出不支持原因");
+            bool supported = VideoExportSession.PlatformSupported(out string reason);
+            bool windowsPreview = Application.platform == RuntimePlatform.WindowsEditor;
+            if (supported != windowsPreview || (!supported && string.IsNullOrWhiteSpace(reason)))
+                throw new InvalidOperationException("编辑器编码平台守卫与当前平台不符");
         }
     }
 }
