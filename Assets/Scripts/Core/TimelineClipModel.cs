@@ -115,8 +115,8 @@ namespace ShotField.Core
                 clipId = shot.shotId,
                 shotId = shot.shotId,
                 primaryLayer = TimelineTrackLayer.Camera,
-                durationSeconds = shot.trajectory?.totalDuration > 0f
-                    ? shot.trajectory.totalDuration : draft >= 0 ? ClipDuration(clips[draft]) : 5f,
+                durationSeconds = Mathf.Max(shot.take?.duration ?? 0f, shot.trajectory?.totalDuration > 0f
+                    ? shot.trajectory.totalDuration : draft >= 0 ? ClipDuration(clips[draft]) : 5f),
                 intent = shot.intent
             };
             if (draft >= 0) clips[draft] = replacement;

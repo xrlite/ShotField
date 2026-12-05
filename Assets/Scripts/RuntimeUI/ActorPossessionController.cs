@@ -29,6 +29,7 @@ namespace ShotField.RuntimeUI
         private float _recordTimer = 0f;
         private float _playbackTimer = 0f;
         private const float SampleInterval = 1f / 30f;
+        private ActorPerformanceClip _clipBeforeRecording;
 
         public bool IsRecording => currentState == State.Recording;
         public bool IsPossessing => possessedActor != null && currentState != State.Idle;
@@ -49,11 +50,11 @@ namespace ShotField.RuntimeUI
             leftHandAnchor = leftHand;
             rightHandAnchor = rightHand;
 
-            _ikDriver = actor.GetComponent<HumanoidThreePointIkDriver>();
-            if (_ikDriver == null) _ikDriver = actor.AddComponent<HumanoidThreePointIkDriver>();
+            if (_ikDriver != null) _ikDriver.ikActive = false;
+            _ikDriver = HumanoidThreePointIkDriver.ForActor(actor.transform);
 
             float actorEyeH = 1.6f;
-            var anim = actor.GetComponent<Animator>();
+            var anim = _ikDriver != null ? _ikDriver.Animator : null;
             if (anim != null && anim.isHuman)
             {
                 var eyeBone = anim.GetBoneTransform(HumanBodyBones.Head);
@@ -63,19 +64,22 @@ namespace ShotField.RuntimeUI
             scaleRatio = Mathf.Clamp(userH / Mathf.Max(0.5f, actorEyeH), 0.7f, 1.4f);
 
             currentState = State.Rehearsing;
-            _ikDriver.ikActive = true;
         }
 
         public void StartRecording(string clipId = "Perf_01")
         {
-            if (possessedActor == null) return;
+            if (possessedActor == null || IsRecording) return;
+            _clipBeforeRecording = activeClip;
+            var marker = possessedActor.GetComponent<SemanticMarker>();
             activeClip = new ActorPerformanceClip
             {
                 clipId = clipId,
-                actorId = possessedActor.name,
+                actorId = marker != null && !string.IsNullOrEmpty(marker.markerId)
+                    ? marker.markerId : possessedActor.name,
                 scaleRatio = scaleRatio
             };
             _recordTimer = 0f;
+            activeClip.AddFrame(ReadTrackedFrame(0f));
             currentState = State.Recording;
             FindAnyObjectByType<ThreeCardWorkspace>()?.SetRecordingFocus(true);
         }
@@ -83,10 +87,30 @@ namespace ShotField.RuntimeUI
         public void StopRecording()
         {
             if (currentState != State.Recording) return;
+            if (activeClip != null && activeClip.duration < _recordTimer)
+                activeClip.AddFrame(ReadTrackedFrame(_recordTimer));
             currentState = State.Idle;
+            _clipBeforeRecording = null;
             FindAnyObjectByType<ThreeCardWorkspace>()?.SetRecordingFocus(false);
             if (activeClip != null && activeClip.Count >= 2)
                 ActorTakePlayer.PublishRecordedTake(activeClip.ToActorTake());
+        }
+
+        public void FinishRecording(bool keep)
+        {
+            if (!IsRecording) return;
+            if (keep)
+            {
+                StopRecording();
+                StartReplay(activeClip);
+                return;
+            }
+
+            var previous = _clipBeforeRecording;
+            activeClip = null;
+            StopRecording();
+            activeClip = previous;
+            Unpossess();
         }
 
         public void StartReplay(ActorPerformanceClip clip)
@@ -99,49 +123,64 @@ namespace ShotField.RuntimeUI
 
         public void Unpossess()
         {
+            if (IsRecording)
+            {
+                FinishRecording(false);
+                return;
+            }
             if (_ikDriver != null) _ikDriver.ikActive = false;
             possessedActor = null;
             currentState = State.Idle;
         }
 
+        internal static Transform FindTrackedHand(string objectName) =>
+            UnityEngine.XR.XRSettings.isDeviceActive ? GameObject.Find(objectName)?.transform : null;
+
+        private PerformancePoseFrame ReadTrackedFrame(float time)
+        {
+            var root = possessedActor.transform;
+            var targets = PerformanceTargets.None;
+            if (headAnchor != null) targets |= PerformanceTargets.Head;
+            if (leftHandAnchor != null) targets |= PerformanceTargets.LeftHand;
+            if (rightHandAnchor != null) targets |= PerformanceTargets.RightHand;
+            return new PerformancePoseFrame
+            {
+                time = time, rootPosition = root.position, rootRotation = root.rotation,
+                hasExplicitTargets = true, trackedTargets = targets,
+                headPosition = headAnchor != null ? headAnchor.position : Vector3.zero,
+                headRotation = headAnchor != null ? headAnchor.rotation : Quaternion.identity,
+                leftHandPosition = leftHandAnchor != null ? leftHandAnchor.position : Vector3.zero,
+                leftHandRotation = leftHandAnchor != null ? leftHandAnchor.rotation : Quaternion.identity,
+                rightHandPosition = rightHandAnchor != null ? rightHandAnchor.position : Vector3.zero,
+                rightHandRotation = rightHandAnchor != null ? rightHandAnchor.rotation : Quaternion.identity
+            };
+        }
+
         private void Update()
         {
-            if (possessedActor == null || _ikDriver == null) return;
+            if (possessedActor == null) return;
 
             if (currentState == State.Rehearsing || currentState == State.Recording)
             {
-                if (headAnchor != null) _ikDriver.headPosition = headAnchor.position;
-                if (leftHandAnchor != null)
-                {
-                    _ikDriver.leftHandPosition = leftHandAnchor.position;
-                    _ikDriver.leftHandRotation = leftHandAnchor.rotation;
-                }
-                if (rightHandAnchor != null)
-                {
-                    _ikDriver.rightHandPosition = rightHandAnchor.position;
-                    _ikDriver.rightHandRotation = rightHandAnchor.rotation;
-                }
-
-                if (currentState == State.Recording && activeClip != null)
-                {
-                    _recordTimer += Time.deltaTime;
-                    if (activeClip.Count == 0 || _recordTimer - activeClip.duration >= SampleInterval)
-                    {
-                        var root = possessedActor.transform;
-                        activeClip.AddFrame(_recordTimer, root.position, root.rotation,
-                            _ikDriver.headPosition, Quaternion.identity,
-                            _ikDriver.leftHandPosition, _ikDriver.leftHandRotation,
-                            _ikDriver.rightHandPosition, _ikDriver.rightHandRotation);
-                    }
-                }
+                if (currentState == State.Recording) _recordTimer += Time.deltaTime;
+                var frame = ReadTrackedFrame(_recordTimer);
+                if (_ikDriver != null) _ikDriver.ApplyGoals(frame);
+                if (currentState == State.Recording && activeClip != null &&
+                    _recordTimer - activeClip.duration >= SampleInterval)
+                    activeClip.AddFrame(frame);
             }
             else if (currentState == State.Replaying && activeClip != null)
             {
                 _playbackTimer += Time.deltaTime;
                 if (_playbackTimer > activeClip.duration) _playbackTimer = activeClip.duration;
                 var frame = activeClip.Evaluate(_playbackTimer);
-                _ikDriver.ApplyFrame(frame);
-                if (_playbackTimer >= activeClip.duration) currentState = State.Idle;
+                if (_ikDriver != null) _ikDriver.ApplyFrame(frame);
+                else possessedActor.transform.SetPositionAndRotation(frame.rootPosition, frame.rootRotation);
+                if (_playbackTimer >= activeClip.duration)
+                {
+                    if (_ikDriver != null) _ikDriver.ikActive = false;
+                    currentState = State.Idle;
+                }
             }
         }
     }

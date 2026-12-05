@@ -41,6 +41,17 @@ namespace ShotField.RuntimeUI
             StartCoroutine(Run());
         }
 
+        public void DismissImmediate()
+        {
+            StopAllCoroutines();
+            if (_wordmark != null) _wordmark.alpha = 0f;
+            if (_overlay != null)
+            {
+                Destroy(_overlay.gameObject);
+                _overlay = null;
+            }
+        }
+
         public void CaptureAt(float progress)
         {
             if (!_played)
@@ -118,6 +129,8 @@ namespace ShotField.RuntimeUI
                 : RenderMode.WorldSpace;
             canvas.worldCamera = camera;
             canvas.sortingOrder = 10000;
+            // 设备端开场层锁进世界：挂在相机下会跟着头部追踪逐帧走位，和身后的实体拱门错开，看上去就是在漂。
+            if (canvas.renderMode == RenderMode.WorldSpace) go.transform.SetParent(null, true);
             Debug.Log($"[BrandMoment] overlay-ready mode={canvas.renderMode} camera={camera.name}");
             SetPalette();
             _wordmark = BuildWordmark(go);

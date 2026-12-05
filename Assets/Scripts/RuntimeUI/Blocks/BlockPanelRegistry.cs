@@ -21,6 +21,8 @@ namespace ShotField.RuntimeUI
         [Tooltip("该板首选的距离档（米）。>0 时 Layout 用它而不是全局档位；拖拽吸附结束会写回。")]
         public float preferredDistance;
 
+        internal bool HasUserPlacement { get; set; }
+
         public string Id => string.IsNullOrEmpty(panelId) ? name : panelId;
     }
 
@@ -103,14 +105,17 @@ namespace ShotField.RuntimeUI
             for (int i = 0; i < _slots.Count; i++)
             {
                 var slot = _slots[i];
+                if (slot.HasUserPlacement) continue;
                 float yaw = baseYaw + (i - center) * panelSpacingDeg;
                 if (_slots.Count == 1 && slot.Id == ThreeCardWorkspace.TimelineId) yaw += 8f;
-                Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
 
                 // B4（B 路，2026-12-01 拍板）：取消 timeline 的 +0.25 特判，三卡统一落在 headPos.y − verticalDrop。
                 // 距离改由每张卡自己的 preferredDistance 决定（timeline 1.045 / monitor·drawer 0.90），
                 // 没设过的板回落到全局 currentStepIndex 档位，行为与旧版一致。
                 float distance = slot.preferredDistance > 0.01f ? slot.preferredDistance : fallbackDistance;
+                if (_slots.Count == 1 && slot.Id == ThreeCardWorkspace.MonitorId)
+                    yaw += FitMonitorOffset(slot.sizeMeters.x, distance);
+                Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
                 Vector3 pos = headPos + yawRot * Vector3.forward * distance;
                 float pitchDrop = Mathf.Clamp(headAnchor.forward.y, -0.58f, 0f) * distance;
                 pos.y = headPos.y - verticalDrop + pitchDrop;
@@ -124,6 +129,14 @@ namespace ShotField.RuntimeUI
 
                 slot.transform.SetPositionAndRotation(pos, rot);
             }
+        }
+
+        private float FitMonitorOffset(float width, float distance)
+        {
+            if (!headAnchor.TryGetComponent<Camera>(out var camera)) return 22f;
+            float halfFov = Mathf.Atan(Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f) * camera.aspect);
+            float halfCard = Mathf.Atan2(width * 0.5f, distance);
+            return Mathf.Clamp((halfFov - halfCard) * Mathf.Rad2Deg - 5f, 0f, 28f);
         }
 
         /// <summary>把某块板的当前位置吸附到最近的距离档，返回吸附后的位置。</summary>

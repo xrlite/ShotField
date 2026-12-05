@@ -61,10 +61,10 @@ namespace ShotField.RuntimeUI
                 if (!ShotPackageExporter.VerifyZipPackage(path, out var entries) ||
                     !entries.Exists(entry => entry.EndsWith(".png", StringComparison.OrdinalIgnoreCase)))
                     return ReportExportError("导出失败：参考包校验未通过（缺少护照、清单或参考帧）");
-                // 2026-11-29 视觉轮 C：绝对路径属开发细节，只写日志不上屏。
+                // 2026-12-05 A4-4：屏上给出真实落盘路径（含文件名），导出后用户才知道去哪找。
                 Debug.Log($"[Export] 参考包已写入 {path}（{entries.Count} 项）｜{message}");
                 ShotField.Core.AudioDirector.PlaySfx(ShotField.Core.SfxId.ExportComplete, transform.position);
-                return LastStatus = "参考包已保存 · 在本机文件的 ShotField 文件夹";
+                return LastStatus = "参考包已保存\n" + path;
             }
             catch (Exception ex)
             {

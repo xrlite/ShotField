@@ -32,7 +32,7 @@ namespace ShotField.RuntimeUI
         private void BuildReviewWall(Transform root)
         {
             RuntimeUiFactory.CreateTmpButton(root, "ReviewWallBtn", "回看墙",
-                new Vector2(240f, -164f), new Vector2(108f, 40f), onClick: ToggleReviewWall);
+                new Vector2(126f, 180f), new Vector2(92f, 36f), onClick: ToggleReviewWall);
             _reviewPanel = RuntimeUiFactory.CreatePanel(root, "ShotReviewWall",
                 new Color(0.075f, 0.085f, 0.105f, 0.99f), new Vector2(0f, 12f), new Vector2(588f, 312f));
             RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Title", "回看画面墙", 20,

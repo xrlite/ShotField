@@ -7,7 +7,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace ShotField.RuntimeUI
 {
     /// <summary>独立 WorldSpace 积木卡：壳、抓取、边缘缩放、距离吸附与注册。</summary>
-    public sealed class SpatialBlockCard : MonoBehaviour
+    public sealed partial class SpatialBlockCard : MonoBehaviour
     {
         public string CardId { get; private set; } = "";
         public string Title { get; private set; } = "";
@@ -24,6 +24,7 @@ namespace ShotField.RuntimeUI
         public float MaxDistance = 3.00f;
         public float[] DistanceSteps = { 0.50f, 0.70f, 0.80f, 0.90f, 1.05f, 1.20f, 2.00f, 3.00f };
         private XRGrabInteractable _grab;
+        private Pose _grabStart;
         private RectTransform _gripBand;
         public event System.Action<Vector2> Resized;
         public static SpatialBlockCard Create(Transform parent, string id, string title,
@@ -36,10 +37,6 @@ namespace ShotField.RuntimeUI
             go.transform.SetParent(parent, false);
             var card = go.GetComponent<SpatialBlockCard>();
             card.CardId = id; card.Title = title; card.PixelSize = pixelSize;
-            // B4（按 12-01 主理人指令改）：不重排数组，只在原 6 档里补 0.90 / 1.05 两档（见 :25 字段初值）；
-            // 每卡的默认落点改到新档（timeline 1.05 / monitor·drawer 0.90）。
-            // 注意：距离档在 Create() 里显式赋值，**不依赖字段初值** —— 场景里确有 6 个序列化过的
-            // SpatialBlockCard（都在两套待删残留子树里），字段初值会被它们的序列化值覆盖，而本行不会。
             bool timeline = id == ThreeCardWorkspace.TimelineId;
             card.CurrentDistance = timeline ? 1.05f : 0.90f;
             card.Registry = registry; card.HeadAnchor = headAnchor;
@@ -68,6 +65,7 @@ namespace ShotField.RuntimeUI
             _grab.selectEntered.AddListener(OnGrabEnter); _grab.selectExited.AddListener(OnGrabExit);
             BuildHeader(); BuildContent(); BuildScaleHandle();
         }
+
         private void BuildHeader()
         {
             var header = RuntimeUiFactory.CreatePanel(transform, "GripBand",
@@ -121,7 +119,6 @@ namespace ShotField.RuntimeUI
         {
             if (!IsOpen || Registry == null) return;
             Registry.Layout();
-            // B4：以卡自己的 preferredDistance 为准，Registry.CurrentDistance 只作回落。
             CurrentDistance = Slot != null && Slot.preferredDistance > 0.01f ? Slot.preferredDistance : Registry.CurrentDistance;
         }
         public void SetSize(Vector2 size)
@@ -144,47 +141,6 @@ namespace ShotField.RuntimeUI
             }
             Registry?.Layout();
             Resized?.Invoke(PixelSize);
-        }
-        public void SetDistance(float distance)
-        {
-            if (HeadAnchor == null) return;
-            CurrentDistance = Mathf.Clamp(distance, MinDistance, MaxDistance);
-            if (Slot != null) Slot.preferredDistance = CurrentDistance;
-            Vector3 dir = transform.position - HeadAnchor.position;
-            if (dir.sqrMagnitude < 0.0001f) dir = HeadAnchor.forward;
-            transform.position = HeadAnchor.position + dir.normalized * CurrentDistance; FaceHead();
-        }
-        public void Snap()
-        {
-            if (DistanceSteps == null || DistanceSteps.Length == 0) return;
-            float nearest = DistanceSteps[0]; float delta = Mathf.Abs(CurrentDistance - nearest);
-            for (int i = 1; i < DistanceSteps.Length; i++)
-            {
-                float candidate = Mathf.Abs(CurrentDistance - DistanceSteps[i]);
-                if (candidate < delta) { nearest = DistanceSteps[i]; delta = candidate; }
-            }
-            SetDistance(nearest);
-        }
-        public void RebindHead(Transform head)
-        {
-            HeadAnchor = head;
-            if (Canvas != null && head != null && head.TryGetComponent<Camera>(out var camera))
-                Canvas.worldCamera = camera;
-            if (IsOpen) Layout();
-        }
-
-        public void FaceHead()
-        {
-            if (HeadAnchor == null) return;
-            Vector3 away = transform.position - HeadAnchor.position; away.y = 0f;
-            if (away.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
-        }
-        private void OnGrabEnter(SelectEnterEventArgs args) => IsGrabbed = true;
-        private void OnGrabExit(SelectExitEventArgs args)
-        {
-            IsGrabbed = false;
-            CurrentDistance = HeadAnchor != null ? Vector3.Distance(HeadAnchor.position, transform.position) : CurrentDistance;
-            Snap();
         }
         private void OnDestroy()
         {

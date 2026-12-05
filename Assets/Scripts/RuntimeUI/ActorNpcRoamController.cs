@@ -65,7 +65,8 @@ namespace ShotField.RuntimeUI
                     Vector3 candidate = nav.transform.position + offset;
                     if (!NavMesh.SamplePosition(candidate, out var hit, 1.5f, NavMesh.AllAreas)) continue;
                     if (!nav.CanStandAt(hit.position, 0.10f, out _)) continue;
-                    if (Crowded(all, nav, hit.position) || CrossesViewer(nav, hit.position)) continue;
+                    if (Crowded(all, nav, hit.position) || CrossesViewer(nav, hit.position) ||
+                        CrossesActor(nav, all, hit.position)) continue;
                     nav.MoveTo(hit.position, false);
                     break;
                 }
@@ -98,6 +99,32 @@ namespace ShotField.RuntimeUI
                     if ((start + segment * t - viewer).sqrMagnitude < clearance * clearance) return true;
                 }
                 start = end;
+            }
+            return false;
+        }
+
+        /// <summary>落点够远还不够：去落点的路若从别的演员身边擦过去，观感仍是"两个人撞在一块"。
+        /// 已经贴得很近时放行，让它走得出困境。</summary>
+        private bool CrossesActor(ActorNavigator nav, System.Collections.Generic.IReadOnlyList<ActorNavigator> all, Vector3 target)
+        {
+            if (nav.agent == null || !nav.agent.CalculatePath(target, _roamPath) ||
+                _roamPath.status != NavMeshPathStatus.PathComplete) return false;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var other = all[i];
+                if (other == null || other == nav || !other.gameObject.activeInHierarchy) continue;
+                var start = Flat(nav.transform.position);
+                var otherFlat = Flat(other.transform.position);
+                if ((start - otherFlat).sqrMagnitude < minActorSeparation * minActorSeparation) continue;
+                foreach (var corner in _roamPath.corners)
+                {
+                    var end = Flat(corner);
+                    var segment = end - start;
+                    float length = segment.sqrMagnitude;
+                    float t = length > .0001f ? Mathf.Clamp01(Vector3.Dot(otherFlat - start, segment) / length) : 0f;
+                    if ((start + segment * t - otherFlat).sqrMagnitude < minActorSeparation * minActorSeparation) return true;
+                    start = end;
+                }
             }
             return false;
         }

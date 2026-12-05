@@ -17,9 +17,11 @@ namespace ShotField.RuntimeUI
                 Vector2.zero, new Vector2(400f, 54f), DarkInk, FontStyle.Bold)
                 .overflowMode = TextOverflowModes.Overflow;
             bool hasSaved = WelcomeHubProjectState.HasSavedProject();
-            CreateSecondary(parent, "CasesBtn", "开始教程", "跟着案例拍一遍", hasSaved ? -142f : 0f, () => ShowCasesView(true));
-            if (hasSaved)
-                CreateSecondary(parent, "ContinueBtn", "继续之前的剧本", "恢复本机保存的进度", 142f, OnContinueClicked);
+            // 三入口常驻（V4.0）：没存档时「继续」不消失，改为置灰 + 说明，避免入口时有时无。
+            CreateSecondary(parent, "CasesBtn", "开始教程", "跟着案例拍一遍", -142f, () => ShowCasesView(true));
+            var resume = CreateSecondary(parent, "ContinueBtn", "继续我的项目",
+                hasSaved ? "恢复本机保存的进度" : "还没有项目，从创意或案例开始", 142f, OnContinueClicked);
+            if (!hasSaved) DimEntry(resume);
             var skip = CreateWelcomeTarget(parent, "SkipGuideBtn", new Vector2(240f, -142f), new Vector2(170f, 52f),
                 () => { FirstRunOperationCard.MarkGuideSkipped(); OpenWorkspace(TabletopDirector.ScaleMode.Immersive1to1); });
             SpatialGlass.Apply(skip.GetComponent<Image>(), EntryBg, 22f);
@@ -28,6 +30,7 @@ namespace ShotField.RuntimeUI
 
         private static void RestoreTimelineShots()
         {
+            if (WelcomeHubProjectState.RestoreProjectTimeline()) return;
             var library = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include)?.library;
             var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
             var timeline = workspace?.GetCard(ThreeCardWorkspace.TimelineId)?.GetComponent<TimelineCardView>();
@@ -46,7 +49,7 @@ namespace ShotField.RuntimeUI
             return (RectTransform)go.transform;
         }
 
-        private static void CreateSecondary(Transform parent, string name, string title, string subtitle,
+        private static RectTransform CreateSecondary(Transform parent, string name, string title, string subtitle,
             float x, UnityEngine.Events.UnityAction action)
         {
             var target = CreateWelcomeTarget(parent, name, new Vector2(x, -53f), new Vector2(266f, 62f), action,
@@ -55,6 +58,17 @@ namespace ShotField.RuntimeUI
             RuntimeUiFactory.CreateTmpLabel(target, "EntryTitle", title, 20, new Vector2(0f, 12f), new Vector2(250f, 34f), WarmWhite)
                 .overflowMode = TextOverflowModes.Overflow;
             RuntimeUiFactory.CreateTmpLabel(target, "Sub", subtitle, 16, new Vector2(0f, -14f), new Vector2(250f, 24f), WarmWhite);
+            return target;
+        }
+
+        /// <summary>空态入口：按钮不可点、底色与文字降为中性灰，仍保持可见与可读（≥7:1 不追，空态只求不误导）。</summary>
+        private static void DimEntry(RectTransform target)
+        {
+            target.GetComponent<Button>().interactable = false;
+            var image = target.GetComponent<Image>();
+            image.color = new Color(image.color.r, image.color.g, image.color.b, image.color.a * 0.55f);
+            var gray = new Color32(168, 170, 174, 255);
+            foreach (var label in target.GetComponentsInChildren<TMP_Text>()) label.color = gray;
         }
     }
 }

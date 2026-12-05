@@ -173,6 +173,7 @@ namespace ShotField.RuntimeUI
 
         private void CloseOverlay()
         {
+            FindAnyObjectByType<FirstScreenBrandMoment>()?.DismissImmediate();
             IsOpen = false;
             Destroy(gameObject);
         }

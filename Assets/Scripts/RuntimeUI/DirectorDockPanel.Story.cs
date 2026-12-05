@@ -39,12 +39,7 @@ namespace ShotField.RuntimeUI
                 });
             _localStoryModeLabel = localOnly.GetComponentInChildren<TMP_Text>();
             CreateDockButton(p, "SaveStoryBtn", "保存项目", new Vector2(0f, -58f), new Vector2(192f, 44f),
-                onClick: () =>
-                {
-                    if (string.IsNullOrWhiteSpace(_scriptField.text)) { SetStatus("先写下一句故事"); return; }
-                    WelcomeHubProjectState.SaveProjectMetadata(_scriptField.text, WelcomeHubProjectState.IsNonInteriorScope);
-                    SetStatus("项目已保存");
-                });
+                onClick: SaveProjectFromDock);
             _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本", new Vector2(-220f, -116f), new Vector2(204f, 48f), TabActive,
                 onClick: async () =>
                 {
@@ -62,7 +57,8 @@ namespace ShotField.RuntimeUI
                     _breakdownInfo.text = "正在准备道具…";
                     _breakdownInfo.text = await _assembler.GenerateOrSpawnScenePropAsync(null, _localStoryOnly);
                 });
-            CreateDockButton(p, "GoStep2Btn", "前往摆场", new Vector2(220f, -116f), new Vector2(192f, 48f), null, () => SelectTab(1));
+            // 左移到中右位：右下角留给固定三键位（返回/撤销/保存）。
+            CreateDockButton(p, "GoStep2Btn", "前往摆场", new Vector2(20f, -116f), new Vector2(192f, 48f), null, () => SelectTab(1));
         }
     }
 }

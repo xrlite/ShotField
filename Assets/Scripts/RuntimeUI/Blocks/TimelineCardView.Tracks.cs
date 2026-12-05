@@ -33,6 +33,7 @@ namespace ShotField.RuntimeUI
         };
 
         private readonly RectTransform[] _layerTracks = new RectTransform[5];
+        private readonly RectTransform[] _trackLabels = new RectTransform[5];
         private TimelineTrackLayer _activeLayer = TimelineTrackLayer.Camera;
 
         public TimelineTrackLayer ActiveLayer => _activeLayer;
@@ -101,17 +102,23 @@ namespace ShotField.RuntimeUI
         private float _timeZoom = 1f;
 
         private void ToggleFoldEmptyTracks() { _foldEmptyTracks = !_foldEmptyTracks; BuildContent(); Note(_foldEmptyTracks ? "已折叠空轨" : "已展开五轨"); }
-        private void CycleTimeZoom() { _timeZoom = _timeZoom < 1.4f ? 1.5f : (_timeZoom < 1.9f ? 2f : 1f); BuildContent(); Note($"时间尺度 {_timeZoom:0.#}x"); }
+        private void CycleTimeZoom()
+        {
+            _timeZoom = _timeZoom < 1.4f ? 1.5f : (_timeZoom < 1.9f ? 2f : 1f);
+            _timeOffset = Mathf.Clamp(NormalizedTime - VisibleTimeFraction * 0.5f, 0f, 1f - VisibleTimeFraction);
+            BuildContent();
+            Note($"时间尺度 {_timeZoom:0.#}x");
+        }
 
-        private void BuildLayerTracks(Transform root)
+        private void BuildLayerTracks(Transform root, Transform strip)
         {
             for (int i = 0; i < LayerNames.Length; i++)
             {
                 float y = TrackTop - i * TrackPitch;
-                var lbl = Label(root, "TrackLabel_" + i, LayerNames[i], new Vector2(-315f, y), new Vector2(76f, TrackHeight), 16);
-                _layerTracks[i] = Panel(root, "Track_" + i, new Vector2(TrackCenter, y),
-                    new Vector2(TrackWidth * _timeZoom, TrackHeight), TrackRowBg);
-                lbl.name = "TrackLabel_" + i;
+                _trackLabels[i] = Label(root, "TrackLabel_" + i, LayerNames[i],
+                    new Vector2(-315f, y), new Vector2(76f, TrackHeight), 16).rectTransform;
+                _layerTracks[i] = Panel(strip, "Track_" + i, new Vector2(0f, y),
+                    new Vector2(StripWidth, TrackHeight), TrackRowBg);
             }
             _track = _layerTracks[0];
         }
@@ -119,12 +126,16 @@ namespace ShotField.RuntimeUI
         private void BuildRuler(Transform root)
         {
             float total = Model?.TotalDuration ?? 60f;
-            for (int i = 0; i <= 4; i++)
+            int divisions = _timeZoom > 1f ? 8 : 4;
+            for (int i = 0; i <= divisions; i++)
             {
-                float x = TrackCenter - TrackWidth * 0.5f + TrackWidth * i / 4f;
+                float progress = i / (float)divisions;
+                float x = StripWidth * (progress - 0.5f);
                 Panel(root, "Tick", new Vector2(x, 118f), new Vector2(2f, 10f), new Color(0.5f, 0.52f, 0.56f));
-                Label(root, "Time", (total * i / 4f).ToString("0.#"), new Vector2(x, 139f), new Vector2(60f, 22f), 14);
+                float labelX = Mathf.Clamp(x, 30f - StripWidth * 0.5f, StripWidth * 0.5f - 30f);
+                Label(root, "Time", (total * progress).ToString("0.#"), new Vector2(labelX, 137f), new Vector2(60f, 34f), 16);
             }
+            AddRulerInput(root);
         }
 
         private void RebuildClips()
@@ -140,21 +151,29 @@ namespace ShotField.RuntimeUI
                 if (clip == null) continue;
                 int primary = Mathf.Clamp((int)clip.primaryLayer, 0, _layerTracks.Length - 1);
                 float duration = Mathf.Max(0.1f, clip.durationSeconds);
-                float width = TrackWidth * duration / total;
-                float x = TrackWidth * Model.StartTime(i) / total + (width - TrackWidth) * 0.5f;
+                float width = StripWidth * duration / total;
+                float x = StripWidth * Model.StartTime(i) / total + (width - StripWidth) * 0.5f;
                 var kind = (TimelineTrackLayer)primary;
                 occupied[primary] = true;
                 _clipRects[i] = BuildClipBlock(clip, i, kind, x, width, kind == _activeLayer);
                 if (clip.actorTake != null && Application.isPlaying)
                     Debug.Log($"[Timeline] clip={clip.clipId} layer={kind} row={primary} take={clip.actorTake.takeId} frames={clip.actorTake.Count}");
             }
+            int nextRow = 0;
             for (int i = 0; i < _layerTracks.Length; i++)
             {
+                bool visible = !_foldEmptyTracks || occupied[i];
+                var track = _layerTracks[i];
+                var label = _trackLabels[i];
+                track.gameObject.SetActive(visible);
+                label.gameObject.SetActive(visible);
+                if (!visible) continue;
+                float y = TrackTop - nextRow++ * TrackPitch;
+                track.anchoredPosition = new Vector2(0f, y);
+                label.anchoredPosition = new Vector2(label.anchoredPosition.x, y);
                 if (!occupied[i])
-                {
-                    if (_foldEmptyTracks) _layerTracks[i].gameObject.SetActive(false);
-                    else Label(_layerTracks[i], "Empty", "无内容", Vector2.zero, new Vector2(180f, TrackHeight), 16, EmptyText);
-                }
+                    Label(label.parent, "Empty_" + i, "无内容",
+                        new Vector2(TrackCenter - TrackWidth * 0.5f + 72f, y), new Vector2(128f, TrackHeight), 16, EmptyText);
             }
         }
     }

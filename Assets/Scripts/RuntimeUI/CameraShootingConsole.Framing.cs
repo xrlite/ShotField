@@ -38,6 +38,7 @@ namespace ShotField.RuntimeUI
             if (stage != null && stage.cameraMarks != null && slot >= 0 && slot < stage.cameraMarks.Length)
             {
                 var mark = stage.cameraMarks[slot];
+                if (slot == 2 && TryFrameCaseCloseup(mark, out position, out lookAt)) return;
                 position = mark.position;
                 lookAt = position + mark.forward * 3f;
                 return;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using ShotField.Core;
 using UnityEngine;
@@ -6,119 +7,193 @@ using UnityEngine.XR.Hands;
 namespace ShotField.RuntimeUI
 {
     public enum BoneControlOwner { None, Playback, PossessLive, PuppetEdit }
+    internal enum PuppetPoseTarget { Root, Head, LeftHand, RightHand }
 
-    /// <summary>木偶式表演精修控制器：暂停时刻微调根朝向、手部IK、脚底接地与能力探测，严格互斥控制权。</summary>
     public sealed class PuppetRefinementController : MonoBehaviour
     {
-        public BoneControlOwner ControlOwner { get; private set; } = BoneControlOwner.None;
+        public BoneControlOwner ControlOwner { get; private set; }
         public bool IsEditing => ControlOwner == BoneControlOwner.PuppetEdit;
-        public float EditNormalizedTime { get; private set; }
-
+        public float EditNormalizedTime => _workingClip != null && _workingClip.duration > 0f ? FrameTime / _workingClip.duration : 0f;
+        internal int FrameNumber => _editIndex + 1;
+        internal int FrameCount => _workingClip?.Count ?? 0;
+        internal float FrameTime => _editFrame.time;
         private GameObject _actor;
         private HumanoidThreePointIkDriver _ik;
-        private ActorPerformanceClip _originalClip;
         private ActorPerformanceClip _workingClip;
         private PerformancePoseFrame _editFrame;
+        private PerformancePoseFrame _priorGoals;
+        private Pose _priorRoot;
+        private bool _priorIkActive;
         private int _editIndex;
 
         public static string ProbeTrackingCapabilities()
         {
             var subsystems = new List<XRHandSubsystem>();
             SubsystemManager.GetSubsystems(subsystems);
-            bool handSubsystem = subsystems.Count > 0;
-            bool handRunning = false;
-            foreach (var s in subsystems) if (s != null && s.running) { handRunning = true; break; }
-            bool picoMotionType = System.Type.GetType("Unity.XR.PXR.PXR_MotionTracking, Unity.XR.PICO") != null;
-            bool picoEyeType = System.Type.GetType("Unity.XR.PXR.PXR_EyeTracking, Unity.XR.PICO") != null;
-            return $"xrHands={handSubsystem}(run={handRunning}) picoBody={picoMotionType} picoEye={picoEyeType}";
+            bool handRunning = subsystems.Exists(s => s != null && s.running);
+            bool picoMotionType = Type.GetType("Unity.XR.PXR.PXR_MotionTracking, Unity.XR.PICO") != null;
+            bool picoEyeType = Type.GetType("Unity.XR.PXR.PXR_EyeTracking, Unity.XR.PICO") != null;
+            return $"xrHands={subsystems.Count > 0}(run={handRunning}) picoBody={picoMotionType} picoEye={picoEyeType}";
         }
 
         public bool BeginEdit(GameObject actor, ActorPerformanceClip clip, float normalizedTime)
         {
-            if (actor == null || clip == null || clip.Count == 0) return false;
-            if (ControlOwner == BoneControlOwner.PossessLive) return false;
-
+            if (actor == null || clip == null || clip.Count == 0 || IsEditing) return false;
+            _ik = HumanoidThreePointIkDriver.ForActor(actor.transform);
+            if (_ik == null) return false;
             _actor = actor;
-            _ik = actor.GetComponent<HumanoidThreePointIkDriver>() ?? actor.AddComponent<HumanoidThreePointIkDriver>();
-            _originalClip = clip;
-            _workingClip = CloneClip(clip);
-            EditNormalizedTime = Mathf.Clamp01(normalizedTime);
-            _editIndex = Mathf.Clamp(Mathf.RoundToInt(EditNormalizedTime * (_workingClip.Count - 1)), 0, _workingClip.Count - 1);
-            _editFrame = _workingClip.frames[_editIndex];
-
+            _priorRoot = new Pose(actor.transform.position, actor.transform.rotation);
+            _priorGoals = _ik.ReadGoals();
+            _priorIkActive = _ik.ikActive;
+            _workingClip = new ActorPerformanceClip
+            {
+                clipId = "Pose_" + Guid.NewGuid().ToString("N"), actorId = clip.actorId, duration = clip.duration,
+                scaleRatio = clip.scaleRatio, frames = new List<PerformancePoseFrame>(clip.frames)
+            };
+            float time = Mathf.Clamp01(normalizedTime) * clip.duration;
+            KeyframeTrack.FindSegment(clip.frames, f => f.time, time, out int a, out int b, out float blend);
             ControlOwner = BoneControlOwner.PuppetEdit;
-            _ik.ApplyFrame(_editFrame);
+            SelectFrame(blend < 0.5f ? a : b);
             return true;
+        }
+
+        internal void StepFrame(int delta)
+        {
+            if (IsEditing) SelectFrame(_editIndex + delta);
+        }
+
+        private void SelectFrame(int index)
+        {
+            _editIndex = Mathf.Clamp(index, 0, _workingClip.Count - 1);
+            _editFrame = _workingClip.frames[_editIndex];
+            _ik.ApplyFrame(_editFrame);
         }
 
         public void NudgeRoot(Vector3 deltaPos, float deltaYawDeg)
         {
             if (!IsEditing || _actor == null) return;
+            var turn = Quaternion.Euler(0f, deltaYawDeg, 0f);
+            var root = _editFrame.rootPosition;
+            _editFrame.headPosition = root + deltaPos + turn * (_editFrame.headPosition - root);
+            _editFrame.leftHandPosition = root + deltaPos + turn * (_editFrame.leftHandPosition - root);
+            _editFrame.rightHandPosition = root + deltaPos + turn * (_editFrame.rightHandPosition - root);
+            _editFrame.headRotation = turn * _editFrame.headRotation;
+            _editFrame.leftHandRotation = turn * _editFrame.leftHandRotation;
+            _editFrame.rightHandRotation = turn * _editFrame.rightHandRotation;
             _editFrame.rootPosition += deltaPos;
-            _editFrame.rootRotation = Quaternion.Euler(0f, deltaYawDeg, 0f) * _editFrame.rootRotation;
+            _editFrame.rootRotation = turn * _editFrame.rootRotation;
             ApplyCurrentFrame();
         }
 
         public void NudgeHand(bool rightHand, Vector3 deltaPos)
         {
             if (!IsEditing || _ik == null) return;
-            if (rightHand) _editFrame.rightHandPosition += deltaPos;
-            else _editFrame.leftHandPosition += deltaPos;
+            var bone = rightHand ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand;
+            var target = rightHand ? PerformanceTargets.RightHand : PerformanceTargets.LeftHand;
+            var hand = _ik.Animator.GetBoneTransform(bone);
+            if (hand == null) return;
+            bool alreadyTracked = (_editFrame.Targets & target) != 0;
+            if (rightHand)
+            {
+                _editFrame.rightHandPosition = (alreadyTracked ? _editFrame.rightHandPosition : hand.position) + deltaPos;
+                if (!alreadyTracked) _editFrame.rightHandRotation = hand.rotation;
+            }
+            else
+            {
+                _editFrame.leftHandPosition = (alreadyTracked ? _editFrame.leftHandPosition : hand.position) + deltaPos;
+                if (!alreadyTracked) _editFrame.leftHandRotation = hand.rotation;
+            }
+
+            EnableTarget(target);
             ApplyCurrentFrame();
         }
 
-        public bool SnapFeetToGround(float maxProbeDistance = 2.0f)
+        internal void NudgeLocal(PuppetPoseTarget target, Vector3 direction)
+        {
+            if (!IsEditing || _ik == null) return;
+            var delta = _editFrame.rootRotation * direction * 0.02f;
+            switch (target)
+            {
+                case PuppetPoseTarget.Root: NudgeRoot(delta, 0f); break;
+                case PuppetPoseTarget.Head: TurnHead(-direction.y * 5f, direction.x * 5f); break;
+                case PuppetPoseTarget.LeftHand: NudgeHand(false, delta); break;
+                case PuppetPoseTarget.RightHand: NudgeHand(true, delta); break;
+            }
+        }
+
+        private void TurnHead(float pitch, float yaw)
+        {
+            var head = _ik.Animator.GetBoneTransform(HumanBodyBones.Head);
+            if (head == null) return;
+            if (!_editFrame.hasExplicitTargets || (_editFrame.Targets & PerformanceTargets.Head) == 0)
+                _editFrame.headRotation = Quaternion.LookRotation(_editFrame.rootRotation * Vector3.forward);
+            _editFrame.headPosition = head.position;
+            _editFrame.headRotation = Quaternion.AngleAxis(yaw, Vector3.up) *
+                _editFrame.headRotation * Quaternion.Euler(pitch, 0f, 0f);
+            EnableTarget(PerformanceTargets.Head);
+            ApplyCurrentFrame();
+        }
+
+        private void EnableTarget(PerformanceTargets target)
+        {
+            if (!_editFrame.hasExplicitTargets && target != PerformanceTargets.Head)
+            {
+                var view = _editFrame.headPosition - _editFrame.rootPosition - Vector3.up * 1.6f;
+                _editFrame.headRotation = view.sqrMagnitude > 0.001f
+                    ? Quaternion.LookRotation(view) : _editFrame.rootRotation;
+            }
+            _editFrame.trackedTargets = _editFrame.Targets | target;
+            _editFrame.hasExplicitTargets = true;
+        }
+
+        public bool SnapFeetToGround(float maxProbeDistance = 2f)
         {
             if (!IsEditing || _actor == null) return false;
-            Vector3 origin = _editFrame.rootPosition + Vector3.up * 0.5f;
-            if (!Physics.Raycast(origin, Vector3.down, out var hit, maxProbeDistance)) return false;
-            float dy = hit.point.y - _editFrame.rootPosition.y;
-            _editFrame.rootPosition.y = hit.point.y;
-            _editFrame.headPosition.y += dy;
-            _editFrame.leftHandPosition.y += dy;
-            _editFrame.rightHandPosition.y += dy;
-            ApplyCurrentFrame();
+            var root = _editFrame.rootPosition;
+            var hits = Physics.RaycastAll(root + Vector3.up * 0.3f, Vector3.down,
+                Mathf.Min(maxProbeDistance, 0.65f), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float closest = float.PositiveInfinity;
+            float dy = 0f;
+            foreach (var hit in hits)
+            {
+                if (hit.collider.transform.IsChildOf(_actor.transform) || hit.normal.y < 0.6f ||
+                    hit.collider.GetComponentInParent<Canvas>() != null || hit.distance >= closest) continue;
+                closest = hit.distance;
+                dy = hit.point.y - root.y;
+            }
+            if (float.IsPositiveInfinity(closest)) return false;
+            NudgeRoot(Vector3.up * dy, 0f);
             return true;
         }
 
         public ActorPerformanceClip SaveEdit()
         {
-            if (!IsEditing || _workingClip == null || _originalClip == null) return null;
-            _workingClip.frames[_editIndex] = _editFrame;
-            _originalClip.frames = new List<PerformancePoseFrame>(_workingClip.frames);
-            ReleaseControl();
-            return _originalClip;
+            if (!IsEditing) return null;
+            var clip = _workingClip;
+            CancelEdit();
+            return clip;
         }
 
         public void CancelEdit()
         {
             if (!IsEditing) return;
-            if (_originalClip != null && _editIndex >= 0 && _editIndex < _originalClip.Count && _ik != null)
-                _ik.ApplyFrame(_originalClip.frames[_editIndex]);
-            ReleaseControl();
+            if (_actor != null) _actor.transform.SetPositionAndRotation(_priorRoot.position, _priorRoot.rotation);
+            if (_ik != null)
+            {
+                _ik.ApplyGoals(_priorGoals);
+                _ik.ikActive = _priorIkActive;
+            }
+            ControlOwner = BoneControlOwner.None;
+            _workingClip = null;
+            _actor = null;
+            _ik = null;
         }
+        private void OnDisable() => CancelEdit();
 
         private void ApplyCurrentFrame()
         {
-            if (_workingClip != null && _editIndex >= 0 && _editIndex < _workingClip.Count)
-                _workingClip.frames[_editIndex] = _editFrame;
-            _ik?.ApplyFrame(_editFrame);
+            _workingClip.frames[_editIndex] = _editFrame;
+            _ik.ApplyFrame(_editFrame);
         }
-
-        private void ReleaseControl()
-        {
-            ControlOwner = BoneControlOwner.None;
-            if (_ik != null) _ik.ikActive = false;
-        }
-
-        private static ActorPerformanceClip CloneClip(ActorPerformanceClip src) =>
-            new ActorPerformanceClip
-            {
-                clipId = src.clipId + "_edit",
-                actorId = src.actorId,
-                duration = src.duration,
-                scaleRatio = src.scaleRatio,
-                frames = new List<PerformancePoseFrame>(src.frames)
-            };
     }
 }

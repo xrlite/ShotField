@@ -82,6 +82,7 @@ namespace ShotField.RuntimeUI
         private void SetPanelVisible(bool visible)
         {
             if (_panel == null) return;
+            if (!visible) ClosePoseSheet(false);
             _panel.SetActive(visible);
             if (_grabSurface != null) _grabSurface.enabled = visible;
         }
@@ -102,26 +103,14 @@ namespace ShotField.RuntimeUI
             _panel.AddComponent<SpatialUiMotion>();
 
             BuildTabs(_panel.transform);
-
-            // 面板可自由拖动后需要一个回来的入口：右上角小圆钮，把窗口摆回视线正前方 1.05m。
-            var recenter = RuntimeUiFactory.CreateTmpButton(_panel.transform, "DockCenterBtn", "归位",
-                new Vector2(322f, 160f), new Vector2(58f, 36f), TabNormal,
-                () =>
-                {
-                    GetComponent<DirectorDockGrab>()?.SnapInFront();
-                    SetStatus("面板已回到视野正前方");
-                });
-            var centerLabel = recenter.GetComponentInChildren<TMP_Text>();
-            if (centerLabel != null) { centerLabel.fontSize = 17f; centerLabel.fontStyle = FontStyles.Bold; }
-
-            _status = RuntimeUiFactory.CreateTmpLabel(_panel.transform, "DockStatus", "",
-                22, new Vector2(0f, -167f), new Vector2(688f, 38f), new Color(0.87f, 0.82f, 0.72f));
+            BuildChrome(_panel.transform);
 
             BuildPage1ScriptAndScene(_pages[0].transform);
             BuildPage2TabletopRoam(_pages[1].transform);
             BuildPage3Performance(_pages[2].transform);
             BuildPage4Timeline(_pages[3].transform);
             BuildPage5Export(_pages[4].transform);
+            BuildSystemBar(_panel.transform);
 
             SpatialUiMotion.AttachButtonMotion(_panel);
             SetPanelVisible(false);
@@ -162,6 +151,7 @@ namespace ShotField.RuntimeUI
                 Debug.Log($"[ShotField Audio] TabChanged index={nextTab}");
 #endif
             }
+            if (nextTab != _activeTab) ClosePoseSheet(false);
             _activeTab = nextTab;
             for (int i = 0; i < _pages.Length; i++)
             {

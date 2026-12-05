@@ -40,9 +40,14 @@ namespace ShotField.RuntimeUI
             float aspect = ShotCameraState.NormalizeAspect(shot.camera.aspect);
             int width = aspect >= 1f ? MaxDimension : Mathf.Clamp(Mathf.RoundToInt(MaxDimension * aspect), 128, MaxDimension);
             int height = aspect >= 1f ? Mathf.Clamp(Mathf.RoundToInt(MaxDimension / aspect), 128, MaxDimension) : MaxDimension;
+            var table = Object.FindAnyObjectByType<TabletopDirector>();
+            using var scale = table?.ShowFullScaleForCapture();
+            var performance = new ActorTakePosePlayback();
             try
             {
                 library.ApplySnapshot(shot.snapshot);
+                var actor = ActorTakePosePlayback.FindActor(shot.take, library.gameObject.scene);
+                performance.Apply(actor, shot.take, 0f, evaluateNow: true);
                 byte[] png = FrameExportUtility.RenderCameraToPng(camera, width, height, preserveClear: true);
                 var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
                 {
@@ -70,6 +75,7 @@ namespace ShotField.RuntimeUI
             finally
             {
                 camera.targetTexture = null;
+                performance.Dispose();
                 library.ApplySnapshot(sceneBackup);
                 if (Application.isPlaying) Object.Destroy(cameraGo);
                 else Object.DestroyImmediate(cameraGo);

@@ -125,11 +125,11 @@ namespace ShotField.RuntimeUI
         /// <summary>把面板摆到视线正前方 DefaultDistance 处，供「居中」入口调用。</summary>
         public void SnapInFront() => PlaceInView(true);
 
-        internal void PlaceDefault() => PlaceInView(false);
+        internal void PlaceDefault(Transform observer = null) => PlaceInView(false, observer);
 
-        private void PlaceInView(bool manual)
+        private void PlaceInView(bool manual, Transform observer = null)
         {
-            var head = Head();
+            var head = observer != null ? observer : Head();
             if (head == null) return;
             ManualPlacement = manual;
             DetachFromAnchor();

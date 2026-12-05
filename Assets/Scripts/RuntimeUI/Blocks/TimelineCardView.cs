@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using ShotField.Core;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ShotField.RuntimeUI
@@ -85,24 +84,27 @@ namespace ShotField.RuntimeUI
             if (_card?.ContentRoot == null) { LastNote = "Card content missing"; return; }
             var root = _card.ContentRoot;
             for (int i = root.childCount - 1; i >= 0; i--) Remove(root.GetChild(i).gameObject);
-            Button(root, "Play", "播放", -310f, Play);
-            Button(root, "Pause", "暂停", -202f, Pause);
-            Button(root, "Stop", "停止", -94f, Stop);
-            RuntimeUiFactory.CreateTmpButton(root, "AddClipPlus", "+ 新建片段", new Vector2(22f, 175f),
-                new Vector2(114f, 38f), GoldFrame, AddClipToActiveTrack);
-            RuntimeUiFactory.CreateTmpButton(root, "FoldTracksBtn", _foldEmptyTracks ? "展开空轨" : "折叠空轨", new Vector2(144f, 175f),
-                new Vector2(106f, 38f), onClick: ToggleFoldEmptyTracks);
-            RuntimeUiFactory.CreateTmpButton(root, "TimeZoomBtn", $"缩放 {_timeZoom:0.#}x", new Vector2(252f, 175f),
-                new Vector2(92f, 38f), onClick: CycleTimeZoom);
-            RuntimeUiFactory.CreateTmpButton(root, "CompareScriptBtn", "对照剧本", new Vector2(342f, 175f),
-                new Vector2(82f, 38f), onClick: () => ScriptCompareSidePanel.ToggleNear(transform));
-            BuildRuler(root);
-            BuildLayerTracks(root);
+            Button(root, "Play", "播放", -326f, Play);
+            Button(root, "Pause", "暂停", -236f, Pause);
+            Button(root, "Stop", "停止", -146f, Stop);
+            RuntimeUiFactory.CreateTmpButton(root, "AddClipPlus", "+ 新建片段", new Vector2(-40f, 175f),
+                new Vector2(110f, 38f), GoldFrame, AddClipToActiveTrack);
+            RuntimeUiFactory.CreateTmpButton(root, "FoldTracksBtn", _foldEmptyTracks ? "展开空轨" : "折叠空轨", new Vector2(76f, 175f),
+                new Vector2(104f, 38f), onClick: ToggleFoldEmptyTracks);
+            RuntimeUiFactory.CreateTmpButton(root, "TimeZoomBtn", $"缩放 {_timeZoom:0.#}x", new Vector2(184f, 175f),
+                new Vector2(94f, 38f), onClick: CycleTimeZoom);
+            RuntimeUiFactory.CreateTmpButton(root, "CompareScriptBtn", "对照剧本", new Vector2(292f, 175f),
+                new Vector2(106f, 38f), onClick: () => ScriptCompareSidePanel.ToggleNear(transform));
+            var strip = BuildTimelineViewport(root);
+            BuildRuler(strip);
+            BuildLayerTracks(root, strip);
             RebuildClips();
-            _playhead = Panel(root, "Playhead", Vector2.zero, new Vector2(2f, TrackHeight + TrackPitch * (LayerNames.Length - 1)), PaperWhite).GetComponent<Image>();
+            int trackGaps = Mathf.Max(0, ActiveTrackCount - 1);
+            _playhead = Panel(strip, "Playhead", Vector2.zero, new Vector2(2f, TrackHeight + TrackPitch * trackGaps), PaperWhite).GetComponent<Image>();
             _playhead.raycastTarget = false;
             // D2：与主状态栏同口径——分子真有内容的轨数、分母启用轨数，措辞统一为「有内容 X/Y 轨」。
             _noteLabel = Label(root, "TimelineNote", FormatNote(LastNote), new Vector2(0f, -197f), new Vector2(550f, 32f), 16, new Color(0.72f, 0.74f, 0.78f));
+            BuildTimeNavigation(root);
             RefreshPlayhead();
         }
 
@@ -147,38 +149,9 @@ namespace ShotField.RuntimeUI
         private string FormatNote(string note) => $"有内容 {TrackRowWithClipCount}/{ActiveTrackCount} 轨  |  {note}";
         private bool Note(string note) { LastNote = note; if (_noteLabel != null) _noteLabel.text = FormatNote(note); return false; }
 
-        public int GetDropIndex(int from, PointerEventData data)
-        {
-            if (_track == null || data == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(_track, data.position, ResolveCamera(data), out Vector2 point)) return from;
-            int nearest = from; float distance = float.MaxValue;
-            for (int i = 0; i < _clipRects.Count; i++)
-            {
-                if (_clipRects[i] == null) continue;
-                float d = Mathf.Abs(_clipRects[i].anchoredPosition.x - point.x);
-                if (d < distance) { distance = d; nearest = i; }
-            }
-            return nearest;
-        }
-
-        public float GetTrimDuration(int index, float originalDuration, PointerEventData data)
-        {
-            if (_track == null || data == null || index < 0 || index >= _clipRects.Count) return originalDuration;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_track, data.position, ResolveCamera(data), out Vector2 point)) return originalDuration;
-            var rect = _clipRects[index];
-            if (rect == null) return originalDuration;
-            float edge = rect.anchoredPosition.x + rect.rect.width * 0.5f;
-            float scale = Model != null && Model.TotalDuration > 0.001f ? TrackWidth / Model.TotalDuration : 1f;
-            return Mathf.Max(0.1f, originalDuration + (point.x - edge) / Mathf.Max(0.001f, scale));
-        }
-
-        private Camera ResolveCamera(PointerEventData data) =>
-            data.pressEventCamera ?? _card?.Canvas?.worldCamera ?? Camera.main;
-
         public void Play() { if (_timeline != null) _timeline.Play(); else _controller?.Play(); }
         public void Pause() { if (_timeline != null) _timeline.Pause(); else _controller?.Pause(); }
         public void Stop() { if (_timeline != null) _timeline.Stop(); else _controller?.Stop(); RefreshPlayhead(); }
-        private void OnTimeUpdated(float value) { NormalizedTime = Mathf.Clamp01(value); RefreshPlayhead(); }
-        private void RefreshPlayhead() { if (_playhead != null) ((RectTransform)_playhead.transform).anchoredPosition = new Vector2(TrackCenter - TrackWidth * 0.5f + TrackWidth * NormalizedTime, TrackTop - TrackPitch * (LayerNames.Length - 1) * 0.5f); }
         private void Subscribe() { if (_timeline != null) _timeline.OnTimeUpdated += OnTimeUpdated; }
         private void Unsubscribe() { if (_timeline != null) _timeline.OnTimeUpdated -= OnTimeUpdated; }
         private void OnEnable()

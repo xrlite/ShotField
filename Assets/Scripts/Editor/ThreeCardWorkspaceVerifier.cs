@@ -42,8 +42,19 @@ namespace ShotField.EditorTools
                 Check("三卡都有抓取与边缘缩放", Array.TrueForAll(cards, c => c != null && c.GetComponent<XRGrabInteractable>() != null && c.GetComponentInChildren<CardScaleHandle>(true) != null), ref passed);
                 workspace.ShowAll();
                 Check("ShowAll 注册三卡且角间距 55°", registry.Count == 3 && workspace.AnyOpen && Mathf.Abs(registry.panelSpacingDeg - 55f) < 0.01f, ref passed);
-                cards[0].SetDistance(0.1f); float min = cards[0].CurrentDistance; cards[0].SetDistance(9f); float max = cards[0].CurrentDistance; cards[0].SetDistance(1.1f); cards[0].Snap();
-                Check("监看板缩放钳制 0.5–3m 并吸附", Mathf.Abs(min - 0.5f) < 0.001f && Mathf.Abs(max - 3f) < 0.001f && Mathf.Abs(cards[0].CurrentDistance - 1.2f) < 0.001f, ref passed);
+                cards[0].SetDistance(0.1f);
+                float min = cards[0].CurrentDistance;
+                cards[0].SetDistance(9f);
+                float max = cards[0].CurrentDistance;
+                cards[0].SetDistance(1.10f);
+                cards[0].Snap();
+                float nearest = cards[0].CurrentDistance;
+                Vector3 pinned = cards[0].transform.position;
+                registry.Layout();
+                Check("监看板距离钳制、吸附最近档、自动布局保留手动位姿",
+                    Mathf.Abs(min - 0.5f) < 0.001f && Mathf.Abs(max - 3f) < 0.001f &&
+                    Mathf.Abs(nearest - 1.05f) < 0.001f && Vector3.Distance(pinned, cards[0].transform.position) < 0.001f,
+                    ref passed);
                 var timelineView = cards[1].GetComponent<TimelineCardView>();
                 Check("时间轴至少三段且每段有拖动/裁切", timelineView != null && timelineView.ClipCount >= 3 && cards[1].GetComponentsInChildren<TimelineClipDrag>(true).Length == timelineView.ClipCount && cards[1].GetComponentsInChildren<TimelineTrimHandle>(true).Length == timelineView.ClipCount, ref passed);
                 string first = timelineView.Model.clips[0].clipId; bool reordered = timelineView.ReorderClip(0, 2);

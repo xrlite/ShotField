@@ -40,17 +40,24 @@ namespace ShotField.RuntimeUI
             var previousCamera = ShotCameraState.FromCamera(camera);
             var previousSnapshot = library.CaptureSnapshot();
             var timeline = wb.GetComponent<DirectorTimeline>();
+            var table = Object.FindAnyObjectByType<TabletopDirector>();
+            using var scale = table?.ShowFullScaleForCapture();
+            bool originalPortrait = monitor.IsPortrait;
             bool wasPlaying = timeline != null && timeline.isPlaying;
             if (wasPlaying) timeline.Pause();
+            var performance = new ActorTakePosePlayback();
             try
             {
                 library.ApplySnapshot(shot.snapshot);
                 shot.camera.ApplyTo(camera);
-                var actor = FindTakeActor(shot.take, camera.gameObject.scene);
+                bool shotIsPortrait = shot.camera.aspect < 1f;
+                if (monitor.IsPortrait != shotIsPortrait) monitor.SetAspect(shotIsPortrait);
+                var actor = ActorTakePosePlayback.FindActor(shot.take, camera.gameObject.scene);
                 bool movingCamera = shot.trajectory?.Count > 1;
-                if (movingCamera || actor != null)
+                if (movingCamera || (actor != null && shot.take.Count > 1 && shot.take.duration > 0f))
                 {
-                    float duration = movingCamera ? shot.trajectory.totalDuration : shot.take.duration;
+                    float duration = Mathf.Max(movingCamera ? shot.trajectory.totalDuration : 0f,
+                        actor != null ? shot.take.duration : 0f);
                     int fps = Mathf.Clamp(Mathf.FloorToInt(36f / Mathf.Max(0.1f, duration)), 1, 12);
                     int count = Mathf.Clamp(Mathf.CeilToInt(duration * fps), 2, 36);
                     var frames = new List<byte[]>(count);
@@ -64,35 +71,26 @@ namespace ShotField.RuntimeUI
                             camera.fieldOfView = pose.fieldOfView;
                         }
                         if (actor != null)
-                        {
-                            var pose = shot.take.Evaluate(time);
-                            actor.SetPositionAndRotation(pose.position, pose.rotation);
-                        }
+                            performance.Apply(actor, shot.take, time, evaluateNow: true);
                         frames.Add(RuntimeClayCapture.Capture(monitor));
                     }
                     ShotPackageDynamicExporter.ExportDynamicPackageToFile(shot, frames, outputZipPath, fps);
                     return $"已生成镜头护照参考包，含 {frames.Count} 帧参考画面";
                 }
+                performance.Apply(actor, shot.take, 0f, evaluateNow: true);
                 ShotPackageExporter.ExportPackageToFile(shot, RuntimeClayCapture.Capture(monitor), outputZipPath);
                 return "已生成镜头护照参考包";
             }
             finally
             {
+                performance.Dispose();
                 library.ApplySnapshot(previousSnapshot);
+                if (monitor.IsPortrait != originalPortrait) monitor.SetAspect(originalPortrait);
                 previousCamera.ApplyTo(camera);
                 monitor.RequestRender();
                 if (wasPlaying) timeline.Play();
             }
         }
 
-        private static Transform FindTakeActor(ActorTake take, UnityEngine.SceneManagement.Scene scene)
-        {
-            if (take == null || take.Count < 2 || string.IsNullOrWhiteSpace(take.actorId)) return null;
-            foreach (var marker in SemanticMarker.All())
-                if (marker.gameObject.scene == scene && marker.markerId == take.actorId &&
-                    (marker.kind == SemanticMarker.Kind.ActorPrimary || marker.kind == SemanticMarker.Kind.ActorSecondary))
-                    return marker.transform;
-            return null;
-        }
     }
 }

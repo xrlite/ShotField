@@ -65,21 +65,32 @@ namespace ShotField.RuntimeUI
         private bool ApplySavedCameraClip()
         {
             var camera = Shots?.ShotCamera;
-            if (EditingChain == null || camera == null) return false;
+            if (camera == null || !TryResolveSavedCameraClip(out var shot, out var time)) return false;
+            shot.camera.ApplyTo(camera);
+            if (shot.trajectory?.Count > 0)
+            {
+                var pose = shot.trajectory.Evaluate(time);
+                camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                camera.fieldOfView = pose.fieldOfView;
+            }
+            return true;
+        }
+
+        private bool TryResolveSavedCameraClip(out ShotData shot, out float time)
+        {
+            shot = null;
+            time = 0f;
+            var library = Shots;
+            if (EditingChain == null || library == null) return false;
             int index = EditingChain.ClipAt(currentTime, TimelineTrackLayer.Camera, out float localTime);
             for (int i = index; i >= 0; i--)
             {
                 var clip = EditingChain.clips[i];
                 if (clip == null || clip.primaryLayer != TimelineTrackLayer.Camera) continue;
-                var shot = Shots.Find(clip.shotId);
-                if (shot?.camera == null) continue;
-                shot.camera.ApplyTo(camera);
-                if (shot.trajectory?.Count > 0)
-                {
-                    var pose = shot.trajectory.Evaluate(i == index ? localTime : clip.durationSeconds);
-                    camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
-                    camera.fieldOfView = pose.fieldOfView;
-                }
+                var candidate = library.Find(clip.shotId);
+                if (candidate?.camera == null) continue;
+                shot = candidate;
+                time = i == index ? localTime : clip.durationSeconds;
                 return true;
             }
             return false;
@@ -89,15 +100,21 @@ namespace ShotField.RuntimeUI
         {
             if (_exportShot != null)
             {
-                ApplyActorTake(_exportShot.take, _exportActorTime);
+                ApplyActorTake(_exportShot.take, _exportActorTime, forExport: true);
                 return;
             }
 
+            if (_poseEditing) return;
             Transform recordedActor = null;
             if (TryGetProjectActorTake(out var take, out var localTime))
                 recordedActor = ApplyActorTake(take, localTime);
-            else if (!Application.isPlaying)
-                recordedActor = ApplyEditorActorPreview();
+            else if (TryResolveSavedCameraClip(out var shot, out var shotTime) && shot.take != null)
+                recordedActor = ApplyActorTake(shot.take, shotTime);
+            else
+            {
+                _previewActorPose.Dispose();
+                if (!Application.isPlaying) recordedActor = ApplyEditorActorPreview();
+            }
 
             if (!UsesCasePlayback()) return;
 

@@ -105,12 +105,11 @@ namespace ShotField.RuntimeUI
             CreateDockButton(p, "Cam2Btn", "2号机位", new Vector2(-82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(1)));
             CreateDockButton(p, "Cam3Btn", "3号机位", new Vector2(82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(2)));
             CreateDockButton(p, "GridBtn", "监看与三分线", new Vector2(246f, -44f), new Vector2(148f, 38f), onClick: ToggleDirectorGrid);
-            CreateDockButton(p, "StyleBtn", "拍法切换", new Vector2(-246f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.CycleShootStyle()));
-            CreateDockButton(p, "ZoomBtn", "焦距变焦", new Vector2(-82f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.CycleFocalLength()));
-            CreateDockButton(p, "DofBtn", "景深虚焦", new Vector2(82f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ToggleDepthOfField()));
-            CreateDockButton(p, "SpeechLab", "语音记录", new Vector2(246f, -94f), new Vector2(148f, 38f), onClick: ToggleSpeech);
-            CreateDockButton(p, "RefinePoseBtn", "精修姿势", new Vector2(-160f, -140f), new Vector2(278f, 36f), onClick: () => SetStatus(_perf.TogglePuppetRefine()));
-            CreateDockButton(p, "ResetSpaceBtn", "复原空间布局", new Vector2(160f, -140f), new Vector2(278f, 36f), onClick: () => { FindAnyObjectByType<ThreeCardWorkspace>()?.ResetLayout(); SetStatus("已恢复推荐空间布局"); });
+            // 实拍页主屏只留常用动作（Hick 定律）：拍法/焦距/景深/语音/复原空间收进二级「更多」。
+            _moreLabel = CreateDockButton(p, "MoreBtn", "更多", new Vector2(246f, -94f), new Vector2(148f, 38f), null, ToggleMoreSheet).GetComponentInChildren<TMP_Text>();
+            CreateDockButton(p, "RefinePoseBtn", "精修姿势", new Vector2(-82f, -94f), new Vector2(148f, 38f), onClick: TogglePoseSheet);
+            BuildMoreSheet(p);
+            BuildPoseSheet(p);
         }
 
         private void BuildPage4Timeline(Transform p)

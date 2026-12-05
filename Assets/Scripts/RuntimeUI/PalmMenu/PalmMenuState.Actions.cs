@@ -55,8 +55,7 @@ namespace ShotField.RuntimeUI
 
             if (Possession.IsRecording)
             {
-                Possession.StopRecording();
-                Possession.StartReplay(Possession.activeClip);
+                Possession.FinishRecording(keep: true);
                 SetStatus("已停止录制，正在回放 3 点 IK Take");
                 return;
             }
@@ -65,9 +64,9 @@ namespace ShotField.RuntimeUI
             if (actor == null) { SetStatus("未找到可附身演员"); return; }
 
             Transform head = Camera.main != null ? Camera.main.transform : actor.transform;
-            var leftGo = GameObject.Find("XRController_Left");
-            var rightGo = GameObject.Find("XRController_Right");
-            Possession.Possess(actor, head, leftGo != null ? leftGo.transform : head, rightGo != null ? rightGo.transform : head);
+            var left = ActorPossessionController.FindTrackedHand("XRController_Left");
+            var right = ActorPossessionController.FindTrackedHand("XRController_Right");
+            Possession.Possess(actor, head, left, right);
             Possession.StartRecording("PalmTake_01");
             SetStatus($"已附身 {actor.name}，正在录制 3 点 IK Take");
         }

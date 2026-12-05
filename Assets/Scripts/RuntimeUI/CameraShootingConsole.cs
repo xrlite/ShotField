@@ -50,8 +50,7 @@ namespace ShotField.RuntimeUI
                 case 2:
                     FocalIndex = 3; Style = ShootStyle.Handheld; SetDof(true);
                     SetStabilizer(CameraStabilizerMode.Steadicam);
-                    ApplyCameraSlot(2);
-                    return "已切至「紧张特写」（85mm 长焦 · 景深虚焦开）";
+                    return "紧张特写 · " + ApplyCameraSlot(2);
                 default:
                     FocalIndex = 1; Style = ShootStyle.AutoFollow; SetDof(false);
                     SetStabilizer(CameraStabilizerMode.Steadicam);

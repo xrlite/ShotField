@@ -55,6 +55,7 @@ namespace ShotField.Core
         public string actorId;
         public float duration;
         public List<ActorKeyframeDto> keyframes = new List<ActorKeyframeDto>();
+        public List<PerformancePoseFrame> performanceFrames;
     }
 
     [Serializable]
@@ -64,6 +65,7 @@ namespace ShotField.Core
         public string actorId = "actorA";
         public float duration = 0f;
         public List<ActorKeyframe> keyframes = new List<ActorKeyframe>();
+        public List<PerformancePoseFrame> performanceFrames;
 
         public int Count => keyframes.Count;
 
@@ -83,11 +85,45 @@ namespace ShotField.Core
             return idxA == idxB ? keyframes[idxA] : ActorKeyframe.Lerp(keyframes[idxA], keyframes[idxB], alpha);
         }
 
+        public bool TrySamplePose(float time, out PerformancePoseFrame frame)
+        {
+            frame = default;
+            if (performanceFrames == null || performanceFrames.Count == 0) return false;
+            frame = ActorPerformanceClip.EvaluateFrames(performanceFrames, time);
+            return true;
+        }
+
+        public ActorTake SliceFrom(float start)
+        {
+            start = Mathf.Clamp(start, 0f, duration);
+            var take = new ActorTake { takeId = takeId, actorId = actorId, duration = duration - start };
+            var first = Evaluate(start);
+            take.AddKeyframe(0f, first.position, first.rotation, first.actionTag);
+            foreach (var key in keyframes)
+                if (key.time > start)
+                    take.AddKeyframe(key.time - start, key.position, key.rotation, key.actionTag);
+
+            if (TrySamplePose(start, out var firstPose))
+            {
+                firstPose.time = 0f;
+                take.performanceFrames = new List<PerformancePoseFrame> { firstPose };
+                foreach (var sample in performanceFrames)
+                {
+                    if (sample.time <= start) continue;
+                    var shifted = sample;
+                    shifted.time -= start;
+                    take.performanceFrames.Add(shifted);
+                }
+            }
+            return take;
+        }
+
         public ActorTakeDto ToDto()
         {
             if (keyframes == null || keyframes.Count == 0) return null;
             var dto = new ActorTakeDto { takeId = takeId, actorId = actorId, duration = duration };
             for (int i = 0; i < keyframes.Count; i++) dto.keyframes.Add(new ActorKeyframeDto(keyframes[i]));
+            dto.performanceFrames = CopyPerformanceFrames(performanceFrames);
             return dto;
         }
 
@@ -96,6 +132,7 @@ namespace ShotField.Core
             if (dto == null || dto.keyframes == null || dto.keyframes.Count == 0) return null;
             var take = new ActorTake { takeId = dto.takeId, actorId = dto.actorId, duration = dto.duration };
             for (int i = 0; i < dto.keyframes.Count; i++) take.keyframes.Add(dto.keyframes[i].ToKeyframe());
+            take.performanceFrames = CopyPerformanceFrames(dto.performanceFrames);
             return take;
         }
 
@@ -103,7 +140,11 @@ namespace ShotField.Core
         {
             var clone = new ActorTake { takeId = takeId, actorId = actorId, duration = duration };
             if (keyframes != null) clone.keyframes = new List<ActorKeyframe>(keyframes);
+            clone.performanceFrames = CopyPerformanceFrames(performanceFrames);
             return clone;
         }
+
+        private static List<PerformancePoseFrame> CopyPerformanceFrames(List<PerformancePoseFrame> frames) =>
+            frames == null || frames.Count == 0 ? null : new List<PerformancePoseFrame>(frames);
     }
 }

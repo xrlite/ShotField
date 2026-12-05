@@ -10,6 +10,26 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public sealed partial class TimelineCardView
     {
+        internal DirectorTimeline ProjectDirector => _timeline != null ? _timeline : _controller?.timeline;
+
+        internal void ApplyProjectTimeline(TimelineChainModel chain, float playhead, string refinedTakeId)
+        {
+            Model = chain;
+            var director = ProjectDirector;
+            if (director != null)
+            {
+                if (director.isPlaying) director.Pause();
+                if (float.IsNaN(playhead) || float.IsInfinity(playhead)) playhead = 0f;
+                director.currentTime = Mathf.Clamp(playhead, 0f, chain.TotalDuration);
+                director.EditingChain = chain;
+                director.SetDuration(chain.TotalDuration);
+                director.RestoreStagedRefinement(refinedTakeId);
+                NormalizedTime = director.NormalizedTime;
+            }
+            if (_controller != null) _controller.Bind(chain, previewFirstClip: false);
+            BuildContent();
+        }
+
         public void AddCapturedShot(ShotData shot)
         {
             Model = _controller?.model ?? Model;
@@ -39,10 +59,11 @@ namespace ShotField.RuntimeUI
             BuildContent();
         }
 
-        internal void AddRecordedTake(ActorTake take)
+        internal bool AddRecordedTake(ActorTake take, bool refined = false)
         {
             Model = _controller?.model ?? Model;
-            if (Model == null) return;
+            if (Model == null) return false;
+            if (!refined) _timeline?.ClearStagedRefinementFor(take);
             var clip = new TimelineClipDto
             {
                 clipId = take.takeId + "_" + System.Guid.NewGuid().ToString("N"),
@@ -52,7 +73,7 @@ namespace ShotField.RuntimeUI
                 actorTakeProjectId = WelcomeHubProjectState.CurrentProjectId,
                 actorTakeScenePath = _timeline != null ? _timeline.gameObject.scene.path : gameObject.scene.path,
                 durationSeconds = take.duration,
-                intent = "演员实录"
+                intent = refined ? "姿势精修" : "演员实录"
             };
             Model.Add(clip);
             if (_controller != null) _controller.Bind(Model, previewFirstClip: false);
@@ -62,8 +83,9 @@ namespace ShotField.RuntimeUI
                 _timeline.SetDuration(Model.TotalDuration);
             }
             _activeLayer = clip.primaryLayer;
-            LastNote = $"已加入演员实录 · {take.actorId}";
+            LastNote = refined ? "已加入姿势精修" : $"已加入演员实录 · {take.actorId}";
             BuildContent();
+            return true;
         }
 
         /// <summary>主控行块：填充统一 #2E3238，层级靠左缘竖条；选中 = 块底 #191B1F + 2px 金框 + 竖条加宽 5px。</summary>
@@ -80,7 +102,9 @@ namespace ShotField.RuntimeUI
             var label = Label(rect, "ClipLabel", ClipText(clip, index, kind, width), Vector2.zero,
                 new Vector2(Mathf.Max(1f, width - 14f), 28f), 14, selected ? PaperWhite : EmptyText);
             if (selected) label.fontStyle = TMPro.FontStyles.Bold;
-            var trim = Panel(rect, "Trim", new Vector2(-4f, 0f), new Vector2(12f, TrackHeight), GoldFrame);
+            var trim = Panel(rect, "Trim", Vector2.zero, new Vector2(12f, TrackHeight), GoldFrame);
+            trim.anchorMin = trim.anchorMax = new Vector2(1f, 0.5f);
+            trim.anchoredPosition = new Vector2(-6f, 0f);
             trim.gameObject.AddComponent<TimelineTrimHandle>().Bind(this, index);
             return rect;
         }

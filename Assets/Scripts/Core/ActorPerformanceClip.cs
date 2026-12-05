@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace ShotField.Core
 {
+    [Flags]
+    public enum PerformanceTargets { None = 0, Head = 1, LeftHand = 2, RightHand = 4, All = 7 }
+
     /// <summary>
     /// 3 点 VR 关键帧（Root + 头部 + 左右手局部相对位姿）。
     /// </summary>
@@ -19,20 +22,30 @@ namespace ShotField.Core
         public Quaternion leftHandRotation;
         public Vector3 rightHandPosition;
         public Quaternion rightHandRotation;
+        public PerformanceTargets trackedTargets;
+        public bool hasExplicitTargets;
 
-        public static PerformancePoseFrame Lerp(PerformancePoseFrame a, PerformancePoseFrame b, float t) =>
-            new PerformancePoseFrame
+        public PerformanceTargets Targets => hasExplicitTargets ? trackedTargets : PerformanceTargets.All;
+
+        public static PerformancePoseFrame Lerp(PerformancePoseFrame a, PerformancePoseFrame b, float t)
+        {
+            var nearest = t < 0.5f ? a : b;
+            bool blendGoals = a.Targets == b.Targets;
+            return new PerformancePoseFrame
             {
                 time = Mathf.Lerp(a.time, b.time, t),
                 rootPosition = Vector3.Lerp(a.rootPosition, b.rootPosition, t),
                 rootRotation = Quaternion.Slerp(a.rootRotation, b.rootRotation, t),
-                headPosition = Vector3.Lerp(a.headPosition, b.headPosition, t),
-                headRotation = Quaternion.Slerp(a.headRotation, b.headRotation, t),
-                leftHandPosition = Vector3.Lerp(a.leftHandPosition, b.leftHandPosition, t),
-                leftHandRotation = Quaternion.Slerp(a.leftHandRotation, b.leftHandRotation, t),
-                rightHandPosition = Vector3.Lerp(a.rightHandPosition, b.rightHandPosition, t),
-                rightHandRotation = Quaternion.Slerp(a.rightHandRotation, b.rightHandRotation, t)
+                trackedTargets = nearest.trackedTargets,
+                hasExplicitTargets = nearest.hasExplicitTargets,
+                headPosition = blendGoals ? Vector3.Lerp(a.headPosition, b.headPosition, t) : nearest.headPosition,
+                headRotation = blendGoals ? Quaternion.Slerp(a.headRotation, b.headRotation, t) : nearest.headRotation,
+                leftHandPosition = blendGoals ? Vector3.Lerp(a.leftHandPosition, b.leftHandPosition, t) : nearest.leftHandPosition,
+                leftHandRotation = blendGoals ? Quaternion.Slerp(a.leftHandRotation, b.leftHandRotation, t) : nearest.leftHandRotation,
+                rightHandPosition = blendGoals ? Vector3.Lerp(a.rightHandPosition, b.rightHandPosition, t) : nearest.rightHandPosition,
+                rightHandRotation = blendGoals ? Quaternion.Slerp(a.rightHandRotation, b.rightHandRotation, t) : nearest.rightHandRotation
             };
+        }
     }
 
     [Serializable]
@@ -76,18 +89,26 @@ namespace ShotField.Core
             if (t > duration) duration = t;
         }
 
-        public PerformancePoseFrame Evaluate(float t)
+        public PerformancePoseFrame Evaluate(float t) => EvaluateFrames(frames, t);
+
+        internal static PerformancePoseFrame EvaluateFrames(List<PerformancePoseFrame> samples, float t)
         {
-            if (frames == null || frames.Count == 0) return default;
-            if (t >= duration) return frames[frames.Count - 1];
-            KeyframeTrack.FindSegment(frames, f => f.time, t, out int idxA, out int idxB, out float alpha);
-            if (idxA < 0) return frames[0];
-            return idxA == idxB ? frames[idxA] : PerformancePoseFrame.Lerp(frames[idxA], frames[idxB], alpha);
+            if (samples == null || samples.Count == 0) return default;
+            KeyframeTrack.FindSegment(samples, f => f.time, t, out int idxA, out int idxB, out float alpha);
+            if (idxA < 0) return samples[0];
+            return idxA == idxB ? samples[idxA] : PerformancePoseFrame.Lerp(samples[idxA], samples[idxB], alpha);
+        }
+
+        public void AddFrame(PerformancePoseFrame frame)
+        {
+            frames.Add(frame);
+            duration = Mathf.Max(duration, frame.time);
         }
 
         public ActorTake ToActorTake()
         {
             var take = new ActorTake { takeId = clipId, actorId = actorId, duration = duration };
+            if (frames.Count > 0) take.performanceFrames = new List<PerformancePoseFrame>(frames);
             for (int i = 0; i < frames.Count; i++)
             {
                 var f = frames[i];

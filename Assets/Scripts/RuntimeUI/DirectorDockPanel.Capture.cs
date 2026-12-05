@@ -24,14 +24,15 @@ namespace ShotField.RuntimeUI
             bench.SavePassport();
             if (shot.savedRevision <= 0) return "镜头已拍下，护照保存失败";
             WelcomeHubProjectState.RegisterSavedShot(shot);
-            WelcomeHubProjectState.SaveProjectMetadata(_scriptField.text, WelcomeHubProjectState.IsNonInteriorScope);
             timeline.AddCapturedShot(shot);
             // A1：拍摄落盘后立即把时间轴最新 chain 装填到导演时间轴。
             // 原链路只写 controller.model，EditingChain 要等 Wire()（Start/Bind/Play）才刷新，
             // 导致导出判据读到 null 或旧容器。此处在同步点直接对齐，非轮询。
             if (director != null && timeline.Model != null) director.EditingChain = timeline.Model;
             AudioDirector.PlaySfx(SfxId.Shutter, camera.transform.position);
-            return "镜头已保存并加入时间轴";
+            string script = _scriptField != null ? _scriptField.text : WelcomeHubProjectState.PendingScriptText;
+            bool projectSaved = WelcomeHubProjectState.SaveProjectMetadata(script, WelcomeHubProjectState.IsNonInteriorScope);
+            return projectSaved ? "镜头已保存并加入时间轴" : "镜头已保存 · 项目保存失败，请重试";
         }
 
         private readonly struct SavedCameraRange
@@ -86,8 +87,11 @@ namespace ShotField.RuntimeUI
 
         private void ToggleDirectorGrid()
         {
-            FindAnyObjectByType<ThreeCardWorkspace>()?.ShowCard(ThreeCardWorkspace.MonitorId);
+            var cards = FindAnyObjectByType<ThreeCardWorkspace>();
+            bool openingMonitor = cards != null && !cards.IsOpen(ThreeCardWorkspace.MonitorId);
+            if (openingMonitor) cards.ShowCard(ThreeCardWorkspace.MonitorId);
             SetStatus(_shooter.ToggleFramingGrid());
+            if (openingMonitor) Close();
         }
 
         private void ExportDirectorVideo(TMP_Text info)
@@ -124,7 +128,11 @@ namespace ShotField.RuntimeUI
             recorder.ExportTimeline(library.ShotCamera, seconds,
                 time => SeekExportFrame(library, director, ranges, time), (success, message) =>
             {
-                if (director != null) director.Seek(previousTime);
+                if (director != null)
+                {
+                    director.ReleaseExportActorPose();
+                    director.Seek(previousTime);
+                }
                 if (library != null)
                 {
                     library.ApplySnapshot(previousScene);

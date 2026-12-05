@@ -16,7 +16,8 @@ namespace ShotField.RuntimeUI
 
         private void SetAnimatorBooleans(bool walk, bool run)
         {
-            if (animator == null || animator.runtimeAnimatorController == null) return;
+            if (animator == null || !animator.isActiveAndEnabled || !animator.isInitialized ||
+                animator.runtimeAnimatorController == null) return;
             SetBoolIfPresent(walkingBool, walk);
             SetBoolIfPresent(runningBool, run);
         }

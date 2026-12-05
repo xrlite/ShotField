@@ -15,7 +15,10 @@ namespace ShotField.EditorTools
             Check("welcome open", WelcomeHubOverlay.IsOpen);
             Check("no preview image", GameObject.Find("ViewfinderPreview") == null);
             bool saved = WelcomeHubProjectState.HasSavedProject();
-            Check("continue follows local save", (GameObject.Find("ContinueBtn") != null) == saved);
+            var resume = GameObject.Find("ContinueBtn");
+            Check("continue entry always shown", resume != null);
+            Check("continue enabled only with local save",
+                resume != null && resume.GetComponent<Button>().IsInteractable() == saved);
             var skip = GameObject.Find("SkipGuideBtn").GetComponent<RectTransform>();
             Check("skip button height", skip.rect.height >= 44f);
             var ai = ShotField.Core.DeepSeekConfig.Load();

@@ -19,7 +19,11 @@ namespace ShotField.RuntimeUI
 
         private DirectorDockPanel _dock;
         private XrAiConnectionView _settings;
-        private GameObject _panel;
+        private ThreeCardWorkspace _workspace;
+        private RectTransform _rootRt;
+        private RectTransform _panel;
+        private RectTransform _settingsButton;
+        private bool _dockOpen;
         private readonly Image[] _btnImgs = new Image[5];
         private readonly TMP_Text[] _btnLabels = new TMP_Text[5];
         private int _selected = -1;
@@ -51,16 +55,18 @@ namespace ShotField.RuntimeUI
             var nav = go.AddComponent<SpatialLeftNavBar>();
             nav._dock = dock;
             nav._settings = settings;
+            nav._rootRt = rt;
             nav.Build(rt);
             return nav;
         }
 
         private void Build(RectTransform root)
         {
-            _panel = RuntimeUiFactory.CreatePanel(root, "LeftNavPanel", BgColor, Vector2.zero, root.sizeDelta);
-            SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 20f);
-            _panel.GetComponent<Image>().raycastTarget = false;
-            var navRim = _panel.AddComponent<Outline>();
+            var panel = RuntimeUiFactory.CreatePanel(root, "LeftNavPanel", BgColor, Vector2.zero, root.sizeDelta);
+            _panel = (RectTransform)panel.transform;
+            SpatialGlass.Apply(panel.GetComponent<Image>(), BgColor, 20f);
+            panel.GetComponent<Image>().raycastTarget = false;
+            var navRim = panel.AddComponent<Outline>();
             navRim.effectColor = new Color(0.95f, 0.94f, 0.91f, 0.22f);
             navRim.effectDistance = new Vector2(1f, -1f);
 
@@ -81,9 +87,26 @@ namespace ShotField.RuntimeUI
 
             var setBtn = RuntimeUiFactory.CreateTmpButton(_panel.transform, "Nav_Settings", "设置",
                 new Vector2(0f, -160f), new Vector2(104f, 56f), ItemNormal, OnSettingsClicked);
+            _settingsButton = (RectTransform)setBtn.transform;
             var setLbl = setBtn.GetComponentInChildren<TMP_Text>();
             setLbl.fontSize = 16f;
             setLbl.color = WarmWhite;
+        }
+
+        private void LateUpdate()
+        {
+            if (_workspace == null) _workspace = FindAnyObjectByType<ThreeCardWorkspace>();
+            bool compact = (_dock != null && _dock.IsOpen) || (_workspace != null && _workspace.AnyOpen);
+            if (compact == _dockOpen) return;
+            _dockOpen = compact;
+            foreach (var step in _btnImgs) step.gameObject.SetActive(!_dockOpen);
+
+            // 收起和工作台/三卡重复的导航入口，彻底消除对监看板的遮挡；设置键保留原位。
+            float offset = _dockOpen ? -160f : 0f;
+            _panel.anchoredPosition = new Vector2(0f, offset);
+            _panel.sizeDelta = new Vector2(132f, _dockOpen ? 72f : 400f);
+            _settingsButton.anchoredPosition = new Vector2(0f, -160f - offset);
+            if (!_dockOpen) Highlight(-1);
         }
 
         private void OnStepClicked(int idx)

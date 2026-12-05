@@ -18,6 +18,26 @@ namespace ShotField.RuntimeUI
 
         private readonly Dictionary<GameObject, bool> _stageRootStates = new Dictionary<GameObject, bool>();
 
+        internal System.IDisposable ShowFullScaleForCapture()
+        {
+            if (currentMode != ScaleMode.TabletopMini || tabletopProxyRoot == null ||
+                !tabletopProxyRoot.gameObject.activeSelf) return null;
+            SetTabletopActive(false);
+            return new FullScaleCaptureScope(this);
+        }
+
+        private sealed class FullScaleCaptureScope : System.IDisposable
+        {
+            private readonly TabletopDirector _table;
+            internal FullScaleCaptureScope(TabletopDirector table) => _table = table;
+
+            public void Dispose()
+            {
+                if (_table != null && _table.currentMode == ScaleMode.TabletopMini)
+                    _table.SetTabletopActive(true);
+            }
+        }
+
         private void SetStageRootsActive(bool active)
         {
             if (!active)

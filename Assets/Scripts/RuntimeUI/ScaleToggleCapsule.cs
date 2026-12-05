@@ -135,6 +135,7 @@ namespace ShotField.RuntimeUI
             if (_tabletop != null && _tabletop.currentMode != _lastMode)
             {
                 _lastMode = _tabletop.currentMode;
+                QueueDockPlacementAfterScale();
                 if (_modeLabel != null)
                     _modeLabel.text = _lastMode == TabletopDirector.ScaleMode.TabletopMini ? "进入 1:1 片场" : "打开 1:20 沙盘";
             }
@@ -181,6 +182,7 @@ namespace ShotField.RuntimeUI
             if (_controls != null)
                 _controls.anchoredPosition3D = _dock != null && _dock.IsOpen ? new Vector3(0f, -260f, 180f) : Vector3.zero;
             KeepControlsVisible();
+            UpdateRecordingStrip();
         }
 
         private void ResolveRefs()

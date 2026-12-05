@@ -70,7 +70,8 @@ namespace ShotField.RuntimeUI
         public static bool HasSavedProject()
         {
             if (PlayerPrefs.GetInt(HasSavedKey, 0) == 1 &&
-                !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(LastScriptKey, string.Empty))) return true;
+                (!string.IsNullOrWhiteSpace(PlayerPrefs.GetString(LastScriptKey, string.Empty)) ||
+                 HasSavedTimeline(PlayerPrefs.GetString(ProjectIdKey)))) return true;
             var index = GetSavedShotIndex();
             return index == null ? ReadPassports(null) > 0 : ReadIndexedPassports(index, null) > 0;
         }
@@ -102,8 +103,9 @@ namespace ShotField.RuntimeUI
             return TabletopScopeDetector.Detect(rawText) != TabletopScope.Interior;
         }
 
-        public static void SaveProjectMetadata(string scriptText, bool nonInterior)
+        public static bool SaveProjectMetadata(string scriptText, bool nonInterior)
         {
+            if (!SaveProjectTimeline()) return false;
             IsNonInteriorScope = nonInterior;
             PlayerPrefs.SetInt(HasSavedKey, 1);
             PendingScriptText = (scriptText ?? string.Empty).Trim();
@@ -113,6 +115,7 @@ namespace ShotField.RuntimeUI
             SaveEditableCase();
             if (_recentShots != null) PlayerPrefs.SetString(RecentShotsKey, JsonUtility.ToJson(_recentShots));
             PlayerPrefs.Save();
+            return true;
         }
 
         public static bool TryRestoreSavedProject(out string status)
@@ -135,11 +138,11 @@ namespace ShotField.RuntimeUI
 
             _recentShots = GetSavedShotIndex();
             int restoredShots = RestorePassportsIntoLibrary();
-            if (restoredShots > 0 || !string.IsNullOrEmpty(savedScript))
+            if (restoredShots > 0 || !string.IsNullOrEmpty(savedScript) || HasSavedTimeline(CurrentProjectId))
             {
                 status = restoredShots > 0
                     ? $"已恢复项目：{restoredShots} 个镜头护照{(string.IsNullOrEmpty(savedScript) ? "" : "及上次剧本")}"
-                    : "已恢复上次保存的剧本与空间设置";
+                    : "已打开上次保存的项目";
                 return true;
             }
 

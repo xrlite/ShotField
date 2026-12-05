@@ -9,7 +9,7 @@ namespace ShotField.RuntimeUI
         [SerializeField] private XROrigin immersiveRig;
         [SerializeField] private Transform immersiveSpawn;
 
-        private Vector3 tabletopRigPosition;
+        private Pose tabletopRigPose;
         private bool hasTabletopRigPose;
 
         internal Transform ImmersiveSpawn => CaseStage != null ? CaseStage.entrance : immersiveSpawn;
@@ -24,13 +24,13 @@ namespace ShotField.RuntimeUI
             {
                 if (!hasTabletopRigPose) return;
 
-                origin.position = tabletopRigPosition;
+                origin.SetPositionAndRotation(tabletopRigPose.position, tabletopRigPose.rotation);
                 hasTabletopRigPose = false;
                 LastModeNote = "已回到沙盘站位";
                 return;
             }
 
-            tabletopRigPosition = origin.position;
+            tabletopRigPose = new Pose(origin.position, origin.rotation);
             hasTabletopRigPose = true;
             PlaceAtImmersiveSpawn(origin, immersiveRig.Camera.transform);
             if (CaseStage == null) ClearImmersiveEntry(immersiveRig.Camera.transform);
@@ -39,7 +39,14 @@ namespace ShotField.RuntimeUI
 
         private void PlaceAtImmersiveSpawn(Transform origin, Transform head)
         {
-            // 只平移追踪原点，保留用户当前朝向及追踪高度。
+            // 案例入口用布景标记决定初始朝向。旋转原点时以眼睛为支点，避免平移头显。
+            if (CaseStage != null)
+            {
+                var current = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+                var target = Vector3.ProjectOnPlane(ImmersiveSpawn.forward, Vector3.up);
+                if (current.sqrMagnitude > 0.001f && target.sqrMagnitude > 0.001f)
+                    origin.RotateAround(head.position, Vector3.up, Vector3.SignedAngle(current, target, Vector3.up));
+            }
             Vector3 delta = ImmersiveSpawn.position - head.position;
             delta.y = ImmersiveSpawn.position.y - origin.position.y;
             origin.position += delta;

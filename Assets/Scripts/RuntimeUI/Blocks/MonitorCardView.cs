@@ -10,6 +10,7 @@ namespace ShotField.RuntimeUI
         private SpatialMonitor _monitor;
         private SpatialWorkbench _workbench;
         private RawImage _display;
+        private AspectRatioFitter _feedAspect;
         private TMPro.TMP_Text _status;
         private GameObject _framingGrid;
         private TMPro.TMP_Text _framingBadge;
@@ -28,15 +29,20 @@ namespace ShotField.RuntimeUI
         {
             if (_card == null || _card.ContentRoot == null) return;
             var root = _card.ContentRoot;
-            var displayGo = new GameObject("MonitorFeed", typeof(RectTransform), typeof(RawImage));
-            displayGo.layer = LayerMask.NameToLayer("UI");
-            displayGo.transform.SetParent(root, false);
-            _display = displayGo.GetComponent<RawImage>();
-            var rt = (RectTransform)displayGo.transform;
+            var viewport = new GameObject("MonitorFeedViewport", typeof(RectTransform));
+            viewport.transform.SetParent(root, false);
+            var rt = (RectTransform)viewport.transform;
             rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.offsetMin = new Vector2(0f, 96f);
             rt.offsetMax = Vector2.zero;
+            var displayGo = new GameObject("MonitorFeed", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+            displayGo.layer = LayerMask.NameToLayer("UI");
+            displayGo.transform.SetParent(viewport.transform, false);
+            _display = displayGo.GetComponent<RawImage>();
+            _feedAspect = displayGo.GetComponent<AspectRatioFitter>();
+            _feedAspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            _feedAspect.aspectRatio = 16f / 9f;
             _display.color = Color.white;
             _display.raycastTarget = false;
 
@@ -62,24 +68,33 @@ namespace ShotField.RuntimeUI
                 Vector2.zero, new Vector2(300f, 32f), new Color(0.61f, 0.63f, 0.67f));
             _status = statusGo;
             var srt = statusGo.rectTransform;
-            srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(0.55f, 0f);
+            srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(0.34f, 0f);
             srt.offsetMin = new Vector2(6f, 4f); srt.offsetMax = new Vector2(0f, 36f);
 
             var sizeBar = new GameObject("MonitorSizeBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             sizeBar.layer = LayerMask.NameToLayer("UI");
             sizeBar.transform.SetParent(root, false);
             var sbrt = (RectTransform)sizeBar.transform;
-            sbrt.anchorMin = new Vector2(0.56f, 0f); sbrt.anchorMax = new Vector2(1f, 0f);
+            sbrt.anchorMin = new Vector2(0.35f, 0f); sbrt.anchorMax = new Vector2(1f, 0f);
             sbrt.offsetMin = new Vector2(0f, 2f); sbrt.offsetMax = new Vector2(-4f, 36f);
             var shlg = sizeBar.GetComponent<HorizontalLayoutGroup>();
             shlg.spacing = 6f; shlg.childControlWidth = true; shlg.childControlHeight = true;
             shlg.childForceExpandWidth = true; shlg.childForceExpandHeight = true;
+            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "NearMonitorBtn", "拉近", Vector2.zero, new Vector2(54f, 32f), onClick: () => MoveMonitor(-0.15f));
+            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "FarMonitorBtn", "推远", Vector2.zero, new Vector2(54f, 32f), onClick: () => MoveMonitor(0.15f));
             RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ShrinkMonitorBtn", "缩小", Vector2.zero, new Vector2(64f, 32f), onClick: () => ResizeMonitor(-120f));
             RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ExpandMonitorBtn", "放大", Vector2.zero, new Vector2(64f, 32f), onClick: () => ResizeMonitor(120f));
             RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ResetLayoutBtn", "复原", Vector2.zero, new Vector2(64f, 32f), onClick: () => FindAnyObjectByType<ThreeCardWorkspace>()?.ResetLayout());
 
             if (_monitor != null && _monitor.sourceCamera != null)
                 SourceCameraName = _monitor.sourceCamera.name;
+        }
+
+        private void MoveMonitor(float delta)
+        {
+            if (_card == null || _card.HeadAnchor == null) return;
+            float distance = Vector3.Distance(_card.transform.position, _card.HeadAnchor.position);
+            _card.SetDistance(Mathf.Clamp(distance + delta, 0.90f, 2f));
         }
 
         private void ResizeMonitor(float delta)
@@ -126,11 +141,15 @@ namespace ShotField.RuntimeUI
         private void LateUpdate()
         {
             if (_display == null || _monitor == null) return;
-            _display.texture = _monitor.Feed;
-            FeedBound = _display.texture != null;
+            var feed = _monitor.Feed;
+            if (_display.texture != feed)
+            {
+                _display.texture = feed;
+                if (feed != null) _feedAspect.aspectRatio = (float)feed.width / feed.height;
+            }
+            FeedBound = feed != null;
             if (_status != null)
-                _status.text = FeedBound ? (_monitor.IsPortrait ? "导演取景  |  9:16" : "导演取景  |  16:9")
-                    : "导演取景  |  等待信号";
+                _status.text = FeedBound ? (_monitor.IsPortrait ? "取景 · 9:16" : "取景 · 16:9") : "等待取景";
         }
     }
 }

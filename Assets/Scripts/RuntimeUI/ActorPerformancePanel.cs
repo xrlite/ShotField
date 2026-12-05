@@ -23,17 +23,15 @@ namespace ShotField.RuntimeUI
             if (_possession == null) _possession = ActorPossessionController.FindOrCreate();
             if (_possession.IsRecording)
             {
-                _possession.StopRecording();
-                if (_possession.activeClip != null && _possession.activeClip.Count > 0)
-                    _possession.StartReplay(_possession.activeClip);
+                _possession.FinishRecording(keep: true);
                 return LastNote = $"已停止录制并回放 ({_possession.activeClip?.Count ?? 0} 帧)";
             }
 
             var actor = ResolveTargetActor();
             if (actor == null) return LastNote = "未找到可附身演员";
             var cam = Camera.main != null ? Camera.main.transform : null;
-            var left = GameObject.Find("XRController_Left")?.transform ?? cam;
-            var right = GameObject.Find("XRController_Right")?.transform ?? cam;
+            var left = ActorPossessionController.FindTrackedHand("XRController_Left");
+            var right = ActorPossessionController.FindTrackedHand("XRController_Right");
             _possession.Possess(actor, cam, left, right);
             _possession.StartRecording($"Perf_{_clipSeq++:00}");
             return LastNote = $"正在 1:1 附身录制 [{actor.name}]… 再次点击结束并回放";
@@ -66,30 +64,121 @@ namespace ShotField.RuntimeUI
             return LastNote = $"已记录动作关键帧 [{actionName}] (累计 {Keyframes.Count} 点)";
         }
 
-        public string TogglePuppetRefine()
+        internal PuppetRefinementController PoseEditor => _puppet;
+        private DirectorTimeline _poseTimeline;
+        private ActorTake _poseSource;
+        private Transform _poseActor;
+
+        public string TogglePuppetRefine() => _puppet != null && _puppet.IsEditing ? SavePuppetRefine() : BeginPuppetRefine();
+
+        internal string BeginPuppetRefine(DirectorTimeline timeline = null, Transform selectedActor = null,
+            ActorTake take = null, float time = 0f)
         {
+            if (_puppet != null && _puppet.IsEditing) return LastNote = "请先保存或取消当前精修";
+            var actor = selectedActor != null ? selectedActor.gameObject : ResolveTargetActor();
+            if (actor == null || !actor.activeInHierarchy) return LastNote = "请先在片场选中演员";
+            if (HumanoidThreePointIkDriver.ForActor(actor.transform) == null)
+                return LastNote = "当前演员没有可用的人形精修骨架";
+
+            _possession = FindAnyObjectByType<ActorPossessionController>();
+            if (timeline == null) timeline = FindAnyObjectByType<DirectorTimeline>();
+            if (timeline == null) return LastNote = "当前片场没有时间轴";
+            if (_possession?.IsRecording == true || timeline.actorPlayer?.CurrentState == ActorTakePlayer.PlayState.Recording)
+                return LastNote = "请先结束演员录制";
+            if (timeline.actorPlayer?.actorTransform == actor.transform) timeline.actorPlayer.StopPlayback();
+            if (_possession?.possessedActor == actor) _possession.Unpossess();
+            actor.GetComponent<ActorNavigator>()?.Stop("pose-refinement");
+
+            var source = take ?? timeline.SelectTakeForRefinement(actor.transform, out time);
+            var action = BuildPoseClip(actor, source);
+            timeline.SetPoseEditing(true);
             if (_puppet == null) _puppet = gameObject.AddComponent<PuppetRefinementController>();
-            if (_puppet.IsEditing)
+            if (!_puppet.BeginEdit(actor, action, time / action.duration))
             {
-                _puppet.SnapFeetToGround();
-                _puppet.SaveEdit();
-                return LastNote = "已保存木偶精修姿态并贴地校准";
+                timeline.SetPoseEditing(false);
+                return LastNote = "无法打开演员精修";
             }
-            var actor = ResolveTargetActor();
-            if (actor == null) return LastNote = "请先选中一个演员再精修";
-            var clip = _possession?.activeClip;
-            if (clip == null || clip.Count == 0)
+
+            if (selectedActor != null && actor.TryGetComponent<ActorNavigator>(out var navigator))
             {
-                clip = new ActorPerformanceClip { clipId = "Pose_Quick", actorId = actor.name, duration = 1f };
-                var pos = actor.transform.position; var rot = actor.transform.rotation;
-                clip.AddFrame(0f, pos, rot, pos + Vector3.up * 1.6f, rot, pos + Vector3.up * 1.1f + actor.transform.right * -0.25f, rot, pos + Vector3.up * 1.1f + actor.transform.right * 0.25f, rot);
-                if (_possession == null) _possession = ActorPossessionController.FindOrCreate();
-                _possession.activeClip = clip;
+                ActorSelection.Register(navigator);
+                ActorSelection.Select(navigator);
             }
-            _puppet.BeginEdit(actor, clip, 0.5f);
-            _puppet.SnapFeetToGround();
-            return LastNote = $"已进入木偶精修 [{actor.name}] · 再次点击保存贴地姿态";
+            _poseActor = actor.transform;
+            _poseTimeline = timeline;
+            _poseSource = source;
+            return LastNote = "已打开表演精修";
         }
+
+        internal string SavePuppetRefine(string script = null)
+        {
+            var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
+            var card = workspace != null ? workspace.GetCard(ThreeCardWorkspace.TimelineId) : null;
+            if (card == null || !card.TryGetComponent<TimelineCardView>(out var view) ||
+                _poseActor == null || _poseTimeline == null)
+                return LastNote = "当前片场没有可用的演员轨";
+
+            var clip = _puppet?.SaveEdit();
+            bool saved = false;
+            if (clip != null)
+            {
+                var take = clip.ToActorTake();
+                if (_poseSource != null)
+                    for (int i = 0; i < take.Count; i++)
+                    {
+                        var key = take.keyframes[i];
+                        key.actionTag = _poseSource.Evaluate(key.time).actionTag;
+                        take.keyframes[i] = key;
+                    }
+                saved = view.AddRecordedTake(take, refined: true);
+                if (saved) _poseTimeline.StageRefinedTake(_poseActor, take);
+            }
+            EndPuppetRefine();
+            if (!saved) return LastNote = "姿势未写入演员轨";
+            if (!WelcomeHubProjectState.SaveProjectMetadata(script ?? WelcomeHubProjectState.PendingScriptText,
+                    WelcomeHubProjectState.IsNonInteriorScope))
+                return LastNote = "姿势在演员轨 · 本机保存失败，请重试";
+            return LastNote = "姿势已存入项目 · 可拍下当前机位";
+        }
+
+        internal void CancelPuppetRefine()
+        {
+            _puppet?.CancelEdit();
+            EndPuppetRefine();
+        }
+
+        private void EndPuppetRefine()
+        {
+            if (_poseTimeline != null) _poseTimeline.SetPoseEditing(false);
+            _poseTimeline = null;
+            _poseActor = null;
+            _poseSource = null;
+        }
+
+        private static ActorPerformanceClip BuildPoseClip(GameObject actor, ActorTake source)
+        {
+            var marker = actor.GetComponent<SemanticMarker>();
+            var clip = new ActorPerformanceClip
+            {
+                actorId = source?.actorId ?? (string.IsNullOrEmpty(marker?.markerId) ? actor.name : marker.markerId),
+                duration = Mathf.Max(1f / 30f, source?.duration ?? 1f)
+            };
+            if (source?.performanceFrames?.Count > 0)
+                clip.frames.AddRange(source.performanceFrames);
+            else if (source != null)
+                foreach (var key in source.keyframes)
+                    clip.AddFrame(RootPose(key.time, key.position, key.rotation));
+            else
+                clip.AddFrame(RootPose(0f, actor.transform.position, actor.transform.rotation));
+            return clip;
+        }
+
+        private static PerformancePoseFrame RootPose(float time, Vector3 position, Quaternion rotation) =>
+            new PerformancePoseFrame
+            {
+                time = time, rootPosition = position, rootRotation = rotation, hasExplicitTargets = true,
+                headRotation = Quaternion.identity, leftHandRotation = Quaternion.identity, rightHandRotation = Quaternion.identity
+            };
 
         internal static GameObject ResolveTargetActor()
         {
