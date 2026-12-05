@@ -45,6 +45,7 @@ namespace ShotField.RuntimeUI
             if (_current != null) Destroy(_current);
             _current = next;
             next.transform.SetParent(transform, false);
+            DontSaveMarker.Mark(next);   // prefab / GLB 实例同样不得入库
             next.transform.localRotation = Quaternion.identity;
             ApplyPolicyTo(next);
             AlignFeetToOrigin();

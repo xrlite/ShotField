@@ -47,8 +47,7 @@ namespace ShotField.RuntimeUI
                 foreach (var card in _cards.Values)
                     if (card != null) card.RebindHead(_head);
             }
-            if (AnyOpen && _registry != null && _head != null && !AnyGrabbed())
-                _registry.Layout();
+            // 窗口打开后尊重用户摆位与世界锚点，不再每帧强行锁头重排。
         }
         private bool AnyGrabbed()
         {
@@ -85,33 +84,34 @@ namespace ShotField.RuntimeUI
                 if (_browser == null) _browser = FindAnyObjectByType<PropBrowserUI>();
                 if (_scriptPanel == null) _scriptPanel = FindAnyObjectByType<ScriptSelectionPanel>();
             }
-            _root = new GameObject("[ThreeCardWorkspace_Root]");
+            _root = DontSaveMarker.New("[ThreeCardWorkspace_Root]");
             if (_head != null && _head.position.y < 0.30f)
             {
-                var proxy = new GameObject("CardHeadAnchor_EditorFallback");
+                var proxy = DontSaveMarker.New("CardHeadAnchor_EditorFallback");
                 proxy.transform.SetParent(_root.transform, false);
                 proxy.transform.position = new Vector3(_head.position.x, 1.60f, _head.position.z);
                 proxy.transform.rotation = _head.rotation;
                 _head = proxy.transform;
                 if (_registry != null) _registry.headAnchor = _head;
             }
-            var monitorCard = SpatialBlockCard.Create(_root.transform, MonitorId, "监看板", new Vector2(620f, 420f), 0, _registry, _head);
+            var monitorCard = SpatialBlockCard.Create(_root.transform, MonitorId, "监看板", new Vector2(960f, 580f), 0, _registry, _head);
             monitorCard.gameObject.AddComponent<MonitorCardView>().Bind(monitorCard, _monitor);
             _cards[MonitorId] = monitorCard;
-            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(780f, 560f), 1, _registry, _head);
+            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(1120f, 600f), 1, _registry, _head);
             var controller = timelineController;
             if (controller == null && useSceneDependencies) controller = FindAnyObjectByType<ChainTimelineController>();
             if (controller == null)
             {
-                var go = new GameObject("[ThreeCardTimelineController]");
+                var go = DontSaveMarker.New("[ThreeCardTimelineController]");
                 _controllerRoot = go;
                 controller = go.AddComponent<ChainTimelineController>(); controller.timeline = _timeline;
             }
             timelineCard.gameObject.AddComponent<TimelineCardView>().Bind(timelineCard, _timeline, controller);
             _cards[TimelineId] = timelineCard;
-            var drawer = SpatialBlockCard.Create(_root.transform, DrawerId, "剧本 / 资产", new Vector2(620f, 420f), 2, _registry, _head);
+            var drawer = SpatialBlockCard.Create(_root.transform, DrawerId, "剧本 / 资产", new Vector2(760f, 480f), 2, _registry, _head);
             drawer.gameObject.AddComponent<AssetDrawerCardView>().Bind(drawer, _browser, _scriptPanel);
             _cards[DrawerId] = drawer;
+            DontSaveMarker.Mark(_root);   // hideFlags 不向下继承，子节点建完后递归补标
         }
         public SpatialBlockCard GetCard(string id) => _cards.TryGetValue(id, out var card) ? card : null;
         public bool IsOpen(string id) => GetCard(id) != null && GetCard(id).IsOpen;

@@ -59,7 +59,7 @@ namespace ShotField.RuntimeUI
             float armL = torsoH * 0.92f;
             float legW = head * 0.55f;
 
-            var root = new GameObject("HumanoidVisual");
+            var root = DontSaveMarker.New("HumanoidVisual");
             var mat = BodyMaterial();
 
             // 腿：枢轴放在髋（顶部），这样旋转才是"摆动"而不是"整体平移"
@@ -95,6 +95,7 @@ namespace ShotField.RuntimeUI
                 pivot: new Vector3(bodyW * 0.62f, shoulderY, 0f),
                 size: new Vector3(limb, armL, limb), offsetY: -armL * 0.5f);
 
+            DontSaveMarker.Mark(root);   // 分件建完后递归补标，防烘进场景
             return root;
         }
 
