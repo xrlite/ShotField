@@ -97,15 +97,21 @@ namespace ShotField.RuntimeUI
         private const float TrackHeight = 48f;
         private const float TrackPitch = 54f;
         private const float TrackTop = 78f;
+        private bool _foldEmptyTracks;
+        private float _timeZoom = 1f;
+
+        private void ToggleFoldEmptyTracks() { _foldEmptyTracks = !_foldEmptyTracks; BuildContent(); Note(_foldEmptyTracks ? "已折叠空轨" : "已展开五轨"); }
+        private void CycleTimeZoom() { _timeZoom = _timeZoom < 1.4f ? 1.5f : (_timeZoom < 1.9f ? 2f : 1f); BuildContent(); Note($"时间尺度 {_timeZoom:0.#}x"); }
 
         private void BuildLayerTracks(Transform root)
         {
             for (int i = 0; i < LayerNames.Length; i++)
             {
                 float y = TrackTop - i * TrackPitch;
-                Label(root, "TrackLabel_" + i, LayerNames[i], new Vector2(-263f, y), new Vector2(72f, TrackHeight), 16);
+                var lbl = Label(root, "TrackLabel_" + i, LayerNames[i], new Vector2(-315f, y), new Vector2(76f, TrackHeight), 16);
                 _layerTracks[i] = Panel(root, "Track_" + i, new Vector2(TrackCenter, y),
-                    new Vector2(TrackWidth, TrackHeight), TrackRowBg);
+                    new Vector2(TrackWidth * _timeZoom, TrackHeight), TrackRowBg);
+                lbl.name = "TrackLabel_" + i;
             }
             _track = _layerTracks[0];
         }
@@ -143,8 +149,13 @@ namespace ShotField.RuntimeUI
                     Debug.Log($"[Timeline] clip={clip.clipId} layer={kind} row={primary} take={clip.actorTake.takeId} frames={clip.actorTake.Count}");
             }
             for (int i = 0; i < _layerTracks.Length; i++)
+            {
                 if (!occupied[i])
-                    Label(_layerTracks[i], "Empty", "无内容", Vector2.zero, new Vector2(180f, TrackHeight), 16, EmptyText);
+                {
+                    if (_foldEmptyTracks) _layerTracks[i].gameObject.SetActive(false);
+                    else Label(_layerTracks[i], "Empty", "无内容", Vector2.zero, new Vector2(180f, TrackHeight), 16, EmptyText);
+                }
+            }
         }
     }
 }

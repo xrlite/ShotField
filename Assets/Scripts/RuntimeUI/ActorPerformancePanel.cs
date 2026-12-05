@@ -15,6 +15,7 @@ namespace ShotField.RuntimeUI
         public readonly List<ActorKeyframe> Keyframes = new List<ActorKeyframe>();
 
         private ActorPossessionController _possession;
+        private PuppetRefinementController _puppet;
         private int _clipSeq = 1;
 
         public string TogglePossessRecord()
@@ -63,6 +64,31 @@ namespace ShotField.RuntimeUI
 
             Keyframes.Add(new ActorKeyframe(t, actor.transform.position, actor.transform.rotation, actionName));
             return LastNote = $"已记录动作关键帧 [{actionName}] (累计 {Keyframes.Count} 点)";
+        }
+
+        public string TogglePuppetRefine()
+        {
+            if (_puppet == null) _puppet = gameObject.AddComponent<PuppetRefinementController>();
+            if (_puppet.IsEditing)
+            {
+                _puppet.SnapFeetToGround();
+                _puppet.SaveEdit();
+                return LastNote = "已保存木偶精修姿态并贴地校准";
+            }
+            var actor = ResolveTargetActor();
+            if (actor == null) return LastNote = "请先选中一个演员再精修";
+            var clip = _possession?.activeClip;
+            if (clip == null || clip.Count == 0)
+            {
+                clip = new ActorPerformanceClip { clipId = "Pose_Quick", actorId = actor.name, duration = 1f };
+                var pos = actor.transform.position; var rot = actor.transform.rotation;
+                clip.AddFrame(0f, pos, rot, pos + Vector3.up * 1.6f, rot, pos + Vector3.up * 1.1f + actor.transform.right * -0.25f, rot, pos + Vector3.up * 1.1f + actor.transform.right * 0.25f, rot);
+                if (_possession == null) _possession = ActorPossessionController.FindOrCreate();
+                _possession.activeClip = clip;
+            }
+            _puppet.BeginEdit(actor, clip, 0.5f);
+            _puppet.SnapFeetToGround();
+            return LastNote = $"已进入木偶精修 [{actor.name}] · 再次点击保存贴地姿态";
         }
 
         internal static GameObject ResolveTargetActor()

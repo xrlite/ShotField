@@ -12,6 +12,7 @@ namespace ShotField.RuntimeUI
             var grab = GetComponent<DirectorDockGrab>();
             if (grab != null && grab.ManualPlacement) return;
             var parent = transform.parent;
+            if (parent == null) return;
             var yaw = Quaternion.Euler(0f, 12f, 0f);
             var position = eyePosition + yaw * (parent.position - eyePosition) + Vector3.up * 0.10f;
             var rotation = yaw * parent.rotation;

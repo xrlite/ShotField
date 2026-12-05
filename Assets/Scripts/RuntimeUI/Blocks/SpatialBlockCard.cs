@@ -24,6 +24,8 @@ namespace ShotField.RuntimeUI
         public float MaxDistance = 3.00f;
         public float[] DistanceSteps = { 0.50f, 0.70f, 0.80f, 0.90f, 1.05f, 1.20f, 2.00f, 3.00f };
         private XRGrabInteractable _grab;
+        private RectTransform _gripBand;
+        public event System.Action<Vector2> Resized;
         public static SpatialBlockCard Create(Transform parent, string id, string title,
             Vector2 pixelSize, int order, BlockPanelRegistry registry, Transform headAnchor)
         {
@@ -71,20 +73,20 @@ namespace ShotField.RuntimeUI
             var header = RuntimeUiFactory.CreatePanel(transform, "GripBand",
                 new Color(0.16f, 0.18f, 0.20f, 0.95f),
                 new Vector2(0f, (PixelSize.y - 60f) * 0.5f), new Vector2(PixelSize.x, 60f));
+            _gripBand = (RectTransform)header.transform;
             header.GetComponent<Image>().raycastTarget = false;
             var title = RuntimeUiFactory.CreateTmpLabel(header.transform, "Title", Title, 28,
                 new Vector2(-24f, 0f), new Vector2(PixelSize.x - 120f, 44f), new Color32(242, 239, 233, 255));
             title.alignment = TextAlignmentOptions.Left;
-            if (CardId == ThreeCardWorkspace.TimelineId)
-                RuntimeUiFactory.CreateTmpButton(header.transform, "CloseTimelineBtn", "收起",
-                    new Vector2(PixelSize.x * 0.5f - 52f, 0f), new Vector2(88f, 44f), onClick: CloseTimeline);
+            RuntimeUiFactory.CreateTmpButton(header.transform, "CloseCardBtn", "收起",
+                new Vector2(PixelSize.x * 0.5f - 52f, 0f), new Vector2(88f, 44f), onClick: CloseCard);
         }
-        private void CloseTimeline()
+        private void CloseCard()
         {
             var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
             if (workspace?.GetCard(CardId) != this) return;
             workspace.ToggleCard(CardId);
-            FindAnyObjectByType<DirectorDockPanel>()?.OpenTab(3);
+            if (CardId == ThreeCardWorkspace.TimelineId) FindAnyObjectByType<DirectorDockPanel>()?.OpenTab(3);
         }
         private void BuildContent()
         {
@@ -121,6 +123,27 @@ namespace ShotField.RuntimeUI
             Registry.Layout();
             // B4：以卡自己的 preferredDistance 为准，Registry.CurrentDistance 只作回落。
             CurrentDistance = Slot != null && Slot.preferredDistance > 0.01f ? Slot.preferredDistance : Registry.CurrentDistance;
+        }
+        public void SetSize(Vector2 size)
+        {
+            PixelSize = new Vector2(Mathf.Clamp(size.x, 480f, 1040f), Mathf.Clamp(size.y, 340f, 720f));
+            ((RectTransform)transform).sizeDelta = PixelSize;
+            if (Slot != null) Slot.sizeMeters = PixelSize * 0.001f;
+            if (_gripBand != null)
+            {
+                _gripBand.anchoredPosition = new Vector2(0f, (PixelSize.y - 60f) * 0.5f);
+                _gripBand.sizeDelta = new Vector2(PixelSize.x, 60f);
+                var closeBtn = _gripBand.Find("CloseCardBtn") as RectTransform;
+                if (closeBtn != null) closeBtn.anchoredPosition = new Vector2(PixelSize.x * 0.5f - 52f, 0f);
+            }
+            var col = GetComponent<BoxCollider>();
+            if (col != null)
+            {
+                col.size = new Vector3(PixelSize.x, 60f, 20f);
+                col.center = new Vector3(0f, (PixelSize.y - 60f) * 0.5f, 10f);
+            }
+            Registry?.Layout();
+            Resized?.Invoke(PixelSize);
         }
         public void SetDistance(float distance)
         {

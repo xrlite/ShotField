@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ShotField.RuntimeUI
 {
     /// <summary>三块空间积木的唯一容器：默认隐藏，PalmMenu 呼出，旧面板让位。</summary>
-    public sealed class ThreeCardWorkspace : MonoBehaviour
+    public sealed partial class ThreeCardWorkspace : MonoBehaviour
     {
         public const string MonitorId = "monitor";
         public const string TimelineId = "timeline";
@@ -98,7 +98,7 @@ namespace ShotField.RuntimeUI
             var monitorCard = SpatialBlockCard.Create(_root.transform, MonitorId, "监看板", new Vector2(620f, 420f), 0, _registry, _head);
             monitorCard.gameObject.AddComponent<MonitorCardView>().Bind(monitorCard, _monitor);
             _cards[MonitorId] = monitorCard;
-            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(620f, 560f), 1, _registry, _head);
+            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(780f, 560f), 1, _registry, _head);
             var controller = timelineController;
             if (controller == null && useSceneDependencies) controller = FindAnyObjectByType<ChainTimelineController>();
             if (controller == null)

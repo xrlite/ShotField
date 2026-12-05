@@ -77,12 +77,14 @@ namespace ShotField.RuntimeUI
             };
             _recordTimer = 0f;
             currentState = State.Recording;
+            FindAnyObjectByType<ThreeCardWorkspace>()?.SetRecordingFocus(true);
         }
 
         public void StopRecording()
         {
             if (currentState != State.Recording) return;
             currentState = State.Idle;
+            FindAnyObjectByType<ThreeCardWorkspace>()?.SetRecordingFocus(false);
             if (activeClip != null && activeClip.Count >= 2)
                 ActorTakePlayer.PublishRecordedTake(activeClip.ToActorTake());
         }

@@ -33,36 +33,60 @@ namespace ShotField.RuntimeUI
             displayGo.transform.SetParent(root, false);
             _display = displayGo.GetComponent<RawImage>();
             var rt = (RectTransform)displayGo.transform;
-            rt.anchorMin = new Vector2(0f, 0.20f);
+            rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(1f, 1f);
-            rt.offsetMin = Vector2.zero;
+            rt.offsetMin = new Vector2(0f, 96f);
             rt.offsetMax = Vector2.zero;
             _display.color = Color.white;
             _display.raycastTarget = false;
 
             _workbench = FindAnyObjectByType<SpatialWorkbench>();
-            RuntimeUiFactory.CreateTmpButton(root, "AspectWide", "16:9",
-                new Vector2(-240f, -112f), new Vector2(108f, 48f),
-                onClick: () => _monitor?.SetAspect(false));
-            RuntimeUiFactory.CreateTmpButton(root, "AspectPortrait", "9:16",
-                new Vector2(-120f, -112f), new Vector2(108f, 48f),
-                onClick: () => _monitor?.SetAspect(true));
-            RuntimeUiFactory.CreateTmpButton(root, "RefreshFeed", "刷新",
-                new Vector2(0f, -112f), new Vector2(108f, 48f),
-                onClick: () => _monitor?.RequestRender());
-            RuntimeUiFactory.CreateTmpButton(root, "ExportReference", "导出参考包",
-                new Vector2(120f, -112f), new Vector2(108f, 48f),
-                onClick: () => _workbench?.ExportReferencePackage());
-            RuntimeUiFactory.CreateTmpButton(root, "ReviewVideo", "成片对照",
-                new Vector2(240f, -112f), new Vector2(108f, 48f),
-                onClick: () => _workbench?.PlayReviewVideo(_workbench.reviewVideoSource));
+            var barGo = new GameObject("MonitorToolbar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            barGo.layer = LayerMask.NameToLayer("UI");
+            barGo.transform.SetParent(root, false);
+            var barRt = (RectTransform)barGo.transform;
+            barRt.anchorMin = new Vector2(0f, 0f); barRt.anchorMax = new Vector2(1f, 0f);
+            barRt.offsetMin = new Vector2(4f, 40f); barRt.offsetMax = new Vector2(-4f, 88f);
+            var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f; hlg.childControlWidth = true; hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true; hlg.childForceExpandHeight = true;
+
+            RuntimeUiFactory.CreateTmpButton(barGo.transform, "AspectWide", "16:9", Vector2.zero, new Vector2(100f, 44f), onClick: () => _monitor?.SetAspect(false));
+            RuntimeUiFactory.CreateTmpButton(barGo.transform, "AspectPortrait", "9:16", Vector2.zero, new Vector2(100f, 44f), onClick: () => _monitor?.SetAspect(true));
+            RuntimeUiFactory.CreateTmpButton(barGo.transform, "RefreshFeed", "刷新", Vector2.zero, new Vector2(96f, 44f), onClick: () => _monitor?.RequestRender());
+            RuntimeUiFactory.CreateTmpButton(barGo.transform, "ExportReference", "导出参考包", Vector2.zero, new Vector2(116f, 44f), onClick: () => _workbench?.ExportReferencePackage());
+            RuntimeUiFactory.CreateTmpButton(barGo.transform, "ReviewVideo", "成片对照", Vector2.zero, new Vector2(108f, 44f), onClick: () => _workbench?.PlayReviewVideo(_workbench.reviewVideoSource));
             BuildReviewWall(root);
 
-            _status = RuntimeUiFactory.CreateTmpLabel(root, "Status", "监看板", 18,
-                new Vector2(-66f, -164f), new Vector2(428f, 32f),
-                new Color(0.61f, 0.63f, 0.67f));
+            var statusGo = RuntimeUiFactory.CreateTmpLabel(root, "Status", "监看板", 18,
+                Vector2.zero, new Vector2(300f, 32f), new Color(0.61f, 0.63f, 0.67f));
+            _status = statusGo;
+            var srt = statusGo.rectTransform;
+            srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(0.55f, 0f);
+            srt.offsetMin = new Vector2(6f, 4f); srt.offsetMax = new Vector2(0f, 36f);
+
+            var sizeBar = new GameObject("MonitorSizeBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            sizeBar.layer = LayerMask.NameToLayer("UI");
+            sizeBar.transform.SetParent(root, false);
+            var sbrt = (RectTransform)sizeBar.transform;
+            sbrt.anchorMin = new Vector2(0.56f, 0f); sbrt.anchorMax = new Vector2(1f, 0f);
+            sbrt.offsetMin = new Vector2(0f, 2f); sbrt.offsetMax = new Vector2(-4f, 36f);
+            var shlg = sizeBar.GetComponent<HorizontalLayoutGroup>();
+            shlg.spacing = 6f; shlg.childControlWidth = true; shlg.childControlHeight = true;
+            shlg.childForceExpandWidth = true; shlg.childForceExpandHeight = true;
+            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ShrinkMonitorBtn", "缩小", Vector2.zero, new Vector2(64f, 32f), onClick: () => ResizeMonitor(-120f));
+            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ExpandMonitorBtn", "放大", Vector2.zero, new Vector2(64f, 32f), onClick: () => ResizeMonitor(120f));
+            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ResetLayoutBtn", "复原", Vector2.zero, new Vector2(64f, 32f), onClick: () => FindAnyObjectByType<ThreeCardWorkspace>()?.ResetLayout());
+
             if (_monitor != null && _monitor.sourceCamera != null)
                 SourceCameraName = _monitor.sourceCamera.name;
+        }
+
+        private void ResizeMonitor(float delta)
+        {
+            if (_card == null) return;
+            var next = _card.PixelSize + new Vector2(delta, delta * 0.68f);
+            _card.SetSize(next);
         }
 
         public void SetFramingOverlay(bool visible, string badgeText)

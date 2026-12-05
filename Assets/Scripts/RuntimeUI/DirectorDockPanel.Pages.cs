@@ -109,6 +109,8 @@ namespace ShotField.RuntimeUI
             CreateDockButton(p, "ZoomBtn", "焦距变焦", new Vector2(-82f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.CycleFocalLength()));
             CreateDockButton(p, "DofBtn", "景深虚焦", new Vector2(82f, -94f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ToggleDepthOfField()));
             CreateDockButton(p, "SpeechLab", "语音记录", new Vector2(246f, -94f), new Vector2(148f, 38f), onClick: ToggleSpeech);
+            CreateDockButton(p, "RefinePoseBtn", "精修姿势", new Vector2(-160f, -140f), new Vector2(278f, 36f), onClick: () => SetStatus(_perf.TogglePuppetRefine()));
+            CreateDockButton(p, "ResetSpaceBtn", "复原空间布局", new Vector2(160f, -140f), new Vector2(278f, 36f), onClick: () => { FindAnyObjectByType<ThreeCardWorkspace>()?.ResetLayout(); SetStatus("已恢复推荐空间布局"); });
         }
 
         private void BuildPage4Timeline(Transform p)

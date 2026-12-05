@@ -11,8 +11,8 @@ namespace ShotField.RuntimeUI
     [ExecuteAlways]
     public sealed partial class TimelineCardView : MonoBehaviour
     {
-        private const float TrackWidth = 510f;
-        private const float TrackCenter = 35f;
+        private const float TrackWidth = 620f;
+        private const float TrackCenter = 40f;
         private SpatialBlockCard _card;
         private DirectorTimeline _timeline;
         private ChainTimelineController _controller;
@@ -85,13 +85,17 @@ namespace ShotField.RuntimeUI
             if (_card?.ContentRoot == null) { LastNote = "Card content missing"; return; }
             var root = _card.ContentRoot;
             for (int i = root.childCount - 1; i >= 0; i--) Remove(root.GetChild(i).gameObject);
-            Button(root, "Play", "播放", -240f, Play);
-            Button(root, "Pause", "暂停", -130f, Pause);
-            Button(root, "Stop", "停止", -20f, Stop);
-            RuntimeUiFactory.CreateTmpButton(root, "AddClipPlus", "+ 新建片段", new Vector2(96f, 175f),
-                new Vector2(112f, 38f), GoldFrame, AddClipToActiveTrack);
-            RuntimeUiFactory.CreateTmpButton(root, "CompareScriptBtn", "对照剧本", new Vector2(224f, 175f),
-                new Vector2(116f, 38f), onClick: () => ScriptCompareSidePanel.ToggleNear(transform));
+            Button(root, "Play", "播放", -310f, Play);
+            Button(root, "Pause", "暂停", -202f, Pause);
+            Button(root, "Stop", "停止", -94f, Stop);
+            RuntimeUiFactory.CreateTmpButton(root, "AddClipPlus", "+ 新建片段", new Vector2(22f, 175f),
+                new Vector2(114f, 38f), GoldFrame, AddClipToActiveTrack);
+            RuntimeUiFactory.CreateTmpButton(root, "FoldTracksBtn", _foldEmptyTracks ? "展开空轨" : "折叠空轨", new Vector2(144f, 175f),
+                new Vector2(106f, 38f), onClick: ToggleFoldEmptyTracks);
+            RuntimeUiFactory.CreateTmpButton(root, "TimeZoomBtn", $"缩放 {_timeZoom:0.#}x", new Vector2(252f, 175f),
+                new Vector2(92f, 38f), onClick: CycleTimeZoom);
+            RuntimeUiFactory.CreateTmpButton(root, "CompareScriptBtn", "对照剧本", new Vector2(342f, 175f),
+                new Vector2(82f, 38f), onClick: () => ScriptCompareSidePanel.ToggleNear(transform));
             BuildRuler(root);
             BuildLayerTracks(root);
             RebuildClips();
