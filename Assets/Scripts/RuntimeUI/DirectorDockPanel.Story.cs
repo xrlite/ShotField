@@ -38,6 +38,13 @@ namespace ShotField.RuntimeUI
                     _localStoryModeLabel.text = _localStoryOnly ? "仅用本地：开" : "仅用本地：关";
                 });
             _localStoryModeLabel = localOnly.GetComponentInChildren<TMP_Text>();
+            CreateDockButton(p, "SaveStoryBtn", "保存项目", new Vector2(0f, -58f), new Vector2(192f, 44f),
+                onClick: () =>
+                {
+                    if (string.IsNullOrWhiteSpace(_scriptField.text)) { SetStatus("先写下一句故事"); return; }
+                    WelcomeHubProjectState.SaveProjectMetadata(_scriptField.text, WelcomeHubProjectState.IsNonInteriorScope);
+                    SetStatus("项目已保存");
+                });
             _parseScriptButton = CreateDockButton(p, "ParseScriptBtn", "拆解剧本", new Vector2(-220f, -116f), new Vector2(204f, 48f), TabActive,
                 onClick: async () =>
                 {

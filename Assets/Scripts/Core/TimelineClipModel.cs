@@ -45,6 +45,8 @@ namespace ShotField.Core
         public string intent = "";
         public TimelineTrackLayer primaryLayer = TimelineTrackLayer.Camera;
         public ActorTake actorTake;
+        public string actorTakeProjectId = "";
+        public string actorTakeScenePath = "";
         public List<SpatialProbeBindingDto> probeBindings = new List<SpatialProbeBindingDto>();
 
         public void BindProbe(TimelineTrackLayer layer, string targetId, Vector3 pos, bool bound = true)

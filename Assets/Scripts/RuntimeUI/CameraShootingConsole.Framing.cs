@@ -34,6 +34,15 @@ namespace ShotField.RuntimeUI
 
         private void ComputeSlotPose(int slot, out Vector3 position, out Vector3 lookAt)
         {
+            var stage = FindAnyObjectByType<TabletopDirector>()?.CaseStage;
+            if (stage != null && stage.cameraMarks != null && slot >= 0 && slot < stage.cameraMarks.Length)
+            {
+                var mark = stage.cameraMarks[slot];
+                position = mark.position;
+                lookAt = position + mark.forward * 3f;
+                return;
+            }
+
             var actors = GetFramingActors();
             var primary = actors.Count > 0 ? actors[0] : null;
             if (slot == 2 && primary != null)

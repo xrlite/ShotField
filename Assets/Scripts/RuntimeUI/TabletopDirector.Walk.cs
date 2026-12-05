@@ -30,7 +30,8 @@ namespace ShotField.RuntimeUI
                 return;
             }
             if (_miniNavigation.valid || sceneRoot1to1 == null) return;
-            var surface = sceneRoot1to1.GetComponentInChildren<NavMeshSurface>(true);
+            var surface = CaseStage != null ? CaseStage.navigation :
+                sceneRoot1to1.GetComponentInChildren<NavMeshSurface>(true);
             if (surface != null && !surface.isActiveAndEnabled && surface.navMeshData != null)
             {
                 _miniNavigation = NavMesh.AddNavMeshData(surface.navMeshData,
@@ -43,7 +44,8 @@ namespace ShotField.RuntimeUI
         {
             _miniObstacles = new GameObject("TabletopNavigationObstacles");
             _miniObstacles.transform.SetParent(transform, true);
-            foreach (var source in sceneRoot1to1.GetComponentsInChildren<NavMeshObstacle>(true))
+            var geometry = CaseStage != null ? CaseStage.fullScale : sceneRoot1to1;
+            foreach (var source in geometry.GetComponentsInChildren<NavMeshObstacle>(true))
             {
                 if (!source.enabled) continue;
                 var node = new GameObject(source.name);

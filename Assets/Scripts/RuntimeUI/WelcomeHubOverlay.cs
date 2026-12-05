@@ -75,8 +75,10 @@ namespace ShotField.RuntimeUI
             var t = _casesGroup.transform;
             CreateEntryButton(t, "BackBtn", "← 返回入口", EntryBg, WarmWhite, new Vector2(-276f, 98f), new Vector2(124f, 36f), 16, () => ShowCasesView(false));
             RuntimeUiFactory.CreateTmpLabel(t, "CasesHeader", WelcomeHubProjectState.CasesStatus, 16, new Vector2(70f, 98f), new Vector2(520f, 32f), WarmWhite);
-            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》 一封信，两个人，一间屋子", EntryBg, WarmWhite, new Vector2(0f, 36f), new Vector2(660f, 52f), 18, OnSelectLetterDemo);
-            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》 太空里，一次交接", EntryBg, WarmWhite, new Vector2(0f, -26f), new Vector2(660f, 44f), 16, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
+            CreateEntryButton(t, "CaseStoreBtn", "《五毛钱的微光》 便利店与雨夜街道", EntryBg, WarmWhite, new Vector2(0f, 37f), new Vector2(660f, 48f), 18,
+                () => OnSelectEditableCase("DirectorCases/ConvenienceStore"));
+            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》 一间屋子", EntryBg, WarmWhite, new Vector2(-168f, -23f), new Vector2(322f, 44f), 16, OnSelectLetterDemo);
+            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》 太空交接", EntryBg, WarmWhite, new Vector2(168f, -23f), new Vector2(322f, 44f), 16, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
             CreateEntryButton(t, "CaseXianxiaBtn", "《云巅问道》 云海之上，两人拔剑", EntryBg, WarmWhite, new Vector2(-168f, -82f), new Vector2(322f, 44f), 16, () => OnSelectGenreStarter("外景 仙侠山巅：剑修在云海悬崖前拔剑对峙。"));
             CreateEntryButton(t, "CaseChaseBtn", "《霓虹极速》 夜街深处，两车交错", EntryBg, WarmWhite, new Vector2(168f, -82f), new Vector2(322f, 44f), 16, () => OnSelectGenreStarter("外景 城市夜街追车：两辆车在立交桥下高速交错。"));
         }
@@ -126,6 +128,19 @@ namespace ShotField.RuntimeUI
                 WelcomeHubProjectState.LetterDemoScript, WelcomeHubProjectState.LetterStatus);
         }
 
+        private void OnSelectEditableCase(string resourcePath)
+        {
+            var asset = Resources.Load<EditableCaseStage>(resourcePath);
+            if (asset == null) { _statusLabel.text = "找不到案例布景"; return; }
+            WelcomeHubProjectState.BeginEditableCase(resourcePath, asset.starterScript);
+            if (!EditableCaseWorkspace.TryOpen(asset)) { _statusLabel.text = "案例布景暂时无法打开"; return; }
+            OpenWorkspace(TabletopDirector.ScaleMode.TabletopMini);
+            var dock = FindAnyObjectByType<DirectorDockPanel>();
+            if (dock == null) return;
+            dock.OpenScriptInput(asset.starterScript, "案例已打开，可重排走位和机位");
+            dock.Close();
+        }
+
         private void OnSelectGenreStarter(string starterScript)
         {
             WelcomeHubProjectState.BeginNewIdea(starterScript, nonInterior: true);
@@ -138,8 +153,11 @@ namespace ShotField.RuntimeUI
         {
             if (WelcomeHubProjectState.TryRestoreSavedProject(out string status))
             {
+                if (!WelcomeHubProjectState.RestoreEditableCase())
+                { _statusLabel.text = "项目的案例布景无法打开"; return; }
                 RestoreTimelineShots();
-                OpenWorkspace(WelcomeHubProjectState.IsNonInteriorScope
+                OpenWorkspace(!string.IsNullOrEmpty(WelcomeHubProjectState.CaseResource) ||
+                    WelcomeHubProjectState.IsNonInteriorScope
                     ? TabletopDirector.ScaleMode.TabletopMini : TabletopDirector.ScaleMode.Immersive1to1);
                 FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(TmpGlyph.Safe(WelcomeHubProjectState.PendingScriptText), status);
                 return;

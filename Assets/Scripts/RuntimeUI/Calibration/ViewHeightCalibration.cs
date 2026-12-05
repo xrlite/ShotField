@@ -166,10 +166,12 @@ namespace ShotField.RuntimeUI
                 : _eyeHeight - tabletopDrop;
             if (tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini)
             {
-                if (_miniFloor == null)
+                var stage = tabletop.CaseStage;
+                if (stage == null && _miniFloor == null)
                     _miniFloor = tabletop.tabletopProxyRoot?.Find("MiniSet_Living/MiniSet_Floor")?.GetComponent<Renderer>();
-                if (_miniFloor != null && _miniFloor.gameObject.activeInHierarchy)
-                    targetY = pos.y + TabletopTopY() - _miniFloor.bounds.min.y;
+                var floor = stage != null ? stage.miniatureFoundation : _miniFloor;
+                if (floor != null && floor.gameObject.activeInHierarchy)
+                    targetY = pos.y + TabletopTopY() - floor.bounds.min.y;
             }
             pos.y = Mathf.Lerp(pos.y, targetY, Time.deltaTime * followLerp);
             anchor.position = pos;

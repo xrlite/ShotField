@@ -12,13 +12,18 @@ namespace ShotField.RuntimeUI
         public SpatialProbeVisualizer probeVisualizer;
         public TimelineChainModel EditingChain { get; set; }
         private ShotLibrary _shots;
-        private bool _seekingExport;
+        [System.NonSerialized] private ShotData _exportShot;
+        private float _exportActorTime;
 
-        internal void SeekForExport(float time)
+        internal void SeekForExport(float time, ShotData shot, float shotTime)
         {
-            _seekingExport = true;
+            _exportShot = shot;
+            _exportActorTime = shotTime;
             try { Seek(time); }
-            finally { _seekingExport = false; }
+            finally
+            {
+                _exportShot = null;
+            }
         }
 
         private ShotLibrary Shots => _shots != null ? _shots :
@@ -82,19 +87,19 @@ namespace ShotField.RuntimeUI
 
         public void DispatchL2ActorTrack()
         {
-            Transform recordedActor = null;
-            if (actorPlayer != null && actorPlayer.actorTransform != null && actorPlayer.currentTake != null && actorPlayer.currentTake.Count > 0)
+            if (_exportShot != null)
             {
-                var take = actorPlayer.currentTake;
-                var sample = take.Evaluate(NormalizedTime * take.duration);
-                recordedActor = actorPlayer.actorTransform;
-                recordedActor.SetPositionAndRotation(sample.position, sample.rotation);
+                ApplyActorTake(_exportShot.take, _exportActorTime);
+                return;
             }
 
-            var entry = WelcomeHubProjectState.CurrentMode;
-            if (_seekingExport || entry == LaunchEntryMode.NewIdea ||
-                (entry == LaunchEntryMode.ContinueProject &&
-                 WelcomeHubProjectState.PendingScriptText != WelcomeHubProjectState.LetterDemoScript)) return;
+            Transform recordedActor = null;
+            if (TryGetProjectActorTake(out var take, out var localTime))
+                recordedActor = ApplyActorTake(take, localTime);
+            else if (!Application.isPlaying)
+                recordedActor = ApplyEditorActorPreview();
+
+            if (!UsesCasePlayback()) return;
 
             if (actorA != null && actorA.transform != recordedActor)
             {
@@ -106,6 +111,24 @@ namespace ShotField.RuntimeUI
                 actorB.transform.position = Sc01PrevisShotData.EvaluateActorB(currentTime);
                 actorB.transform.rotation = Sc01PrevisShotData.EvaluateActorBRotation(currentTime);
             }
+        }
+
+        private Transform ApplyEditorActorPreview()
+        {
+            var take = actorPlayer?.currentTake;
+            var actor = actorPlayer?.actorTransform;
+            if (take == null || take.Count == 0 || actor == null) return null;
+            var sample = take.Evaluate(NormalizedTime * take.duration);
+            actor.SetPositionAndRotation(sample.position, sample.rotation);
+            return actor;
+        }
+
+        private static bool UsesCasePlayback()
+        {
+            var entry = WelcomeHubProjectState.CurrentMode;
+            return entry == LaunchEntryMode.None || entry == LaunchEntryMode.DemoCase ||
+                (entry == LaunchEntryMode.ContinueProject &&
+                 WelcomeHubProjectState.PendingScriptText == WelcomeHubProjectState.LetterDemoScript);
         }
 
         public void DispatchL3VehicleTrack()
@@ -121,7 +144,7 @@ namespace ShotField.RuntimeUI
         {
             if (videoPlayer != null && videoPlayer.HasSource) videoPlayer.SeekNormalized(NormalizedTime);
 
-            if (playableDirector != null && playableDirector.playableAsset != null)
+            if (_exportShot == null && UsesCasePlayback() && playableDirector != null && playableDirector.playableAsset != null)
             {
                 playableDirector.time = currentTime;
                 playableDirector.Evaluate();

@@ -123,21 +123,29 @@ namespace ShotField.RuntimeUI
         }
 
         /// <summary>把面板摆到视线正前方 DefaultDistance 处，供「居中」入口调用。</summary>
-        public void SnapInFront()
+        public void SnapInFront() => PlaceInView(true);
+
+        internal void PlaceDefault() => PlaceInView(false);
+
+        private void PlaceInView(bool manual)
         {
             var head = Head();
             if (head == null) return;
-            ManualPlacement = true;   // 用户明确要求归位，之后不再被自动摆位覆盖
+            ManualPlacement = manual;
             DetachFromAnchor();
 
-            Vector3 forward = head.forward;
-            forward.y = Mathf.Clamp(forward.y, -0.45f, 0.2f);
-            if (forward.sqrMagnitude < 0.01f) forward = head.forward;
-            forward.Normalize();
-
-            Vector3 target = head.position + forward * DefaultDistance;
+            float distance = DefaultDistance;
+            if (head.TryGetComponent<Camera>(out var camera) && Focus is RectTransform panel)
+            {
+                float halfFov = Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
+                float width = Mathf.Abs(panel.rect.width * panel.lossyScale.x);
+                float height = Mathf.Abs(panel.rect.height * panel.lossyScale.y);
+                float halfWindow = Mathf.Max(height, width / Mathf.Max(.5f, camera.aspect)) * .5f;
+                distance = Mathf.Clamp(halfWindow / Mathf.Max(.01f, halfFov * .78f), DefaultDistance, MaxDistance);
+            }
+            Vector3 target = head.position + head.forward * distance;
             transform.position += target - Focus.position;
-            transform.rotation = Quaternion.LookRotation(Focus.position - head.position, Vector3.up);
+            transform.rotation = Quaternion.LookRotation(Focus.position - head.position, head.up);
         }
 
         private static Transform Head()

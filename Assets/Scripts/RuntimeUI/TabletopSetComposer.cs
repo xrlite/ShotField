@@ -64,6 +64,15 @@ namespace ShotField.RuntimeUI
             // 茶几/柜/植物/金边 10 件），而大厅本来就有 DirectorTable + HallEnvironment，
             // 属于重复制造轮子。客厅语义统一交回场景里已有的 MiniSet_Living（SceneOrbBuilder 生成）。
             // 中性模式只留测量网格 GenericGrid，应用内不再生成任何 MiniSet_* 房间对象。
+            var living = root.Find("MiniSet_Living");
+            if (living != null)
+            {
+                var cutaway = living.GetComponent<TabletopRoomCutaway>();
+                if (cutaway == null) cutaway = living.gameObject.AddComponent<TabletopRoomCutaway>();
+                cutaway.BindObserver(director.observerCamera);
+                cutaway.AddWall(living.Find("MiniSet_LeftWall"), Vector3.left);
+                cutaway.AddWall(living.Find("MiniSet_BackWall"), Vector3.forward);
+            }
             ApplyScope(WelcomeHubProjectState.CurrentScope);
         }
 

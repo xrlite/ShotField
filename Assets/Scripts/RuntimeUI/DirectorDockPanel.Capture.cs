@@ -19,6 +19,8 @@ namespace ShotField.RuntimeUI
             bench.CreateNewShot();
             var shot = bench.SelectedShot;
             if (bench.library.Count <= previousCount || shot == null) return "未能拍下当前机位";
+            var director = FindAnyObjectByType<DirectorTimeline>();
+            shot.take = director?.CaptureActorTake();
             bench.SavePassport();
             if (shot.savedRevision <= 0) return "镜头已拍下，护照保存失败";
             WelcomeHubProjectState.RegisterSavedShot(shot);
@@ -27,7 +29,6 @@ namespace ShotField.RuntimeUI
             // A1：拍摄落盘后立即把时间轴最新 chain 装填到导演时间轴。
             // 原链路只写 controller.model，EditingChain 要等 Wire()（Start/Bind/Play）才刷新，
             // 导致导出判据读到 null 或旧容器。此处在同步点直接对齐，非轮询。
-            var director = FindAnyObjectByType<DirectorTimeline>();
             if (director != null && timeline.Model != null) director.EditingChain = timeline.Model;
             AudioDirector.PlaySfx(SfxId.Shutter, camera.transform.position);
             return "镜头已保存并加入时间轴";
@@ -76,7 +77,7 @@ namespace ShotField.RuntimeUI
                 if (time < range.Length)
                 {
                     library.ApplySnapshot(range.Shot.snapshot);
-                    director.SeekForExport(range.SourceStart + time);
+                    director.SeekForExport(range.SourceStart + time, range.Shot, time);
                     return;
                 }
                 time -= range.Length;

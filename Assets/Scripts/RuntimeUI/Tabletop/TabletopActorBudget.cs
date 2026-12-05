@@ -74,8 +74,12 @@ namespace ShotField.RuntimeUI
         public void Apply(bool tabletopMode)
         {
             _sandboxMode = tabletopMode;
-            if (tabletopMode) ApplyBudget();
-            else RestoreAll();
+            if (tabletopMode) { ApplyBudget(); return; }
+            RestoreAll();
+            var stage = tabletop != null ? tabletop.CaseStage : null;
+            if (stage == null || stage.RuntimeCast == null) return;
+            foreach (var actor in tabletop.sceneRoot1to1.GetComponentsInChildren<ActorNavigator>(true))
+                actor.gameObject.SetActive(System.Array.IndexOf(stage.RuntimeCast, actor) >= 0);
         }
 
         private void ApplyBudget()
@@ -99,8 +103,6 @@ namespace ShotField.RuntimeUI
         {
             _actors.Clear();
             _proxies.Clear();
-            // 沙盘模式要看全 6 个代理，而场景里 4 个 PrevisCast 本身就是 m_IsActive:0，
-            // ActorSelection.All 用 FindObjectsInactive.Exclude 收不到它们 —— 这里改成含 inactive 全收。
             foreach (var nav in FindObjectsByType<ActorNavigator>(FindObjectsInactive.Include)) AddActor(nav);
             var followers = FindObjectsByType<TabletopProxyFollower>(FindObjectsInactive.Include);
             foreach (var follower in followers)
@@ -119,10 +121,15 @@ namespace ShotField.RuntimeUI
         private void BuildKeepList()
         {
             _keepList.Clear();
+            var stage = tabletop != null ? tabletop.CaseStage : null;
+            if (stage != null && stage.RuntimeCast != null)
+            {
+                _keepList.AddRange(stage.RuntimeCast);
+                return;
+            }
             int keep = Mathf.Max(0, maxVisibleInTabletop);
             _selected = alwaysKeepSelected ? ActorSelection.Current : null;
-            // keep == 0 = 本题材沙盘上不放人（Space / Cloud / Street）。此时候连选中项也不放，
-            // 否则仍会剩 1 根柱子立在套件正中挡布景 —— 那就白改了。
+            // 空台面不额外保留当前选中的演员。
             if (_selected != null && keep > 0 && _proxies.Exists(p => p != null && p.actor == _selected.transform))
                 _keepList.Add(_selected);
 

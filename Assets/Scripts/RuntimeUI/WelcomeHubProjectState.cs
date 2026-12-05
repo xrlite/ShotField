@@ -22,6 +22,7 @@ namespace ShotField.RuntimeUI
         private const string HasSavedKey = "ShotField.HasSavedProject.v1";
         private const string LastScriptKey = "ShotField.LastScript.v1";
         private const string NonInteriorKey = "ShotField.NonInterior.v1";
+        private const string ProjectIdKey = "ShotField.RecentProjectId.v1";
 
         public const string HubStatus = "";
         public const string CasesStatus = "挑一个故事，随时能换";
@@ -36,6 +37,7 @@ namespace ShotField.RuntimeUI
         // 题材关键词表已迁到 TabletopScopeDetector（三态判定唯一真源），此处不再保留副本。
 
         public static LaunchEntryMode CurrentMode { get; private set; } = LaunchEntryMode.None;
+        public static string CurrentProjectId { get; private set; } = Guid.NewGuid().ToString("N");
         public static string PendingScriptText { get; private set; } = string.Empty;
         /// <summary>P0-2：外部分享（ACTION_SEND / 文字分享）暂存的剧本，供欢迎页带入输入框，取用后清空。</summary>
         public static string ExternalDraft { get; private set; } = string.Empty;
@@ -76,7 +78,9 @@ namespace ShotField.RuntimeUI
         public static void BeginNewIdea(string starterScript = "", bool nonInterior = true)
         {
             StartRecentShotIndex();
+            CurrentProjectId = Guid.NewGuid().ToString("N");
             CurrentMode = LaunchEntryMode.NewIdea;
+            CaseResource = string.Empty;
             PendingScriptText = starterScript ?? string.Empty;
             // 显式 false ⇒ 客厅；true ⇒ 由题材判三态（追车/城市→街景，科幻/仙侠→中性，卧室题材→客厅）。
             SetScope(nonInterior ? TabletopScopeDetector.Detect(PendingScriptText) : TabletopScope.Interior);
@@ -85,7 +89,9 @@ namespace ShotField.RuntimeUI
         public static void BeginLetterDemoCase()
         {
             StartRecentShotIndex();
+            CurrentProjectId = Guid.NewGuid().ToString("N");
             CurrentMode = LaunchEntryMode.DemoCase;
+            CaseResource = string.Empty;
             PendingScriptText = LetterDemoScript;
             SetScope(TabletopScope.Interior);
         }
@@ -103,6 +109,8 @@ namespace ShotField.RuntimeUI
             PendingScriptText = (scriptText ?? string.Empty).Trim();
             PlayerPrefs.SetString(LastScriptKey, PendingScriptText);
             PlayerPrefs.SetInt(NonInteriorKey, nonInterior ? 1 : 0);
+            PlayerPrefs.SetString(ProjectIdKey, CurrentProjectId);
+            SaveEditableCase();
             if (_recentShots != null) PlayerPrefs.SetString(RecentShotsKey, JsonUtility.ToJson(_recentShots));
             PlayerPrefs.Save();
         }
@@ -116,6 +124,9 @@ namespace ShotField.RuntimeUI
             }
 
             CurrentMode = LaunchEntryMode.ContinueProject;
+            CaseResource = PlayerPrefs.GetString(CaseResourceKey);
+            string savedId = PlayerPrefs.GetString(ProjectIdKey);
+            CurrentProjectId = string.IsNullOrEmpty(savedId) ? Guid.NewGuid().ToString("N") : savedId;
             string savedScript = PlayerPrefs.GetString(LastScriptKey, string.Empty);
             bool nonInterior = PlayerPrefs.GetInt(NonInteriorKey, 0) == 1;
             PendingScriptText = savedScript;

@@ -57,7 +57,7 @@ namespace ShotField.RuntimeUI
                 float pitch = pitchDeg * Mathf.Deg2Rad;
                 _camera.transform.position = a + new Vector3(0f, Mathf.Sin(pitch) * dist, -Mathf.Cos(pitch) * dist);
                 _camera.transform.LookAt(a + Vector3.up * 0.01f);
-                _camera.fieldOfView = 30f;
+                _camera.fieldOfView = _tabletop.CaseStage != null ? 40f : 30f;
                 return;
             }
             _camera.transform.position = new Vector3(0.00f, 1.55f, 0.20f);

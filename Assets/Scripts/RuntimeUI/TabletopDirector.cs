@@ -15,6 +15,14 @@ namespace ShotField.RuntimeUI
         [Header("片场与沙盘根节点")]
         public Transform sceneRoot1to1;
         public Transform tabletopProxyRoot;
+        internal EditableCaseStage CaseStage { get; private set; }
+
+        internal void SetCaseStage(EditableCaseStage stage)
+        {
+            UpdateTabletopNavigation(false);
+            CaseStage = stage;
+            SetTabletopActive(currentMode == ScaleMode.TabletopMini);
+        }
 
         [Header("相机与观察者")]
         public Transform observerCamera;
@@ -180,7 +188,7 @@ namespace ShotField.RuntimeUI
             bool hasProxy = tabletopProxyRoot != null && tabletopProxyRoot.childCount > 0;
             if (hasProxy && sceneRoot1to1 != null)
                 sceneRoot1to1.gameObject.SetActive(!active);
-            SetStageRootsActive(!active);
+            SetStageRootsActive(!active && CaseStage == null);
             UpdateTabletopNavigation(active);
         }
     }

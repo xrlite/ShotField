@@ -12,11 +12,11 @@ namespace ShotField.RuntimeUI
         private Vector3 tabletopRigPosition;
         private bool hasTabletopRigPose;
 
-        internal Transform ImmersiveSpawn => immersiveSpawn;
+        internal Transform ImmersiveSpawn => CaseStage != null ? CaseStage.entrance : immersiveSpawn;
 
         private void MoveRigForScaleMode(ScaleMode mode)
         {
-            if (!Application.isPlaying || immersiveSpawn == null || immersiveRig == null ||
+            if (!Application.isPlaying || ImmersiveSpawn == null || immersiveRig == null ||
                 immersiveRig.Origin == null || immersiveRig.Camera == null) return;
 
             var origin = immersiveRig.Origin.transform;
@@ -33,15 +33,15 @@ namespace ShotField.RuntimeUI
             tabletopRigPosition = origin.position;
             hasTabletopRigPose = true;
             PlaceAtImmersiveSpawn(origin, immersiveRig.Camera.transform);
-            ClearImmersiveEntry(immersiveRig.Camera.transform);
-            LastModeNote = "已切换至客厅入场位，保留头显追踪高度";
+            if (CaseStage == null) ClearImmersiveEntry(immersiveRig.Camera.transform);
+            LastModeNote = "已进入片场，保留头显追踪高度";
         }
 
         private void PlaceAtImmersiveSpawn(Transform origin, Transform head)
         {
             // 只平移追踪原点，保留用户当前朝向及追踪高度。
-            Vector3 delta = immersiveSpawn.position - head.position;
-            delta.y = immersiveSpawn.position.y - origin.position.y;
+            Vector3 delta = ImmersiveSpawn.position - head.position;
+            delta.y = ImmersiveSpawn.position.y - origin.position.y;
             origin.position += delta;
         }
 

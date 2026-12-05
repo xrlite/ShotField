@@ -49,11 +49,18 @@ namespace ShotField.RuntimeUI
                 primaryLayer = TimelineTrackLayer.Actor,
                 actorId = take.actorId,
                 actorTake = take.Clone(),
+                actorTakeProjectId = WelcomeHubProjectState.CurrentProjectId,
+                actorTakeScenePath = _timeline != null ? _timeline.gameObject.scene.path : gameObject.scene.path,
                 durationSeconds = take.duration,
                 intent = "演员实录"
             };
             Model.Add(clip);
-            if (_timeline != null) _timeline.SetDuration(Model.TotalDuration);
+            if (_controller != null) _controller.Bind(Model, previewFirstClip: false);
+            else if (_timeline != null)
+            {
+                _timeline.EditingChain = Model;
+                _timeline.SetDuration(Model.TotalDuration);
+            }
             _activeLayer = clip.primaryLayer;
             LastNote = $"已加入演员实录 · {take.actorId}";
             BuildContent();

@@ -61,9 +61,8 @@ namespace ShotField.RuntimeUI
         public void Toggle()
         {
             if (_panel == null) return;
-            bool next = !_panel.activeSelf;
-            SetPanelVisible(next);
-            if (next && _activeTab < 0) SelectTab(0);
+            if (_panel.activeSelf) Close();
+            else OpenTab(Mathf.Max(0, _activeTab));
         }
 
         public void OpenTab(int index)
@@ -72,7 +71,7 @@ namespace ShotField.RuntimeUI
             // 2026-12-04：胶囊每帧会按自己的距离摆位，那个距离是为「胶囊里的小按钮」定的，
             // 面板跟着它就被推得太远。面板有自己的抓取组件，直接让它落回视线正前 1.35m。
             var grab = GetComponent<DirectorDockGrab>();
-            if (grab != null && !grab.ManualPlacement) grab.SnapInFront();
+            if (grab != null && !grab.ManualPlacement) grab.PlaceDefault();
             else if (Camera.main != null) PlaceForEye(Camera.main.transform.position);
             SetPanelVisible(true);
             SelectTab(index);
