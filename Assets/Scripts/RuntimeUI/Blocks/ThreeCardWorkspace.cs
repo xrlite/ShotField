@@ -94,10 +94,10 @@ namespace ShotField.RuntimeUI
                 _head = proxy.transform;
                 if (_registry != null) _registry.headAnchor = _head;
             }
-            var monitorCard = SpatialBlockCard.Create(_root.transform, MonitorId, "监看板", new Vector2(960f, 580f), 0, _registry, _head);
-            monitorCard.gameObject.AddComponent<MonitorCardView>().Bind(monitorCard, _monitor);
+            var monitorCard = SpatialBlockCard.Create(_root.transform, MonitorId, "监看板", new Vector2(800f, 500f), 0, _registry, _head);
+            monitorCard.gameObject.AddComponent<MonitorCardView>().Bind(monitorCard, _monitor, this, _timeline);
             _cards[MonitorId] = monitorCard;
-            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(1120f, 600f), 1, _registry, _head);
+            var timelineCard = SpatialBlockCard.Create(_root.transform, TimelineId, "多轨时间轴", new Vector2(860f, 580f), 1, _registry, _head);
             var controller = timelineController;
             if (controller == null && useSceneDependencies) controller = FindAnyObjectByType<ChainTimelineController>();
             if (controller == null)
@@ -108,9 +108,11 @@ namespace ShotField.RuntimeUI
             }
             timelineCard.gameObject.AddComponent<TimelineCardView>().Bind(timelineCard, _timeline, controller);
             _cards[TimelineId] = timelineCard;
-            var drawer = SpatialBlockCard.Create(_root.transform, DrawerId, "剧本 / 资产", new Vector2(760f, 480f), 2, _registry, _head);
+            var drawer = SpatialBlockCard.Create(_root.transform, DrawerId, "剧本 / 资产", new Vector2(680f, 520f), 2, _registry, _head);
             drawer.gameObject.AddComponent<AssetDrawerCardView>().Bind(drawer, _browser, _scriptPanel);
             _cards[DrawerId] = drawer;
+            BuildInspectorCard();
+            foreach (var card in _cards.Values) card.Slot.PlaceInWorkspace = PlacePresentationSlot;
             DontSaveMarker.Mark(_root);   // hideFlags 不向下继承，子节点建完后递归补标
         }
         public SpatialBlockCard GetCard(string id) => _cards.TryGetValue(id, out var card) ? card : null;
@@ -142,14 +144,10 @@ namespace ShotField.RuntimeUI
         private static void CloseDirectorDock() => FindAnyObjectByType<DirectorDockPanel>()?.Close();
         public void ShowAll()
         {
-            foreach (var card in _cards.Values) if (card != null) card.SetOpen(true);
+            foreach (var card in _cards.Values)
+                if (card != null && card.CardId != InspectorId) card.SetOpen(true);
             if (IsOpen(TimelineId)) CloseDirectorDock();
             _registry?.Layout(); AnyOpen = true; LastNote = "三卡已呼出"; Changed?.Invoke();
-        }
-        public void HideAll()
-        {
-            foreach (var card in _cards.Values) if (card != null) card.SetOpen(false);
-            AnyOpen = false; LastNote = "三卡已收纳"; Changed?.Invoke();
         }
         public void Layout() => _registry?.Layout();
         private void BindPalmMenus()

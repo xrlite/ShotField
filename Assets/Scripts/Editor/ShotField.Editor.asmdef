@@ -4,6 +4,7 @@
     "Unity.AI.Navigation",
     "Unity.AI.Navigation.Editor",
     "ShotField.Core",
+    "ShotField.Studio",
     "ShotField.Constraints",
     "ShotField.Import",
     "ShotField.Export",

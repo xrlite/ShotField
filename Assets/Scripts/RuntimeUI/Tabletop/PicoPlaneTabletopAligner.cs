@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+#if !ENABLE_PICO_OPENXR_SDK
 using ByteDance.PICO.XR;
+#endif
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
@@ -48,18 +50,29 @@ namespace ShotField.RuntimeUI
 
         private void OnEnable()
         {
-            try { PXR_Manager.PlaneDetectionDataUpdated += OnPlanesUpdated; }
-            catch (Exception ex) { Debug.LogWarning("[PicoPlaneAligner] PICO Plane 注册跳过: " + ex.Message); }
+#if !ENABLE_PICO_OPENXR_SDK
+            if (!Application.isEditor)
+            {
+                try { PXR_Manager.PlaneDetectionDataUpdated += OnPlanesUpdated; }
+                catch (Exception ex) { Debug.LogWarning("[PicoPlaneAligner] PICO Plane 注册跳过: " + ex.Message); }
+            }
+#endif
         }
 
         private void OnDisable()
         {
-            try { PXR_Manager.PlaneDetectionDataUpdated -= OnPlanesUpdated; }
-            catch (Exception) { /* 安全解绑 */ }
+#if !ENABLE_PICO_OPENXR_SDK
+            if (!Application.isEditor)
+            {
+                try { PXR_Manager.PlaneDetectionDataUpdated -= OnPlanesUpdated; }
+                catch (Exception) { /* 安全解绑 */ }
+            }
+#endif
         }
 
         private void Start()
         {
+#if !ENABLE_PICO_OPENXR_SDK
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -68,9 +81,13 @@ namespace ShotField.RuntimeUI
             }
             catch (Exception ex) { Debug.Log($"[PicoPlaneAligner] SenseProvider 启动回退: {ex.Message}"); }
 #endif
+#else
+            Debug.Log("[PicoPlaneAligner] OpenXR mode: using virtual tabletop fallback");
+#endif
             if (!_hasDetectedPlane) ApplyFallback();
         }
 
+#if !ENABLE_PICO_OPENXR_SDK
         private void OnPlanesUpdated(List<PxrPlaneData> planes)
         {
             if (planes == null || planes.Count == 0 || isLocked) return;
@@ -93,6 +110,7 @@ namespace ShotField.RuntimeUI
                     new Vector2(best.box2D.extent.width, best.box2D.extent.height));
             }
         }
+#endif
 
         private void Update()
         {

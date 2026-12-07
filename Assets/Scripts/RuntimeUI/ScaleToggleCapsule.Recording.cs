@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
@@ -45,16 +46,19 @@ namespace ShotField.RuntimeUI
 
         private void BuildRecordingStrip()
         {
-            _recordStrip = RuntimeUiFactory.CreatePanel(transform, "RecordingControls", BgColor,
-                Vector2.zero, new Vector2(440f, 68f));
+            _recordStrip = SpatialUiKit.Surface(transform, "RecordingControls", Vector2.zero,
+                new Vector2(468f, 76f), SpatialUiKit.CornerWindow, SpatialUiKit.Window,
+                border: true, shadow: true, useGlass: true, role: SpatialUiKit.TokenRole.Window);
             var root = (RectTransform)_recordStrip.transform;
-            RuntimeUiFactory.CreateTmpLabel(root, "RecordingStatus", "正在录制", 19,
-                new Vector2(-151f, 0f), new Vector2(120f, 42f), WarmWhite, FontStyle.Bold);
-            CreateButton(root, "RecordFinishBtn", "结束并回放", new Color32(201, 169, 97, 255),
-                new Color32(35, 38, 43, 255), new Vector2(0f, 0f), new Vector2(164f, 48f),
-                () => FinishPerformanceRecording(true));
-            CreateButton(root, "RecordCancelBtn", "取消录制", SecondaryColor, WarmWhite,
-                new Vector2(144f, 0f), new Vector2(112f, 48f), () => FinishPerformanceRecording(false));
+            var status = RuntimeUiFactory.CreateTmpLabel(root, "RecordingStatus", "正在录制",
+                (int)SpatialUiKit.Subtitle, new Vector2(-156f, 0f), new Vector2(124f, 44f),
+                SpatialUiKit.Recording, FontStyle.Bold);
+            status.alignment = TextAlignmentOptions.Center;
+            CreateCapsuleButton(root, "RecordFinishBtn", "结束并回放", new Vector2(4f, 0f),
+                new Vector2(168f, SpatialUiKit.MinTouchHeight), () => FinishPerformanceRecording(true),
+                SpatialUiKit.Emphasis.Primary);
+            CreateCapsuleButton(root, "RecordCancelBtn", "取消录制", new Vector2(154f, 0f),
+                new Vector2(118f, SpatialUiKit.MinTouchHeight), () => FinishPerformanceRecording(false));
         }
 
         private static void FinishPerformanceRecording(bool keep)

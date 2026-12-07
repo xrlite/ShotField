@@ -19,13 +19,16 @@ namespace ShotField.RuntimeUI
         public Transform HeadAnchor { get; private set; }
         public bool IsOpen { get; private set; }
         public bool IsGrabbed { get; private set; }
-        public float CurrentDistance { get; private set; } = 0.70f;
-        public float MinDistance = 0.50f;
+        public float CurrentDistance { get; private set; } = 1.25f;
+        public float MinDistance = 0.70f;
         public float MaxDistance = 3.00f;
-        public float[] DistanceSteps = { 0.50f, 0.70f, 0.80f, 0.90f, 1.05f, 1.20f, 2.00f, 3.00f };
+        public float[] DistanceSteps = { 0.80f, 1.00f, 1.25f, 1.40f, 1.55f, 2.00f, 2.60f };
         private XRGrabInteractable _grab;
+        private TrackedDeviceGraphicRaycaster _raycaster;
         private Pose _grabStart;
         private RectTransform _gripBand;
+        private RectTransform _grabPill;
+        private RectTransform _border;
         public event System.Action<Vector2> Resized;
         public static SpatialBlockCard Create(Transform parent, string id, string title,
             Vector2 pixelSize, int order, BlockPanelRegistry registry, Transform headAnchor)
@@ -37,8 +40,7 @@ namespace ShotField.RuntimeUI
             go.transform.SetParent(parent, false);
             var card = go.GetComponent<SpatialBlockCard>();
             card.CardId = id; card.Title = title; card.PixelSize = pixelSize;
-            bool timeline = id == ThreeCardWorkspace.TimelineId;
-            card.CurrentDistance = timeline ? 1.05f : 0.90f;
+            card.CurrentDistance = card.DefaultDistance();
             card.Registry = registry; card.HeadAnchor = headAnchor;
             card.Build(order);
             go.SetActive(false);
@@ -53,60 +55,64 @@ namespace ShotField.RuntimeUI
             var rt = (RectTransform)transform;
             rt.sizeDelta = PixelSize; rt.localScale = Vector3.one * 0.001f; rt.pivot = new Vector2(0.5f, 0.5f);
             var background = GetComponent<Image>();
-            background.color = new Color32(35, 38, 43, 240); background.raycastTarget = false;
+            SpatialUiKit.ApplyGlassSurface(background, SpatialUiKit.Window, 24,
+                SpatialUiKit.TokenRole.Window);
+            background.raycastTarget = false;
             Slot = GetComponent<BlockPanelSlot>(); Slot.panelId = CardId; Slot.sizeMeters = PixelSize * 0.001f; Slot.order = order;
             Slot.preferredDistance = CurrentDistance;
             var body = GetComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
             var collider = GetComponent<BoxCollider>();
-            collider.size = new Vector3(PixelSize.x, 60f, 20f); collider.center = new Vector3(0f, (PixelSize.y - 60f) * 0.5f, 10f);
+            collider.size = new Vector3(180f, 48f, 20f); collider.center = new Vector3(0f, -PixelSize.y * 0.5f + 11f, 10f);
+            _raycaster = GetComponent<TrackedDeviceGraphicRaycaster>();
+            _raycaster.checkFor3DOcclusion = false;
+            if (Application.isEditor && !UnityEngine.XR.XRSettings.isDeviceActive)
+                gameObject.AddComponent<GraphicRaycaster>();
             _grab = GetComponent<XRGrabInteractable>();
             _grab.movementType = XRGrabInteractable.MovementType.Instantaneous; _grab.throwOnDetach = false;
             _grab.trackPosition = true; _grab.trackRotation = true;
             _grab.selectEntered.AddListener(OnGrabEnter); _grab.selectExited.AddListener(OnGrabExit);
-            BuildHeader(); BuildContent(); BuildScaleHandle();
+            BuildHeader(); BuildContent(); BuildScaleHandle(); BuildGrabPill(); BuildTopSheen();
+            SpatialUiKit.ForceOnTop(gameObject);
         }
 
         private void BuildHeader()
         {
             var header = RuntimeUiFactory.CreatePanel(transform, "GripBand",
-                new Color(0.16f, 0.18f, 0.20f, 0.95f),
-                new Vector2(0f, (PixelSize.y - 60f) * 0.5f), new Vector2(PixelSize.x, 60f));
+                new Color(0.16f, 0.18f, 0.20f, 0f),
+                new Vector2(0f, (PixelSize.y - 64f) * 0.5f), new Vector2(PixelSize.x, 64f));
             _gripBand = (RectTransform)header.transform;
             header.GetComponent<Image>().raycastTarget = false;
-            var title = RuntimeUiFactory.CreateTmpLabel(header.transform, "Title", Title, 28,
-                new Vector2(-24f, 0f), new Vector2(PixelSize.x - 120f, 44f), new Color32(242, 239, 233, 255));
-            title.alignment = TextAlignmentOptions.Left;
-            RuntimeUiFactory.CreateTmpButton(header.transform, "CloseCardBtn", "收起",
-                new Vector2(PixelSize.x * 0.5f - 52f, 0f), new Vector2(88f, 44f), onClick: CloseCard);
+            var rule = RuntimeUiFactory.CreatePanel(header.transform, "Rule",
+                SpatialUiKit.Hairline, new Vector2(0f, -31f), new Vector2(PixelSize.x - 48f, 1f));
+            rule.GetComponent<Image>().raycastTarget = false;
+            var title = RuntimeUiFactory.CreateTmpLabel(header.transform, "Title", Title, (int)SpatialUiKit.Section,
+                new Vector2(-42f, 0f), new Vector2(PixelSize.x - 240f, 44f), SpatialUiKit.TextPrimary, FontStyle.Bold);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            var recenter = SpatialUiKit.Button(header.transform, "RecenterCardBtn", "归位",
+                new Vector2(PixelSize.x * 0.5f - 166f, 0f), new Vector2(88f, SpatialUiKit.MinTouchHeight),
+                SpatialUiKit.Emphasis.Ghost, Recenter);
+            var recenterTxt = recenter.GetComponentInChildren<TMP_Text>();
+            if (recenterTxt != null) recenterTxt.fontSize = SpatialUiKit.Subtitle;
+            var close = SpatialUiKit.Button(header.transform, "CloseCardBtn", "收起",
+                new Vector2(PixelSize.x * 0.5f - 70f, 0f), new Vector2(88f, SpatialUiKit.MinTouchHeight),
+                SpatialUiKit.Emphasis.Ghost, CloseCard);
+            var closeTxt = close.GetComponentInChildren<TMP_Text>();
+            if (closeTxt != null) closeTxt.fontSize = SpatialUiKit.Subtitle;
         }
         private void CloseCard()
         {
             var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
             if (workspace?.GetCard(CardId) != this) return;
             workspace.ToggleCard(CardId);
-            if (CardId == ThreeCardWorkspace.TimelineId) FindAnyObjectByType<DirectorDockPanel>()?.OpenTab(3);
+            if (CardId == ThreeCardWorkspace.TimelineId &&
+                workspace.CurrentPresentation == ThreeCardWorkspace.Presentation.Scene)
+                FindAnyObjectByType<DirectorDockPanel>()?.OpenTab(3);
         }
         private void BuildContent()
         {
             var go = new GameObject("Content", typeof(RectTransform)); go.transform.SetParent(transform, false);
             ContentRoot = (RectTransform)go.transform; ContentRoot.anchorMin = Vector2.zero; ContentRoot.anchorMax = Vector2.one;
-            ContentRoot.offsetMin = new Vector2(16f, 16f); ContentRoot.offsetMax = new Vector2(-16f, -60f);
-        }
-        private void BuildScaleHandle()
-        {
-            var go = new GameObject("ScaleHandle", typeof(RectTransform), typeof(Image),
-                typeof(BoxCollider), typeof(Rigidbody), typeof(XRGrabInteractable), typeof(CardScaleHandle));
-            go.transform.SetParent(transform, false);
-            var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.5f);
-            rt.anchoredPosition = new Vector2(20f, -30f); rt.sizeDelta = new Vector2(40f, 120f);
-            go.GetComponent<Image>().color = new Color32(65, 69, 75, 242);
-            var label = RuntimeUiFactory.CreateTmpLabel(go.transform, "Label", "缩放", 16,
-                Vector2.zero, new Vector2(40f, 120f), new Color32(242, 239, 233, 255));
-            label.alignment = TextAlignmentOptions.Center;
-            go.GetComponent<BoxCollider>().size = new Vector3(40f, 120f, 20f);
-            var body = go.GetComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
-            var grab = go.GetComponent<XRGrabInteractable>(); grab.movementType = XRGrabInteractable.MovementType.Instantaneous; grab.throwOnDetach = false;
-            go.GetComponent<CardScaleHandle>().Bind(this);
+            ContentRoot.offsetMin = new Vector2(16f, 16f); ContentRoot.offsetMax = new Vector2(-16f, -64f);
         }
         public void SetOpen(bool open)
         {
@@ -123,21 +129,28 @@ namespace ShotField.RuntimeUI
         }
         public void SetSize(Vector2 size)
         {
-            PixelSize = new Vector2(Mathf.Clamp(size.x, 480f, 1040f), Mathf.Clamp(size.y, 340f, 720f));
+            PixelSize = new Vector2(Mathf.Clamp(size.x, 560f, 1440f), Mathf.Clamp(size.y, 380f, 860f));
             ((RectTransform)transform).sizeDelta = PixelSize;
-            if (Slot != null) Slot.sizeMeters = PixelSize * 0.001f;
+            if (_border != null) _border.sizeDelta = PixelSize + new Vector2(2f, 2f);
+            if (Slot != null) Slot.sizeMeters = PixelSize * transform.localScale.x;
             if (_gripBand != null)
             {
-                _gripBand.anchoredPosition = new Vector2(0f, (PixelSize.y - 60f) * 0.5f);
-                _gripBand.sizeDelta = new Vector2(PixelSize.x, 60f);
+                _gripBand.anchoredPosition = new Vector2(0f, (PixelSize.y - 64f) * 0.5f);
+                _gripBand.sizeDelta = new Vector2(PixelSize.x, 64f);
+                var recenterBtn = _gripBand.Find("RecenterCardBtn") as RectTransform;
+                if (recenterBtn != null) recenterBtn.anchoredPosition = new Vector2(PixelSize.x * 0.5f - 166f, 0f);
                 var closeBtn = _gripBand.Find("CloseCardBtn") as RectTransform;
-                if (closeBtn != null) closeBtn.anchoredPosition = new Vector2(PixelSize.x * 0.5f - 52f, 0f);
+                if (closeBtn != null) closeBtn.anchoredPosition = new Vector2(PixelSize.x * 0.5f - 70f, 0f);
+                var rule = _gripBand.Find("Rule") as RectTransform;
+                if (rule != null) rule.sizeDelta = new Vector2(PixelSize.x - 48f, 1f);
             }
+            if (_grabPill != null)
+                _grabPill.anchoredPosition = new Vector2(0f, -PixelSize.y * 0.5f + 11f);
             var col = GetComponent<BoxCollider>();
             if (col != null)
             {
-                col.size = new Vector3(PixelSize.x, 60f, 20f);
-                col.center = new Vector3(0f, (PixelSize.y - 60f) * 0.5f, 10f);
+                col.size = new Vector3(180f, 48f, 20f);
+                col.center = new Vector3(0f, -PixelSize.y * 0.5f + 11f, 10f);
             }
             Registry?.Layout();
             Resized?.Invoke(PixelSize);

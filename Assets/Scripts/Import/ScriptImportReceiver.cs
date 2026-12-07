@@ -28,7 +28,7 @@ namespace ShotField.Import
             string uri = sep >= 0 ? payload.Substring(0, sep) : payload;
             string displayName = sep >= 0 ? payload.Substring(sep + 1) : string.Empty;
 
-            if (AndroidScriptFileBridge.TryCopyToSandbox(uri, out string sandboxPath, out string reason))
+            if (AndroidScriptFileBridge.TryCopyToSandbox(uri, out string sandboxPath, out string reason, displayName))
             {
                 Debug.Log($"[ScriptImport] URI 已复制进沙盒：{displayName} -> {sandboxPath}");
                 UriResolved?.Invoke(sandboxPath);

@@ -1,6 +1,8 @@
 using System.Collections;
 using ByteDance.PICO.OpenXR;
+#if !ENABLE_PICO_OPENXR_SDK
 using ByteDance.PICO.XR;
+#endif
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -27,38 +29,24 @@ namespace ShotField.RuntimeUI
         private ArchTunnelOverlay _overlay;
         private TextMeshProUGUI _wordmark;
         private Material[] _archMaterials;
-        private bool _played;
-        private bool _passthroughApplied;
+        private bool _played, _ambientApplied, _passthroughApplied;
         private AmbientMode _previousAmbientMode;
         private Color _previousAmbientLight;
         private float _previousAmbientIntensity;
 
-        public void Play()
-        {
-            if (_played) return;
-            _played = true;
-            ApplyAmbient();
-            StartCoroutine(Run());
-        }
+        public void Play() { if (_played) return; _played = true; ApplyAmbient(); StartCoroutine(Run()); }
 
         public void DismissImmediate()
         {
             StopAllCoroutines();
             if (_wordmark != null) _wordmark.alpha = 0f;
-            if (_overlay != null)
-            {
-                Destroy(_overlay.gameObject);
-                _overlay = null;
-            }
+            CleanupOverlay();
+            RestoreAmbient();
         }
 
         public void CaptureAt(float progress)
         {
-            if (!_played)
-            {
-                _played = true;
-                ApplyAmbient();
-            }
+            if (!_played) { _played = true; ApplyAmbient(); }
             StopAllCoroutines();
             if (!EnsureOverlay()) return;
             float t = Mathf.Clamp01(progress);
@@ -70,6 +58,7 @@ namespace ShotField.RuntimeUI
         {
             if (_passthroughApplied || Application.isEditor || !PassthroughFeature.isExtensionEnable) return;
             _passthroughApplied = true;
+#if !ENABLE_PICO_OPENXR_SDK
             var lut = new Color[256];
             for (int i = 0; i < lut.Length; i++)
             {
@@ -81,52 +70,47 @@ namespace ShotField.RuntimeUI
             PassthroughFeature.SetColorMapbyMonoToRgba(ref style, lut);
             PassthroughFeature.SetPassthroughStyle(style);
             Debug.Log("[BrandMoment] passthrough-warm applied");
+#endif
         }
 
         private IEnumerator Run()
         {
-            if (startDelay > 0f) yield return new WaitForSecondsRealtime(startDelay);
-            float cameraWait = 0f;
-            while (Camera.main == null && cameraWait < 5f)
+            try
             {
-                cameraWait += Time.unscaledDeltaTime;
-                yield return null;
-            }
+                if (startDelay > 0f) yield return new WaitForSecondsRealtime(startDelay);
+                float cameraWait = 0f;
+            while (Camera.main == null && cameraWait < 5f) { cameraWait += Time.unscaledDeltaTime; yield return null; }
             if (!EnsureOverlay()) yield break;
             Debug.Log("[BrandMoment] overlay-start");
 
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-                float t = Mathf.Clamp01(elapsed / duration);
-                _overlay.SetProgress(t, true);
-                if (_wordmark != null) _wordmark.alpha = Mathf.Sin(t * Mathf.PI);
-                yield return null;
+                float elapsed = 0f;
+                while (elapsed < duration)
+                {
+                    elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                    float t = Mathf.Clamp01(elapsed / duration);
+                    _overlay.SetProgress(t, true);
+                    if (_wordmark != null) _wordmark.alpha = Mathf.Sin(t * Mathf.PI);
+                    yield return null;
+                }
+                if (_overlay != null) _overlay.SetProgress(1f, true);
+                if (_wordmark != null) _wordmark.alpha = 0f;
+                Debug.Log("[BrandMoment] overlay-end");
+                CleanupOverlay();
             }
-            if (_overlay != null) _overlay.SetProgress(1f, true);
-            if (_wordmark != null) _wordmark.alpha = 0f;
-            Debug.Log("[BrandMoment] overlay-end");
-            Destroy(_overlay.gameObject);
+            finally { RestoreAmbient(); }
         }
 
         private bool EnsureOverlay()
         {
             if (_overlay != null) return true;
             var camera = Camera.main;
-            if (camera == null)
-            {
-                Debug.LogWarning("[BrandMoment] no-main-camera");
-                return false;
-            }
+            if (camera == null) { Debug.LogWarning("[BrandMoment] no-main-camera"); return false; }
             var go = new GameObject("FirstScreenBrandOverlay", typeof(RectTransform), typeof(ArchTunnelOverlay));
             go.transform.SetParent(camera.transform, false);
             _overlay = go.GetComponent<ArchTunnelOverlay>();
             _overlay.Initialize(camera.transform, distance);
             var canvas = _overlay.GetComponent<Canvas>();
-            canvas.renderMode = Application.isEditor
-                ? RenderMode.ScreenSpaceOverlay
-                : RenderMode.WorldSpace;
+            canvas.renderMode = Application.isEditor ? RenderMode.ScreenSpaceOverlay : RenderMode.WorldSpace;
             canvas.worldCamera = camera;
             canvas.sortingOrder = 10000;
             // 设备端开场层锁进世界：挂在相机下会跟着头部追踪逐帧走位，和身后的实体拱门错开，看上去就是在漂。
@@ -177,23 +161,27 @@ namespace ShotField.RuntimeUI
 
         private void ApplyAmbient()
         {
+            if (_ambientApplied) return;
+            _ambientApplied = true;
             _previousAmbientMode = RenderSettings.ambientMode;
             _previousAmbientLight = RenderSettings.ambientLight;
             _previousAmbientIntensity = RenderSettings.ambientIntensity;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.16f, 0.135f, 0.11f);
+            RenderSettings.ambientLight = new Color(0.14f, 0.145f, 0.155f);
             RenderSettings.ambientIntensity = 1f;
         }
 
-        private void OnDestroy()
+        private void RestoreAmbient()
         {
-            if (!_played) return;
-            if (_archMaterials != null)
-                foreach (var material in _archMaterials)
-                    if (material != null) Destroy(material);
+            if (!_ambientApplied) return;
+            _ambientApplied = false;
             RenderSettings.ambientMode = _previousAmbientMode;
             RenderSettings.ambientLight = _previousAmbientLight;
             RenderSettings.ambientIntensity = _previousAmbientIntensity;
         }
+
+        private void CleanupOverlay() { if (_overlay != null) { Destroy(_overlay.gameObject); _overlay = null; } if (_archMaterials == null) return; for (int i = 0; i < _archMaterials.Length; i++) if (_archMaterials[i] != null) Destroy(_archMaterials[i]); _archMaterials = null; }
+
+        private void OnDestroy() { CleanupOverlay(); RestoreAmbient(); }
     }
 }

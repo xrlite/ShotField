@@ -5,8 +5,8 @@ using ShotField.Core;
 namespace ShotField.Export
 {
     /// <summary>
-    /// 录制成片（验收规格：1920×1080、30fps 固定、15 秒、≥8Mbps、无声轨）。
-    /// 绑定相机或 RenderTexture，按目标帧率抓 RGBA 帧喂编码器；停止后回执
+    /// 录制成片（验收规格：1920×1080、30fps 固定、15 秒、≥8Mbps、含 48kHz 立体声音轨）。
+    /// 绑定相机或 RenderTexture，按目标帧率抓 RGBA 帧喂编码器并混入时间轴音频；停止后回执
     /// 文件名 / 绝对路径 / 时长 / 体积。≥3 个真实切镜由场景相机动画保证，
     /// 本组件不负责机位调度。失败显式上报，不产出假文件。
     /// </summary>
@@ -39,7 +39,8 @@ namespace ShotField.Export
         public event Action<VideoExportResult> OnCompleted;
         public event Action<string> OnFailed;
 
-        public void ExportTimeline(Camera camera, float seconds, Action<float> seek, Action<bool, string> completed)
+        public void ExportTimeline(Camera camera, float seconds, Action<float> seek,
+            Action<bool, string> completed, TimelineAudioCue[] audioCues = null)
         {
             if (IsRecording || _state == VideoExportState.Processing) { completed(false, "正在导出视频"); return; }
             if (camera == null || camera == Camera.main || seek == null || seconds <= 0 || !float.IsFinite(seconds))
@@ -50,6 +51,8 @@ namespace ShotField.Export
             _exportCompleted = completed;
             _exportFrame = 0;
             _exportFrameCount = Mathf.CeilToInt(seconds * targetFps);
+            _pendingDurationSeconds = seconds;
+            _pendingAudioCues = audioCues;
             StartVideoRecording();
         }
 
@@ -65,7 +68,7 @@ namespace ShotField.Export
             _session = new VideoExportSession();
             try
             {
-                _session.Begin(width, height, targetFps, bitrate, relativePath);
+                BeginSessionWithAudio(relativePath);
             }
             catch (Exception ex)
             {

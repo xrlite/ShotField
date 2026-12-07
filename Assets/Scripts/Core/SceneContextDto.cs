@@ -68,6 +68,10 @@ namespace ShotField.Core
         public string displayName;
         public string archetype;
         public string category;
+        public string entityType;
+        public string semanticRoles;
+        public string motionType;
+        public string[] narrativeTags;
         public Vector3Dto position;
         public QuaternionDto rotation;
         public BoundsDto bounds;
@@ -86,6 +90,7 @@ namespace ShotField.Core
     public class SceneContextDto
     {
         public string sceneId;
+        public string stageId;
         public long timestampUtc;
         public NavMeshBoundsDto walkableBounds;
         public List<SceneObjectDto> objects = new List<SceneObjectDto>();

@@ -147,6 +147,8 @@ namespace ShotField.Core
         public int revision = 1;
         public ShotCameraState camera = new ShotCameraState();
         public SceneSnapshot snapshot = new SceneSnapshot();
+        public StageReference stage;
+        public ShotStageAsset[] stageAssets;
 
         [TextArea(2, 5)]
         public string intent = "";
@@ -172,6 +174,7 @@ namespace ShotField.Core
             var c = (ShotData)MemberwiseClone();
             c.camera = camera.Clone();
             c.snapshot = snapshot.Clone();
+            c.stageAssets = stageAssets != null ? (ShotStageAsset[])stageAssets.Clone() : null;
             c.trajectory = trajectory?.Clone();
             c.take = take?.Clone();
             c.lockedRules = new List<string>(lockedRules);

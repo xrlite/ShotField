@@ -11,11 +11,6 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public sealed class ScriptCompareSidePanel : MonoBehaviour
     {
-        private static readonly Color BgColor = new Color32(35, 38, 43, 242);
-        private static readonly Color CardBg = new Color32(46, 50, 56, 240);
-        private static readonly Color WarmWhite = new Color32(242, 239, 233, 255);
-        private static readonly Color GoldColor = new Color32(201, 169, 97, 255);
-
         public static string LatestReviewSummary { get; private set; } =
             "完成剧本拆解后，可在这里查看实际分镜建议与校阅结果。";
 
@@ -38,7 +33,7 @@ namespace ShotField.RuntimeUI
                 var go = new GameObject("ScriptCompareSideCanvas", typeof(RectTransform), typeof(Canvas),
                     typeof(TrackedDeviceGraphicRaycaster));
                 var rt = (RectTransform)go.transform;
-                rt.sizeDelta = new Vector2(640f, 380f);
+                rt.sizeDelta = new Vector2(680f, 420f);
                 rt.localScale = Vector3.one * 0.0012f;
                 var canvas = go.GetComponent<Canvas>();
                 canvas.renderMode = RenderMode.WorldSpace;
@@ -59,27 +54,33 @@ namespace ShotField.RuntimeUI
 
         private void Build(RectTransform root)
         {
-            _panel = RuntimeUiFactory.CreatePanel(root, "CompareRoot", BgColor, Vector2.zero, root.sizeDelta);
-            SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 20f);
-            var rim = _panel.AddComponent<Outline>();
-            rim.effectColor = new Color(0.95f, 0.94f, 0.91f, 0.24f);
-            rim.effectDistance = new Vector2(1f, -1f);
+            _panel = SpatialUiKit.Surface(root, "CompareRoot", Vector2.zero, root.sizeDelta,
+                SpatialUiKit.CornerWindow, SpatialUiKit.Window, border: true, shadow: true,
+                useGlass: true, role: SpatialUiKit.TokenRole.Window);
+            _panel.GetComponent<Image>().raycastTarget = true;
 
-            RuntimeUiFactory.CreateTmpLabel(_panel.transform, "CompareTitle", "原剧本 × 双导演校阅对照", 20,
-                new Vector2(-40f, 158f), new Vector2(500f, 36f), GoldColor, FontStyle.Bold);
-            RuntimeUiFactory.CreateTmpButton(_panel.transform, "CloseCompare", "收起",
-                new Vector2(260f, 158f), new Vector2(88f, 36f), CardBg, () => _panel.SetActive(false));
+            var title = RuntimeUiFactory.CreateTmpLabel(_panel.transform, "CompareTitle", "原剧本 × 双导演校阅对照",
+                (int)SpatialUiKit.Section, new Vector2(-56f, 168f), new Vector2(500f, 44f),
+                SpatialUiKit.Gold, FontStyle.Bold);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            var close = SpatialUiKit.Button(_panel.transform, "CloseCompare", "收起",
+                new Vector2(262f, 168f), new Vector2(108f, SpatialUiKit.MinTouchHeight),
+                SpatialUiKit.Emphasis.Ghost, () => _panel.SetActive(false));
+            var closeLbl = close.GetComponentInChildren<TMP_Text>();
+            if (closeLbl != null) closeLbl.fontSize = SpatialUiKit.Subtitle;
 
-            var leftCard = RuntimeUiFactory.CreatePanel(_panel.transform, "RawScriptBox", CardBg,
-                new Vector2(-152f, -18f), new Vector2(288f, 290f));
-            _rawScriptText = RuntimeUiFactory.CreateTmpLabel(leftCard.transform, "RawTxt", "", 16,
-                Vector2.zero, new Vector2(264f, 266f), WarmWhite);
+            var leftCard = SpatialUiKit.Surface(_panel.transform, "RawScriptBox", new Vector2(-158f, -32f),
+                new Vector2(300f, 300f), SpatialUiKit.CornerCard, SpatialUiKit.Card, border: true, shadow: false,
+                useGlass: true, role: SpatialUiKit.TokenRole.Card);
+            _rawScriptText = RuntimeUiFactory.CreateTmpLabel(leftCard.transform, "RawTxt", "",
+                (int)SpatialUiKit.Caption, Vector2.zero, new Vector2(272f, 272f), SpatialUiKit.TextPrimary);
             _rawScriptText.alignment = TextAlignmentOptions.TopLeft;
 
-            var rightCard = RuntimeUiFactory.CreatePanel(_panel.transform, "ReviewBox", CardBg,
-                new Vector2(152f, -18f), new Vector2(288f, 290f));
-            _reviewText = RuntimeUiFactory.CreateTmpLabel(rightCard.transform, "ReviewTxt", "", 16,
-                Vector2.zero, new Vector2(264f, 266f), WarmWhite);
+            var rightCard = SpatialUiKit.Surface(_panel.transform, "ReviewBox", new Vector2(158f, -32f),
+                new Vector2(300f, 300f), SpatialUiKit.CornerCard, SpatialUiKit.Card, border: true, shadow: false,
+                useGlass: true, role: SpatialUiKit.TokenRole.Card);
+            _reviewText = RuntimeUiFactory.CreateTmpLabel(rightCard.transform, "ReviewTxt", "",
+                (int)SpatialUiKit.Caption, Vector2.zero, new Vector2(272f, 272f), SpatialUiKit.TextPrimary);
             _reviewText.alignment = TextAlignmentOptions.TopLeft;
 
             _panel.SetActive(false);

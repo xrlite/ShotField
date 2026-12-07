@@ -5,20 +5,15 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 
 namespace ShotField.RuntimeUI
 {
-    /// <summary>V4 四规范色空间欢迎浮层：单主行动 + 两次级入口，平面底色与 Outline，无高频玻璃。</summary>
+    /// <summary>V4 自适应云晶玻璃空间欢迎浮层：单主行动 + 两次级入口，统一走 SpatialUiKit。</summary>
     [DefaultExecutionOrder(32000)]
     public sealed partial class WelcomeHubOverlay : MonoBehaviour
     {
         private const float WorldScale = 0.00135f;
-        private static readonly Color WarmWhite = new Color32(242, 239, 233, 255);
-        private static readonly Color DarkInk = new Color32(35, 38, 43, 255);
-        // 12-01 美术定版：案例条底 #2E3238 + 纸白字 #F2EFE9 = 11.23:1。
-        // 原 SlateBg 底 + DarkInk 字只有 4.66:1，四条案例没有一条过 7:1，这是"糊成一团"的原因。
-        private static readonly Color EntryBg = new Color32(46, 50, 56, 255);
-        private static readonly Color GoldText = new Color32(201, 169, 97, 255);
-        private static readonly Color BgColor = new Color32(30, 33, 38, 240);
 
         public static bool IsOpen { get; private set; }
+        /// <summary>本次运行里用户是否已经通过首屏进入项目。启动阶段的模式切换一律不算用户意图。</summary>
+        public static bool HasEnteredProject { get; private set; }
         private Transform _head;
         private GameObject _panel, _mainGroup, _casesGroup;
         private TMP_Text _statusLabel;
@@ -42,23 +37,24 @@ namespace ShotField.RuntimeUI
             canvas.sortingOrder = 3400;
             _head = cam.transform;
             var rt = (RectTransform)transform;
-            rt.sizeDelta = new Vector2(760f, 406f);
+            rt.sizeDelta = new Vector2(780f, 440f);
             rt.localScale = new Vector3(WorldScale, WorldScale, WorldScale);
-            _panel = RuntimeUiFactory.CreatePanel(rt, "WelcomePanel", BgColor, Vector2.zero, rt.sizeDelta);
+            _panel = SpatialUiKit.Surface(rt, "WelcomePanel", Vector2.zero, rt.sizeDelta,
+                SpatialUiKit.CornerWindow, SpatialUiKit.Window, border: true, shadow: true,
+                useGlass: true, role: SpatialUiKit.TokenRole.Window);
             _panel.GetComponent<Image>().raycastTarget = false;
-            SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 36f);
             _panel.AddComponent<SpatialUiMotion>();
             var root = _panel.transform;
-            var title = RuntimeUiFactory.CreateTmpLabel(root, "Title", "镜场 今天拍什么", 24,
-                new Vector2(0f, 150f), new Vector2(680f, 48f), WarmWhite);
+            var title = RuntimeUiFactory.CreateTmpLabel(root, "Title", "镜场 今天拍什么", (int)SpatialUiKit.Title,
+                new Vector2(0f, 168f), new Vector2(700f, 48f), SpatialUiKit.TextPrimary, FontStyle.Bold);
             title.characterSpacing = 7f;
-            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "1:1 拍对话与细节  |  1:20 排大型场面", 18,
-                new Vector2(0f, 108f), new Vector2(650f, 34f), WarmWhite);
+            RuntimeUiFactory.CreateTmpLabel(root, "Subtitle", "1:1 拍对话与细节  |  1:20 排大型场面",
+                (int)SpatialUiKit.Subtitle, new Vector2(0f, 126f), new Vector2(680f, 34f), SpatialUiKit.TextSecondary);
             BuildMainEntries(root);
             BuildCasesView(root);
             _casesGroup.SetActive(false);
             _statusLabel = RuntimeUiFactory.CreateTmpLabel(root, "HubStatus", WelcomeHubProjectState.HubStatus,
-                16, new Vector2(-92f, -144f), new Vector2(446f, 38f), WarmWhite);
+                (int)SpatialUiKit.Caption, new Vector2(-104f, -158f), new Vector2(468f, 42f), SpatialUiKit.TextSecondary);
             SpatialUiMotion.AttachButtonMotion(_panel);
             IsOpen = true;
             UpdatePose(true);
@@ -66,39 +62,6 @@ namespace ShotField.RuntimeUI
             var introFade = FindAnyObjectByType<StudioFadeTransition>();
             if (introFade != null) { introFade.PlayIntro(IntroHoldSeconds); StudioIntroLights.Play(IntroHoldSeconds); }
             DiagBuild();
-        }
-
-        private void BuildCasesView(Transform root)
-        {
-            _casesGroup = RuntimeUiFactory.CreatePanel(root, "CasesGroup", Color.clear, new Vector2(0f, -14f), new Vector2(710f, 250f));
-            _casesGroup.GetComponent<Image>().raycastTarget = false;
-            var t = _casesGroup.transform;
-            CreateEntryButton(t, "BackBtn", "← 返回入口", EntryBg, WarmWhite, new Vector2(-276f, 98f), new Vector2(124f, 36f), 16, () => ShowCasesView(false));
-            RuntimeUiFactory.CreateTmpLabel(t, "CasesHeader", WelcomeHubProjectState.CasesStatus, 16, new Vector2(70f, 98f), new Vector2(520f, 32f), WarmWhite);
-            CreateEntryButton(t, "CaseStoreBtn", "《五毛钱的微光》 便利店与雨夜街道", EntryBg, WarmWhite, new Vector2(0f, 37f), new Vector2(660f, 48f), 18,
-                () => OnSelectEditableCase("DirectorCases/ConvenienceStore"));
-            CreateEntryButton(t, "CaseLetterBtn", "《桌上的信》 一间屋子", EntryBg, WarmWhite, new Vector2(-168f, -23f), new Vector2(322f, 44f), 16, OnSelectLetterDemo);
-            CreateEntryButton(t, "CaseSciFiBtn", "《星轨漂流》 太空交接", EntryBg, WarmWhite, new Vector2(168f, -23f), new Vector2(322f, 44f), 16, () => OnSelectGenreStarter("外景 科幻太空舱：宇航员在失重走廊交接能源核心。"));
-            CreateEntryButton(t, "CaseXianxiaBtn", "《云巅问道》 云海之上，两人拔剑", EntryBg, WarmWhite, new Vector2(-168f, -82f), new Vector2(322f, 44f), 16, () => OnSelectGenreStarter("外景 仙侠山巅：剑修在云海悬崖前拔剑对峙。"));
-            CreateEntryButton(t, "CaseChaseBtn", "《霓虹极速》 夜街深处，两车交错", EntryBg, WarmWhite, new Vector2(168f, -82f), new Vector2(322f, 44f), 16, () => OnSelectGenreStarter("外景 城市夜街追车：两辆车在立交桥下高速交错。"));
-        }
-
-        private static void AddOutline(Image image, Color color)
-        {
-            var outline = image.gameObject.AddComponent<Outline>();
-            outline.effectColor = color;
-            outline.effectDistance = new Vector2(2f, 2f);
-        }
-
-        private static void CreateEntryButton(Transform parent, string name, string text, Color bg, Color fg,
-            Vector2 pos, Vector2 size, int fontSize, UnityEngine.Events.UnityAction onClick)
-        {
-            var go = RuntimeUiFactory.CreatePanel(parent, name, bg, pos, size);
-            AddOutline(go.GetComponent<Image>(), new Color(0.949f, 0.937f, 0.914f, 0.18f));
-            var btn = go.AddComponent<Button>();
-            btn.onClick.AddListener(onClick);
-            RuntimeUiFactory.CreateTmpLabel(go.transform, "Label", text, fontSize, Vector2.zero,
-                size - new Vector2(16f, 6f), fg, FontStyle.Bold);
         }
 
         private void ShowCasesView(bool show)
@@ -151,14 +114,15 @@ namespace ShotField.RuntimeUI
 
         private void OnContinueClicked()
         {
+            bool resume1to1 = WelcomeHubProjectState.LastMode1to1; // 先读：下面的恢复过程本身可能切模式
             if (WelcomeHubProjectState.TryRestoreSavedProject(out string status))
             {
                 if (!WelcomeHubProjectState.RestoreEditableCase())
                 { _statusLabel.text = "项目的案例布景无法打开"; return; }
                 RestoreTimelineShots();
-                OpenWorkspace(!string.IsNullOrEmpty(WelcomeHubProjectState.CaseResource) ||
-                    WelcomeHubProjectState.IsNonInteriorScope
-                    ? TabletopDirector.ScaleMode.TabletopMini : TabletopDirector.ScaleMode.Immersive1to1);
+                // 回到用户离开时的尺度：上次在 1:1 现场就直接进现场（该题材不允许进 1:1 时退回沙盘）。
+                OpenWorkspace(resume1to1 && WelcomeHubProjectState.CanResume1to1
+                    ? TabletopDirector.ScaleMode.Immersive1to1 : TabletopDirector.ScaleMode.TabletopMini);
                 FindAnyObjectByType<DirectorDockPanel>()?.OpenScriptInput(TmpGlyph.Safe(WelcomeHubProjectState.PendingScriptText), status);
                 return;
             }
@@ -175,6 +139,7 @@ namespace ShotField.RuntimeUI
         {
             FindAnyObjectByType<FirstScreenBrandMoment>()?.DismissImmediate();
             IsOpen = false;
+            HasEnteredProject = true;
             Destroy(gameObject);
         }
 

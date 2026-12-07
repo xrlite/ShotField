@@ -10,8 +10,10 @@ namespace ShotField.RuntimeUI
     [ExecuteAlways]
     public sealed partial class TimelineCardView : MonoBehaviour
     {
-        private const float TrackWidth = 620f;
-        private const float TrackCenter = 40f;
+        private float TrackWidth => _card != null ? Mathf.Max(560f, _card.PixelSize.x - 190f) : 930f;
+        private const float TrackCenter = 56f;
+        private float TopBarY => _card != null ? (_card.PixelSize.y - 64f) * 0.5f - 36f : 222f;
+        private float BottomNoteY => _card != null ? -(_card.PixelSize.y - 64f) * 0.5f + 22f : -236f;
         private SpatialBlockCard _card;
         private DirectorTimeline _timeline;
         private ChainTimelineController _controller;
@@ -51,9 +53,7 @@ namespace ShotField.RuntimeUI
             Model = controller?.model;
             LastNote = string.Empty;
             var backdrop = _card.GetComponent<Image>();
-            // 美术定版：时间轴卡底 #23262B 实心（其余两张卡仍走 SpatialBlockCard 的 0.88 底衬，
-            // 那是既有差异、不属本批回归，别在前后对照里记成本批变化）。
-            backdrop.color = new Color32(35, 38, 43, 255);
+            SpatialUiKit.SetSurfaceColor(backdrop, SpatialUiKit.Window, SpatialUiKit.TokenRole.Window);
             if (Model == null || Model.Count == 0) Model = CreateDefaultChain();
             if (controller != null) { controller.timeline = timeline; controller.Bind(Model, previewFirstClip: false); }
             BuildContent();
@@ -84,32 +84,34 @@ namespace ShotField.RuntimeUI
             if (_card?.ContentRoot == null) { LastNote = "Card content missing"; return; }
             var root = _card.ContentRoot;
             for (int i = root.childCount - 1; i >= 0; i--) Remove(root.GetChild(i).gameObject);
-            Button(root, "Play", "播放", -326f, Play);
-            Button(root, "Pause", "暂停", -236f, Pause);
-            Button(root, "Stop", "停止", -146f, Stop);
-            RuntimeUiFactory.CreateTmpButton(root, "AddClipPlus", "+ 新建片段", new Vector2(-40f, 175f),
-                new Vector2(110f, 38f), GoldFrame, AddClipToActiveTrack);
-            RuntimeUiFactory.CreateTmpButton(root, "FoldTracksBtn", _foldEmptyTracks ? "展开空轨" : "折叠空轨", new Vector2(76f, 175f),
-                new Vector2(104f, 38f), onClick: ToggleFoldEmptyTracks);
-            RuntimeUiFactory.CreateTmpButton(root, "TimeZoomBtn", $"缩放 {_timeZoom:0.#}x", new Vector2(184f, 175f),
-                new Vector2(94f, 38f), onClick: CycleTimeZoom);
-            RuntimeUiFactory.CreateTmpButton(root, "CompareScriptBtn", "对照剧本", new Vector2(292f, 175f),
-                new Vector2(106f, 38f), onClick: () => ScriptCompareSidePanel.ToggleNear(transform));
+            Button(root, "Play", "播放", -364f, Play, 76f);
+            Button(root, "Pause", "暂停", -278f, Pause, 76f);
+            Button(root, "Stop", "停止", -192f, Stop, 76f);
+            Button(root, "AddClipPlus", "+ 新建片段", -68f, AddClipToActiveTrack, 140f, SpatialUiKit.Emphasis.Primary);
+            Button(root, "FoldTracksBtn", _foldEmptyTracks ? "展开空轨" : "折叠空轨", 80f, ToggleFoldEmptyTracks, 124f);
+            Button(root, "TimeZoomBtn", $"缩放 {_timeZoom:0.#}x", 214f, CycleTimeZoom, 112f);
+            Button(root, "CompareScriptBtn", "对照剧本", 344f, () => ScriptCompareSidePanel.ToggleNear(transform), 118f);
             var strip = BuildTimelineViewport(root);
             BuildRuler(strip);
             BuildLayerTracks(root, strip);
             RebuildClips();
             int trackGaps = Mathf.Max(0, ActiveTrackCount - 1);
-            _playhead = Panel(strip, "Playhead", Vector2.zero, new Vector2(2f, TrackHeight + TrackPitch * trackGaps), PaperWhite).GetComponent<Image>();
+            _playhead = Panel(strip, "Playhead", Vector2.zero, new Vector2(3f, TrackHeight + TrackPitch * trackGaps), PaperWhite).GetComponent<Image>();
             _playhead.raycastTarget = false;
-            // D2：与主状态栏同口径——分子真有内容的轨数、分母启用轨数，措辞统一为「有内容 X/Y 轨」。
-            _noteLabel = Label(root, "TimelineNote", FormatNote(LastNote), new Vector2(0f, -197f), new Vector2(550f, 32f), 16, new Color(0.72f, 0.74f, 0.78f));
+            _noteLabel = Label(root, "TimelineNote", FormatNote(LastNote), new Vector2(0f, BottomNoteY),
+                new Vector2(680f, 34f), (int)SpatialUiKit.Caption, SpatialUiKit.TextSecondary);
             BuildTimeNavigation(root);
             RefreshPlayhead();
         }
 
-        private void Button(Transform parent, string name, string text, float x, Action action) =>
-            RuntimeUiFactory.CreateTmpButton(parent, name, text, new Vector2(x, 175f), new Vector2(100f, 38f), onClick: action.Invoke);
+        private void Button(Transform parent, string name, string text, float x, Action action,
+            float width = 96f, SpatialUiKit.Emphasis emphasis = SpatialUiKit.Emphasis.Secondary)
+        {
+            var btn = SpatialUiKit.Button(parent, name, text, new Vector2(x, TopBarY),
+                new Vector2(width, SpatialUiKit.MinTouchHeight), emphasis, action.Invoke);
+            var txt = btn.GetComponentInChildren<TMPro.TMP_Text>();
+            if (txt != null) txt.fontSize = SpatialUiKit.Caption;
+        }
 
         private static TMPro.TMP_Text Label(Transform parent, string name, string text, Vector2 pos, Vector2 size, int fontSize, Color? color = null) =>
             RuntimeUiFactory.CreateTmpLabel(parent, name, text, fontSize, pos, size, color ?? Color.white);
@@ -146,14 +148,19 @@ namespace ShotField.RuntimeUI
         }
 
         // D2-P1：口径统一到唯一出口，任何 note 更新都保留「有内容 X/Y 轨」前缀。
-        private string FormatNote(string note) => $"有内容 {TrackRowWithClipCount}/{ActiveTrackCount} 轨  |  {note}";
+        // note 为空时不要留孤立的「|」，否则底部状态行会出现一个断头的竖线。
+        private string FormatNote(string note) =>
+            string.IsNullOrWhiteSpace(note)
+                ? $"有内容 {TrackRowWithClipCount}/{ActiveTrackCount} 轨"
+                : $"有内容 {TrackRowWithClipCount}/{ActiveTrackCount} 轨  |  {note}";
         private bool Note(string note) { LastNote = note; if (_noteLabel != null) _noteLabel.text = FormatNote(note); return false; }
 
         public void Play() { if (_timeline != null) _timeline.Play(); else _controller?.Play(); }
         public void Pause() { if (_timeline != null) _timeline.Pause(); else _controller?.Pause(); }
         public void Stop() { if (_timeline != null) _timeline.Stop(); else _controller?.Stop(); RefreshPlayhead(); }
-        private void Subscribe() { if (_timeline != null) _timeline.OnTimeUpdated += OnTimeUpdated; }
-        private void Unsubscribe() { if (_timeline != null) _timeline.OnTimeUpdated -= OnTimeUpdated; }
+        private void Subscribe() { if (_timeline != null) _timeline.OnTimeUpdated += OnTimeUpdated; if (_card != null) _card.Resized += OnCardResized; }
+        private void Unsubscribe() { if (_timeline != null) _timeline.OnTimeUpdated -= OnTimeUpdated; if (_card != null) _card.Resized -= OnCardResized; }
+        private void OnCardResized(Vector2 _) => BuildContent();
         private void OnEnable()
         {
             Subscribe();

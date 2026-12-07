@@ -4,6 +4,8 @@ namespace ShotField.Core
 {
     public partial class ShotLibrary
     {
+        public System.Predicate<SemanticMarker> SnapshotScope { get; set; }
+
         /// <summary>把当前场景状态捕获成一份快照。</summary>
         public SceneSnapshot CaptureSnapshot()
         {
@@ -12,7 +14,7 @@ namespace ShotField.Core
             for (int i = 0; i < markers.Length; i++)
             {
                 var m = markers[i];
-                if (m.gameObject.scene != gameObject.scene) continue;
+                if (m.gameObject.scene != gameObject.scene || SnapshotScope?.Invoke(m) == false) continue;
                 snap.actors.Add(new ActorState
                 {
                     actorId = m.markerId,
@@ -40,7 +42,7 @@ namespace ShotField.Core
             for (int i = 0; i < markers.Length; i++)
             {
                 var m = markers[i];
-                if (m.gameObject.scene != gameObject.scene) continue;
+                if (m.gameObject.scene != gameObject.scene || SnapshotScope?.Invoke(m) == false) continue;
                 var st = snap.Find(m.markerId);
                 if (st == null) continue;
                 m.transform.position = st.position;

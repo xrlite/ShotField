@@ -36,10 +36,8 @@ namespace ShotField.EditorTools
             orbDirector.streetPreset = street;
 
             var glass = GlassMaterial();
-            var orbA = EnsureOrb(table, "SceneOrb_Living", new Vector3(-0.80f, 1.12f, 0f), glass);
-            var orbB = EnsureOrb(table, "SceneOrb_Street", new Vector3(0.80f, 1.12f, 0f), glass);
-            orbA.orbId = "living"; orbA.label = "桌上的信";
-            orbB.orbId = "street"; orbB.label = "微缩街角";
+            var orbA = EnsureOrb(table, "SceneOrb_Living", new Vector3(-0.80f, 1.12f, 0f), glass, "living", "桌上的信");
+            var orbB = EnsureOrb(table, "SceneOrb_Street", new Vector3(0.80f, 1.12f, 0f), glass, "street", "微缩街角");
             orbDirector.Register(orbA);
             orbDirector.Register(orbB);
 
@@ -58,7 +56,7 @@ namespace ShotField.EditorTools
             return go.transform;
         }
 
-        private static SceneOrb EnsureOrb(Transform parent, string name, Vector3 pos, Material glass)
+        private static SceneOrb EnsureOrb(Transform parent, string name, Vector3 pos, Material glass, string orbId, string label)
         {
             var tf = parent.Find(name);
             GameObject go;
@@ -69,12 +67,6 @@ namespace ShotField.EditorTools
                 go.name = name;
                 go.transform.SetParent(parent, false);
                 go.transform.localScale = Vector3.one * 0.16f;
-                var core = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                core.name = name + "_Core";
-                core.transform.SetParent(go.transform, false);
-                core.transform.localScale = Vector3.one * 0.42f;
-                Object.DestroyImmediate(core.GetComponent<Collider>());
-                core.GetComponent<Renderer>().sharedMaterial = glass;
             }
             go.transform.localPosition = pos;
             go.GetComponent<Renderer>().sharedMaterial = glass;
@@ -84,6 +76,9 @@ namespace ShotField.EditorTools
             if (go.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>() == null)
                 go.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>();
             var orb = go.GetComponent<SceneOrb>() ?? go.AddComponent<SceneOrb>();
+            orb.orbId = orbId;
+            orb.label = label;
+            WorldOrbPreview.Attach(orb);
             return orb;
         }
 

@@ -4,13 +4,15 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace ShotField.RuntimeUI
 {
-    /// <summary>卡片右缘缩放手柄：拉远/拉近时改变卡片与头部的距离，松手吸附。</summary>
+    /// <summary>卡片右缘缩放手柄：拖动改变窗口逻辑宽高（内容自适应），而非只推拉距离。</summary>
     [RequireComponent(typeof(XRGrabInteractable))]
     public sealed class CardScaleHandle : MonoBehaviour
     {
         private SpatialBlockCard _card;
         private XRGrabInteractable _grab;
         private bool _scaling;
+        private Vector2 _startSize;
+        private float _startLocalX;
 
         public void Bind(SpatialBlockCard card)
         {
@@ -34,15 +36,27 @@ namespace ShotField.RuntimeUI
 
         private void Update()
         {
-            if (!_scaling || _card == null || _card.HeadAnchor == null) return;
-            _card.SetDistance(Vector3.Distance(_card.HeadAnchor.position, transform.position));
+            if (!_scaling || _card == null) return;
+            float localX = _card.transform.InverseTransformPoint(transform.position).x;
+            float deltaW = (localX - _startLocalX) * 2f;
+            float aspect = _startSize.y / Mathf.Max(1f, _startSize.x);
+            _card.SetSize(new Vector2(_startSize.x + deltaW, _startSize.y + deltaW * aspect));
         }
 
-        private void OnSelectEnter(SelectEnterEventArgs args) => _scaling = true;
+        private void OnSelectEnter(SelectEnterEventArgs args)
+        {
+            _scaling = true;
+            if (_card != null)
+            {
+                _startSize = _card.PixelSize;
+                _startLocalX = _card.transform.InverseTransformPoint(transform.position).x;
+            }
+        }
         private void OnSelectExit(SelectExitEventArgs args)
         {
             _scaling = false;
-            if (_card != null) _card.Snap();
+            var rt = (RectTransform)transform;
+            rt.anchoredPosition = new Vector2(-28f, 24f);
         }
     }
 }

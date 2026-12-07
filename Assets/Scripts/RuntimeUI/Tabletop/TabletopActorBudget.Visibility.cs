@@ -11,6 +11,9 @@ namespace ShotField.RuntimeUI
             public bool ChangedByUs;
         }
 
+        internal bool IsPresentationOnlyActor(GameObject source) =>
+            _sandboxMode && _states.TryGetValue(source, out var state) && state.ChangedByUs && !state.OriginalActive;
+
         private static void SetActive(GameObject go, bool active, VisibilityState state)
         {
             if (go.activeSelf == active) return;

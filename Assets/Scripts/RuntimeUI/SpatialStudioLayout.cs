@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using ShotField.Core;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace ShotField.RuntimeUI
 {
@@ -37,6 +40,7 @@ namespace ShotField.RuntimeUI
         {
             var library = wb.library;
             var camera = monitor.sourceCamera;
+            using var stage = StageShotPreview.Open(library, shot);
             var previousCamera = ShotCameraState.FromCamera(camera);
             var previousSnapshot = library.CaptureSnapshot();
             var timeline = wb.GetComponent<DirectorTimeline>();
@@ -49,6 +53,7 @@ namespace ShotField.RuntimeUI
             try
             {
                 library.ApplySnapshot(shot.snapshot);
+                stage?.HideLaterAssets(shot.snapshot);
                 shot.camera.ApplyTo(camera);
                 bool shotIsPortrait = shot.camera.aspect < 1f;
                 if (monitor.IsPortrait != shotIsPortrait) monitor.SetAspect(shotIsPortrait);
@@ -74,8 +79,7 @@ namespace ShotField.RuntimeUI
                             performance.Apply(actor, shot.take, time, evaluateNow: true);
                         frames.Add(RuntimeClayCapture.Capture(monitor));
                     }
-                    ShotPackageDynamicExporter.ExportDynamicPackageToFile(shot, frames, outputZipPath, fps);
-                    return $"已生成镜头护照参考包，含 {frames.Count} 帧参考画面";
+                    return EmitDynamicOrStaticFromFrames(shot, frames, outputZipPath, fps);
                 }
                 performance.Apply(actor, shot.take, 0f, evaluateNow: true);
                 ShotPackageExporter.ExportPackageToFile(shot, RuntimeClayCapture.Capture(monitor), outputZipPath);
@@ -90,6 +94,39 @@ namespace ShotField.RuntimeUI
                 monitor.RequestRender();
                 if (wasPlaying) timeline.Play();
             }
+        }
+
+        public static string EmitDynamicOrStaticFromFrames(
+            ShotData shot,
+            IReadOnlyList<byte[]> frames,
+            string outputZipPath,
+            int fps)
+        {
+            if (frames == null || frames.Count == 0)
+                throw new InvalidOperationException("No captured frames available for export.");
+            int distinctHashes = CountDistinctFrameHashes(frames);
+            if (frames.Count > 1 && distinctHashes <= 1)
+            {
+                Debug.Log($"[ZIP] static-fallback reason=identical-frames frames={frames.Count} distinct={distinctHashes}");
+                ShotPackageExporter.ExportPackageToFile(shot, frames[0], outputZipPath);
+                return "画面无动态变化，已自动回退为静态参考包（请先移动机位或录制动作）";
+            }
+            ShotPackageDynamicExporter.ExportDynamicPackageToFile(shot, frames, outputZipPath, fps);
+            return $"已生成镜头护照参考包，含 {frames.Count} 帧参考画面";
+        }
+
+        public static int CountDistinctFrameHashes(IReadOnlyList<byte[]> frames)
+        {
+            if (frames == null || frames.Count == 0) return 0;
+            var distinct = new HashSet<string>(StringComparer.Ordinal);
+            using var sha = SHA256.Create();
+            for (int i = 0; i < frames.Count; i++)
+            {
+                byte[] frame = frames[i];
+                if (frame == null || frame.Length == 0) continue;
+                distinct.Add(Convert.ToBase64String(sha.ComputeHash(frame)));
+            }
+            return distinct.Count;
         }
 
     }

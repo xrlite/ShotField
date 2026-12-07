@@ -13,10 +13,6 @@ namespace ShotField.RuntimeUI
     public sealed class FirstRunOperationCard : MonoBehaviour
     {
         private const string SeenKey = "ShotField.FirstRunCardSeen.v1";
-        private static readonly Color Glass = new Color32(35, 38, 43, 240);
-        private static readonly Color Gold = new Color32(201, 169, 97, 255);
-        private static readonly Color DoneColor = new Color32(201, 169, 97, 255);
-        private static readonly Color DimColor = new Color32(242, 239, 233, 255);
 
         private readonly TMP_Text[] _stepLabels = new TMP_Text[3];
         private readonly bool[] _done = new bool[3];
@@ -59,37 +55,35 @@ namespace ShotField.RuntimeUI
             _head = cam.transform;
 
             var rt = (RectTransform)transform;
-            rt.sizeDelta = new Vector2(560f, 220f);
+            rt.sizeDelta = new Vector2(580f, 250f);
             rt.localScale = Vector3.one * 0.001f;
 
-            var glass = RuntimeUiFactory.CreatePanel(rt, "Glass", Glass, Vector2.zero, rt.sizeDelta);
-            SpatialGlass.Apply(glass.GetComponent<Image>(), Glass, 32f);
+            var glass = SpatialUiKit.Surface(rt, "Glass", Vector2.zero, rt.sizeDelta,
+                SpatialUiKit.CornerWindow, SpatialUiKit.Window, border: true, shadow: true,
+                useGlass: true, role: SpatialUiKit.TokenRole.Window);
             glass.GetComponent<Image>().raycastTarget = false;
-            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "镜场 - 快速上手 (3 步)", 22,
-                new Vector2(-60f, 76f), new Vector2(380f, 34f), Gold, FontStyle.Bold);
+            var title = RuntimeUiFactory.CreateTmpLabel(rt, "Title", "镜场 - 快速上手 (3 步)",
+                (int)SpatialUiKit.Section, new Vector2(-68f, 84f), new Vector2(390f, 38f),
+                SpatialUiKit.Gold, FontStyle.Bold);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
 
-            CreateSkipButton(rt, new Vector2(205f, 76f), new Vector2(110f, 32f));
+            var skip = SpatialUiKit.Button(rt, "SkipButton", "跳过引导", new Vector2(204f, 84f),
+                new Vector2(128f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, OnSkipClicked);
+            var skipLbl = skip.GetComponentInChildren<TMP_Text>();
+            if (skipLbl != null) skipLbl.fontSize = SpatialUiKit.Caption;
+            skip.gameObject.AddComponent<UguiHoverEffect>();
 
             for (int i = 0; i < 3; i++)
             {
                 _stepLabels[i] = RuntimeUiFactory.CreateTmpLabel(rt, "Step_" + i, "[ ] " + _stepTexts[i],
-                    17, new Vector2(0f, 22f - i * 42f), new Vector2(510f, 34f), DimColor);
+                    (int)SpatialUiKit.Caption, new Vector2(0f, 24f - i * 44f), new Vector2(524f, 36f),
+                    SpatialUiKit.TextPrimary);
+                _stepLabels[i].alignment = TextAlignmentOptions.MidlineLeft;
             }
 
             _shotLib = FindAnyObjectByType<ShotLibrary>();
             _initialShotCount = _shotLib != null ? _shotLib.Count : 0;
             PlaceAboveTabletop();
-        }
-
-        private void CreateSkipButton(RectTransform root, Vector2 pos, Vector2 size)
-        {
-            var skipBg = new Color32(46, 50, 56, 240);
-            var go = RuntimeUiFactory.CreatePanel(root, "SkipButton", skipBg, pos, size);
-            SpatialGlass.Apply(go.GetComponent<Image>(), skipBg, 20f);
-            var btn = go.AddComponent<Button>();
-            RuntimeUiFactory.CreateTmpLabel(go.transform, "Label", "跳过引导", 16, Vector2.zero, size, DimColor);
-            btn.onClick.AddListener(OnSkipClicked);
-            go.AddComponent<UguiHoverEffect>();
         }
 
         private void OnSkipClicked()
@@ -175,7 +169,7 @@ namespace ShotField.RuntimeUI
             if (_stepLabels[index] != null)
             {
                 _stepLabels[index].text = "[v] " + _stepTexts[index];
-                _stepLabels[index].color = DoneColor;
+                _stepLabels[index].color = SpatialUiKit.Gold;
             }
         }
 

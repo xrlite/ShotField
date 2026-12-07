@@ -4,6 +4,8 @@
   "references": [
     "ShotField.Core",
     "ShotField.Constraints",
+    "ShotField.Studio",
+    "ShotField.Export",
     "ShotField.RuntimeUI",
     "UnityEngine.TestRunner",
     "UnityEngine.UI",

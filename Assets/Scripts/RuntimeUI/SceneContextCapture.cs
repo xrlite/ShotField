@@ -13,17 +13,28 @@ namespace ShotField.RuntimeUI
 
         public static SceneContextDto Capture(Camera directorCamera = null, string sceneId = "SC01")
         {
+            var table = Object.FindAnyObjectByType<TabletopDirector>(FindObjectsInactive.Include);
+            var scene = directorCamera != null ? directorCamera.gameObject.scene :
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (table != null && table.gameObject.scene != scene) table = null;
+            var stage = table != null ? table.StageForQueries : UnifiedProjectState.Current.ActiveStage;
             var context = new SceneContextDto
             {
                 sceneId = sceneId,
+                stageId = stage.Id,
                 timestampUtc = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 walkableBounds = CaptureWalkableBounds()
             };
             var markers = SemanticMarker.All(FindObjectsInactive.Include);
+            var seen = new HashSet<string>(System.StringComparer.Ordinal);
             foreach (var marker in markers)
             {
-                if (marker == null || string.IsNullOrEmpty(marker.markerId)) continue;
-                if (marker.GetComponentInParent<GhostPreviewMarker>() != null) continue;
+                if (marker == null || !marker.enabled || marker.gameObject.scene != scene ||
+                    string.IsNullOrWhiteSpace(marker.markerId)) continue;
+                if (marker.GetComponentInParent<GhostPreviewMarker>(true) != null) continue;
+                if (table != null ? !table.IsAuthorityFor(marker) : !marker.gameObject.activeInHierarchy) continue;
+                if (!seen.Add(marker.markerId)) continue;
+                var semantics = StageSemanticProfile.Describe(marker, stage);
                 var entry = PropLibrary.Find(marker.markerId);
                 context.objects.Add(new SceneObjectDto
                 {
@@ -31,18 +42,23 @@ namespace ShotField.RuntimeUI
                     displayName = marker.displayName,
                     archetype = marker.kind.ToString(),
                     category = entry != null ? entry.category.ToString() : marker.kind.ToString(),
+                    entityType = semantics.Type.ToString(),
+                    semanticRoles = semantics.Roles.ToString(),
+                    motionType = semantics.Motion.ToString(),
+                    narrativeTags = semantics.Tags,
                     position = marker.transform.position,
                     rotation = marker.transform.rotation,
                     bounds = CaptureBounds(marker.gameObject),
-                    isActive = marker.gameObject.activeInHierarchy
+                    isActive = true
                 });
             }
-            if (directorCamera != null)
+            if (directorCamera != null && directorCamera.gameObject.activeInHierarchy)
             {
                 context.objects.Add(new SceneObjectDto
                 {
                     objectId = DirectorCameraId, displayName = "Director Camera", archetype = "Camera",
-                    category = "Camera", position = directorCamera.transform.position,
+                    category = "Camera", entityType = nameof(StageEntityType.Camera),
+                    motionType = nameof(StageMotionType.Unspecified), position = directorCamera.transform.position,
                     rotation = directorCamera.transform.rotation,
                     bounds = new BoundsDto(directorCamera.transform.position, new Vector3Dto(0.1f, 0.1f, 0.1f)),
                     isActive = directorCamera.gameObject.activeInHierarchy
@@ -82,8 +98,10 @@ namespace ShotField.RuntimeUI
                 foreach (var obj in context.objects)
                 {
                     if (obj == null || !obj.isActive) continue;
-                    if (obj.archetype == nameof(SemanticMarker.Kind.ActorPrimary) ||
-                        obj.archetype == nameof(SemanticMarker.Kind.ActorSecondary))
+                    if (obj.entityType == nameof(StageEntityType.Actor) ||
+                        (string.IsNullOrEmpty(obj.entityType) &&
+                         (obj.archetype == nameof(SemanticMarker.Kind.ActorPrimary) ||
+                          obj.archetype == nameof(SemanticMarker.Kind.ActorSecondary))))
                         prompt.availableActorSlots.Add(obj.objectId);
                 }
             }

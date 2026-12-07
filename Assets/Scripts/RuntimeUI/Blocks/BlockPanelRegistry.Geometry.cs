@@ -72,5 +72,39 @@ namespace ShotField.RuntimeUI
             ComfortDropBand(out float floor, out float ceil, maxDownDeg, maxUpDeg);
             return Mathf.Clamp(desiredDrop, floor, ceil);
         }
+
+        /// <summary>把某块板的当前位置吸附到最近的距离档，返回吸附后的位置。</summary>
+        public Vector3 SnapToSteps(Vector3 worldPos)
+        {
+            if (headAnchor == null || distanceSteps == null || distanceSteps.Length == 0)
+                return worldPos;
+            float horizontal = HorizontalDistance(headAnchor.position, worldPos);
+            int best = 0;
+            float bestDelta = float.MaxValue;
+            for (int i = 0; i < distanceSteps.Length; i++)
+            {
+                float delta = Mathf.Abs(distanceSteps[i] - horizontal);
+                if (delta < bestDelta) { bestDelta = delta; best = i; }
+            }
+            currentStepIndex = best;
+            Vector3 dir = worldPos - headAnchor.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) return worldPos;
+            Vector3 snapped = headAnchor.position + dir.normalized * distanceSteps[best];
+            snapped.y = Mathf.Max(headAnchor.position.y - verticalDrop, worldPos.y);
+            return snapped;
+        }
+
+        private static float HorizontalDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f; b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        private static int Compare(BlockPanelSlot x, BlockPanelSlot y)
+        {
+            int byOrder = x.order.CompareTo(y.order);
+            return byOrder != 0 ? byOrder : string.CompareOrdinal(x.Id, y.Id);
+        }
     }
 }

@@ -51,6 +51,9 @@ namespace ShotField.Export
                 EnsureReadBuffer(rt.width, rt.height);
                 _readBuffer.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
                 _readBuffer.Apply(false);
+                // RenderTexture 原点在左下、Texture2D 在左上：ReadPixels 出来的行序是反的，
+                // 直接编码会让整段成片上下颠倒（12-04 的 SC01_Demo 抽帧已实证）。
+                FlipVertically(_readBuffer);
                 return _readBuffer;
             }
             finally
@@ -65,6 +68,24 @@ namespace ShotField.Export
             if (_readBuffer != null && _readBuffer.width == w && _readBuffer.height == h) return;
             if (_readBuffer != null) Destroy(_readBuffer);
             _readBuffer = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        }
+
+        /// <summary>就地翻转像素行。只拍一行高的临时缓冲，避免每帧再开一块整帧内存。</summary>
+        private static void FlipVertically(Texture2D tex)
+        {
+            int w = tex.width, h = tex.height;
+            if (w <= 0 || h <= 1) return;
+            var pixels = tex.GetPixels32();
+            var row = new Color32[w];
+            for (int y = 0; y < h / 2; y++)
+            {
+                int top = y * w, bottom = (h - 1 - y) * w;
+                Array.Copy(pixels, top, row, 0, w);
+                Array.Copy(pixels, bottom, pixels, top, w);
+                Array.Copy(row, 0, pixels, bottom, w);
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false);
         }
 
     }

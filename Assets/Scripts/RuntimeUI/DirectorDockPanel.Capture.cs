@@ -21,6 +21,8 @@ namespace ShotField.RuntimeUI
             if (bench.library.Count <= previousCount || shot == null) return "未能拍下当前机位";
             var director = FindAnyObjectByType<DirectorTimeline>();
             shot.take = director?.CaptureActorTake();
+            if (director?.cameraRecorder?.ActiveTrajectory?.Count > 1)
+                director.cameraRecorder.ApplyToShot(shot);
             bench.SavePassport();
             if (shot.savedRevision <= 0) return "镜头已拍下，护照保存失败";
             WelcomeHubProjectState.RegisterSavedShot(shot);
@@ -123,6 +125,7 @@ namespace ShotField.RuntimeUI
             var previousCamera = library.CaptureCamera();
             bool previousRoam = _roam != null && _roam.freeRoamEnabled;
             if (_roam != null) _roam.freeRoamEnabled = false;
+            var audioCues = BuildExportAudioCues(director.EditingChain, ranges);
             ExportMessage = $"正在导出 {ranges.Count} 个已拍镜头 · {seconds:0.#} 秒";
             if (info != null) info.text = ExportMessage;
             recorder.ExportTimeline(library.ShotCamera, seconds,
@@ -145,7 +148,36 @@ namespace ShotField.RuntimeUI
                 ExportMessage = success ? "视频已保存  |  " + message : "导出失败  |  " + message;
                 if (info != null) info.text = ExportMessage;
                 SetStatus(success ? "视频已保存" : "导出失败");
-            });
+            }, audioCues);
+        }
+
+        private static TimelineAudioCue[] BuildExportAudioCues(TimelineChainModel chain, List<SavedCameraRange> ranges)
+        {
+            var cues = new List<TimelineAudioCue>();
+            float cutTime = 0f;
+            for (int i = 0; i < ranges.Count; i++)
+            {
+                cues.Add(new TimelineAudioCue { clipKey = "Shutter", startTime = cutTime, duration = 0.35f, gain = 0.25f });
+                cutTime += ranges[i].Length;
+            }
+            if (chain?.clips != null)
+            {
+                for (int i = 0; i < chain.clips.Count; i++)
+                {
+                    var clip = chain.clips[i];
+                    if (clip == null || clip.primaryLayer != TimelineTrackLayer.Audio) continue;
+                    string key = !string.IsNullOrEmpty(clip.actionTag) ? clip.actionTag
+                        : (!string.IsNullOrEmpty(clip.shotId) ? clip.shotId : clip.clipId);
+                    cues.Add(new TimelineAudioCue
+                    {
+                        clipKey = key,
+                        startTime = chain.StartTime(i),
+                        duration = Mathf.Max(0.1f, clip.durationSeconds),
+                        gain = 0.45f
+                    });
+                }
+            }
+            return cues.ToArray();
         }
     }
 }

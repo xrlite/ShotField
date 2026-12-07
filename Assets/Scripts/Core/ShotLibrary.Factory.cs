@@ -25,8 +25,14 @@ namespace ShotField.Core
             };
 
             shot.camera = CaptureCamera();
-            UnifiedProjectState.Current.SyncFromSnapshot(shot.snapshot, shot.camera);
-            shot.baseSceneRevision = UnifiedProjectState.Current.SceneRevision;
+            var project = UnifiedProjectState.Current;
+            bool inherited = captureMode == SceneCaptureMode.InheritLatestOrCapture && Latest != null;
+            shot.stage = inherited ? Latest.stage : project.ActiveStage;
+            if (inherited && Latest.stageAssets != null)
+                shot.stageAssets = (ShotStageAsset[])Latest.stageAssets.Clone();
+            if (!inherited && captureMode != SceneCaptureMode.Empty)
+                project.SyncFromSnapshot(shot.snapshot, shot.camera);
+            shot.baseSceneRevision = inherited ? Latest.baseSceneRevision : project.SceneRevision;
             shot.isStale = false;
             shots.Add(shot);
             RecordUndo(shot);
@@ -52,6 +58,8 @@ namespace ShotField.Core
         {
             RecordUndo(shot);
             shot.snapshot = CaptureSnapshot();
+            shot.stage = UnifiedProjectState.Current.ActiveStage;
+            shot.stageAssets = null;
             UnifiedProjectState.Current.SyncFromSnapshot(shot.snapshot, shot.camera);
             shot.baseSceneRevision = UnifiedProjectState.Current.SceneRevision;
             shot.isStale = false;

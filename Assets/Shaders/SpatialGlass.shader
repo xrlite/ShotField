@@ -102,6 +102,8 @@ Shader "ShotField/SpatialGlass"
 
                 float3 color = _BaseColor.rgb;
                 float alpha = _BaseColor.a;
+                float crystalSheen = saturate(pixel.y / max(size.y, 1.0) + 0.5) * 0.035 * mask;
+                color += _HighlightColor.rgb * crystalSheen;
                 color = lerp(color, _BorderColor.rgb, border * _BorderColor.a);
                 alpha = max(alpha, border * _BorderColor.a);
                 color = lerp(color, _HighlightColor.rgb, topHighlight * _HighlightColor.a);

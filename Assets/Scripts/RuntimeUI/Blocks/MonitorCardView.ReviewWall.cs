@@ -35,7 +35,7 @@ namespace ShotField.RuntimeUI
             RuntimeUiFactory.CreateTmpButton(root, "ReviewWallBtn", "回看墙",
                 new Vector2(240f, -164f), new Vector2(108f, 40f), onClick: ToggleReviewWall);
             _reviewPanel = RuntimeUiFactory.CreatePanel(root, "ShotReviewWall",
-                new Color(0.075f, 0.085f, 0.105f, 0.99f), new Vector2(0f, 12f), new Vector2(588f, 312f));
+                new Color(0.105f, 0.088f, 0.062f, 0.99f), new Vector2(0f, 12f), new Vector2(588f, 312f));
             RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Title", "回看画面墙", 20,
                 new Vector2(-70f, 138f), new Vector2(400f, 36f), Color.white, FontStyle.Bold);
             _reviewReceipt = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Receipt", "保存镜头后自动生成参考帧", 16,
@@ -44,7 +44,7 @@ namespace ShotField.RuntimeUI
                 new Vector2(238f, 138f), new Vector2(108f, 40f), onClick: () => SetReviewMode(false));
 
             var viewport = RuntimeUiFactory.CreatePanel(_reviewPanel.transform, "Viewport",
-                new Color(0.05f, 0.06f, 0.08f, 1f), new Vector2(0f, -18f), new Vector2(556f, 212f));
+                new Color(0.075f, 0.062f, 0.045f, 1f), new Vector2(0f, -18f), new Vector2(556f, 212f));
             viewport.AddComponent<Mask>().showMaskGraphic = false;
             _reviewScroll = viewport.AddComponent<ScrollRect>();
             _reviewScroll.horizontal = false;

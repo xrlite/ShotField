@@ -11,27 +11,59 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * ShotField in-app MP4 encoder bridge (route 1-B: buffer readback, no NDK).
  *
- * First version: AVC video track only, no audio track. Called from Unity C#
- * through AndroidJavaObject; every method is expected on the Unity thread.
- *
- * Input frames are RGBA8888 bytes; the encoder converts them to NV12
- * (COLOR_FormatYUV420SemiPlanar) before queueing them to MediaCodec.
+ * Supports synchronized AVC video + AAC 48kHz stereo audio muxing.
+ * Pre-start encoded packets are buffered until all enabled tracks report
+ * INFO_OUTPUT_FORMAT_CHANGED and start the MediaMuxer.
  */
 public class ShotFieldVideoEncoder {
 
     private static final long TIMEOUT_US = 10000L;
+    private static final int MAX_PENDING_SAMPLES = 512;
+
+    private static final class PendingSample {
+        final boolean isVideo;
+        final ByteBuffer data;
+        final MediaCodec.BufferInfo info;
+
+        PendingSample(boolean isVideo, ByteBuffer src, MediaCodec.BufferInfo srcInfo) {
+            this.isVideo = isVideo;
+            byte[] copy = new byte[srcInfo.size];
+            src.position(srcInfo.offset);
+            src.limit(srcInfo.offset + srcInfo.size);
+            src.get(copy);
+            this.data = ByteBuffer.wrap(copy);
+            this.info = new MediaCodec.BufferInfo();
+            this.info.set(0, copy.length, srcInfo.presentationTimeUs, srcInfo.flags);
+        }
+    }
 
     private final Context context;
     private MediaCodec codec;
+    private MediaCodec audioCodec;
     private MediaMuxer muxer;
-    private int trackIndex = -1;
+    private MediaFormat videoFormat;
+    private MediaFormat audioFormat;
+    private int videoTrackIndex = -1;
+    private int audioTrackIndex = -1;
+    private boolean audioEnabled;
+    private int audioSampleRate = 48000;
+    private int audioChannels = 2;
     private boolean muxerStarted;
     private boolean configured;
     private boolean stopped;
+    private boolean videoEos;
+    private boolean audioEos;
+
+    private final List<PendingSample> pendingSamples = new ArrayList<>();
+    private long lastWrittenVideoPtsUs = -1L;
+    private long lastWrittenAudioPtsUs = -1L;
+    private long lastQueuedAudioPtsUs = -1L;
 
     private int width;
     private int height;
@@ -45,15 +77,6 @@ public class ShotFieldVideoEncoder {
         this.context = context;
     }
 
-    /**
-     * Configure codec and muxer, create the app-specific Movies directory.
-     *
-     * @param width   frame width in pixels
-     * @param height  frame height in pixels
-     * @param fps     target frame rate
-     * @param bitrate AVC bit rate in bits per second
-     * @param fileName output mp4 file name (directory resolved on device)
-     */
     public synchronized void configure(int width, int height, int fps, int bitrate, String fileName)
             throws IOException {
         if (configured) throw new IllegalStateException("encoder already configured");
@@ -63,8 +86,6 @@ public class ShotFieldVideoEncoder {
         File dir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES);
         if (dir == null) dir = context.getExternalFilesDir(null);
         if (dir == null) throw new IOException("external files dir unavailable");
-        // fileName may carry a relative subdirectory (e.g. Build/Video/xxx.mp4);
-        // create every missing parent directory.
         File outputFile = new File(dir, fileName);
         File parent = outputFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -88,10 +109,27 @@ public class ShotFieldVideoEncoder {
         configured = true;
     }
 
-    /**
-     * Feed one RGBA8888 frame. Timestamps are in microseconds and do not need
-     * to start at zero; the first frame is remapped to zero by the encoder.
-     */
+    public synchronized void configureAudio(int sampleRate, int channelCount, int bitrate)
+            throws IOException {
+        if (!configured || stopped) throw new IllegalStateException("video encoder must be configured first");
+        if (audioEnabled) throw new IllegalStateException("audio encoder already configured");
+
+        audioSampleRate = Math.max(8000, sampleRate);
+        audioChannels = Math.max(1, channelCount);
+
+        MediaFormat format = MediaFormat.createAudioFormat(
+                MediaFormat.MIMETYPE_AUDIO_AAC, audioSampleRate, audioChannels);
+        format.setInteger(MediaFormat.KEY_AAC_PROFILE,
+                MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+        format.setInteger(MediaFormat.KEY_BIT_RATE, bitrate > 0 ? bitrate : 128000);
+        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 32768);
+
+        audioCodec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
+        audioCodec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        audioCodec.start();
+        audioEnabled = true;
+    }
+
     public synchronized void pushFrame(byte[] rgba, long timestampUs) {
         if (!configured || stopped) throw new IllegalStateException("encoder not ready");
         if (rgba == null || rgba.length != width * height * 4) {
@@ -102,7 +140,7 @@ public class ShotFieldVideoEncoder {
         if (firstFrameUs < 0) firstFrameUs = timestampUs;
         lastFrameUs = timestampUs;
 
-        int index = codec.dequeueInputBuffer(TIMEOUT_US);
+        int index = dequeueInputWithDrain(codec);
         if (index < 0) throw new IllegalStateException("encoder input buffer busy");
         ByteBuffer input = codec.getInputBuffer(index);
         input.clear();
@@ -111,27 +149,50 @@ public class ShotFieldVideoEncoder {
         input.put(nv12);
 
         int flags = frameCount == 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
-        codec.queueInputBuffer(index, 0, nv12.length,
-                timestampUs - firstFrameUs, flags);
+        codec.queueInputBuffer(index, 0, nv12.length, timestampUs - firstFrameUs, flags);
         frameCount++;
-        drain(false);
+        drainAll(false);
     }
 
-    /**
-     * Signal end of stream, flush remaining encoded samples, finalize the mp4.
-     * Throws IllegalStateException when the output is empty (0 frames or
-     * 0 bytes) so the caller never ships a silent broken file.
-     */
+    public synchronized void pushAudioPcm16(byte[] pcm16, long timestampUs) {
+        if (!configured || stopped || !audioEnabled || audioCodec == null) return;
+        if (pcm16 == null || pcm16.length == 0) return;
+
+        int bytesPerFrame = Math.max(2, audioChannels * 2);
+        int offset = 0;
+        long ptsUs = Math.max(timestampUs, lastQueuedAudioPtsUs + 1L);
+        if (lastQueuedAudioPtsUs < 0L) ptsUs = Math.max(0L, timestampUs);
+
+        while (offset < pcm16.length) {
+            int index = dequeueInputWithDrain(audioCodec);
+            if (index < 0) throw new IllegalStateException("audio encoder input buffer busy");
+            ByteBuffer input = audioCodec.getInputBuffer(index);
+            input.clear();
+            int maxBytes = (input.remaining() / bytesPerFrame) * bytesPerFrame;
+            if (maxBytes <= 0) maxBytes = Math.min(pcm16.length - offset, input.remaining());
+            int chunk = Math.min(pcm16.length - offset, maxBytes);
+            input.put(pcm16, offset, chunk);
+            audioCodec.queueInputBuffer(index, 0, chunk, ptsUs, 0);
+            lastQueuedAudioPtsUs = ptsUs;
+            long framesInChunk = chunk / bytesPerFrame;
+            ptsUs += (framesInChunk * 1_000_000L) / audioSampleRate;
+            offset += chunk;
+            drainAll(false);
+        }
+    }
+
     public synchronized void stop() {
         if (!configured || stopped) return;
         stopped = true;
         try {
-            int eosIndex = codec.dequeueInputBuffer(TIMEOUT_US);
-            if (eosIndex >= 0) {
-                codec.queueInputBuffer(eosIndex, 0, 0,
-                        lastFrameUs - firstFrameUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+            queueEos(codec, Math.max(0L, lastFrameUs - Math.max(0L, firstFrameUs)));
+            if (audioEnabled && audioCodec != null) {
+                queueEos(audioCodec, Math.max(0L, lastQueuedAudioPtsUs + 1000L));
+            } else {
+                audioEos = true;
             }
-            drain(true);
+            drainBothUntilEos();
+            maybeStartMuxer();
             if (muxer != null && muxerStarted) muxer.stop();
 
             File out = new File(outputPath);
@@ -152,13 +213,23 @@ public class ShotFieldVideoEncoder {
             try { codec.release(); } catch (Exception ignored) { }
             codec = null;
         }
+        if (audioCodec != null) {
+            try { audioCodec.stop(); } catch (Exception ignored) { }
+            try { audioCodec.release(); } catch (Exception ignored) { }
+            audioCodec = null;
+        }
         if (muxer != null) {
             try { if (muxerStarted) muxer.stop(); } catch (Exception ignored) { }
             try { muxer.release(); } catch (Exception ignored) { }
             muxer = null;
         }
+        pendingSamples.clear();
+        videoFormat = null;
+        audioFormat = null;
         muxerStarted = false;
-        trackIndex = -1;
+        audioEnabled = false;
+        videoTrackIndex = -1;
+        audioTrackIndex = -1;
     }
 
     public String getOutputPath() { return outputPath; }
@@ -175,32 +246,107 @@ public class ShotFieldVideoEncoder {
     public int getFrameCount() { return frameCount; }
     public String getError() { return error; }
 
-    private void drain(boolean untilEos) {
+    private int dequeueInputWithDrain(MediaCodec target) {
+        for (int attempt = 0; attempt < 8; attempt++) {
+            int index = target.dequeueInputBuffer(TIMEOUT_US);
+            if (index >= 0) return index;
+            drainAll(false);
+        }
+        return -1;
+    }
+
+    private void queueEos(MediaCodec target, long ptsUs) {
+        if (target == null) return;
+        int eosIndex = dequeueInputWithDrain(target);
+        if (eosIndex >= 0) {
+            target.queueInputBuffer(eosIndex, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+        }
+    }
+
+    private void drainAll(boolean block) {
+        drainCodec(codec, true, block);
+        if (audioEnabled && audioCodec != null) {
+            drainCodec(audioCodec, false, block);
+        }
+    }
+
+    private void drainBothUntilEos() {
+        for (int iter = 0; iter < 500; iter++) {
+            if (videoEos && (!audioEnabled || audioEos)) break;
+            if (!videoEos) drainCodec(codec, true, true);
+            if (audioEnabled && !audioEos) drainCodec(audioCodec, false, true);
+        }
+    }
+
+    private void drainCodec(MediaCodec target, boolean isVideo, boolean block) {
+        if (target == null) return;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         while (true) {
-            int index = codec.dequeueOutputBuffer(info, untilEos ? TIMEOUT_US : 0L);
+            int index = target.dequeueOutputBuffer(info, block ? TIMEOUT_US : 0L);
             if (index == MediaCodec.INFO_TRY_AGAIN_LATER) break;
             if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                if (!muxerStarted) {
-                    trackIndex = muxer.addTrack(codec.getOutputFormat());
-                    muxer.start();
-                    muxerStarted = true;
-                }
+                if (isVideo) videoFormat = target.getOutputFormat();
+                else audioFormat = target.getOutputFormat();
+                maybeStartMuxer();
                 continue;
             }
             if (index < 0) continue;
 
-            ByteBuffer out = codec.getOutputBuffer(index);
-            if (muxerStarted && out != null && info.size > 0) {
-                out.position(info.offset);
-                out.limit(info.offset + info.size);
-                muxer.writeSampleData(trackIndex, out, info);
+            ByteBuffer out = target.getOutputBuffer(index);
+            boolean isConfig = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
+            if (!isConfig && out != null && info.size > 0) {
+                if (muxerStarted) {
+                    out.position(info.offset);
+                    out.limit(info.offset + info.size);
+                    writeSampleToMuxer(isVideo, out, info);
+                } else if (pendingSamples.size() < MAX_PENDING_SAMPLES) {
+                    pendingSamples.add(new PendingSample(isVideo, out, info));
+                }
             }
-            codec.releaseOutputBuffer(index, false);
+            target.releaseOutputBuffer(index, false);
 
-            if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
-            if (!untilEos) break;
+            if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                if (isVideo) videoEos = true;
+                else audioEos = true;
+                break;
+            }
+            if (!block) break;
         }
+    }
+
+    private void maybeStartMuxer() {
+        if (muxerStarted || muxer == null || videoFormat == null) return;
+        if (audioEnabled && audioFormat == null) return;
+
+        videoTrackIndex = muxer.addTrack(videoFormat);
+        if (audioEnabled) {
+            audioTrackIndex = muxer.addTrack(audioFormat);
+        }
+        muxer.start();
+        muxerStarted = true;
+
+        for (int i = 0; i < pendingSamples.size(); i++) {
+            PendingSample sample = pendingSamples.get(i);
+            writeSampleToMuxer(sample.isVideo, sample.data, sample.info);
+        }
+        pendingSamples.clear();
+    }
+
+    private void writeSampleToMuxer(boolean isVideo, ByteBuffer data, MediaCodec.BufferInfo info) {
+        int track = isVideo ? videoTrackIndex : audioTrackIndex;
+        if (track < 0) return;
+        if (isVideo) {
+            if (info.presentationTimeUs <= lastWrittenVideoPtsUs) {
+                info.presentationTimeUs = lastWrittenVideoPtsUs + 1L;
+            }
+            lastWrittenVideoPtsUs = info.presentationTimeUs;
+        } else {
+            if (info.presentationTimeUs <= lastWrittenAudioPtsUs) {
+                info.presentationTimeUs = lastWrittenAudioPtsUs + 1L;
+            }
+            lastWrittenAudioPtsUs = info.presentationTimeUs;
+        }
+        muxer.writeSampleData(track, data, info);
     }
 
     private static byte[] convertRgbaToNv12(byte[] rgba, int w, int h) {

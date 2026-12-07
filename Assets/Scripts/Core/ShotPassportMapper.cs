@@ -42,6 +42,8 @@ namespace ShotField.Core
                 intent = shot.intent,
                 cameraTrajectory = shot.trajectory?.ToDto(),
                 actorTake = shot.take?.ToDto(),
+                stage = shot.stage?.IsValid == true ? shot.stage : null,
+                stageAssets = shot.stageAssets,
                 lockedRules = shot.lockedRules.ToArray(),
                 snapshotExtras = shot.snapshot.Clone().actors
             };
@@ -80,6 +82,8 @@ namespace ShotField.Core
                 shotId = dto.shot_id, revision = dto.revision, intent = dto.intent,
                 updatedAt = dto.updated_at, updatedBy = dto.updated_by,
                 approval = ReadApproval(dto.approval_status, dto.approvalLocked),
+                stage = dto.stage?.IsValid == true ? dto.stage : null,
+                stageAssets = dto.stageAssets,
                 recordedConstraints = CopySpecs(dto.constraints),
                 recordedCheck = dto.check_summary?.Copy(),
                 lockedRules = new List<string>(dto.lockedRules ?? Array.Empty<string>()),

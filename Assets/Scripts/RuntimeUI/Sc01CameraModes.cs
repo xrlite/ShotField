@@ -11,15 +11,27 @@ namespace ShotField.RuntimeUI
         [SerializeField] private RectTransform panel;
         private XRGrabInteractable grab;
         public int Preset { get; private set; } = -1;
+        internal bool IsHandlingCamera => grab != null && grab.isSelected;
 
         private void Awake()
         {
             grab = handle.GetComponent<XRGrabInteractable>();
+            if (grab != null) grab.selectExited.AddListener(OnCameraReleased);
             CreateModeButton("Free", -231, SelectFree);
             CreateModeButton("Entry", -77, () => SelectPreset(0));
             CreateModeButton("Letter", 77, () => SelectPreset(1));
             CreateModeButton("Reaction", 231, () => SelectPreset(2));
             SelectFree();
+        }
+
+        private void OnDestroy()
+        {
+            if (grab != null) grab.selectExited.RemoveListener(OnCameraReleased);
+        }
+
+        private void OnCameraReleased(UnityEngine.XR.Interaction.Toolkit.SelectExitEventArgs args)
+        {
+            if (!args.isCanceled) ActorContextBubble.FocusCamera(filmCamera);
         }
 
         private void LateUpdate()

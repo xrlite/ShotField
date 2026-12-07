@@ -46,24 +46,14 @@ namespace ShotField.RuntimeUI
             recordAction.AddBinding("<Keyboard>/r");
             EnsureLineRenderer();
         }
-
         void OnEnable() => recordAction.Enable();
         void OnDisable() => recordAction.Disable();
         void OnDestroy() { recordAction.Dispose(); if (ownedLineMaterial != null) Destroy(ownedLineMaterial); }
-
-        public void LoadAndPlay(CameraTrajectory trajectory)
-        {
-            rawTrajectory = trajectory.Clone();
-            smoothedTrajectory = null;
-            RefreshTrajectoryLine();
-            StartPlayback();
-        }
-
+        public void LoadAndPlay(CameraTrajectory trajectory) { rawTrajectory = trajectory.Clone(); smoothedTrajectory = null; RefreshTrajectoryLine(); StartPlayback(); }
         void Update()
         {
             if (useDeviceInput && recordAction.WasPressedThisFrame() && CurrentState == State.Idle) StartRecording();
             else if (useDeviceInput && recordAction.WasReleasedThisFrame() && CurrentState == State.Recording) StopRecording();
-
             if (CurrentState == State.Recording) TickRecording();
             else if (CurrentState == State.Playing) TickPlayback();
         }
@@ -89,14 +79,29 @@ namespace ShotField.RuntimeUI
             if (CurrentState != State.Recording) return;
             RecordSample(clock.EndRecording(endTime));
             CurrentState = State.Idle;
-
-            if (smoothEnabled && rawTrajectory.Count > 2)
-                smoothedTrajectory = rawTrajectory.Smooth(smoothWindow, preserveEndpoints: true);
-            else
-                smoothedTrajectory = rawTrajectory.Clone();
-
+            smoothedTrajectory = smoothEnabled && rawTrajectory.Count > 2
+                ? rawTrajectory.Smooth(smoothWindow, preserveEndpoints: true)
+                : rawTrajectory.Clone();
+            if (!HasMeaningfulMotion(ActiveTrajectory))
+                Debug.Log("[Possession] static-hold detected (no motion delta)");
             UpdateLineStyle(readyColor);
             RefreshTrajectoryLine();
+        }
+
+        public static bool HasMeaningfulMotion(CameraTrajectory traj, float minPosDelta = 0.005f, float minAngleDeg = 1.0f, float minFovDelta = 0.25f)
+        {
+            if (traj == null || traj.Count < 2) return false;
+            var p0 = traj.points[0];
+            float posSq = minPosDelta * minPosDelta;
+            for (int i = 1; i < traj.Count; i++)
+            {
+                var p = traj.points[i];
+                if ((p.position - p0.position).sqrMagnitude >= posSq ||
+                    Quaternion.Angle(p0.rotation, p.rotation) >= minAngleDeg ||
+                    Mathf.Abs(p.fieldOfView - p0.fieldOfView) >= minFovDelta)
+                    return true;
+            }
+            return false;
         }
 
         public void StartPlayback()
@@ -127,11 +132,7 @@ namespace ShotField.RuntimeUI
         private void TickPlayback()
         {
             var traj = ActiveTrajectory;
-            if (traj == null || traj.Count == 0 || filmCamera == null)
-            {
-                CurrentState = State.Idle;
-                return;
-            }
+            if (traj == null || traj.Count == 0 || filmCamera == null) { CurrentState = State.Idle; return; }
             float elapsed = clock.PlaybackElapsed(Time.time);
             var sample = traj.Evaluate(elapsed);
             if (elapsed >= traj.totalDuration) CurrentState = State.Idle;

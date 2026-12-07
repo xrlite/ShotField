@@ -4,11 +4,12 @@ using UnityEngine.EventSystems;
 namespace ShotField.RuntimeUI
 {
     /// <summary>镜头 Clip 的指针拖动适配器；排序完全委托给 TimelineCardView。</summary>
-    public sealed class TimelineClipDrag : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public sealed class TimelineClipDrag : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         private TimelineCardView _view;
         private int _index;
         private bool _dragging;
+        private bool _didDrag;
         private int _dragPointerId;
 
         public void Bind(TimelineCardView view, int index)
@@ -18,7 +19,12 @@ namespace ShotField.RuntimeUI
         }
 
         // 接收按下，让 EventSystem 把这次拖动归给握住的片段或裁切柄。
-        public void OnPointerDown(PointerEventData eventData) { }
+        public void OnPointerDown(PointerEventData eventData) => _didDrag = false;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (!_didDrag && eventData.button == PointerEventData.InputButton.Left) _view?.SelectClip(_index);
+        }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
@@ -26,6 +32,7 @@ namespace ShotField.RuntimeUI
             if (!CanDrag(eventData)) return;
             _dragPointerId = eventData.pointerId;
             _dragging = true;
+            _didDrag = true;
         }
 
         // 拖动中保留片段位置，松手时按落点排序。

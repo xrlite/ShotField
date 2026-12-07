@@ -20,13 +20,13 @@ namespace ShotField.RuntimeUI
             var viewport = new GameObject("TimeViewport", typeof(RectTransform), typeof(RectMask2D));
             viewport.transform.SetParent(root, false);
             var rect = (RectTransform)viewport.transform;
-            rect.sizeDelta = new Vector2(TrackWidth, 316f);
-            rect.anchoredPosition = new Vector2(TrackCenter, -4f);
+            rect.sizeDelta = new Vector2(TrackWidth, 380f);
+            rect.anchoredPosition = new Vector2(TrackCenter, -8f);
 
             var content = new GameObject("TimeStrip", typeof(RectTransform));
             content.transform.SetParent(rect, false);
             _timeStrip = (RectTransform)content.transform;
-            _timeStrip.sizeDelta = new Vector2(StripWidth, 316f);
+            _timeStrip.sizeDelta = new Vector2(StripWidth, 380f);
             return _timeStrip;
         }
 
@@ -34,13 +34,15 @@ namespace ShotField.RuntimeUI
         {
             if (_timeZoom > 1f)
             {
-                _previousTimePage = RuntimeUiFactory.CreateTmpButton(root, "PreviousTimePage", "往前",
-                    new Vector2(TrackCenter - TrackWidth * 0.5f + 54f, -170f), new Vector2(108f, 36f),
-                    onClick: () => PageTime(-1f));
-                _nextTimePage = RuntimeUiFactory.CreateTmpButton(root, "NextTimePage", "往后",
-                    new Vector2(TrackCenter + TrackWidth * 0.5f - 54f, -170f), new Vector2(108f, 36f),
-                    onClick: () => PageTime(1f));
-                _visibleRange = Label(root, "VisibleTimeRange", "", new Vector2(TrackCenter, -170f), new Vector2(250f, 25f), 16);
+                float navY = BottomNoteY + 46f;
+                _previousTimePage = SpatialUiKit.Button(root, "PreviousTimePage", "往前",
+                    new Vector2(TrackCenter - TrackWidth * 0.5f + 60f, navY),
+                    new Vector2(120f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary, () => PageTime(-1f));
+                _nextTimePage = SpatialUiKit.Button(root, "NextTimePage", "往后",
+                    new Vector2(TrackCenter + TrackWidth * 0.5f - 60f, navY),
+                    new Vector2(120f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary, () => PageTime(1f));
+                _visibleRange = Label(root, "VisibleTimeRange", "", new Vector2(TrackCenter, navY),
+                    new Vector2(250f, 32f), (int)SpatialUiKit.Caption, SpatialUiKit.TextSecondary);
             }
             else
             {
@@ -69,7 +71,7 @@ namespace ShotField.RuntimeUI
 
         private void AddRulerInput(Transform parent)
         {
-            var ruler = Panel(parent, "SeekRuler", new Vector2(0f, 132f), new Vector2(StripWidth, 44f), Color.clear);
+            var ruler = Panel(parent, "SeekRuler", new Vector2(0f, 160f), new Vector2(StripWidth, 44f), Color.clear);
             var input = ruler.gameObject.AddComponent<EventTrigger>();
             var click = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
             click.callback.AddListener(data =>

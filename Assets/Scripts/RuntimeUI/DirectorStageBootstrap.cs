@@ -1,3 +1,4 @@
+using Unity.XR.CoreUtils;
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
@@ -15,6 +16,7 @@ namespace ShotField.RuntimeUI
         private TabletopDirector _tabletop;
         private Transform _rig;
         private bool _spawnChecked;
+        private bool _originChecked;
         private float _wireDelay = 3f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -27,9 +29,10 @@ namespace ShotField.RuntimeUI
 
         private void Update()
         {
+            if (_rig == null) _rig = ResolveRig();
+            if (!_originChecked) EnsureFloorTrackingOrigin();
             if (_tabletop == null) _tabletop = Object.FindAnyObjectByType<TabletopDirector>();
             if (_tabletop == null) return;
-            if (_rig == null) _rig = ResolveRig();
 
             if (!_spawnChecked) RecoverOutOfBoundsSpawn();
 
@@ -51,6 +54,19 @@ namespace ShotField.RuntimeUI
         {
             var go = GameObject.Find(RigName);
             return go != null ? go.transform : null;
+        }
+
+        private void EnsureFloorTrackingOrigin()
+        {
+            var origin = _rig != null ? _rig.GetComponent<XROrigin>() : null;
+            if (origin == null) origin = Object.FindAnyObjectByType<XROrigin>(FindObjectsInactive.Include);
+            if (origin == null) return;
+            _originChecked = true;
+            if (origin.RequestedTrackingOriginMode == XROrigin.TrackingOriginMode.NotSpecified)
+            {
+                origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
+                Debug.Log("[DirectorStage] Enforced XROrigin.RequestedTrackingOriginMode = Floor");
+            }
         }
 
         private void RecoverOutOfBoundsSpawn()

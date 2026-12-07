@@ -188,7 +188,8 @@ namespace ShotField.RuntimeUI
         {
             if (cam == null) return msg;
             Vector3 p = cam.transform.position;
-            bool outOfBounds = Mathf.Abs(p.x) > 4.2f || Mathf.Abs(p.z - 1.2f) > 4.2f || p.y < 0.25f || p.y > 3.5f;
+            float limit = ShotField.Core.StageSemanticRegistry.GetCameraBoundaryRadius();
+            bool outOfBounds = Mathf.Abs(p.x) > limit || Mathf.Abs(p.z - 1.2f) > limit || p.y < 0.25f || p.y > 4.5f;
             return outOfBounds ? msg + "（提示：接近片场边界，注意防穿帮）" : msg;
         }
     }

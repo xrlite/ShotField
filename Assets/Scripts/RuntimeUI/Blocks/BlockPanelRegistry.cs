@@ -22,6 +22,7 @@ namespace ShotField.RuntimeUI
         public float preferredDistance;
 
         internal bool HasUserPlacement { get; set; }
+        internal System.Func<BlockPanelSlot, bool> PlaceInWorkspace { get; set; }
 
         public string Id => string.IsNullOrEmpty(panelId) ? name : panelId;
     }
@@ -46,10 +47,10 @@ namespace ShotField.RuntimeUI
 
         [Header("弧面布局")]
         [Tooltip("相邻板中心的角度间距（度）。必须大于单块板的占角，否则会重叠。")]
-        [Range(20f, 90f)] public float panelSpacingDeg = 55f;
+        [Range(20f, 90f)] public float panelSpacingDeg = 36f;
 
         [Tooltip("板中心相对眼睛的高度下沉量，米。正数表示低于视线。")]
-        [Range(0f, 0.4f)] public float verticalDrop = 0.10f;
+        [Range(0f, 0.4f)] public float verticalDrop = 0.12f;
 
         [Header("距离档")]
         [Tooltip("拖拽松手后吸附到的距离档，米。必须递增。")]
@@ -91,8 +92,11 @@ namespace ShotField.RuntimeUI
         }
 
         /// <summary>按当前头朝向把全部板重排到弧面上。</summary>
+        internal bool DeferringLayout { get; set; }
+
         public void Layout()
         {
+            if (DeferringLayout) return;
             if (headAnchor == null || _slots.Count == 0) return;
 
             _slots.Sort(Compare);
@@ -105,7 +109,7 @@ namespace ShotField.RuntimeUI
             for (int i = 0; i < _slots.Count; i++)
             {
                 var slot = _slots[i];
-                if (slot.HasUserPlacement) continue;
+                if (slot.HasUserPlacement || slot.PlaceInWorkspace?.Invoke(slot) == true) continue;
                 float yaw = baseYaw + (i - center) * panelSpacingDeg;
                 if (_slots.Count == 1 && slot.Id == ThreeCardWorkspace.TimelineId) yaw += 8f;
 
@@ -113,12 +117,25 @@ namespace ShotField.RuntimeUI
                 // 距离改由每张卡自己的 preferredDistance 决定（timeline 1.045 / monitor·drawer 0.90），
                 // 没设过的板回落到全局 currentStepIndex 档位，行为与旧版一致。
                 float distance = slot.preferredDistance > 0.01f ? slot.preferredDistance : fallbackDistance;
+                var tabletop = FindAnyObjectByType<TabletopDirector>();
+                bool mini = tabletop != null && tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini;
+                if (mini)
+                {
+                    // 根节点带 0.6 父级缩放，再乘 0.00055 只剩不到 30cm 宽，字读不出来；放大到能读。
+                    distance = slot.preferredDistance > 0.01f ? slot.preferredDistance : fallbackDistance;
+                    slot.transform.localScale = Vector3.one * 0.00075f;
+                }
+                else if (!slot.HasUserPlacement)
+                {
+                    slot.transform.localScale = Vector3.one * 0.001f;
+                }
                 if (_slots.Count == 1 && slot.Id == ThreeCardWorkspace.MonitorId)
-                    yaw += FitMonitorOffset(slot.sizeMeters.x, distance);
+                    yaw += mini ? 0f : FitMonitorOffset(slot.sizeMeters.x, distance);
                 Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
                 Vector3 pos = headPos + yawRot * Vector3.forward * distance;
-                float pitchDrop = Mathf.Clamp(headAnchor.forward.y, -0.58f, 0f) * distance;
-                pos.y = headPos.y - verticalDrop + pitchDrop;
+                // 桌面模式三卡必须齐平：pitchDrop 随距离缩放会让它们错开到 0.51/0.58/0.67。
+                float pitchDrop = mini ? 0f : Mathf.Clamp(headAnchor.forward.y, -0.58f, 0f) * distance;
+                pos.y = headPos.y - (mini ? 0.06f : verticalDrop) + pitchDrop;
 
                 // uGUI 的正面朝 -Z，所以 +Z 必须背离观察者
                 Vector3 away = pos - headPos;
@@ -136,51 +153,7 @@ namespace ShotField.RuntimeUI
             if (!headAnchor.TryGetComponent<Camera>(out var camera)) return 22f;
             float halfFov = Mathf.Atan(Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f) * camera.aspect);
             float halfCard = Mathf.Atan2(width * 0.5f, distance);
-            return Mathf.Clamp((halfFov - halfCard) * Mathf.Rad2Deg - 5f, 0f, 28f);
-        }
-
-        /// <summary>把某块板的当前位置吸附到最近的距离档，返回吸附后的位置。</summary>
-        public Vector3 SnapToSteps(Vector3 worldPos)
-        {
-            if (headAnchor == null || distanceSteps == null || distanceSteps.Length == 0)
-                return worldPos;
-
-            float horizontal = HorizontalDistance(headAnchor.position, worldPos);
-            int best = 0;
-            float bestDelta = float.MaxValue;
-            for (int i = 0; i < distanceSteps.Length; i++)
-            {
-                float delta = Mathf.Abs(distanceSteps[i] - horizontal);
-                if (delta < bestDelta)
-                {
-                    bestDelta = delta;
-                    best = i;
-                }
-            }
-
-            currentStepIndex = best;
-            float target = distanceSteps[best];
-            Vector3 dir = worldPos - headAnchor.position;
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.0001f) return worldPos;
-
-            Vector3 snapped = headAnchor.position + dir.normalized * target;
-            snapped.y = Mathf.Max(headAnchor.position.y - verticalDrop, worldPos.y);
-            return snapped;
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            a.y = 0f;
-            b.y = 0f;
-            return Vector3.Distance(a, b);
-        }
-
-        private static int Compare(BlockPanelSlot x, BlockPanelSlot y)
-        {
-            int byOrder = x.order.CompareTo(y.order);
-            if (byOrder != 0) return byOrder;
-            return string.CompareOrdinal(x.Id, y.Id);
+            return Mathf.Clamp((halfFov - halfCard) * Mathf.Rad2Deg - 5f, 0f, 16f);
         }
     }
 }

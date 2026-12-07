@@ -43,33 +43,36 @@ namespace ShotField.RuntimeUI
         {
             _root = new GameObject("VrCommunityPanel", typeof(RectTransform), typeof(Canvas),
                 typeof(TrackedDeviceGraphicRaycaster), typeof(Image));
+            _root.layer = LayerMask.NameToLayer("UI");
             var canvas = _root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = Camera.main;
-            SpatialGlass.Apply(_root.GetComponent<Image>(), new Color(0.96f, 0.93f, 0.86f, 0.70f), 32f);
             var rt = (RectTransform)_root.transform;
-            rt.sizeDelta = new Vector2(480f, 360f); rt.localScale = Vector3.one * 0.001f;
+            rt.sizeDelta = new Vector2(520f, 440f); rt.localScale = Vector3.one * 0.001f;
+            SpatialUiKit.ApplyGlassSurface(_root.GetComponent<Image>(), SpatialUiKit.Window,
+                SpatialUiKit.CornerWindow, SpatialUiKit.TokenRole.Window);
 
-            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "社区案例库", 24, new Vector2(0f, 148f),
-                new Vector2(456f, 36f), new Color(0.16f, 0.15f, 0.14f));
-            _status = RuntimeUiFactory.CreateTmpLabel(rt, "Status", "点击下方案例一键加载", 14,
-                new Vector2(0f, 112f), new Vector2(456f, 32f), new Color(0.25f, 0.24f, 0.22f));
+            var title = RuntimeUiFactory.CreateTmpLabel(rt, "Title", "社区案例库", (int)SpatialUiKit.Title,
+                new Vector2(0f, 176f), new Vector2(464f, 44f), SpatialUiKit.TextPrimary, FontStyle.Bold);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            _status = RuntimeUiFactory.CreateTmpLabel(rt, "Status", "点击下方案例一键加载",
+                (int)SpatialUiKit.Caption, new Vector2(0f, 134f), new Vector2(464f, 34f), SpatialUiKit.TextSecondary);
+            _status.alignment = TextAlignmentOptions.MidlineLeft;
 
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                var btn = RuntimeUiFactory.CreateTmpButton(rt, "Pkg_" + i, "加载中...",
-                    new Vector2(0f, 52f - i * 54f), new Vector2(456f, 44f), onClick: () => LoadItemAsync(idx));
-                SpatialGlass.Apply(btn.GetComponent<Image>(), new Color(0.30f, 0.29f, 0.27f, 0.86f), 20f);
+                var btn = SpatialUiKit.Button(rt, "Pkg_" + i, "加载中...",
+                    new Vector2(0f, 68f - i * 68f), new Vector2(464f, SpatialUiKit.MinTouchHeight),
+                    SpatialUiKit.Emphasis.Secondary, () => LoadItemAsync(idx));
                 _slotLabels[i] = btn.GetComponentInChildren<TMP_Text>();
+                if (_slotLabels[i] != null) _slotLabels[i].fontSize = SpatialUiKit.Subtitle;
             }
 
-            var refresh = RuntimeUiFactory.CreateTmpButton(rt, "Refresh", "刷新", new Vector2(-100f, -124f),
-                new Vector2(140f, 38f), onClick: RefreshCatalogAsync);
-            SpatialGlass.Apply(refresh.GetComponent<Image>(), new Color(0.30f, 0.29f, 0.27f, 0.86f), 20f);
-            var close = RuntimeUiFactory.CreateTmpButton(rt, "Close", "关闭", new Vector2(100f, -124f),
-                new Vector2(140f, 38f), onClick: () => SetVisible(false));
-            SpatialGlass.Apply(close.GetComponent<Image>(), new Color(0.30f, 0.29f, 0.27f, 0.86f), 20f);
+            SpatialUiKit.Button(rt, "Refresh", "刷新", new Vector2(-112f, -158f),
+                new Vector2(180f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary, RefreshCatalogAsync);
+            SpatialUiKit.Button(rt, "Close", "关闭", new Vector2(112f, -158f),
+                new Vector2(180f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, () => SetVisible(false));
             _root.SetActive(false);
         }
 

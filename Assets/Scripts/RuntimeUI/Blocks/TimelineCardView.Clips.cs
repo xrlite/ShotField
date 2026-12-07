@@ -100,7 +100,7 @@ namespace ShotField.RuntimeUI
             stripe.GetComponent<Image>().raycastTarget = false;
             rect.gameObject.AddComponent<TimelineClipDrag>().Bind(this, index);
             var label = Label(rect, "ClipLabel", ClipText(clip, index, kind, width), Vector2.zero,
-                new Vector2(Mathf.Max(1f, width - 14f), 28f), 14, selected ? PaperWhite : EmptyText);
+                new Vector2(Mathf.Max(1f, width - 14f), 32f), (int)SpatialUiKit.Caption, selected ? PaperWhite : EmptyText);
             if (selected) label.fontStyle = TMPro.FontStyles.Bold;
             var trim = Panel(rect, "Trim", Vector2.zero, new Vector2(12f, TrackHeight), GoldFrame);
             trim.anchorMin = trim.anchorMax = new Vector2(1f, 0.5f);

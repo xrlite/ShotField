@@ -20,5 +20,7 @@ namespace ShotField.Core
         public bool approvalLocked;
         public TrajectoryDto cameraTrajectory;
         public ActorTakeDto actorTake;
+        public StageReference stage;
+        public ShotStageAsset[] stageAssets;
     }
 }

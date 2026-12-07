@@ -1,108 +1,162 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using ShotField.Core;
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
 {
-    /// <summary>Loads one authored set into the existing director, actor, and camera workspace.</summary>
-    public sealed class EditableCaseWorkspace : MonoBehaviour
+    /// <summary>Installs the authored layout and its miniature while keeping parked sets intact.</summary>
+    public sealed partial class EditableCaseWorkspace : MonoBehaviour
     {
         private TabletopDirector _tabletop;
         private EditableCaseStage _stage;
+        private readonly Dictionary<string, PlacedStage> _installed = new(StringComparer.Ordinal);
+        private readonly PlacedStage _indoor = new();
+        private readonly Dictionary<GameObject, bool> _baseObjects = new();
+        private PlacedStage _active;
+        private ActorNavigator[] _actors;
 
         internal static bool TryOpen(EditableCaseStage prefab)
         {
-            var table = FindAnyObjectByType<TabletopDirector>();
-            if (prefab == null || table == null || table.sceneRoot1to1 == null || table.tabletopProxyRoot == null)
-                return false;
-
-            var workspace = table.GetComponent<EditableCaseWorkspace>();
-            if (workspace != null) return workspace._stage != null && workspace._stage.caseId == prefab.caseId;
-            workspace = table.gameObject.AddComponent<EditableCaseWorkspace>();
-            return workspace.Install(table, prefab);
+            return prefab != null && TrySelect(prefab);
         }
 
-        private bool Install(TabletopDirector table, EditableCaseStage prefab)
+        internal static bool TrySelect(EditableCaseStage prefab, bool temporary = false)
         {
-            if (prefab.fullScale == null || prefab.miniature == null || prefab.navigation == null ||
-                prefab.navigation.navMeshData == null || prefab.entrance == null || prefab.actorMarks == null)
-                return false;
+            var table = FindAnyObjectByType<TabletopDirector>();
+            if (table == null || table.sceneRoot1to1 == null || table.tabletopProxyRoot == null) return false;
+            var workspace = table.GetComponent<EditableCaseWorkspace>();
+            if (prefab == null && workspace == null)
+            {
+                if (!temporary) BindProjectStage(null);
+                return true;
+            }
 
-            var actors = table.tabletopProxyRoot.GetComponentsInChildren<TabletopProxyFollower>(true)
+            if (prefab != null && !ValidLayout(prefab)) return false;
+            var cast = workspace != null ? workspace._actors : FindCast(table);
+            if (prefab != null && cast.Length < prefab.actorMarks.Length) return false;
+
+            if (workspace == null)
+            {
+                workspace = table.gameObject.AddComponent<EditableCaseWorkspace>();
+                workspace._tabletop = table;
+                workspace._actors = cast;
+                workspace._active = workspace._indoor;
+            }
+            return workspace.Select(prefab, temporary);
+        }
+
+        private static bool ValidLayout(EditableCaseStage stage) =>
+            stage.Stage.IsValid && stage.fullScale != null && stage.miniature != null &&
+            stage.navigation != null && stage.navigation.navMeshData != null && stage.entrance != null &&
+            stage.actorMarks != null && !Array.Exists(stage.actorMarks, mark => mark == null) &&
+            stage.miniatureWalls != null && stage.miniatureWallOutwards != null &&
+            stage.miniatureWalls.Length == stage.miniatureWallOutwards.Length &&
+            !Array.Exists(stage.miniatureWalls, wall => wall == null);
+
+        private static ActorNavigator[] FindCast(TabletopDirector table) =>
+            table.tabletopProxyRoot.GetComponentsInChildren<TabletopProxyFollower>(true)
                 .Where(proxy => proxy.actor != null)
                 .Select(proxy => proxy.actor.GetComponent<ActorNavigator>())
                 .Where(actor => actor != null && actor.transform.IsChildOf(table.sceneRoot1to1))
                 .Distinct()
-                .OrderBy(actor => actor.GetComponent<SemanticMarker>()?.markerId ?? actor.name, System.StringComparer.Ordinal)
+                .OrderBy(actor => actor.GetComponent<SemanticMarker>()?.markerId ?? actor.name, StringComparer.Ordinal)
                 .ToArray();
-            if (actors.Length < prefab.actorMarks.Length) return false;
 
-            _tabletop = table;
-            var budget = table.GetComponent<TabletopActorBudget>();
-            if (budget != null) budget.Apply(false);
-            _stage = Instantiate(prefab, table.sceneRoot1to1, false);
-            _stage.name = prefab.name;
-            _stage.miniature.SetParent(table.tabletopProxyRoot, false);
-            var cutaway = _stage.miniature.gameObject.AddComponent<TabletopRoomCutaway>();
-            cutaway.BindObserver(table.observerCamera);
-            for (int i = 0; i < _stage.miniatureWalls.Length; i++)
-                cutaway.AddWall(_stage.miniatureWalls[i], _stage.miniatureWallOutwards[i]);
-
-            HideBaseSet(actors);
-            foreach (string name in new[] { "MiniSet_Living", "MiniSet_Street", "MiniSet_GenericGrid",
-                "MiniSet_Space", "MiniSet_Cloud", "FilmSetDressing", "FilmSetScopeKeeper" })
-            {
-                var original = table.tabletopProxyRoot.Find(name);
-                if (original != null) original.gameObject.SetActive(false);
-            }
-
-            var roam = FindAnyObjectByType<ActorNpcRoamController>();
-            if (roam != null) roam.freeRoamEnabled = false;
-            var crowd = FindAnyObjectByType<NpcCrowdDirector>();
-            if (crowd != null && crowd.enabledScenario) crowd.SetScenarioEnabled(false);
-
-            _stage.RuntimeCast = actors.Take(_stage.actorMarks.Length).ToArray();
-            for (int i = 0; i < actors.Length; i++)
-            {
-                bool inCase = i < _stage.actorMarks.Length;
-                var actor = actors[i];
-                actor.gameObject.SetActive(inCase);
-                if (!inCase) continue;
-                var mark = _stage.actorMarks[i];
-                actor.Stop("case-start");
-                if (actor.agent != null && actor.agent.isActiveAndEnabled && actor.agent.isOnNavMesh)
-                    actor.agent.Warp(mark.position);
-                actor.transform.SetPositionAndRotation(mark.position, mark.rotation);
-                ActorSelection.Register(actor);
-            }
-            ActorSelection.Select(actors[0]);
-            if (budget != null) budget.maxVisibleInTabletop = _stage.actorMarks.Length;
-
-            _stage.miniature.gameObject.SetActive(true);
-            table.SetCaseStage(_stage);
-            if (budget != null) budget.Apply(table.currentMode == TabletopDirector.ScaleMode.TabletopMini);
-            PositionMiniature();
-            var camera = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include)?.library?.ShotCamera;
-            if (camera != null && _stage.cameraMarks?.Length > 0)
-            {
-                var mark = _stage.cameraMarks[0];
-                camera.transform.SetPositionAndRotation(mark.position, mark.rotation);
-            }
-            return true;
-        }
-
-        private void HideBaseSet(ActorNavigator[] actors)
+        private bool Select(EditableCaseStage prefab, bool temporary)
         {
-            foreach (Transform child in _tabletop.sceneRoot1to1)
+            // Prepare the next layout before changing the active set or its navigation.
+            PlacedStage next;
+            try { next = prefab == null ? _indoor : Prepare(prefab); }
+            catch (Exception ex)
             {
-                if (child == _stage.transform || child.GetComponent<Camera>() != null ||
-                    actors.Any(actor => actor.transform == child || actor.transform.IsChildOf(child))) continue;
-                if (child.GetComponentInChildren<Renderer>(true) != null ||
-                    child.GetComponentInChildren<Collider>(true) != null ||
-                    child.GetComponentInChildren<Light>(true) != null)
-                    child.gameObject.SetActive(false);
+                Debug.LogWarning("[Stage] Could not prepare stage: " + ex.Message);
+                return false;
+            }
+            if (next == _active)
+            {
+                if (!temporary) BindProjectStage(_stage);
+                return true;
+            }
+
+            var budget = _tabletop.GetComponent<TabletopActorBudget>();
+            var previous = _active;
+            // Leave the miniature budget before reading actor activation.
+            if (budget != null) budget.Apply(false);
+            SaveCastAndCamera(previous);
+            try
+            {
+                SetStage(next, budget, temporary);
+                if (!temporary) BindProjectStage(_stage);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                SetStage(previous, budget, temporary);
+                Debug.LogWarning("[Stage] Restored preceding stage: " + ex.Message);
+                return false;
             }
         }
+
+        private PlacedStage Prepare(EditableCaseStage prefab)
+        {
+            string key = prefab.Stage.Id + ":" + prefab.Stage.Version;
+            if (_installed.TryGetValue(key, out var entry)) return entry;
+            var stage = Instantiate(prefab, _tabletop.sceneRoot1to1, false);
+            stage.name = prefab.name;
+            stage.gameObject.SetActive(false);
+            stage.miniature.gameObject.SetActive(false);
+            stage.miniature.SetParent(_tabletop.tabletopProxyRoot, false);
+            if (stage.miniatureWalls.Length > 0)
+            {
+                var cutaway = stage.miniature.gameObject.AddComponent<TabletopRoomCutaway>();
+                cutaway.BindObserver(_tabletop.observerCamera);
+                for (int i = 0; i < stage.miniatureWalls.Length; i++)
+                    cutaway.AddWall(stage.miniatureWalls[i], stage.miniatureWallOutwards[i]);
+            }
+            stage.RuntimeCast = _actors.Take(stage.actorMarks.Length).ToArray();
+            _installed.Add(key, entry = new PlacedStage { Layout = stage });
+            return entry;
+        }
+
+        private void SetStage(PlacedStage next, TabletopActorBudget budget, bool temporary)
+        {
+            if (_stage != null)
+            {
+                _stage.miniature.gameObject.SetActive(false);
+                _stage.gameObject.SetActive(false);
+            }
+            _active = next;
+            _stage = next.Layout;
+            if (_stage != null)
+            {
+                HideBaseObjects();
+                _stage.gameObject.SetActive(true);
+                _stage.miniature.gameObject.SetActive(true);
+                if (!temporary)
+                {
+                    var roam = FindAnyObjectByType<ActorNpcRoamController>();
+                    if (roam != null) roam.freeRoamEnabled = false;
+                    var crowd = FindAnyObjectByType<NpcCrowdDirector>();
+                    if (crowd != null && crowd.enabledScenario) crowd.SetScenarioEnabled(false);
+                }
+            }
+            else RestoreBaseObjects();
+
+            RestoreCastAndCamera(next);
+            if (budget != null) budget.maxVisibleInTabletop = next.Budget;
+            _tabletop.miniScale = next.Scale;
+            if (_stage != null) PositionMiniature();
+            _tabletop.SetCaseStage(_stage);
+            var library = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include)?.library;
+            if (library != null) library.SnapshotScope = _tabletop.IsSnapshotEntity;
+            if (budget != null) budget.Apply(_tabletop.currentMode == TabletopDirector.ScaleMode.TabletopMini);
+        }
+
+        private static void BindProjectStage(EditableCaseStage stage) =>
+            UnifiedProjectState.Current.BindProjectStage(WelcomeHubProjectState.CurrentProjectId,
+                stage != null ? stage.Stage : StageReference.IndoorLiving);
 
         private void LateUpdate()
         {

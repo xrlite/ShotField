@@ -12,6 +12,7 @@ namespace ShotField.RuntimeUI
         {
             if (library == null || shot?.camera == null || shot.snapshot == null)
                 throw new System.InvalidOperationException("镜头参考帧缺少机位或场景快照。");
+            using var stage = StageShotPreview.Open(library, shot);
             var source = library.ShotCamera != null ? library.ShotCamera : Camera.main;
             var sceneBackup = library.CaptureSnapshot();
             var cameraGo = new GameObject("ShotReferenceFrameCapture")
@@ -46,6 +47,7 @@ namespace ShotField.RuntimeUI
             try
             {
                 library.ApplySnapshot(shot.snapshot);
+                stage?.HideLaterAssets(shot.snapshot);
                 var actor = ActorTakePosePlayback.FindActor(shot.take, library.gameObject.scene);
                 performance.Apply(actor, shot.take, 0f, evaluateNow: true);
                 byte[] png = FrameExportUtility.RenderCameraToPng(camera, width, height, preserveClear: true);

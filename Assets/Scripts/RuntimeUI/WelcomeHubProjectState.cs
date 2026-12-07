@@ -71,7 +71,7 @@ namespace ShotField.RuntimeUI
         {
             if (PlayerPrefs.GetInt(HasSavedKey, 0) == 1 &&
                 (!string.IsNullOrWhiteSpace(PlayerPrefs.GetString(LastScriptKey, string.Empty)) ||
-                 HasSavedTimeline(PlayerPrefs.GetString(ProjectIdKey)))) return true;
+                 HasStoredStage() || HasSavedTimeline(PlayerPrefs.GetString(ProjectIdKey)))) return true;
             var index = GetSavedShotIndex();
             return index == null ? ReadPassports(null) > 0 : ReadIndexedPassports(index, null) > 0;
         }
@@ -82,6 +82,7 @@ namespace ShotField.RuntimeUI
             CurrentProjectId = Guid.NewGuid().ToString("N");
             CurrentMode = LaunchEntryMode.NewIdea;
             CaseResource = string.Empty;
+            UnifiedProjectState.Current.BindProjectStage(CurrentProjectId, StageReference.IndoorLiving);
             PendingScriptText = starterScript ?? string.Empty;
             // 显式 false ⇒ 客厅；true ⇒ 由题材判三态（追车/城市→街景，科幻/仙侠→中性，卧室题材→客厅）。
             SetScope(nonInterior ? TabletopScopeDetector.Detect(PendingScriptText) : TabletopScope.Interior);
@@ -93,6 +94,7 @@ namespace ShotField.RuntimeUI
             CurrentProjectId = Guid.NewGuid().ToString("N");
             CurrentMode = LaunchEntryMode.DemoCase;
             CaseResource = string.Empty;
+            UnifiedProjectState.Current.BindProjectStage(CurrentProjectId, StageReference.IndoorLiving);
             PendingScriptText = LetterDemoScript;
             SetScope(TabletopScope.Interior);
         }
@@ -130,6 +132,8 @@ namespace ShotField.RuntimeUI
             CaseResource = PlayerPrefs.GetString(CaseResourceKey);
             string savedId = PlayerPrefs.GetString(ProjectIdKey);
             CurrentProjectId = string.IsNullOrEmpty(savedId) ? Guid.NewGuid().ToString("N") : savedId;
+            if (string.IsNullOrEmpty(CaseResource))
+                UnifiedProjectState.Current.BindProjectStage(CurrentProjectId, StageReference.IndoorLiving);
             string savedScript = PlayerPrefs.GetString(LastScriptKey, string.Empty);
             bool nonInterior = PlayerPrefs.GetInt(NonInteriorKey, 0) == 1;
             PendingScriptText = savedScript;
@@ -138,7 +142,7 @@ namespace ShotField.RuntimeUI
 
             _recentShots = GetSavedShotIndex();
             int restoredShots = RestorePassportsIntoLibrary();
-            if (restoredShots > 0 || !string.IsNullOrEmpty(savedScript) || HasSavedTimeline(CurrentProjectId))
+            if (restoredShots > 0 || !string.IsNullOrEmpty(savedScript) || HasStoredStage() || HasSavedTimeline(CurrentProjectId))
             {
                 status = restoredShots > 0
                     ? $"已恢复项目：{restoredShots} 个镜头护照{(string.IsNullOrEmpty(savedScript) ? "" : "及上次剧本")}"

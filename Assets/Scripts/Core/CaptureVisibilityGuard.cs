@@ -1,12 +1,13 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ShotField.Core
 {
     /// <summary>
-    /// 抓帧/导出共用的可见性护栏：临时隐藏世界空间 UI 与导演辅助线，
-    /// 让参考帧和成片不留橙色路径线、红色标记、抓取手柄等调试痕迹。
-    /// 作用域结束（含异常）时按原状态恢复，不影响交互态。
+    /// 抓帧/导出共用的可见性护栏：临时隐藏世界空间 UI、工作室环境与导演辅助线，
+    /// 让参考帧和成片不留橙色路径线、红色标记、抓取手柄或工作室外景等污染痕迹。
+    /// 引用计数支持嵌套作用域，结束（含异常）时按原状态恢复，不影响交互态。
     /// </summary>
     public static class CaptureVisibilityGuard
     {
@@ -15,6 +16,12 @@ namespace ShotField.Core
             "AmberTargetMarker", "ActorDestinationPreview", "AmberTargetRing",
             "GrabHandle", "GrabSpot"
         };
+
+        private static int _activeScopeCount;
+        private static IDisposable _manualScope;
+
+        public static bool IsCapturing => _activeScopeCount > 0;
+        public static event Action<bool> CaptureScopeChanged;
 
         private sealed class Scope : IDisposable
         {
@@ -26,6 +33,7 @@ namespace ShotField.Core
             private readonly bool[] _markerStates;
             private readonly Camera _camera;
             private readonly int _cullingMask;
+            private bool _disposed;
 
             public Scope(Canvas[] canvases, bool[] canvasStates,
                 LineRenderer[] lines, bool[] lineStates,
@@ -40,6 +48,8 @@ namespace ShotField.Core
 
             public void Dispose()
             {
+                if (_disposed) return;
+                _disposed = true;
                 for (int i = 0; i < _canvases.Length; i++)
                     if (_canvases[i] != null) _canvases[i].enabled = _canvasStates[i];
                 for (int i = 0; i < _lines.Length; i++)
@@ -47,17 +57,34 @@ namespace ShotField.Core
                 for (int i = 0; i < _markers.Length; i++)
                     if (_markers[i] != null) _markers[i].enabled = _markerStates[i];
                 if (_camera != null) _camera.cullingMask = _cullingMask;
+                if (_activeScopeCount > 0)
+                {
+                    _activeScopeCount--;
+                    if (_activeScopeCount == 0) NotifyScopeChanged(false);
+                }
             }
         }
 
         public static IDisposable Begin(Camera camera = null)
         {
-            // 落点预览创建在 IgnoreRaycast 层且可能晚于护栏开启；用相机层掩码兜底剔除。
+            if (_activeScopeCount == 0)
+            {
+                _activeScopeCount = 1;
+                NotifyScopeChanged(true);
+            }
+            else
+            {
+                _activeScopeCount++;
+            }
+
+            // 落点预览在 IgnoreRaycast 层，工作室外壳可能在 Studio 层；用相机层掩码兜底剔除。
             int cullingMask = -1;
             if (camera != null)
             {
                 cullingMask = camera.cullingMask;
                 camera.cullingMask &= ~(1 << 2);
+                int studioLayer = LayerMask.NameToLayer("Studio");
+                if (studioLayer >= 0) camera.cullingMask &= ~(1 << studioLayer);
             }
 
             var canvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include);
@@ -77,8 +104,8 @@ namespace ShotField.Core
             }
 
             var allRenderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include);
-            var markers = new System.Collections.Generic.List<Renderer>();
-            var markerStates = new System.Collections.Generic.List<bool>();
+            var markers = new List<Renderer>();
+            var markerStates = new List<bool>();
             for (int i = 0; i < allRenderers.Length; i++)
             {
                 var r = allRenderers[i];
@@ -91,8 +118,6 @@ namespace ShotField.Core
             return new Scope(canvases, canvasStates, lines, lineStates,
                 markers.ToArray(), markerStates.ToArray(), camera, cullingMask);
         }
-
-        private static IDisposable _manualScope;
 
         /// <summary>取证用：在多次截图之间保持护栏开启；正式抓帧/导出仍走 Begin() 作用域。</summary>
         public static void SetManualSuppression(bool on, Camera camera = null)
@@ -108,8 +133,16 @@ namespace ShotField.Core
             }
         }
 
+        private static void NotifyScopeChanged(bool capturing)
+        {
+            try { CaptureScopeChanged?.Invoke(capturing); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+
         private static bool IsMarker(string name)
         {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (name.StartsWith("PathCtrlPt_", StringComparison.Ordinal)) return true;
             for (int i = 0; i < MarkerNames.Length; i++)
                 if (string.Equals(name, MarkerNames[i], StringComparison.Ordinal)) return true;
             return false;

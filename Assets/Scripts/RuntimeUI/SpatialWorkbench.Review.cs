@@ -14,6 +14,16 @@ namespace ShotField.RuntimeUI
         public Texture2D GetReferenceFrame(ShotData shot) =>
             shot != null && referenceFrames.TryGetValue(shot, out var texture) ? texture : null;
 
+        internal Texture2D LoadReviewFrame(ShotData shot)
+        {
+            if (shot == null || library == null) return null;
+            var cached = GetReferenceFrame(shot);
+            if (cached != null) return cached;
+            var frame = ShotReferenceFrameCapture.Capture(library, shot);
+            StoreReferenceFrame(shot, frame);
+            return frame;
+        }
+
         public void SelectShot(ShotData shot)
         {
             if (library == null || shot == null) return;
@@ -56,6 +66,9 @@ namespace ShotField.RuntimeUI
                         if (IsApplicable(rule)) specs.Add(rule.ToSpec());
                 shot.recordedConstraints = specs.ToArray();
 
+                var table = FindAnyObjectByType<TabletopDirector>();
+                if (shot.stageAssets == null && table != null && table.StageForQueries.Matches(shot.stage))
+                    shot.stageAssets = StageShotPreview.DescribeAssets(table, shot.snapshot);
                 var dto = ShotPassportMapper.FromShot(shot, library.SceneId, shot.recordedConstraints);
                 ShotPassportStore.SaveNextRevision(dto, ShotPassportStore.ProjectFolder);
                 shot.revision = dto.revision;

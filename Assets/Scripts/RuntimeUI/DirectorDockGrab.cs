@@ -91,6 +91,9 @@ namespace ShotField.RuntimeUI
             DetachFromAnchor();
         }
 
+        /// <summary>只脱钩、不把位置判给用户：用于打开面板时按自动规则重新落位。</summary>
+        public void DetachKeepingLayout() => DetachFromAnchor();
+
         private void OnReleased(SelectExitEventArgs args)
         {
             KeepKinematic();
@@ -145,6 +148,7 @@ namespace ShotField.RuntimeUI
             }
             Vector3 target = head.position + head.forward * distance;
             transform.position += target - Focus.position;
+            // 朝向沿用画布约定：+Z 朝外时文字才是正的（实测取反向会整块镜像）。
             transform.rotation = Quaternion.LookRotation(Focus.position - head.position, head.up);
         }
 

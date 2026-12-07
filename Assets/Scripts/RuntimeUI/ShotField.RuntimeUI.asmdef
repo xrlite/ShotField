@@ -4,6 +4,8 @@
   "references": [
     "Unity.AI.Navigation",
     "ShotField.Core",
+    "ShotField.Studio",
+    "ShotField.Import",
     "ShotField.Constraints",
     "UnityEngine.UI",
     "Unity.RenderPipelines.Universal.Runtime",

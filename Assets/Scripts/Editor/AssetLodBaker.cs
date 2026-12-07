@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ShotField.EditorTools
 {
     /// <summary>
-    /// 超标资产轻量化（S2）：多部件遍历 + 体素聚类 LOD 烘焙。
-    /// 遍历 prefab 中所有 MeshFilter，逐部件复制相对变换并独立聚类。
-    /// 任一部件三角数不合格即整级 FAIL，杜绝丢失部件或残缺网格。
+    /// 超标资产轻量化（S2 + M1）：多部件遍历 + 体素聚类 LOD 烘焙。
+    /// 支持既有家具与 SGS_20261206 五件套（LOD0~6k / LOD1~2.5k / LOD2~800，无 MeshCollider）。
     /// </summary>
     public static partial class AssetLodBaker
     {
@@ -18,6 +18,16 @@ namespace ShotField.EditorTools
             "Assets/Models/Furniture/potted_plant_02/Imported/potted_plant_02.prefab",
             "Assets/Models/Furniture/modern_wooden_cabinet/Imported/modern_wooden_cabinet.prefab",
         };
+        private static readonly string[] SgsTargets =
+        {
+            "Assets/Models/Furniture/SGS_20261206/Prefabs/daylight_table.prefab",
+            "Assets/Models/Furniture/SGS_20261206/Prefabs/forge_table.prefab",
+            "Assets/Models/Furniture/SGS_20261206/Prefabs/command_table.prefab",
+            "Assets/Models/Furniture/SGS_20261206/Prefabs/lounge_chair.prefab",
+            "Assets/Models/Furniture/SGS_20261206/Prefabs/sculpture_vase.prefab",
+        };
+        private static readonly int[] SgsTriTargets = { 6000, 2500, 800 };
+        private static readonly float[] LodHeights = { 0.45f, 0.16f, 0.04f };
         private const float Lod1Ratio = 0.34f;
         private const float Lod2Ratio = 0.12f;
         private const int MinStageTris = 120;
@@ -29,7 +39,7 @@ namespace ShotField.EditorTools
             int ok = 0;
             _stageTotal = _stagePass = 0;
             for (int i = 0; i < Targets.Length; i++)
-                if (Bake(Targets[i])) ok++;
+                if (Bake(Targets[i], null)) ok++;
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             bool pass = ok == Targets.Length && _stagePass == _stageTotal && _stageTotal > 0;
@@ -38,12 +48,37 @@ namespace ShotField.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(pass ? 0 : 1);
         }
 
-        private static bool Bake(string prefabPath)
+        public static bool BakeSgsPrefabs()
+        {
+            EnableSgsInstancing();
+            int ok = 0;
+            _stageTotal = _stagePass = 0;
+            for (int i = 0; i < SgsTargets.Length; i++)
+                if (Bake(SgsTargets[i], SgsTriTargets)) ok++;
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            bool pass = ok == SgsTargets.Length && _stagePass == _stageTotal && _stageTotal > 0;
+            Debug.Log($"[LOD-BAKE-SGS] PASS={pass} prefabs={ok}/{SgsTargets.Length} stages={_stagePass}/{_stageTotal}");
+            return pass;
+        }
+
+        private static void EnableSgsInstancing()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Models/Furniture/SGS_20261206/Materials" }))
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (mat == null || mat.enableInstancing) continue;
+                mat.enableInstancing = true;
+                EditorUtility.SetDirty(mat);
+            }
+        }
+
+        private static bool Bake(string prefabPath, int[] triTargets)
         {
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (root == null) { Debug.LogError("[LOD-BAKE-SKIP] prefab 不存在: " + prefabPath); return false; }
             TuneImporter(prefabPath);
-            return BuildLodPrefab(root, prefabPath);
+            return BuildLodPrefab(root, prefabPath, triTargets);
         }
 
         private static void TuneImporter(string prefabPath)
@@ -60,11 +95,10 @@ namespace ShotField.EditorTools
                 imp.optimizeMeshPolygons = true;
                 imp.meshCompression = ModelImporterMeshCompression.Medium;
                 imp.SaveAndReimport();
-                Debug.Log("[LOD-BAKE-IMPORT] 已优化导入设置: " + path);
             }
         }
 
-        private static bool BuildLodPrefab(GameObject srcRoot, string prefabPath)
+        private static bool BuildLodPrefab(GameObject srcRoot, string prefabPath, int[] triTargets)
         {
             var srcFilters = srcRoot.GetComponentsInChildren<MeshFilter>(true);
             if (srcFilters.Length == 0) return false;
@@ -80,51 +114,55 @@ namespace ShotField.EditorTools
 
             for (int i = 0; i < 3; i++)
             {
-                var stage = UnityEngine.Object.Instantiate(srcRoot, root.transform);
+                var stage = Object.Instantiate(srcRoot, root.transform);
                 stage.name = "LOD" + i;
-                stage.transform.localPosition = Vector3.zero;
-                stage.transform.localRotation = Quaternion.identity;
+                stage.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 stage.transform.localScale = Vector3.one;
+                foreach (var col in stage.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(col);
 
                 var stageFilters = stage.GetComponentsInChildren<MeshFilter>(true);
                 var stageRenderers = stage.GetComponentsInChildren<Renderer>(true);
-                float ratio = i == 1 ? Lod1Ratio : Lod2Ratio;
-                string assetPath = lodDir + "/" + name + "_LOD" + i + ".asset";
+                for (int r = 0; r < stageRenderers.Length; r++)
+                {
+                    stageRenderers[r].shadowCastingMode = ShadowCastingMode.Off;
+                    stageRenderers[r].receiveShadows = false;
+                }
 
-                if (i > 0)
+                bool bakeThisStage = triTargets != null || i > 0;
+                if (bakeThisStage)
                 {
                     _stageTotal++;
                     bool stagePass = true;
                     var bakedMeshes = new List<Mesh>();
-
                     for (int p = 0; p < srcFilters.Length; p++)
                     {
                         var srcMesh = srcFilters[p].sharedMesh;
                         if (srcMesh == null) { stagePass = false; continue; }
                         int srcTris = CountTris(srcMesh);
-                        int target = Mathf.Max(MinStageTris, Mathf.RoundToInt(srcTris * ratio));
-                        var clustered = Cluster(srcMesh, ratio, target, srcTris);
-                        int got = clustered == null ? 0 : CountTris(clustered);
-                        bool ok = got >= target * 0.40f && got <= target * 2.5f && got < srcTris;
+                        int target = triTargets != null
+                            ? Mathf.Max(MinStageTris, Mathf.Min(srcTris - 1, triTargets[i]))
+                            : Mathf.Max(MinStageTris, Mathf.RoundToInt(srcTris * (i == 1 ? Lod1Ratio : Lod2Ratio)));
+                        float ratio = Mathf.Clamp((float)target / Mathf.Max(1, srcTris), 0.01f, 0.92f);
+                        var clustered = srcTris <= target ? null : Cluster(srcMesh, ratio, target, srcTris);
+                        int got = clustered == null ? srcTris : CountTris(clustered);
+                        bool ok = clustered == null ? srcTris <= target * 2.5f : (got >= target * 0.40f && got <= target * 2.5f && got < srcTris);
                         if (!ok) stagePass = false;
-                        Debug.Log($"[LOD-BAKE-PART] {name} LOD{i} Part{p}({srcFilters[p].gameObject.name}): src={srcTris} target={target} got={got} -> {(ok ? "OK" : "FAIL")}");
+                        Debug.Log($"[LOD-BAKE-PART] {name} LOD{i} Part{p}: src={srcTris} target={target} got={got} -> {(ok ? "OK" : "FAIL")}");
                         var finalMesh = clustered != null ? clustered : srcMesh;
                         finalMesh.name = $"{srcMesh.name}_LOD{i}";
                         stageFilters[p].sharedMesh = finalMesh;
                         if (clustered != null) bakedMeshes.Add(clustered);
                     }
-
                     if (stagePass) _stagePass++; else allOk = false;
-                    SaveLodAsset(assetPath, bakedMeshes);
+                    SaveLodAsset(lodDir + "/" + name + "_LOD" + i + ".asset", bakedMeshes);
                 }
-
-                lods[i] = new LOD(i == 0 ? 0.55f : (i == 1 ? 0.18f : 0.06f), stageRenderers);
+                lods[i] = new LOD(LodHeights[i], stageRenderers);
             }
 
             group.SetLODs(lods);
             group.RecalculateBounds();
             PrefabUtility.SaveAsPrefabAsset(root, lodDir + "/" + name + "_LOD.prefab");
-            UnityEngine.Object.DestroyImmediate(root);
+            Object.DestroyImmediate(root);
             return allOk;
         }
 
@@ -133,10 +171,7 @@ namespace ShotField.EditorTools
             if (meshes == null || meshes.Count == 0) return;
             if (File.Exists(assetPath)) AssetDatabase.DeleteAsset(assetPath);
             AssetDatabase.CreateAsset(meshes[0], assetPath);
-            for (int p = 1; p < meshes.Count; p++)
-            {
-                AssetDatabase.AddObjectToAsset(meshes[p], assetPath);
-            }
+            for (int p = 1; p < meshes.Count; p++) AssetDatabase.AddObjectToAsset(meshes[p], assetPath);
         }
     }
 }

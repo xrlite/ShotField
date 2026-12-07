@@ -1,3 +1,4 @@
+using ShotField.Studio;
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
@@ -27,6 +28,7 @@ namespace ShotField.RuntimeUI
 
         private Transform _root;
         private GameObject _genericGrid;
+        private bool _preserveCastOnUnfold;
 
         // 台面中心（本地单位，×0.05 才是米）。八角网格一直用它定位；
         // 两套白模 2026-12-01 起也用它 —— 否则套件与网格偏心 (1.5,0.5) 本地 = 7.5 cm / 2.5 cm。
@@ -78,29 +80,35 @@ namespace ShotField.RuntimeUI
 
 
 
+        /// <summary>World Orb 展开非室内舞台时保留活跃演员可见。</summary>
+        public void SetPreserveCastForUnfold(bool preserve) => _preserveCastOnUnfold = preserve;
+
         public void ApplyScope(TabletopScope scope)
         {
             CurrentScope = scope;
             IsNonInteriorScope = scope != TabletopScope.Interior;
             if (_root == null) return;
-            // 客厅 = 场景里已有的 MiniSet_Living（SceneOrbBuilder 生成）；
-            // 街景 = 场景里已有的 MiniSet_Street（7 节点 6 渲染器，原本 active=False，这里只运行时 SetActive）；
-            // 中性 = 只剩 GenericGrid 测量网格。三者互斥，不新建任何 MiniSet_* 房间对象。
             var living = _root.Find("MiniSet_Living");
             if (living != null) living.gameObject.SetActive(scope == TabletopScope.Interior);
             var street = _root.Find("MiniSet_Street");
             if (street != null) street.gameObject.SetActive(scope == TabletopScope.Street);
-            // 两套白模：首次用到才生成，之后只切 SetActive（程序化 primitive，0 贴图 0 Collider）。
             var space = EnsureSet(TabletopScope.Space);
             if (space != null) space.SetActive(scope == TabletopScope.Space);
             var cloud = EnsureSet(TabletopScope.Cloud);
             if (cloud != null) cloud.SetActive(scope == TabletopScope.Cloud);
             if (scope == TabletopScope.Neutral && _genericGrid == null) _genericGrid = BuildGenericGrid(_root);
             if (_genericGrid != null) _genericGrid.SetActive(scope == TabletopScope.Neutral);
-            // 主题环境光跟随套件（快照式，Interior/Street/Neutral 逐字还原缓存基线）。
             ApplyTheme(scope);
-            // 演员可见数跟随套件（只隐藏不移动；Interior=6，其余=0）。
+            if (_actorBudget == null) _actorBudget = FindAnyObjectByType<TabletopActorBudget>();
+            int prevBudget = _actorBudget != null ? _actorBudget.maxVisibleInTabletop : 2;
             ApplyActorVisibilityForScope(scope);
+            if (_preserveCastOnUnfold && scope != TabletopScope.Interior && _actorBudget != null &&
+                _actorBudget.maxVisibleInTabletop == 0)
+            {
+                _actorBudget.maxVisibleInTabletop = Mathf.Max(2, prevBudget);
+                ApplyTabletopBudget();
+            }
+            DirectorCutaway.Instance?.Rebuild();
         }
 
         /// <summary>兼容旧调用点：布尔表达不了三态，非室内一律给中性。</summary>

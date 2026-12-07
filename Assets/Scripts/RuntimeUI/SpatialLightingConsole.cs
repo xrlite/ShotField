@@ -81,8 +81,11 @@ namespace ShotField.RuntimeUI
         {
             if (slots == null || slots.Length == 0) return;
             currentSlotIndex = Mathf.Clamp(index, 0, slots.Length - 1);
-            ApplySlot(CurrentSlot);
+            var slot = CurrentSlot;
+            ApplySlot(slot);
             RefreshUI();
+            if (Application.isPlaying && slot != null && slot.lightSource != null)
+                ActorContextBubble.FocusLight(slot.lightSource);
         }
 
         public void CycleSlot() => SelectSlot((currentSlotIndex + 1) % slots.Length);

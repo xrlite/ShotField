@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ShotField.Studio;
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
@@ -22,6 +23,7 @@ namespace ShotField.RuntimeUI
         {
             if (currentMode != ScaleMode.TabletopMini || tabletopProxyRoot == null ||
                 !tabletopProxyRoot.gameObject.activeSelf) return null;
+            DirectorCutaway.Instance?.SetCaptureVisibilityOverride(true);
             SetTabletopActive(false);
             return new FullScaleCaptureScope(this);
         }
@@ -35,6 +37,7 @@ namespace ShotField.RuntimeUI
             {
                 if (_table != null && _table.currentMode == ScaleMode.TabletopMini)
                     _table.SetTabletopActive(true);
+                DirectorCutaway.Instance?.SetCaptureVisibilityOverride(false);
             }
         }
 

@@ -31,9 +31,16 @@ namespace ShotField.RuntimeUI
             var subsystems = new List<XRHandSubsystem>();
             SubsystemManager.GetSubsystems(subsystems);
             bool handRunning = subsystems.Exists(s => s != null && s.running);
-            bool picoMotionType = Type.GetType("Unity.XR.PXR.PXR_MotionTracking, Unity.XR.PICO") != null;
-            bool picoEyeType = Type.GetType("Unity.XR.PXR.PXR_EyeTracking, Unity.XR.PICO") != null;
-            return $"xrHands={subsystems.Count > 0}(run={handRunning}) picoBody={picoMotionType} picoEye={picoEyeType}";
+            var devices = new List<UnityEngine.XR.InputDevice>();
+            UnityEngine.XR.InputDevices.GetDevices(devices);
+            bool eyeData = devices.Exists(d => d.isValid && d.TryGetFeatureValue(UnityEngine.XR.CommonUsages.eyesData, out _));
+#if ENABLE_PICO_OPENXR_SDK
+            bool bodyFeature = Application.isEditor || ByteDance.PICO.OpenXR.BodyTrackingFeature.isEnable;
+            bool passthroughFeature = Application.isEditor || ByteDance.PICO.OpenXR.PassthroughFeature.isExtensionEnable;
+#else
+            bool bodyFeature = false, passthroughFeature = false;
+#endif
+            return $"xrHands={subsystems.Count > 0}(run={handRunning}) eyesData={eyeData} picoBody={bodyFeature} picoVst={passthroughFeature}";
         }
 
         public bool BeginEdit(GameObject actor, ActorPerformanceClip clip, float normalizedTime)
@@ -103,7 +110,6 @@ namespace ShotField.RuntimeUI
                 _editFrame.leftHandPosition = (alreadyTracked ? _editFrame.leftHandPosition : hand.position) + deltaPos;
                 if (!alreadyTracked) _editFrame.leftHandRotation = hand.rotation;
             }
-
             EnableTarget(target);
             ApplyCurrentFrame();
         }
@@ -165,7 +171,6 @@ namespace ShotField.RuntimeUI
             NudgeRoot(Vector3.up * dy, 0f);
             return true;
         }
-
         public ActorPerformanceClip SaveEdit()
         {
             if (!IsEditing) return null;
@@ -173,27 +178,17 @@ namespace ShotField.RuntimeUI
             CancelEdit();
             return clip;
         }
-
         public void CancelEdit()
         {
             if (!IsEditing) return;
             if (_actor != null) _actor.transform.SetPositionAndRotation(_priorRoot.position, _priorRoot.rotation);
-            if (_ik != null)
-            {
-                _ik.ApplyGoals(_priorGoals);
-                _ik.ikActive = _priorIkActive;
-            }
+            if (_ik != null) { _ik.ApplyGoals(_priorGoals); _ik.ikActive = _priorIkActive; }
             ControlOwner = BoneControlOwner.None;
             _workingClip = null;
             _actor = null;
             _ik = null;
         }
         private void OnDisable() => CancelEdit();
-
-        private void ApplyCurrentFrame()
-        {
-            _workingClip.frames[_editIndex] = _editFrame;
-            _ik.ApplyFrame(_editFrame);
-        }
+        private void ApplyCurrentFrame() { _workingClip.frames[_editIndex] = _editFrame; _ik.ApplyFrame(_editFrame); }
     }
 }

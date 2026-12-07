@@ -163,13 +163,8 @@ namespace ShotField.RuntimeUI
             return state;
         }
 
-        private static Vector3 ActiveTablePosition(Vector3 fallback)
-        {
-            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < all.Length; i++)
-                if (all[i] != null && all[i].name == "CoffeeTable") return all[i].position;
-            return fallback;
-        }
+        private static Vector3 ActiveTablePosition(Vector3 fallback) =>
+            StageSemanticRegistry.TryFindAnchorPropPosition(out var pos) ? pos : fallback;
 
         private static string MarkerIdOf(ActorNavigator actor)
         {

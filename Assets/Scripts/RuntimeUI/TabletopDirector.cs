@@ -22,6 +22,7 @@ namespace ShotField.RuntimeUI
             UpdateTabletopNavigation(false);
             CaseStage = stage;
             SetTabletopActive(currentMode == ScaleMode.TabletopMini);
+            NotifyStageChanged();
         }
 
         [Header("相机与观察者")]
@@ -61,10 +62,14 @@ namespace ShotField.RuntimeUI
         {
             _ = TabletopAnchor;
             SetTabletopActive(currentMode == ScaleMode.TabletopMini);
+            NotifyScaleModeChanged(force: true);
         }
 
         public void SwitchMode(ScaleMode targetMode)
         {
+            // 只记「用户进入项目之后、模式真的变了」的切换：启动阶段的切换属于摆位，不算用户意图。
+            if (WelcomeHubOverlay.HasEnteredProject && currentMode != targetMode)
+                WelcomeHubProjectState.SaveLastMode1to1(targetMode == ScaleMode.Immersive1to1);
             if (currentMode == targetMode)
             {
                 // 允许测试/运行时在 Awake 之后才绑定根节点与观察相机；
@@ -93,14 +98,8 @@ namespace ShotField.RuntimeUI
             }
             MoveRigForScaleMode(targetMode);
             ShotField.Core.AudioDirector.SetEnvironmentScale(currentMode == ScaleMode.Immersive1to1);
-            Debug.Log($"[TabletopDirector] SwitchMode -> {currentMode} ({LastModeNote})");
+            NotifyScaleModeChanged();
         }
-
-        /// <summary>
-        /// B3：进 1:1 时收起三卡，回沙盘**不**自动恢复（拍板：1:1 首帧中央 ±15° 内不能有 UI 面板）。
-        /// 只在运行时生效 —— Edit Mode 的验证器会反复 SwitchMode，不该被这条逻辑波及。
-        /// 挂点选在这里，因为 SwitchMode 是所有模式切换的唯一漏斗（StudioFadeTransition 只跑淡入协程、不碰卡）。
-        /// </summary>
         private void CollapseCardsForImmersive()
         {
             if (!Application.isPlaying) return;

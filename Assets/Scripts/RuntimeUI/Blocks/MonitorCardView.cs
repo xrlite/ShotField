@@ -12,16 +12,21 @@ namespace ShotField.RuntimeUI
         private RawImage _display;
         private AspectRatioFitter _feedAspect;
         private TMPro.TMP_Text _status;
+        private TMPro.TMP_Text _expandLabel;
+        private bool _isLarge;
         private GameObject _framingGrid;
         private TMPro.TMP_Text _framingBadge;
 
         public bool FeedBound { get; private set; }
         public string SourceCameraName { get; private set; } = "";
 
-        public void Bind(SpatialBlockCard card, SpatialMonitor monitor)
+        public void Bind(SpatialBlockCard card, SpatialMonitor monitor,
+            ThreeCardWorkspace workspace = null, DirectorTimeline timeline = null)
         {
             _card = card;
             _monitor = monitor;
+            _workspace = workspace;
+            _workspaceTimeline = timeline;
             Build();
         }
 
@@ -34,7 +39,7 @@ namespace ShotField.RuntimeUI
             var rt = (RectTransform)viewport.transform;
             rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(1f, 1f);
-            rt.offsetMin = new Vector2(0f, 96f);
+            rt.offsetMin = new Vector2(0f, 68f);
             rt.offsetMax = Vector2.zero;
             var displayGo = new GameObject("MonitorFeed", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
             displayGo.layer = LayerMask.NameToLayer("UI");
@@ -52,56 +57,51 @@ namespace ShotField.RuntimeUI
             barGo.transform.SetParent(root, false);
             var barRt = (RectTransform)barGo.transform;
             barRt.anchorMin = new Vector2(0f, 0f); barRt.anchorMax = new Vector2(1f, 0f);
-            barRt.offsetMin = new Vector2(4f, 40f); barRt.offsetMax = new Vector2(-4f, 88f);
+            barRt.offsetMin = new Vector2(4f, 4f); barRt.offsetMax = new Vector2(-4f, 60f);
             var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 8f; hlg.childControlWidth = true; hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = true; hlg.childForceExpandHeight = true;
+            hlg.spacing = 6f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = true;
 
-            RuntimeUiFactory.CreateTmpButton(barGo.transform, "AspectWide", "16:9", Vector2.zero, new Vector2(100f, 44f), onClick: () => _monitor?.SetAspect(false));
-            RuntimeUiFactory.CreateTmpButton(barGo.transform, "AspectPortrait", "9:16", Vector2.zero, new Vector2(100f, 44f), onClick: () => _monitor?.SetAspect(true));
-            RuntimeUiFactory.CreateTmpButton(barGo.transform, "RefreshFeed", "刷新", Vector2.zero, new Vector2(96f, 44f), onClick: () => _monitor?.RequestRender());
-            RuntimeUiFactory.CreateTmpButton(barGo.transform, "ExportReference", "导出参考包", Vector2.zero, new Vector2(116f, 44f), onClick: () => _workbench?.ExportReferencePackage());
-            RuntimeUiFactory.CreateTmpButton(barGo.transform, "ReviewVideo", "成片对照", Vector2.zero, new Vector2(108f, 44f), onClick: () => _workbench?.PlayReviewVideo(_workbench.reviewVideoSource));
-            BuildReviewWall(root);
-
-            var statusGo = RuntimeUiFactory.CreateTmpLabel(root, "Status", "监看板", 18,
-                Vector2.zero, new Vector2(300f, 32f), new Color(0.61f, 0.63f, 0.67f));
-            _status = statusGo;
-            var srt = statusGo.rectTransform;
-            srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(0.34f, 0f);
-            srt.offsetMin = new Vector2(6f, 4f); srt.offsetMax = new Vector2(0f, 36f);
-
-            var sizeBar = new GameObject("MonitorSizeBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            sizeBar.layer = LayerMask.NameToLayer("UI");
-            sizeBar.transform.SetParent(root, false);
-            var sbrt = (RectTransform)sizeBar.transform;
-            sbrt.anchorMin = new Vector2(0.35f, 0f); sbrt.anchorMax = new Vector2(1f, 0f);
-            sbrt.offsetMin = new Vector2(0f, 2f); sbrt.offsetMax = new Vector2(-4f, 36f);
-            var shlg = sizeBar.GetComponent<HorizontalLayoutGroup>();
-            shlg.spacing = 6f; shlg.childControlWidth = true; shlg.childControlHeight = true;
-            shlg.childForceExpandWidth = true; shlg.childForceExpandHeight = true;
-            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "NearMonitorBtn", "拉近", Vector2.zero, new Vector2(54f, 32f), onClick: () => MoveMonitor(-0.15f));
-            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "FarMonitorBtn", "推远", Vector2.zero, new Vector2(54f, 32f), onClick: () => MoveMonitor(0.15f));
-            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ShrinkMonitorBtn", "缩小", Vector2.zero, new Vector2(64f, 32f), onClick: () => ResizeMonitor(-120f));
-            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ExpandMonitorBtn", "放大", Vector2.zero, new Vector2(64f, 32f), onClick: () => ResizeMonitor(120f));
-            RuntimeUiFactory.CreateTmpButton(sizeBar.transform, "ResetLayoutBtn", "复原", Vector2.zero, new Vector2(64f, 32f), onClick: () => FindAnyObjectByType<ThreeCardWorkspace>()?.ResetLayout());
+            _status = RuntimeUiFactory.CreateTmpLabel(barGo.transform, "Status", "监看板",
+                (int)SpatialUiKit.Caption, Vector2.zero, new Vector2(116f, SpatialUiKit.MinTouchHeight),
+                SpatialUiKit.TextSecondary);
+            _status.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+            ToolBtn(barGo.transform, "AspectWide", "16:9", 76f, () => _monitor?.SetAspect(false));
+            ToolBtn(barGo.transform, "AspectPortrait", "9:16", 76f, () => _monitor?.SetAspect(true));
+            if (_workspace != null)
+                ToolBtn(barGo.transform, "CameraInspectBtn", "参数", 76f, _workspace.InspectCurrentCamera);
+            else
+                ToolBtn(barGo.transform, "RefreshFeed", "刷新", 76f, () => _monitor?.RequestRender());
+            ToolBtn(barGo.transform, "ReviewVideo", "成片", 76f, () => _workbench?.PlayReviewVideo(_workbench.reviewVideoSource));
+            var expandBtn = ToolBtn(barGo.transform, "ExpandMonitorBtn", "大屏", 76f, ToggleLargeMode);
+            _expandLabel = expandBtn.GetComponentInChildren<TMPro.TMP_Text>();
+            BuildReviewWall(root, barGo.transform);
+            BuildWorkspaceControls(root, barGo.transform);
 
             if (_monitor != null && _monitor.sourceCamera != null)
                 SourceCameraName = _monitor.sourceCamera.name;
+            if (_monitor != null) BindFeed();
         }
 
-        private void MoveMonitor(float delta)
+        private static Button ToolBtn(Transform parent, string name, string label, float width,
+            UnityEngine.Events.UnityAction onClick)
         {
-            if (_card == null || _card.HeadAnchor == null) return;
-            float distance = Vector3.Distance(_card.transform.position, _card.HeadAnchor.position);
-            _card.SetDistance(Mathf.Clamp(distance + delta, 0.90f, 2f));
+            var btn = SpatialUiKit.Button(parent, name, label, Vector2.zero,
+                new Vector2(width, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary, onClick);
+            var txt = btn.GetComponentInChildren<TMPro.TMP_Text>();
+            if (txt != null) txt.fontSize = SpatialUiKit.Caption;
+            return btn;
         }
 
-        private void ResizeMonitor(float delta)
+        private void ToggleLargeMode()
         {
             if (_card == null) return;
-            var next = _card.PixelSize + new Vector2(delta, delta * 0.68f);
-            _card.SetSize(next);
+            _isLarge = !_isLarge;
+            _card.SetSize(_isLarge ? new Vector2(1280f, 760f) : new Vector2(960f, 580f));
+            if (_expandLabel != null) _expandLabel.text = _isLarge ? "标准" : "大屏";
         }
 
         public void SetFramingOverlay(bool visible, string badgeText)
@@ -119,8 +119,8 @@ namespace ShotField.RuntimeUI
                 AddGridLine(_framingGrid.transform, "H2", new Vector2(0f, 0.664f), new Vector2(1f, 0.668f), lc);
                 AddGridLine(_framingGrid.transform, "V1", new Vector2(0.332f, 0f), new Vector2(0.336f, 1f), lc);
                 AddGridLine(_framingGrid.transform, "V2", new Vector2(0.664f, 0f), new Vector2(0.668f, 1f), lc);
-                _framingBadge = RuntimeUiFactory.CreateTmpLabel(_framingGrid.transform, "Badge", "", 16,
-                    new Vector2(0f, 92f), new Vector2(400f, 28f), new Color32(201, 169, 97, 255));
+                _framingBadge = RuntimeUiFactory.CreateTmpLabel(_framingGrid.transform, "Badge", "",
+                    (int)SpatialUiKit.Caption, new Vector2(0f, 92f), new Vector2(400f, 30f), SpatialUiKit.Gold);
             }
             _framingGrid.SetActive(visible);
             if (_framingBadge != null && !string.IsNullOrEmpty(badgeText)) _framingBadge.text = badgeText;
@@ -140,7 +140,15 @@ namespace ShotField.RuntimeUI
 
         private void LateUpdate()
         {
-            if (_display == null || _monitor == null) return;
+            if (_display == null) return;
+            if (_monitor == null) { SyncWorkspacePlayback(); return; }
+            BindFeed();
+            SyncWorkspacePlayback();
+        }
+
+        /// <summary>绑定监看贴图。Build 末尾先调一次，避免卡片打开首帧是空白色块。</summary>
+        private void BindFeed()
+        {
             var feed = _monitor.Feed;
             if (_display.texture != feed)
             {

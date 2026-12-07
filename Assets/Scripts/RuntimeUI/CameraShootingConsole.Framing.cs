@@ -62,10 +62,9 @@ namespace ShotField.RuntimeUI
                 int count = 0;
                 int limit = slot == 1 ? Mathf.Min(2, actors.Count) : actors.Count;
                 for (int i = 0; i < limit; i++) { sum += actors[i].position; count++; }
-                var table = GameObject.Find("CoffeeTable");
                 lookAt = sum / Mathf.Max(1, count);
-                if (slot == 0 && table != null && table.activeInHierarchy)
-                    lookAt = Vector3.Lerp(lookAt, table.transform.position, 0.18f);
+                if (slot == 0 && ShotField.Core.StageSemanticRegistry.TryFindAnchorPropPosition(out var anchorPos))
+                    lookAt = Vector3.Lerp(lookAt, anchorPos, 0.18f);
                 lookAt.y = slot == 0 ? 0.95f : 1.18f;
                 position = StagePoint(_slotPos[slot]);
                 if (TryGetFloorBounds(out var floor))

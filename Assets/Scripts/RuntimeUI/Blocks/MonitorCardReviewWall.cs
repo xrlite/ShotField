@@ -29,21 +29,31 @@ namespace ShotField.RuntimeUI
             SetReviewMode(!_reviewPanel.activeSelf);
         }
 
-        private void BuildReviewWall(Transform root)
+        private void BuildReviewWall(Transform root, Transform toolbar)
         {
-            RuntimeUiFactory.CreateTmpButton(root, "ReviewWallBtn", "回看墙",
-                new Vector2(126f, 180f), new Vector2(92f, 36f), onClick: ToggleReviewWall);
-            _reviewPanel = RuntimeUiFactory.CreatePanel(root, "ShotReviewWall",
-                new Color(0.075f, 0.085f, 0.105f, 0.99f), new Vector2(0f, 12f), new Vector2(588f, 312f));
-            RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Title", "回看画面墙", 20,
-                new Vector2(-70f, 138f), new Vector2(400f, 36f), Color.white, FontStyle.Bold);
-            _reviewReceipt = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Receipt", "保存镜头后自动生成参考帧", 16,
-                new Vector2(-70f, 108f), new Vector2(420f, 24f), new Color(0.87f, 0.82f, 0.72f));
-            RuntimeUiFactory.CreateTmpButton(_reviewPanel.transform, "CloseReviewWall", "收起",
-                new Vector2(238f, 138f), new Vector2(108f, 40f), onClick: () => SetReviewMode(false));
+            ToolBtn(toolbar, "ReviewWallBtn", "回看墙", 94f, ToggleReviewWall);
+            _reviewPanel = SpatialUiKit.Surface(root, "ShotReviewWall", Vector2.zero, Vector2.zero,
+                SpatialUiKit.CornerCard, SpatialUiKit.Window, border: true, shadow: false,
+                useGlass: true, role: SpatialUiKit.TokenRole.Window);
+            var panelRt = (RectTransform)_reviewPanel.transform;
+            panelRt.anchorMin = Vector2.zero; panelRt.anchorMax = Vector2.one;
+            panelRt.offsetMin = new Vector2(8f, 68f); panelRt.offsetMax = new Vector2(-8f, -8f);
+            RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Title", "回看画面墙", (int)SpatialUiKit.Section,
+                new Vector2(-70f, 174f), new Vector2(440f, 38f), SpatialUiKit.TextPrimary, FontStyle.Bold);
+            _reviewReceipt = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Receipt", "保存镜头后自动生成参考帧",
+                (int)SpatialUiKit.Caption, new Vector2(-70f, 140f), new Vector2(480f, 28f), SpatialUiKit.TextSecondary);
+            var close = SpatialUiKit.Button(_reviewPanel.transform, "CloseReviewWall", "收起",
+                new Vector2(270f, 166f), new Vector2(118f, SpatialUiKit.MinTouchHeight),
+                SpatialUiKit.Emphasis.Ghost, () => SetReviewMode(false));
+            var closeLbl = close.GetComponentInChildren<TMP_Text>();
+            if (closeLbl != null) closeLbl.fontSize = SpatialUiKit.Subtitle;
 
-            var viewport = RuntimeUiFactory.CreatePanel(_reviewPanel.transform, "Viewport",
-                new Color(0.05f, 0.06f, 0.08f, 1f), new Vector2(0f, -18f), new Vector2(556f, 212f));
+            var viewport = SpatialUiKit.Surface(_reviewPanel.transform, "Viewport", Vector2.zero, Vector2.zero,
+                SpatialUiKit.CornerControl, SpatialUiKit.Card, border: true, shadow: false,
+                useGlass: false, role: SpatialUiKit.TokenRole.Card);
+            var vpRt = (RectTransform)viewport.transform;
+            vpRt.anchorMin = Vector2.zero; vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = new Vector2(16f, 16f); vpRt.offsetMax = new Vector2(-16f, -104f);
             viewport.AddComponent<Mask>().showMaskGraphic = false;
             _reviewScroll = viewport.AddComponent<ScrollRect>();
             _reviewScroll.horizontal = false;
@@ -59,9 +69,9 @@ namespace ShotField.RuntimeUI
             _reviewContent.pivot = new Vector2(0.5f, 1f);
             _reviewContent.sizeDelta = Vector2.zero;
             var grid = content.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(176f, 150f);
-            grid.spacing = new Vector2(8f, 8f);
-            grid.padding = new RectOffset(4, 4, 4, 4);
+            grid.cellSize = new Vector2(204f, 160f);
+            grid.spacing = new Vector2(10f, 10f);
+            grid.padding = new RectOffset(6, 6, 6, 6);
             grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
             grid.startAxis = GridLayoutGroup.Axis.Horizontal;
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -70,14 +80,16 @@ namespace ShotField.RuntimeUI
             content.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             _reviewScroll.content = _reviewContent;
 
-            _reviewEmpty = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Empty", "保存镜头后，这里会出现真实参考帧", 18,
-                new Vector2(0f, -8f), new Vector2(520f, 80f), new Color(0.72f, 0.76f, 0.82f));
+            _reviewEmpty = RuntimeUiFactory.CreateTmpLabel(_reviewPanel.transform, "Empty", "保存镜头后，这里会出现真实参考帧",
+                (int)SpatialUiKit.Subtitle, new Vector2(0f, -14f), new Vector2(540f, 80f), SpatialUiKit.TextSecondary);
+            BuildShotPreview(_reviewPanel.transform);
             _reviewPanel.SetActive(false);
         }
 
         private void SetReviewMode(bool open)
         {
             if (_reviewPanel == null) return;
+            CloseShotPreview();
             _reviewPanel.SetActive(open);
             if (open) RefreshReviewWall();
         }
@@ -113,23 +125,20 @@ namespace ShotField.RuntimeUI
         private void CreateReviewTile(ShotData shot)
         {
             var frame = _workbench.GetReferenceFrame(shot);
-            var tile = RuntimeUiFactory.CreateTmpButton(_reviewContent, "Shot_" + shot.shotId,
+            var tile = SpatialUiKit.Button(_reviewContent, "Shot_" + shot.shotId,
                 $"镜头 {shot.shotId} · 第{shot.savedRevision}版", Vector2.zero,
-                new Vector2(176f, 150f), new Color(0.15f, 0.17f, 0.21f, 1f),
-                () =>
-                {
-                    _workbench.SelectShot(shot);
-                    SetReviewMode(false);
-                });
-            tile.GetComponent<Image>().color = shot == _workbench.SelectedShot
-                ? new Color(0.79f, 0.66f, 0.38f, 1f)
-                : new Color(0.15f, 0.17f, 0.21f, 1f);
+                new Vector2(204f, 160f), SpatialUiKit.Emphasis.Secondary, () => OpenShotPreview(shot));
+            bool selected = shot == _workbench.SelectedShot;
+            SpatialUiKit.SetSurfaceColor(tile.GetComponent<Image>(),
+                selected ? SpatialUiKit.SelectedFill : SpatialUiKit.Control,
+                selected ? SpatialUiKit.TokenRole.SelectedFill : SpatialUiKit.TokenRole.Control);
             var label = tile.GetComponentInChildren<TMP_Text>();
-            label.fontSize = 16;
+            label.fontSize = SpatialUiKit.Caption;
+            label.color = selected ? SpatialUiKit.SelectedAccent : SpatialUiKit.TextPrimary;
             label.rectTransform.anchorMin = new Vector2(0f, 0f);
             label.rectTransform.anchorMax = new Vector2(1f, 0f);
-            label.rectTransform.sizeDelta = new Vector2(0f, 30f);
-            label.rectTransform.anchoredPosition = new Vector2(0f, 15f);
+            label.rectTransform.sizeDelta = new Vector2(-8f, 32f);
+            label.rectTransform.anchoredPosition = new Vector2(0f, 18f);
 
             var imageGo = new GameObject("ReferenceFrame", typeof(RectTransform), typeof(RawImage));
             imageGo.transform.SetParent(tile.transform, false);
@@ -137,16 +146,16 @@ namespace ShotField.RuntimeUI
             var image = imageGo.GetComponent<RawImage>();
             image.raycastTarget = false;
             image.texture = frame;
-            image.color = frame != null ? Color.white : new Color(0.09f, 0.10f, 0.13f, 1f);
+            image.color = frame != null ? Color.white : SpatialUiKit.Card;
             float aspect = frame != null ? (float)frame.width / frame.height : ShotCameraState.NormalizeAspect(shot.camera.aspect);
             var size = aspect >= 1f
-                ? new Vector2(168f, 168f / aspect)
-                : new Vector2(104f * aspect, 104f);
+                ? new Vector2(188f, 188f / aspect)
+                : new Vector2(108f * aspect, 108f);
             image.rectTransform.sizeDelta = size;
-            image.rectTransform.anchoredPosition = new Vector2(0f, 22f + (104f - size.y) * 0.5f);
+            image.rectTransform.anchoredPosition = new Vector2(0f, 22f + (108f - size.y) * 0.5f);
             if (frame == null)
-                RuntimeUiFactory.CreateTmpLabel(imageGo.transform, "Missing", "暂无参考帧", 16,
-                    Vector2.zero, new Vector2(160f, 32f), new Color(0.72f, 0.76f, 0.82f));
+                RuntimeUiFactory.CreateTmpLabel(imageGo.transform, "Missing", "暂无参考帧", (int)SpatialUiKit.Caption,
+                    Vector2.zero, new Vector2(176f, 34f), SpatialUiKit.TextSecondary);
             _reviewTiles.Add(tile.gameObject);
         }
     }

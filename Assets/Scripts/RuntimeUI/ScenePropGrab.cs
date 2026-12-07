@@ -64,9 +64,18 @@ namespace ShotField.RuntimeUI
         {
             if (!_dragging) return;
             _dragging = false;
+            if (args.isCanceled) { Apply(_before); NotifyDropped(); return; }
+            ActorContextBubble.FocusProp(gameObject);
             var record = new PropMoveRecord(_before, Capture());
             if (!record.IsMeaningful()) return;
             History.Push(record);
+            Commit("prop-grab");
+        }
+
+        /// <summary>抓放、取消、撤销都经同一条命令落盘到权威项目状态，沙盘镜像随之刷新。</summary>
+        private void Commit(string reason)
+        {
+            PropPlacement.Move(gameObject, transform.position, transform.rotation, reason);
         }
 
         /// <summary>
@@ -79,6 +88,7 @@ namespace ShotField.RuntimeUI
             _dragging = false;
             Apply(_before);
             NotifyDropped();
+            Commit("prop-cancel");
         }
 
         /// <summary>回滚到某条记录的前态（撤销用）。</summary>
@@ -86,6 +96,7 @@ namespace ShotField.RuntimeUI
         {
             Apply(pose);
             NotifyDropped();
+            Commit("prop-undo");
         }
 
         public PropPose Capture()

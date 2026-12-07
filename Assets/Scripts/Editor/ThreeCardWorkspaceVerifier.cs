@@ -41,7 +41,7 @@ namespace ShotField.EditorTools
                 Check("卡片世界宽度小于 1m，无巨墙", Array.TrueForAll(cards, c => c != null && ((RectTransform)c.transform).rect.width * c.transform.lossyScale.x < 1f), ref passed);
                 Check("三卡都有抓取与边缘缩放", Array.TrueForAll(cards, c => c != null && c.GetComponent<XRGrabInteractable>() != null && c.GetComponentInChildren<CardScaleHandle>(true) != null), ref passed);
                 workspace.ShowAll();
-                Check("ShowAll 注册三卡且角间距 55°", registry.Count == 3 && workspace.AnyOpen && Mathf.Abs(registry.panelSpacingDeg - 55f) < 0.01f, ref passed);
+                Check("ShowAll 注册三卡且角间距 36°", registry.Count == 3 && workspace.AnyOpen && Mathf.Abs(registry.panelSpacingDeg - 36f) < 0.01f, ref passed);
                 cards[0].SetDistance(0.1f);
                 float min = cards[0].CurrentDistance;
                 cards[0].SetDistance(9f);

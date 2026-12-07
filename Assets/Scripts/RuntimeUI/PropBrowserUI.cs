@@ -38,6 +38,9 @@ namespace ShotField.RuntimeUI
             Vector3 pos = spawnAnchor != null
                 ? spawnAnchor.position + spawnAnchor.forward * 1.2f
                 : new Vector3(1.2f, 0.0f, 1.8f);
+            var stage = FindAnyObjectByType<TabletopDirector>()?.CaseStage;
+            if (stage != null && stage.entrance != null)
+                pos = stage.entrance.TransformPoint(new Vector3(1.25f, 0f, 2.45f));
             pos.y = Mathf.Max(0f, pos.y);
             return SpawnProp(propId, pos);
         }
@@ -75,7 +78,8 @@ namespace ShotField.RuntimeUI
             return true;
         }
 
-        private GameObject CreateProp(string propId, Vector3 worldPos, Action<GameObject> onCreated = null)
+        private GameObject CreateProp(string propId, Vector3 worldPos, Action<GameObject> onCreated = null,
+            Quaternion? rotation = null, string reason = "prop-spawn")
         {
             var binding = FindBinding(propId);
             if (binding == null || binding.prefab == null)
@@ -84,12 +88,19 @@ namespace ShotField.RuntimeUI
                 return null;
             }
 
-            Transform parent = sceneRoot != null ? sceneRoot : null;
-            var instance = Instantiate(binding.prefab, worldPos, Quaternion.identity, parent);
+            var stage = FindAnyObjectByType<TabletopDirector>()?.CaseStage;
+            Transform parent = stage != null ? stage.fullScale : sceneRoot;
+            Quaternion worldRotation = rotation ?? Quaternion.identity;
+            var instance = Instantiate(binding.prefab, worldPos, worldRotation, parent);
             onCreated?.Invoke(instance);
             instance.name = $"{binding.propId}_{spawnedProps.Count + 1}";
 
             EnsureGrabReady(instance, binding.propId);
+            var placed = instance.GetComponent<StagePlacedProp>() ?? instance.AddComponent<StagePlacedProp>();
+            placed.AssetId = binding.propId;
+            // 放下即登记：进权威项目状态，并在沙盘生成只做镜像的代理。
+            PropDualScale.Ensure(instance);
+            PropPlacement.Move(instance, worldPos, worldRotation, reason);
             spawnedProps.Add(instance);
 
             var entry = PropLibrary.Find(binding.propId);

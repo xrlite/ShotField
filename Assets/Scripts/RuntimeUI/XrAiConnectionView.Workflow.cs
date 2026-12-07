@@ -1,4 +1,3 @@
-using System;
 using ShotField.Core;
 using TMPro;
 using UnityEngine;
@@ -22,34 +21,51 @@ namespace ShotField.RuntimeUI
 
         private void BuildWorkflow(RectTransform parent)
         {
-            _workflow = RuntimeUiFactory.CreatePanel(parent, "DirectorWorkflow", PanelColor,
-                new Vector2(0f, 178f), new Vector2(526f, 264f));
+            _workflow = SpatialUiKit.Surface(parent, "DirectorWorkflow", new Vector2(0f, 206f),
+                new Vector2(640f, 380f), SpatialUiKit.CornerWindow, SpatialUiKit.Window,
+                border: true, shadow: true, useGlass: true, role: SpatialUiKit.TokenRole.Window);
+            _workflow.GetComponent<Image>().raycastTarget = true;
             var root = _workflow.transform;
-            _summary = RuntimeUiFactory.CreateTmpLabel(root, "Shots", "", 16, new Vector2(0, 56), new Vector2(488, 136));
+            _summary = RuntimeUiFactory.CreateTmpLabel(root, "Shots", "", (int)SpatialUiKit.Subtitle,
+                new Vector2(0f, 102f), new Vector2(580f, 136f), SpatialUiKit.TextPrimary);
             _summary.alignment = TextAlignmentOptions.TopLeft;
-            _workflowStatus = RuntimeUiFactory.CreateTmpLabel(root, "WorkflowStatus", "", 14,
-                new Vector2(0, -63), new Vector2(488, 36));
-            _confirm = ActionButton(root, "ConfirmProposal", "确认三镜头", -158, ConfirmProposal);
-            _left = ActionButton(root, "MoveLeft", "演员 A 左移", -52, () => PlaceActor(-0.35f));
-            _right = ActionButton(root, "MoveRight", "演员 A 右移", 54, () => PlaceActor(0.35f));
-            _save = ActionButton(root, "SaveCamera", "保存机位", 160, SaveCamera);
-            _review = RuntimeUiFactory.CreateTmpButton(root, "ReviewCamera", "回看已存机位", new Vector2(156, -20),
-                new Vector2(144, 32), onClick: ReviewCamera);
-            RuntimeUiFactory.CreateTmpButton(root, "EditScript", "编辑剧本与设置", new Vector2(-156, -20),
-                new Vector2(144, 32), onClick: OpenSettings);
+            _workflowStatus = SpatialUiKit.SnackToast(root, "WorkflowStatus", "",
+                new Vector2(0f, -64f), new Vector2(580f, 40f));
+
+            var editBtn = SpatialUiKit.Button(root, "EditScript", "编辑剧本与设置", new Vector2(-150f, -4f),
+                new Vector2(268f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, OpenSettings);
+            var editTxt = editBtn.GetComponentInChildren<TMP_Text>();
+            if (editTxt != null) editTxt.fontSize = SpatialUiKit.Subtitle;
+            _review = SpatialUiKit.Button(root, "ReviewCamera", "回看已存机位", new Vector2(150f, -4f),
+                new Vector2(268f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary, ReviewCamera);
+            var revTxt = _review.GetComponentInChildren<TMP_Text>();
+            if (revTxt != null) revTxt.fontSize = SpatialUiKit.Subtitle;
+
+            _confirm = ActionButton(root, "ConfirmProposal", "确认三镜头", -216f, SpatialUiKit.Emphasis.Primary, ConfirmProposal);
+            _left = ActionButton(root, "MoveLeft", "演员 A 左移", -72f, SpatialUiKit.Emphasis.Secondary, () => PlaceActor(-0.35f));
+            _right = ActionButton(root, "MoveRight", "演员 A 右移", 72f, SpatialUiKit.Emphasis.Secondary, () => PlaceActor(0.35f));
+            _save = ActionButton(root, "SaveCamera", "保存机位", 216f, SpatialUiKit.Emphasis.Secondary, SaveCamera);
+
             var display = new GameObject("SavedCameraFeed", typeof(RectTransform), typeof(RawImage));
+            display.layer = LayerMask.NameToLayer("UI");
             display.transform.SetParent(root, false);
             _feed = display.GetComponent<RawImage>();
-            _feed.rectTransform.sizeDelta = new Vector2(212, 119);
-            _feed.rectTransform.anchoredPosition = new Vector2(-122, 49);
+            _feed.rectTransform.sizeDelta = new Vector2(236f, 133f);
+            _feed.rectTransform.anchoredPosition = new Vector2(-158f, 102f);
             _feed.raycastTarget = false;
             display.SetActive(false);
             _workflow.SetActive(false);
         }
 
         private static Button ActionButton(Transform root, string name, string caption, float x,
-            UnityEngine.Events.UnityAction click) => RuntimeUiFactory.CreateTmpButton(root, name, caption,
-                new Vector2(x, -107), new Vector2(100, 36), onClick: click);
+            SpatialUiKit.Emphasis emphasis, UnityEngine.Events.UnityAction click)
+        {
+            var btn = SpatialUiKit.Button(root, name, caption, new Vector2(x, -128f),
+                new Vector2(136f, SpatialUiKit.MinTouchHeight), emphasis, click);
+            var txt = btn.GetComponentInChildren<TMP_Text>();
+            if (txt != null) txt.fontSize = SpatialUiKit.Subtitle;
+            return btn;
+        }
 
         private string PresentProposal(ProposalContractDto result, string script)
         {
@@ -80,7 +96,6 @@ namespace ShotField.RuntimeUI
                 _workflowStatus.text = "请先回到沙盘，再确认提案";
                 return;
             }
-
             foreach (var item in _staged.items) item.decision = ProposalDecision.Accepted;
             _chain.OnApplied += Applied;
             _workflow.SetActive(false);
@@ -101,7 +116,6 @@ namespace ShotField.RuntimeUI
         {
             if (!_commandsComplete || _tabletop == null || _tabletop.currentMode != TabletopDirector.ScaleMode.TabletopMini ||
                 !_chain.TryResolveActorStrict("actorA", out var actor)) return;
-
             var current = actor.transform.position;
             var mini = _tabletop.WorldToTabletop(current);
             var target = _tabletop.TabletopToWorld(mini + _tabletop.TabletopAnchor.right * (offset * _tabletop.miniScale));

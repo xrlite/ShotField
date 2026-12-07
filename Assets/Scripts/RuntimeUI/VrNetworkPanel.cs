@@ -44,37 +44,43 @@ namespace ShotField.RuntimeUI
         {
             _root = new GameObject("VrNetworkPanel", typeof(RectTransform), typeof(Canvas),
                 typeof(TrackedDeviceGraphicRaycaster), typeof(Image));
+            _root.layer = LayerMask.NameToLayer("UI");
             _root.transform.SetParent(null, false);
             _canvas = _root.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.WorldSpace;
             _canvas.worldCamera = Camera.main;
-            _root.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.15f, 0.97f);
             var rt = (RectTransform)_root.transform;
-            rt.sizeDelta = new Vector2(460f, 340f); rt.localScale = Vector3.one * 0.001f;
-            RuntimeUiFactory.CreateTmpLabel(rt, "Title", "一起创作", 26, new Vector2(0f, 140f),
-                new Vector2(420f, 40f), Color.white);
-            _status = RuntimeUiFactory.CreateTmpLabel(rt, "Status", "未连接", 14, new Vector2(0f, 104f),
-                new Vector2(420f, 44f));
-            RuntimeUiFactory.CreateTmpLabel(rt, "Hint", "主机地址（同一局域网）", 13,
-                new Vector2(0f, 72f), new Vector2(420f, 24f));
-            _addressInput = RuntimeUiFactory.CreateTmpInputField(rt, "Address", "127.0.0.1",
-                new Vector2(420f, 40f));
-            _addressInput.transform.SetParent(rt, false);
-            ((RectTransform)_addressInput.transform).anchoredPosition = new Vector2(0f, 38f);
-            RuntimeUiFactory.CreateTmpButton(rt, "Host", "开局", new Vector2(-145f, -18f),
-                new Vector2(130f, 42f), onClick: () => controller?.StartHost());
-            RuntimeUiFactory.CreateTmpButton(rt, "Join", "加入", new Vector2(0f, -18f),
-                new Vector2(130f, 42f), onClick: () => controller?.Join(_addressInput.text));
-            RuntimeUiFactory.CreateTmpButton(rt, "Disconnect", "断开", new Vector2(145f, -18f),
-                new Vector2(130f, 42f), onClick: () => controller?.Disconnect());
-            RuntimeUiFactory.CreateTmpButton(rt, "ScanLan", "局域网发现", new Vector2(-105f, -76f),
-                new Vector2(160f, 38f), onClick: ScanAndFillRoom);
-            RuntimeUiFactory.CreateTmpButton(rt, "QuickJoin", "一键加入", new Vector2(65f, -76f),
-                new Vector2(120f, 38f), onClick: ScanAndJoinRoom);
-            RuntimeUiFactory.CreateTmpButton(rt, "Close", "关闭", new Vector2(175f, -76f),
-                new Vector2(80f, 38f), onClick: () => SetVisible(false));
-            RuntimeUiFactory.CreateTmpLabel(rt, "Boundary", "等待另一位导演加入", 12,
-                new Vector2(0f, -128f), new Vector2(420f, 26f), new Color(0.72f, 0.75f, 0.80f));
+            rt.sizeDelta = new Vector2(540f, 448f); rt.localScale = Vector3.one * 0.001f;
+            SpatialUiKit.ApplyGlassSurface(_root.GetComponent<Image>(), SpatialUiKit.Window,
+                SpatialUiKit.CornerWindow, SpatialUiKit.TokenRole.Window);
+
+            var title = RuntimeUiFactory.CreateTmpLabel(rt, "Title", "一起创作", (int)SpatialUiKit.Title,
+                new Vector2(0f, 180f), new Vector2(484f, 44f), SpatialUiKit.TextPrimary, FontStyle.Bold);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            _status = RuntimeUiFactory.CreateTmpLabel(rt, "Status", "未连接", (int)SpatialUiKit.Caption,
+                new Vector2(0f, 136f), new Vector2(484f, 36f), SpatialUiKit.TextSecondary);
+            _status.alignment = TextAlignmentOptions.MidlineLeft;
+
+            _addressInput = SpatialUiKit.InputCard(rt, "Address", "主机地址", "127.0.0.1（同一局域网）",
+                new Vector2(0f, 76f), new Vector2(484f, SpatialUiKit.MinTouchHeight), 64);
+            _addressInput.text = "127.0.0.1";
+
+            float h = SpatialUiKit.MinTouchHeight;
+            SpatialUiKit.Button(rt, "Host", "开局", new Vector2(-164f, 2f),
+                new Vector2(150f, h), SpatialUiKit.Emphasis.Primary, () => controller?.StartHost());
+            SpatialUiKit.Button(rt, "Join", "加入", new Vector2(0f, 2f),
+                new Vector2(150f, h), SpatialUiKit.Emphasis.Secondary, () => controller?.Join(_addressInput.text));
+            SpatialUiKit.Button(rt, "Disconnect", "断开", new Vector2(164f, 2f),
+                new Vector2(150f, h), SpatialUiKit.Emphasis.Secondary, () => controller?.Disconnect());
+            SpatialUiKit.Button(rt, "ScanLan", "局域网发现", new Vector2(-128f, -68f),
+                new Vector2(180f, h), SpatialUiKit.Emphasis.Secondary, ScanAndFillRoom);
+            SpatialUiKit.Button(rt, "QuickJoin", "一键加入", new Vector2(44f, -68f),
+                new Vector2(140f, h), SpatialUiKit.Emphasis.Secondary, ScanAndJoinRoom);
+            SpatialUiKit.Button(rt, "Close", "关闭", new Vector2(184f, -68f),
+                new Vector2(116f, h), SpatialUiKit.Emphasis.Ghost, () => SetVisible(false));
+
+            RuntimeUiFactory.CreateTmpLabel(rt, "Boundary", "等待另一位导演加入", (int)SpatialUiKit.Caption,
+                new Vector2(0f, -156f), new Vector2(484f, 32f), SpatialUiKit.TextSecondary);
             _root.SetActive(false);
         }
 

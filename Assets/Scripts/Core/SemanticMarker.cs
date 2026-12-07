@@ -2,6 +2,16 @@ using UnityEngine;
 
 namespace ShotField.Core
 {
+    public enum SemanticRole
+    {
+        Auto = 0,
+        Actor = 1,
+        AnchorProp = 2,
+        Surface = 3,
+        Obstacle = 4,
+        Landmark = 5
+    }
+
     /// <summary>
     /// 语义标记：告诉系统"这个物体是什么、哪个面是关键面"。
     /// 这是约束检查能成立的前提——系统不可能凭空理解三维语义，必须由人指定。
@@ -17,12 +27,22 @@ namespace ShotField.Core
             Environment = 4       // 环境结构
         }
 
-        [Header("身份")]
+        [Header("身份与通用语义角色")]
         public Kind kind = Kind.Prop;
+        public SemanticRole role = SemanticRole.Auto;
+        public string[] tags = System.Array.Empty<string>();
         [Tooltip("稳定 ID，写入快照与护照，改名不影响")]
         public string markerId = "";
         [Tooltip("给人看的名字，仅用于显示")]
         public string displayName = "";
+
+        public SemanticRole EffectiveRole => role != SemanticRole.Auto ? role : kind switch
+        {
+            Kind.ActorPrimary or Kind.ActorSecondary => SemanticRole.Actor,
+            Kind.KeyProp => SemanticRole.AnchorProp,
+            Kind.Environment => SemanticRole.Obstacle,
+            _ => SemanticRole.Surface
+        };
 
         [Header("关键面（用于可见性约束）")]
         [Tooltip("关键面在局部空间的朝向。信封正面朝 +Z 时填 (0,0,1)")]

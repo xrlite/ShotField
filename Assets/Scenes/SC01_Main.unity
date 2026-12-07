@@ -4665,7 +4665,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &71164055
 Transform:
   m_ObjectHideFlags: 0
@@ -7676,7 +7676,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &113271088
 Transform:
   m_ObjectHideFlags: 0
@@ -10290,7 +10290,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &165297893
 Transform:
   m_ObjectHideFlags: 0
@@ -13812,7 +13812,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &224475863
 Transform:
   m_ObjectHideFlags: 0
@@ -19786,7 +19786,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11, g: 0.12, b: 0.14, a: 0.88}
+  m_Color: {r: 0.30588236, g: 0.23529412, b: 0.15686275, a: 0.972549}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -22380,6 +22380,455 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 317575249}
   m_CullTransparentMesh: 1
+--- !u!1 &323107625
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 323107632}
+  - component: {fileID: 323107631}
+  - component: {fileID: 323107630}
+  - component: {fileID: 323107629}
+  - component: {fileID: 323107628}
+  - component: {fileID: 323107627}
+  - component: {fileID: 323107626}
+  m_Layer: 0
+  m_Name: C2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &323107626
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04bba24d1ed7a02439afb6329edd5f03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.PropBrowserUI
+  bindings: []
+  spawnAnchor: {fileID: 0}
+  sceneRoot: {fileID: 323107632}
+  statusText: {fileID: 0}
+--- !u!114 &323107627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efedca12f567f4cb868e93be622d31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.ChainTimelineController
+  model:
+    clips:
+    - clipId: clip_SH_01
+      shotId: SH_01
+      cameraPresetId: 0
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 8
+      intent: "\u955C\u5934\u7247\u6BB5 1"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_01
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_01@(0.00, 0.00, 0.00)
+    - clipId: clip_SH_02
+      shotId: SH_02
+      cameraPresetId: 1
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 9
+      intent: "\u955C\u5934\u7247\u6BB5 2"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_02
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_02@(0.00, 0.00, 0.00)
+    - clipId: clip_SH_03
+      shotId: SH_03
+      cameraPresetId: 2
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 8
+      intent: "\u955C\u5934\u7247\u6BB5 3"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_03
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_03@(0.00, 0.00, 0.00)
+    - clipId: clip_SH_04
+      shotId: SH_04
+      cameraPresetId: 3
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 9
+      intent: "\u955C\u5934\u7247\u6BB5 4"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_04
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_04@(0.00, 0.00, 0.00)
+    - clipId: clip_SH_05
+      shotId: SH_05
+      cameraPresetId: 4
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 9
+      intent: "\u955C\u5934\u7247\u6BB5 5"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_05
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_05@(0.00, 0.00, 0.00)
+    - clipId: clip_SH_06
+      shotId: SH_06
+      cameraPresetId: 5
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 9
+      intent: "\u955C\u5934\u7247\u6BB5 6"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_06
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_06@(0.00, 0.00, 0.00)
+    - clipId: clip_SH_07
+      shotId: SH_07
+      cameraPresetId: 6
+      anchor:
+        x: 0
+        y: 0
+        z: 0
+      actorId: 
+      actionTag: 
+      durationSeconds: 8
+      intent: "\u955C\u5934\u7247\u6BB5 7"
+      primaryLayer: 0
+      actorTake:
+        takeId: Take_01
+        actorId: actorA
+        duration: 0
+        keyframes: []
+        performanceFrames: []
+      actorTakeProjectId: 
+      actorTakeScenePath: 
+      probeBindings:
+      - layer: 0
+        targetId: SH_07
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotationEuler:
+          x: 0
+          y: 0
+          z: 0
+        isBound: 1
+        isOccluded: 0
+        confidence: 1
+        probeSummary: Camera:SH_07@(0.00, 0.00, 0.00)
+  timeline: {fileID: 323107628}
+--- !u!114 &323107628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 934a17fda1305cb459318b050b731889, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.DirectorTimeline
+  vehicleNavigator: {fileID: 0}
+  probeVisualizer: {fileID: 0}
+  duration: 60
+  currentTime: 0
+  isPlaying: 0
+  loop: 0
+  playbackSpeed: 1
+  cameraRecorder: {fileID: 323107629}
+  actorPlayer: {fileID: 1601099764}
+  videoPlayer: {fileID: 0}
+  playableDirector: {fileID: 0}
+  actorA: {fileID: 5866666019890916996}
+  actorB: {fileID: 5866666020103418803}
+--- !u!114 &323107629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 843322b69e0d327429e3a3ef774a0d75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.CameraMotionRecorder
+  poseSource: {fileID: 0}
+  filmCamera: {fileID: 0}
+  hmdObserver: {fileID: 0}
+  useDeviceInput: 1
+  sampleRate: 30
+  smoothEnabled: 1
+  smoothWindow: 5
+  useSmoothedForPlayback: 1
+  trajectoryLine: {fileID: 0}
+  recordColor: {r: 0.949, g: 0.639, b: 0.235, a: 0.85}
+  readyColor: {r: 0.949, g: 0.639, b: 0.235, a: 0.85}
+  rawTrajectory:
+    points:
+    - time: 0
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      fieldOfView: 45
+    - time: 10
+      position: {x: 0, y: 0, z: 1}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      fieldOfView: 45
+    totalDuration: 10
+  smoothedTrajectory:
+    points:
+    - time: 0
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      fieldOfView: 45
+    - time: 10
+      position: {x: 0, y: 0, z: 1}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      fieldOfView: 45
+    totalDuration: 10
+--- !u!114 &323107630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ac12b507742c3d419409646a148410e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.SpatialMonitor
+  sourceCamera: {fileID: 323107631}
+  monitorDisplay: {fileID: 0}
+  viewportFrame: {fileID: 0}
+--- !u!20 &323107631
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.3
+  far clip plane: 1000
+  field of view: 60
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &323107632
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323107625}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &324504102
 GameObject:
   m_ObjectHideFlags: 0
@@ -33904,7 +34353,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11, g: 0.12, b: 0.14, a: 0.88}
+  m_Color: {r: 0.30588236, g: 0.23529412, b: 0.15686275, a: 0.972549}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -34689,7 +35138,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &506919269
 Transform:
   m_ObjectHideFlags: 0
@@ -35505,7 +35954,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &520864430
 Transform:
   m_ObjectHideFlags: 0
@@ -36840,7 +37289,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11, g: 0.12, b: 0.14, a: 0.88}
+  m_Color: {r: 0.30588236, g: 0.23529412, b: 0.15686275, a: 0.972549}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -47767,7 +48216,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &673168582
 Transform:
   m_ObjectHideFlags: 0
@@ -53449,7 +53898,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.075, g: 0.085, b: 0.105, a: 0.99}
+  m_Color: {r: 0.105, g: 0.088, b: 0.062, a: 0.99}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -56618,6 +57067,77 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 826859311}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &820156181
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 820156184}
+  - component: {fileID: 820156183}
+  - component: {fileID: 820156182}
+  m_Layer: 0
+  m_Name: '[H]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &820156182
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 820156181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe6d0274752e6c44da715bb87ce8346e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.ThreeCardWorkspace
+  useSceneDependencies: 0
+  monitor: {fileID: 323107630}
+  timeline: {fileID: 323107628}
+  browser: {fileID: 323107626}
+  scriptPanel: {fileID: 0}
+  timelineController: {fileID: 323107627}
+--- !u!114 &820156183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 820156181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e060faa3e130e14e80c3f3b863d6c2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.BlockPanelRegistry
+  headAnchor: {fileID: 1021891787}
+  panelSpacingDeg: 30
+  verticalDrop: 0.12
+  distanceSteps:
+  - 0.6
+  - 0.7
+  - 0.8
+  currentStepIndex: 1
+--- !u!4 &820156184
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 820156181}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &821931299
 GameObject:
@@ -66190,7 +66710,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &984670170
 Transform:
   m_ObjectHideFlags: 0
@@ -68159,6 +68679,37 @@ Transform:
   m_Children:
   - {fileID: 1240089969}
   m_Father: {fileID: 1065723317}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1021891786
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1021891787}
+  m_Layer: 0
+  m_Name: Head2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1021891787
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1021891786}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.6, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1022595596
 GameObject:
@@ -70371,7 +70922,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.15, g: 0.16, b: 0.18, a: 0.96}
+  m_Color: {r: 0.23, g: 0.19, b: 0.13, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -71789,7 +72340,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11, g: 0.12, b: 0.14, a: 0.88}
+  m_Color: {r: 0.30588236, g: 0.23529412, b: 0.15686275, a: 0.972549}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -74683,6 +75234,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: slipper
   displayName: Slipper
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -83089,7 +83642,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!65 &1313894174
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -83451,6 +84004,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: tea
   displayName: Tea
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -85413,7 +85968,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.15, g: 0.16, b: 0.18, a: 0.96}
+  m_Color: {r: 0.23, g: 0.19, b: 0.13, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -86487,7 +87042,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1365421108
 Transform:
   m_ObjectHideFlags: 0
@@ -87913,7 +88468,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.15, g: 0.16, b: 0.18, a: 0.96}
+  m_Color: {r: 0.23, g: 0.19, b: 0.13, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -88336,7 +88891,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.15, g: 0.16, b: 0.18, a: 0.96}
+  m_Color: {r: 0.23, g: 0.19, b: 0.13, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -88642,7 +89197,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.15, g: 0.16, b: 0.18, a: 0.96}
+  m_Color: {r: 0.23, g: 0.19, b: 0.13, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -92497,7 +93052,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1464210706
 Transform:
   m_ObjectHideFlags: 0
@@ -93396,7 +93951,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11, g: 0.12, b: 0.14, a: 0.88}
+  m_Color: {r: 0.30588236, g: 0.23529412, b: 0.15686275, a: 0.972549}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -97373,6 +97928,55 @@ Transform:
   m_Children: []
   m_Father: {fileID: 893814318}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1571797595
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1571797597}
+  - component: {fileID: 1571797596}
+  m_Layer: 0
+  m_Name: '[StudioEnvironment]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1571797596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1571797595}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 891da5b1caafb964d9d400e2348f17cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.Studio::ShotField.Studio.StudioEnvironment
+  daylightTablePrefab: {fileID: 8399971489268659247, guid: 654870ecc2fa67a4c8157f13253680b6, type: 3}
+  forgeTablePrefab: {fileID: 4384759269420189062, guid: 5929274a057f6d64295579d0ad4d60bb, type: 3}
+  commandTablePrefab: {fileID: 5883330457996808010, guid: ef29f6ce39ccfd94386cc7301012cfbe, type: 3}
+  loungeChairPrefab: {fileID: 1034895014367359377, guid: 3d19c77285aba484b80abf99edc8d1c7, type: 3}
+  sculptureVasePrefab: {fileID: 9059108263074568146, guid: 8c3ee1a001e7abf4ea65b74f1426f146, type: 3}
+--- !u!4 &1571797597
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1571797595}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1573457546
 GameObject:
   m_ObjectHideFlags: 0
@@ -99021,7 +99625,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1600223013
 Transform:
   m_ObjectHideFlags: 0
@@ -124985,7 +125589,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1672778654
 Transform:
   m_ObjectHideFlags: 0
@@ -128770,7 +129374,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.075, g: 0.085, b: 0.105, a: 0.99}
+  m_Color: {r: 0.105, g: 0.088, b: 0.062, a: 0.99}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -134521,7 +135125,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11, g: 0.12, b: 0.14, a: 0.88}
+  m_Color: {r: 0.30588236, g: 0.23529412, b: 0.15686275, a: 0.972549}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -138212,7 +138816,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.05, g: 0.06, b: 0.08, a: 1}
+  m_Color: {r: 0.075, g: 0.062, b: 0.045, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -138523,7 +139127,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1894416675
 Transform:
   m_ObjectHideFlags: 0
@@ -138755,7 +139359,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1895740390
 Transform:
   m_ObjectHideFlags: 0
@@ -141686,7 +142290,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1911507125}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -141790,7 +142394,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.15, g: 0.16, b: 0.18, a: 0.96}
+  m_Color: {r: 0.23, g: 0.19, b: 0.13, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -142303,7 +142907,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.05, g: 0.06, b: 0.08, a: 1}
+  m_Color: {r: 0.075, g: 0.062, b: 0.045, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -147698,7 +148302,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2010507784
 Transform:
   m_ObjectHideFlags: 0
@@ -157701,6 +158305,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: plant
   displayName: Plant_Prop
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -159662,6 +160268,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: table
   displayName: Desk_Prop
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -162160,6 +162768,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: cabinet
   displayName: Cabinet_Prop
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -162760,6 +163370,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 0
+  role: 0
+  tags: []
   markerId: ActorA
   displayName: ActorA_Character
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -164070,6 +164682,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: chair
   displayName: Chair_Prop
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -164203,6 +164817,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: sofa
   displayName: Sofa_Prop
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -164516,3 +165132,7 @@ SceneRoots:
   - {fileID: 855395995}
   - {fileID: 848014144}
   - {fileID: 1454218799}
+  - {fileID: 820156184}
+  - {fileID: 1021891787}
+  - {fileID: 323107632}
+  - {fileID: 1571797597}

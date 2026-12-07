@@ -45,10 +45,11 @@ namespace ShotField.RuntimeUI
         // 仍属"非室内"但没有专属套件的题材 → 中性网格，不许拿客厅或街景硬凑。
         private static readonly string[] NeutralKeywords =
         {
-            "荒野", "废土", "户外", "广场", "外景", "outdoor"
+            "荒野", "废土", "户外", "广场", "外景", "outdoor",
+            "文具", "铅笔", "橡皮", "大蛋", "微缩", "二次元", "动漫", "stationery", "anime"
         };
 
-        /// <summary>判定底座五态。空文本按中性处理（冷启动默认中性空台面）。</summary>
+        /// <summary>判定底座五态。空文本或未命中明确室内词时优先中性开放台面，不再强塞进客厅。</summary>
         public static TabletopScope Detect(string rawText)
         {
             if (string.IsNullOrWhiteSpace(rawText)) return TabletopScope.Neutral;
@@ -57,7 +58,7 @@ namespace ShotField.RuntimeUI
             if (Match(rawText, SpaceKeywords)) return TabletopScope.Space;
             if (Match(rawText, CloudKeywords)) return TabletopScope.Cloud;
             if (Match(rawText, NeutralKeywords)) return TabletopScope.Neutral;
-            return TabletopScope.Interior;
+            return TabletopScope.Neutral;
         }
 
         private static bool Match(string text, string[] keywords)

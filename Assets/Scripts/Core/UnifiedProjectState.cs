@@ -32,11 +32,27 @@ namespace ShotField.Core
         private readonly Dictionary<string, SceneEntityRecord> _entities =
             new Dictionary<string, SceneEntityRecord>(StringComparer.OrdinalIgnoreCase);
 
+        public string ProjectId { get; private set; }
+        public StageReference ActiveStage { get; private set; } = StageReference.IndoorLiving;
         public int SceneRevision { get; private set; } = 1;
         public string LastMutationReason { get; private set; } = "init";
         public IReadOnlyDictionary<string, SceneEntityRecord> Entities => _entities;
 
         public event Action<int, string> OnSceneRevisionChanged;
+
+        public void BindProjectStage(string projectId, StageReference stage)
+        {
+            if (string.IsNullOrWhiteSpace(projectId) || stage?.IsValid != true) return;
+            bool projectChanged = !string.Equals(ProjectId, projectId, StringComparison.Ordinal);
+            if (!projectChanged && ActiveStage.Matches(stage)) return;
+
+            _entities.Clear();
+            ProjectId = projectId;
+            ActiveStage = stage;
+            SceneRevision = projectChanged ? 1 : SceneRevision + 1;
+            LastMutationReason = projectChanged ? "project-opened" : "stage-changed";
+            OnSceneRevisionChanged?.Invoke(SceneRevision, LastMutationReason);
+        }
 
         public int BumpSceneRevision(ShotLibrary library = null, string reason = "scene-edit")
         {
@@ -147,6 +163,8 @@ namespace ShotField.Core
         public void ResetForTest()
         {
             _entities.Clear();
+            ProjectId = null;
+            ActiveStage = StageReference.IndoorLiving;
             SceneRevision = 1;
             LastMutationReason = "reset";
         }

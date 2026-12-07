@@ -8,20 +8,12 @@ namespace ShotField.RuntimeUI
     /// <summary>空间导演工作台，提供故事、摆场、实拍、剪辑和出片入口。</summary>
     public sealed partial class DirectorDockPanel : MonoBehaviour
     {
-        private static readonly Color BgColor = new Color32(35, 38, 43, 240);
-        private static readonly Color TabNormal = new Color32(46, 50, 56, 240);
-        private static readonly Color TabActive = new Color32(201, 169, 97, 255);
-        // P1：页签选中态改用半透明金底，避免与同页唯一金色实底主 CTA 争视觉重心。
-        private static readonly Color TabActiveSoft = new Color32(81, 87, 95, 255);
-        private static readonly Color WarmWhite = new Color32(242, 239, 233, 255);
-        private static readonly string[] TabNames = { "故事", "摆场", "实拍", "剪辑", "出片" };
-
         private GameObject _panel;
         private BoxCollider _grabSurface;
         private readonly GameObject[] _pages = new GameObject[5];
         private readonly Image[] _tabImgs = new Image[5];
         private readonly TMP_Text[] _tabLabels = new TMP_Text[5];
-        private static readonly Color ActiveText = new Color(0.13f, 0.10f, 0.07f, 1f);
+        private readonly Image[] _tabMarks = new Image[5];
         private TMP_Text _status;
         private int _activeTab = -1;
 
@@ -34,10 +26,9 @@ namespace ShotField.RuntimeUI
                 typeof(TrackedDeviceGraphicRaycaster));
             canvasGo.transform.SetParent(parent, false);
             var rt = (RectTransform)canvasGo.transform;
-            // 2026-12-04：父级胶囊 scale=0.001 时面板只有 0.74×0.38m，头显里字小要凑近看。
-            // 放大 25%（→0.93×0.48m），中心位置不动。
-            rt.localScale = new Vector3(1.25f, 1.25f, 1.25f);
-            rt.sizeDelta = new Vector2(740f, 382f);
+            // 面板距离 0.6 m、缩放 0.31，避免沉入沙盘同时保持 22 号字可读。
+            rt.localScale = new Vector3(0.31f, 0.31f, 0.31f);
+            rt.sizeDelta = new Vector2(840f, 460f);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = parentCanvas != null ? parentCanvas.worldCamera : Camera.main;
@@ -68,11 +59,18 @@ namespace ShotField.RuntimeUI
         public void OpenTab(int index)
         {
             if (_panel == null) return;
-            // 2026-12-04：胶囊每帧会按自己的距离摆位，那个距离是为「胶囊里的小按钮」定的，
-            // 面板跟着它就被推得太远。面板有自己的抓取组件，直接让它落回视线正前 1.35m。
+            EnsureCutawayLeakSubscription();
+            // 统一走 PlaceForEye 摆位，用户手动抓放过则尊重其位置。
             var grab = GetComponent<DirectorDockGrab>();
-            if (grab != null && !grab.ManualPlacement) grab.PlaceDefault();
-            else if (Camera.main != null) PlaceForEye(Camera.main.transform.position);
+            if (grab != null)
+            {
+                if (!grab.ManualPlacement)
+                {
+                    grab.DetachKeepingLayout();
+                    PlaceForEye(HeadCamera() != null ? HeadCamera().transform.position : Vector3.zero);
+                }
+            }
+            else PlaceForEye(HeadCamera() != null ? HeadCamera().transform.position : Vector3.zero);
             SetPanelVisible(true);
             SelectTab(index);
         }
@@ -84,24 +82,24 @@ namespace ShotField.RuntimeUI
             if (_panel == null) return;
             if (!visible) ClosePoseSheet(false);
             _panel.SetActive(visible);
+            SetSystemBarVisible(visible);
             if (_grabSurface != null) _grabSurface.enabled = visible;
+            // 面板开着时收起旧六窗口按钮墙，1:1 远处不再露残片；关掉面板原样恢复，功能不删。
+            LegacyWorkbenchSilencer.Apply(visible);
         }
 
         private void Build(RectTransform parent)
         {
-            _panel = RuntimeUiFactory.CreatePanel(parent, "DirectorDockPanel", BgColor,
-                new Vector2(0f, 360f), new Vector2(740f, 382f));
+            _panel = SpatialUiKit.Surface(parent, "DirectorDockPanel", Vector2.zero, new Vector2(840f, 460f),
+                SpatialUiKit.CornerWindow, SpatialUiKit.Window, border: true, shadow: true,
+                useGlass: true, role: SpatialUiKit.TokenRole.Window);
             var rect = (RectTransform)_panel.transform;
-            // 2026-12-04：原来 z=500/y=360 的偏移让面板中心比画布根往前多出 0.5m，
-            // 拖动和「居中」按画布根算距离时会算错。改成与画布根同心，面板中心即抓取中心。
             rect.anchoredPosition3D = Vector3.zero;
-            // 内层不再额外放大：画布根已 ×1.25，两层叠起来面板世界宽 1.06m、1.35m 处占 43°，
-            // 头显里会顶到视野边缘。单层 1.25 后 0.925×0.478m，占 34° 才是可边看边操作的大小。
             rect.localScale = Vector3.one;
-            SpatialGlass.Apply(_panel.GetComponent<Image>(), BgColor, 36f);
             _panel.GetComponent<Image>().raycastTarget = false;
             _panel.AddComponent<SpatialUiMotion>();
 
+            BuildHeader(_panel.transform);
             BuildTabs(_panel.transform);
             BuildChrome(_panel.transform);
 
@@ -111,31 +109,10 @@ namespace ShotField.RuntimeUI
             BuildPage4Timeline(_pages[3].transform);
             BuildPage5Export(_pages[4].transform);
             BuildSystemBar(_panel.transform);
+            EnsureCutawayLeakSubscription();
 
             SpatialUiMotion.AttachButtonMotion(_panel);
             SetPanelVisible(false);
-        }
-
-        private void BuildTabs(Transform root)
-        {
-            for (int i = 0; i < _pages.Length; i++)
-            {
-                int idx = i;
-                var btn = RuntimeUiFactory.CreateTmpButton(root, "Tab_" + i, TabNames[i],
-                    new Vector2(-280f + i * 130f, 118f), new Vector2(122f, 46f),
-                    TabNormal, () => SelectTab(idx));
-                _tabImgs[i] = btn.GetComponent<Image>();
-                _tabLabels[i] = btn.GetComponentInChildren<TMP_Text>();
-                // 26 号字在 116 宽的按钮里，中文两字加粗后左右各只剩 6px 余量，
-                // 头显里一有轻微视角倾斜就顶边被裁。降到 22 号、按钮放宽到 122。
-                _tabLabels[i].fontSize = 22f;
-                _tabLabels[i].fontStyle = FontStyles.Bold;
-                var page = RuntimeUiFactory.CreatePanel(root, "Page_" + i, new Color(0f, 0f, 0f, 0f),
-                    new Vector2(0f, -17f), new Vector2(660f, 251f));
-                page.GetComponent<Image>().raycastTarget = false;
-                _pages[i] = page;
-            }
-
         }
 
         private void SelectTab(int index)
@@ -153,31 +130,32 @@ namespace ShotField.RuntimeUI
             }
             if (nextTab != _activeTab) ClosePoseSheet(false);
             _activeTab = nextTab;
+            if (_pathToolsButton != null)
+                _pathToolsButton.gameObject.SetActive(nextTab == 1 && ActorContextBubble.FindStagePath() != null);
             for (int i = 0; i < _pages.Length; i++)
             {
                 bool active = i == _activeTab;
                 if (_pages[i] != null) _pages[i].SetActive(active);
-                if (_tabImgs[i] != null) _tabImgs[i].color = active ? TabActiveSoft : TabNormal;
-                if (_tabLabels[i] != null) _tabLabels[i].color = WarmWhite;
+                if (_tabImgs[i] != null)
+                    SpatialUiKit.SetSurfaceColor(_tabImgs[i],
+                        active ? SpatialUiKit.ControlHover : new Color(1f, 1f, 1f, 0f),
+                        active ? SpatialUiKit.TokenRole.ControlHover : SpatialUiKit.TokenRole.Custom);
+                if (_tabLabels[i] != null)
+                    _tabLabels[i].color = active ? SpatialUiKit.TextPrimary : SpatialUiKit.TextSecondary;
+                if (_tabMarks[i] != null) _tabMarks[i].enabled = active;
             }
             SetStatus("");
         }
 
         private static Button CreateDockButton(Transform parent, string name, string caption, Vector2 position,
-            Vector2 size, Color? background = null, UnityEngine.Events.UnityAction onClick = null)
+            Vector2 size, SpatialUiKit.Emphasis emphasis = SpatialUiKit.Emphasis.Secondary,
+            UnityEngine.Events.UnityAction onClick = null)
         {
-            size.y = Mathf.Max(size.y, 44f);
-            var button = RuntimeUiFactory.CreateTmpButton(parent, name, caption, position, size, background, onClick);
-            var label = button.GetComponentInChildren<TMP_Text>();
-            label.fontSize = 22f;
-            if (background == TabActive) label.color = ActiveText;
-            return button;
+            size.y = Mathf.Max(size.y, SpatialUiKit.MinTouchHeight);
+            return SpatialUiKit.Button(parent, name, caption, position, size, emphasis, onClick);
         }
 
-        /// <summary>
-        /// 出片页状态文案。导出会把沙盘切到 1:1，出片页 TMP 随之重建，旧的 info 引用变成已销毁对象，
-        /// 完成回调写不进去（2026-12-04 设备上只看到「正在导出…」永不结束）。值存字段，重进页面时回填。
-        /// </summary>
+        /// <summary>出片页状态文案缓存，切 1:1 重建页面时回填。</summary>
         internal string ExportMessage;
 
         public void SetStatus(string msg)

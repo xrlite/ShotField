@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace ShotField.RuntimeUI
 {
-    /// <summary>代码构建 UI 的统一暖白玻璃入口；圆角、边框、高光由 shader 一次完成。</summary>
+    /// <summary>代码构建 UI 的统一自适应云晶玻璃入口；圆角、边框、高光由 shader 一次完成。</summary>
     public static class SpatialGlass
     {
         private const string ResourcePath = "UI/SpatialGlass";
@@ -20,38 +20,66 @@ namespace ShotField.RuntimeUI
                 return null;
             }
 
-            var material = new Material(_source);
+            var binder = image.GetComponent<SpatialGlassBinder>();
+            var material = binder != null && binder.Material != null ? binder.Material : new Material(_source);
             material.SetColor("_BaseColor", color);
             material.SetFloat("_CornerRadius", radius);
             material.SetFloat("_BorderWidth", 1f);
-            material.SetColor("_BorderColor", new Color(0.96f, 0.90f, 0.80f, 0.35f));
-            material.SetColor("_HighlightColor", new Color(1f, 0.96f, 0.88f, 0.16f));
+            material.SetColor("_BorderColor", SpatialUiKit.GlassBorderColor);
+            material.SetColor("_HighlightColor", SpatialUiKit.GlassHighlightColor);
             material.SetFloat("_HighlightHeight", 10f);
-            material.SetFloat("_InnerGlow", 0.14f);
+            material.SetFloat("_InnerGlow", SpatialUiKit.IsDark ? 0.14f : 0.18f);
             material.SetVector("_RectSize", new Vector4(image.rectTransform.rect.width,
                 image.rectTransform.rect.height, 0f, 0f));
             image.color = Color.white;
             image.material = material;
-            var binder = image.GetComponent<SpatialGlassBinder>();
             if (binder == null) binder = image.gameObject.AddComponent<SpatialGlassBinder>();
-            binder.Bind(image, material);
+            binder.Bind(image, material, color);
             return material;
         }
     }
 
-    /// <summary>RectTransform 尺寸变化时同步 shader 像素尺寸，保证任意比例圆角不拉伸。</summary>
+    /// <summary>RectTransform 尺寸或明暗主题变化时同步 shader 参数，保证任意比例圆角不拉伸。</summary>
     public sealed class SpatialGlassBinder : MonoBehaviour
     {
         private Image _image;
         private Material _material;
         private Vector2 _lastSize;
 
-        public void Bind(Image image, Material material)
+        public SpatialUiKit.TokenRole Role { get; private set; } = SpatialUiKit.TokenRole.Custom;
+        public Color BaseColor { get; private set; }
+        internal Material Material => _material;
+
+        public void Bind(Image image, Material material, Color baseColor)
         {
             _image = image;
             _material = material;
+            BaseColor = baseColor;
             _lastSize = image.rectTransform.rect.size;
             ApplySize();
+        }
+
+        public void Bind(Image image, Material material) =>
+            Bind(image, material, material != null ? material.GetColor("_BaseColor") : Color.white);
+
+        public void SetRole(SpatialUiKit.TokenRole role) => Role = role;
+
+        public void SetBaseColor(Color color)
+        {
+            BaseColor = color;
+            if (_material != null) _material.SetColor("_BaseColor", color);
+            if (_image != null) _image.color = Color.white;
+        }
+
+        public void ApplyTheme(Color baseColor, Color borderColor, Color highlightColor)
+        {
+            BaseColor = baseColor;
+            if (_material == null) return;
+            _material.SetColor("_BaseColor", baseColor);
+            _material.SetColor("_BorderColor", borderColor);
+            _material.SetColor("_HighlightColor", highlightColor);
+            _material.SetFloat("_InnerGlow", SpatialUiKit.IsDark ? 0.14f : 0.18f);
+            if (_image != null) _image.color = Color.white;
         }
 
         private void LateUpdate()
@@ -65,12 +93,15 @@ namespace ShotField.RuntimeUI
 
         private void ApplySize()
         {
+            if (_material == null) return;
             _material.SetVector("_RectSize", new Vector4(_lastSize.x, _lastSize.y, 0f, 0f));
         }
 
         private void OnDestroy()
         {
-            if (_material != null) Destroy(_material);
+            if (_material == null) return;
+            if (Application.isPlaying) Destroy(_material);
+            else DestroyImmediate(_material);
         }
     }
 }

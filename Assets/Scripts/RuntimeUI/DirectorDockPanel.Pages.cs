@@ -15,6 +15,7 @@ namespace ShotField.RuntimeUI
         private TMP_InputField _scriptField;
         private TMP_Text _breakdownInfo;
         private Button _parseScriptButton;
+        private Button _pathToolsButton;
 
         public void OpenScriptInput(string scriptText, string infoHint = null)
         {
@@ -41,14 +42,26 @@ namespace ShotField.RuntimeUI
         {
             EnsureControllers();
             RuntimeUiFactory.CreateTmpLabel(p, "RoamInfo",
-                "选演员后点地面。绿色可走，红色不可达。", 24, new Vector2(0f, 64f), new Vector2(648f, 58f));
-            CreateDockButton(p, "ToggleRoamBtn", "演员自由走位", new Vector2(-220f, -24f), new Vector2(204f, 48f),
-                onClick: () => { bool on = _roam.ToggleFreeRoam(); SetStatus($"演员自由走位已{(on ? "开启" : "暂停")}"); });
-            CreateDockButton(p, "ShrinkTabletopBtn", "缩小沙盘", new Vector2(-52f, -24f), new Vector2(94f, 48f),
-                onClick: () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(0.8f) != true) SetStatus("请先打开沙盘"); });
-            CreateDockButton(p, "EnlargeTabletopBtn", "放大沙盘", new Vector2(52f, -24f), new Vector2(94f, 48f),
-                onClick: () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(1.25f) != true) SetStatus("请先打开沙盘"); });
-            CreateDockButton(p, "Enter1to1Btn", "进入 1:1 片场", new Vector2(220f, -24f), new Vector2(204f, 48f), null,
+                "选演员后点地面。绿色可走，红色不可达。", (int)SpatialUiKit.Caption, new Vector2(-130f, 88f),
+                new Vector2(510f, 34f), SpatialUiKit.TextSecondary).alignment = TextAlignmentOptions.MidlineLeft;
+            CreateDockButton(p, "ShrinkTabletopBtn", "缩小沙盘", new Vector2(-324f, 24f),
+                new Vector2(132f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost,
+                () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(0.8f) != true) SetStatus("请先打开沙盘"); });
+            CreateDockButton(p, "EnlargeTabletopBtn", "放大沙盘", new Vector2(-182f, 24f),
+                new Vector2(132f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost,
+                () => { if (FindAnyObjectByType<TabletopDirector>()?.ZoomTabletop(1.25f) != true) SetStatus("请先打开沙盘"); });
+            CreateDockButton(p, "GenSceneBtn", "准备关键道具", new Vector2(-8f, 24f),
+                new Vector2(198f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary,
+                async () =>
+                {
+                    SetStatus(string.Empty);
+                    SetStatus(await _assembler.GenerateOrSpawnScenePropAsync(null, _localStoryOnly));
+                });
+            CreateDockButton(p, "ToggleRoamBtn", "演员自由走位", new Vector2(236f, 24f),
+                new Vector2(268f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary,
+                () => { bool on = _roam.ToggleFreeRoam(); SetStatus($"演员自由走位已{(on ? "开启" : "暂停")}"); });
+            CreateDockButton(p, "Enter1to1Btn", "进入 1:1 片场", new Vector2(0f, -58f),
+                new Vector2(780f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Primary,
                 () =>
                 {
                     var tabletop = FindAnyObjectByType<TabletopDirector>();
@@ -58,6 +71,21 @@ namespace ShotField.RuntimeUI
                     else tabletop.SwitchMode(TabletopDirector.ScaleMode.Immersive1to1);
                     SelectTab(2);
                 });
+            _pathToolsButton = CreateDockButton(p, "StagePathPointsBtn", "查看路径控制点",
+                new Vector2(256f, 88f), new Vector2(256f, SpatialUiKit.MinTouchHeight),
+                SpatialUiKit.Emphasis.Ghost, ShowStagePathPoints);
+            _pathToolsButton.gameObject.SetActive(false);
+        }
+
+        private void ShowStagePathPoints()
+        {
+            var path = ActorContextBubble.FindStagePath();
+            if (path == null || !ActorContextBubble.FocusPath(path))
+            {
+                SetStatus("当前舞台没有可用路径");
+                return;
+            }
+            Close();
         }
 
         private PicoSpeechService _speech;
@@ -78,6 +106,8 @@ namespace ShotField.RuntimeUI
         private void ShowTranscript(string words, bool final) => SetStatus(words);
         private void OnDestroy()
         {
+            UnbindCutawayLeak();
+            ReleaseScriptPicker();
             if (_speech == null) return;
             _speech.OnTranscriptionResult -= ShowTranscript;
             _speech.OnSpeechErrorNotice -= SetStatus;
@@ -92,22 +122,27 @@ namespace ShotField.RuntimeUI
         {
             EnsureControllers();
             RuntimeUiFactory.CreateTmpLabel(p, "PerfInfo",
-                "一键选景别，或展开 1/2/3 机位与变焦拍摄。", 20, new Vector2(0f, 108f), new Vector2(648f, 36f));
-            CreateDockButton(p, "PresetWide", "全景交代", new Vector2(-246f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(0)));
-            CreateDockButton(p, "PresetTwo", "双人对话", new Vector2(-82f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(1)));
-            CreateDockButton(p, "PresetClose", "紧张特写", new Vector2(82f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(2)));
-            CreateDockButton(p, "PresetFollow", "跟拍主角", new Vector2(246f, 62f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.ApplyShotPreset(3)));
-            CreateDockButton(p, "PossessBtn", "附身表演 / 停止", new Vector2(-160f, 10f), new Vector2(278f, 44f), null,
+                "选景别，或附身表演后拍下当前机位。", (int)SpatialUiKit.Caption, new Vector2(0f, 88f),
+                new Vector2(780f, 34f), SpatialUiKit.TextSecondary).alignment = TextAlignmentOptions.MidlineLeft;
+            CreateDockButton(p, "PresetWide", "全景交代", new Vector2(-294f, 24f),
+                new Vector2(186f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, () => SetStatus(_shooter.ApplyShotPreset(0)));
+            CreateDockButton(p, "PresetTwo", "双人对话", new Vector2(-98f, 24f),
+                new Vector2(186f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, () => SetStatus(_shooter.ApplyShotPreset(1)));
+            CreateDockButton(p, "PresetClose", "紧张特写", new Vector2(98f, 24f),
+                new Vector2(186f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, () => SetStatus(_shooter.ApplyShotPreset(2)));
+            CreateDockButton(p, "PresetFollow", "跟拍主角", new Vector2(294f, 24f),
+                new Vector2(186f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, () => SetStatus(_shooter.ApplyShotPreset(3)));
+            CreateDockButton(p, "PossessBtn", "附身表演 / 停止", new Vector2(-270f, -58f),
+                new Vector2(236f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary,
                 () => SetStatus(_perf.TogglePossessRecord()));
-            CreateDockButton(p, "CaptureTakeBtn", "拍下当前机位", new Vector2(160f, 10f), new Vector2(278f, 44f), TabActive,
+            CreateDockButton(p, "CaptureTakeBtn", "拍下当前机位", new Vector2(-22f, -58f),
+                new Vector2(236f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Primary,
                 () => SetStatus(CaptureDirectorShot()));
-            CreateDockButton(p, "Cam1Btn", "1号机位", new Vector2(-246f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(0)));
-            CreateDockButton(p, "Cam2Btn", "2号机位", new Vector2(-82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(1)));
-            CreateDockButton(p, "Cam3Btn", "3号机位", new Vector2(82f, -44f), new Vector2(148f, 38f), onClick: () => SetStatus(_shooter.SelectCameraSlot(2)));
-            CreateDockButton(p, "GridBtn", "监看与三分线", new Vector2(246f, -44f), new Vector2(148f, 38f), onClick: ToggleDirectorGrid);
-            // 实拍页主屏只留常用动作（Hick 定律）：拍法/焦距/景深/语音/复原空间收进二级「更多」。
-            _moreLabel = CreateDockButton(p, "MoreBtn", "更多", new Vector2(246f, -94f), new Vector2(148f, 38f), null, ToggleMoreSheet).GetComponentInChildren<TMP_Text>();
-            CreateDockButton(p, "RefinePoseBtn", "精修姿势", new Vector2(-82f, -94f), new Vector2(148f, 38f), onClick: TogglePoseSheet);
+            CreateDockButton(p, "RefinePoseBtn", "精修姿势", new Vector2(178f, -58f),
+                new Vector2(150f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, TogglePoseSheet);
+            _moreLabel = CreateDockButton(p, "MoreBtn", "更多", new Vector2(324f, -58f),
+                new Vector2(126f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, ToggleMoreSheet)
+                .GetComponentInChildren<TMP_Text>();
             BuildMoreSheet(p);
             BuildPoseSheet(p);
         }
@@ -115,21 +150,21 @@ namespace ShotField.RuntimeUI
         private void BuildPage4Timeline(Transform p)
         {
             RuntimeUiFactory.CreateTmpLabel(p, "TlInfo",
-                "在时间轴上查看镜头，可按顺序播放整段。", 24, new Vector2(0f, 65f), new Vector2(648f, 58f));
-            CreateDockButton(p, "OpenTlCardBtn", "打开／收起时间轴", new Vector2(-220f, -28f), new Vector2(214f, 48f), null,
+                "在时间轴上查看镜头，可按顺序播放整段。", (int)SpatialUiKit.Caption, new Vector2(0f, 88f),
+                new Vector2(780f, 34f), SpatialUiKit.TextSecondary).alignment = TextAlignmentOptions.MidlineLeft;
+            CreateDockButton(p, "OpenTlCardBtn", "打开专业剪辑台", new Vector2(-270f, -12f),
+                new Vector2(236f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary,
                 () =>
                 {
                     var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
-                    var card = workspace != null ? workspace.GetCard(ThreeCardWorkspace.TimelineId) : null;
-                    if (card == null) return;
-                    workspace.ToggleCard(ThreeCardWorkspace.TimelineId);
-                    var timeline = card.GetComponent<TimelineCardView>();
-                    SetStatus(TimelineStatusText(card.IsOpen, timeline));
-                    if (card.IsOpen) Close();
+                    if (workspace?.OpenPresentation(ThreeCardWorkspace.Presentation.Professional) != true)
+                        SetStatus("请先完成当前录制或移动操作");
                 });
-            CreateDockButton(p, "PlayTlBtn", "顺序播放镜头", new Vector2(0f, -28f), new Vector2(204f, 48f), TabActive,
-                onClick: () => { FindAnyObjectByType<DirectorTimeline>()?.Play(); SetStatus("正在串联播放时间轴"); });
-            CreateDockButton(p, "GoStep5Btn", "前往出片", new Vector2(220f, -28f), new Vector2(204f, 48f), null, () => SelectTab(4));
+            CreateDockButton(p, "PlayTlBtn", "顺序播放镜头", new Vector2(-14f, -12f),
+                new Vector2(236f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Primary,
+                () => { FindAnyObjectByType<DirectorTimeline>()?.Play(); SetStatus("正在串联播放时间轴"); });
+            CreateDockButton(p, "GoStep5Btn", "前往出片", new Vector2(242f, -12f),
+                new Vector2(216f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost, () => SelectTab(4));
         }
 
         private void BuildPage5Export(Transform p)
@@ -137,24 +172,19 @@ namespace ShotField.RuntimeUI
             EnsureControllers();
             var info = RuntimeUiFactory.CreateTmpLabel(p, "ExportInfo",
                 string.IsNullOrEmpty(ExportMessage) ? "导出 16:9 视频，或保存参考包继续创作。" : ExportMessage,
-                22, new Vector2(0f, 47f), new Vector2(648f, 67f));
-            CreateDockButton(p, "ExportVideoBtn", "导出 16:9 MP4", new Vector2(-220f, -70f), new Vector2(204f, 49f), TabActive,
+                (int)SpatialUiKit.Caption, new Vector2(0f, 88f), new Vector2(780f, 34f), SpatialUiKit.TextSecondary);
+            info.alignment = TextAlignmentOptions.MidlineLeft;
+            CreateDockButton(p, "ExportVideoBtn", "导出 16:9 MP4", new Vector2(-264f, -12f),
+                new Vector2(244f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Primary,
                 () => { Debug.Log("[UI-CLICK] ExportVideoBtn"); ExportDirectorVideo(info); });
-            CreateDockButton(p, "ExportLocalBtn", "导出镜头参考包", new Vector2(0f, -70f), new Vector2(204f, 49f), null,
+            CreateDockButton(p, "ExportLocalBtn", "导出镜头参考包", new Vector2(-4f, -12f),
+                new Vector2(244f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Secondary,
                 () => { ExportMessage = info.text = _export.ExportLocalReferencePackage(); SetStatus(""); });
-            CreateDockButton(p, "SubmitAiBtn", "交给 AI 生成", new Vector2(220f, -70f), new Vector2(204f, 49f),
-                onClick: async () => { SetStatus("正在连接生成服务…"); ExportMessage = info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(""); });
+            CreateDockButton(p, "SubmitAiBtn", "交给 AI 生成", new Vector2(252f, -12f),
+                new Vector2(228f, SpatialUiKit.MinTouchHeight), SpatialUiKit.Emphasis.Ghost,
+                async () => { SetStatus("正在连接生成服务…"); ExportMessage = info.text = await _export.SubmitOrPreviewSeedanceAsync(_assembler.ScenePrompt); SetStatus(""); });
         }
 
-        /// <summary>
-        /// B2：原文案用 VisibleTrackCount，而它只数行引用非空（BuildLayerTracks 恒建 5 行）→ 永远「5 轨」，
-        /// 按下去无论有没有内容都报成功。现改为真实段数 + 有内容行数，0 段直说未载入。
-        /// </summary>
-        private static string TimelineStatusText(bool open, TimelineCardView timeline)
-        {
-            if (!open || timeline == null) return "已收起时间轴";
-            if (timeline.ClipCount <= 0) return "时间轴未载入分镜";
-            return $"已展开 {timeline.ClipCount} 段 · 有内容 {timeline.TrackRowWithClipCount}/{timeline.ActiveTrackCount} 轨";
-        }
     }
 }
+

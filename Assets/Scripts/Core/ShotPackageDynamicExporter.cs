@@ -44,6 +44,8 @@ namespace ShotField.Core
                 float duration = shot.trajectory != null && shot.trajectory.totalDuration > 0f
                     ? shot.trajectory.totalDuration
                     : (shot.take != null && shot.take.duration > 0f ? shot.take.duration : 5.0f);
+                var cam = shot.camera ?? new ShotCameraState();
+                float normAspect = ShotCameraState.NormalizeAspect(cam.aspect);
 
                 var manifest = new DynamicPackageManifest
                 {
@@ -51,7 +53,7 @@ namespace ShotField.Core
                     revision = shot.revision,
                     exportedAt = DateTimeOffset.UtcNow.ToString("O"),
                     intent = shot.intent,
-                    aspect = shot.camera != null ? shot.camera.aspect : 1.7778f,
+                    aspect = normAspect,
                     duration = duration,
                     fps = safeFps,
                     frameCount = count
@@ -61,13 +63,12 @@ namespace ShotField.Core
                 ShotPackageExporter.AddTextEntry(archive, "passport.json", JsonUtility.ToJson(dto, true));
                 manifest.files.Add("passport.json");
 
-                string prompt = $"# Dynamic Shot Spec: {shot.shotId} rev{shot.revision}\n" +
-                                $"Duration: {duration:F1}s | FPS: {safeFps} | Frames: {count}\n" +
-                                $"Intent: {shot.intent}\n";
+                CameraTrajectory trajectory = EnsureNonEmptyTrajectory(shot.trajectory, cam, duration);
+                string prompt = ShotPackageDynamicPromptBuilder.Build(shot, trajectory, duration, safeFps, count);
                 ShotPackageExporter.AddTextEntry(archive, "generation_prompt.txt", prompt);
                 manifest.files.Add("generation_prompt.txt");
 
-                string trajJson = JsonUtility.ToJson(shot.trajectory ?? new CameraTrajectory(), true);
+                string trajJson = JsonUtility.ToJson(trajectory, true);
                 ShotPackageExporter.AddTextEntry(archive, "trajectory.json", trajJson);
                 manifest.files.Add("trajectory.json");
 
@@ -85,6 +86,19 @@ namespace ShotField.Core
                 manifest.files.Add("manifest.json");
             }
             return memoryStream.ToArray();
+        }
+
+        private static CameraTrajectory EnsureNonEmptyTrajectory(
+            CameraTrajectory existing,
+            ShotCameraState cam,
+            float duration)
+        {
+            if (existing != null && existing.Count > 0) return existing;
+            var seeded = new CameraTrajectory();
+            float endT = Mathf.Max(0.1f, duration);
+            seeded.AddPoint(0f, cam.position, cam.CameraRotation, cam.fieldOfView);
+            seeded.AddPoint(endT, cam.position, cam.CameraRotation, cam.fieldOfView);
+            return seeded;
         }
 
         public static string ExportDynamicPackageToFile(

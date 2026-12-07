@@ -16,6 +16,7 @@ namespace ShotField.RuntimeUI
 
         private void KeepControlsVisible()
         {
+            if (SyncReviewSuppression()) return;
             var camera = Camera.main;
             if (camera == null) return;
             if (_leftNav != null)
@@ -28,6 +29,18 @@ namespace ShotField.RuntimeUI
                 _controls.position += DirectorDockPanel.ViewportCorrection(camera, _controls.position, 0.20f, 0.64f);
         }
 
+        private bool SyncReviewSuppression()
+        {
+            bool reviewing = _cards != null && _cards.IsReviewing;
+            bool recording = _cards != null && _cards.IsRecordingFocus;
+            bool hideAll = reviewing || recording;
+            if (_controls != null && _controls.gameObject.activeSelf == hideAll)
+                _controls.gameObject.SetActive(!hideAll);
+            if (_leftNav != null && _leftNav.gameObject.activeSelf == hideAll)
+                _leftNav.gameObject.SetActive(!hideAll);
+            return reviewing;
+        }
+
         private void SetHubSuppressed(bool on)
         {
             if (_welcomeGroup == null) _welcomeGroup = gameObject.AddComponent<CanvasGroup>();
@@ -37,9 +50,10 @@ namespace ShotField.RuntimeUI
             _welcomeGroup.interactable = !on;
         }
 
-        /// <summary>工具卡只收起胶囊按钮。导航、工作台和设置仍可操作。</summary>
+        /// <summary>工具卡收起胶囊按钮；沉浸审片态同时压制胶囊与左侧导航。</summary>
         public void SetSuppressed(bool on)
         {
+            SyncReviewSuppression();
             if (_group == null)
             {
                 if (_controls == null) return;
@@ -49,6 +63,11 @@ namespace ShotField.RuntimeUI
             _group.blocksRaycasts = false;
             _group.interactable = false;
             if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
+            if (!_controls.gameObject.activeInHierarchy)
+            {
+                _group.alpha = on ? 0f : 1f;
+                return;
+            }
             _fadeRoutine = StartCoroutine(FadeGroup(on ? 0f : 1f));
         }
 

@@ -14,7 +14,7 @@ namespace ShotField.Import
     /// ② takePersistableUriPermission 持久化 URI 授权；
     /// ③ 选择结果经 UnityPlayer.UnitySendMessage 回传 Unity。</para>
     /// <para>本桥接负责「URI → 沙盒本地文件」；回传接收端见 <see cref="ScriptImportReceiver"/>。</para>
-    /// <para>待 APK 接线（pending-APK，不在本层内造）：宿主 Activity 在 onActivityResult 中
+    /// <para>宿主 Activity 在 onActivityResult 中
     /// 转发到 ShotFieldScriptPicker.handleActivityResult；场景内建名为
     /// <see cref="PickerGameObject"/> 的 GameObject 并挂上 ScriptImportReceiver。</para>
     /// </summary>
@@ -30,14 +30,15 @@ namespace ShotField.Import
         /// <summary>
         /// 把选中的文件（Editor 下为本地路径，Android 下为 content:// URI）复制进沙盒，返回可被导入器读取的本地路径。
         /// </summary>
-        public static bool TryCopyToSandbox(string uriOrPath, out string sandboxPath, out string reason)
+        public static bool TryCopyToSandbox(string uriOrPath, out string sandboxPath, out string reason,
+            string displayName = null)
         {
             sandboxPath = string.Empty;
             reason = string.Empty;
 
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (IsContentUri(uriOrPath))
-                return CopyContentUri(uriOrPath, out sandboxPath, out reason);
+                return CopyContentUri(uriOrPath, displayName, out sandboxPath, out reason);
 
             sandboxPath = uriOrPath;
             return true;
@@ -84,83 +85,67 @@ namespace ShotField.Import
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-        private static bool CopyContentUri(string uri, out string sandboxPath, out string reason)
+
+        private static bool CopyContentUri(string uri, string displayName, out string sandboxPath, out string reason)
         {
             sandboxPath = string.Empty;
             reason = string.Empty;
-            AndroidJavaObject resolver = null;
-            AndroidJavaObject inputStream = null;
-
             try
             {
                 using var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
-                if (activity == null)
-                {
-                    reason = "Android 当前 Activity 为空，无法访问 ContentResolver。";
-                    return false;
-                }
+                if (activity == null) throw new IOException("Android Activity 暂不可用");
 
-                resolver = activity.Call<AndroidJavaObject>("getContentResolver");
-                if (resolver == null)
-                {
-                    reason = "ContentResolver 为空。";
-                    return false;
-                }
+                using var uriType = new AndroidJavaClass("android.net.Uri");
+                using var parsedUri = uriType.CallStatic<AndroidJavaObject>("parse", uri);
+                using var resolver = activity.Call<AndroidJavaObject>("getContentResolver");
+                using var input = resolver.Call<AndroidJavaObject>("openInputStream", parsedUri);
+                if (input == null) throw new IOException("系统未返回可读文件流");
 
-                // C# string 由 JNI 自动 marshal 为 jstring，无需手工包 Java 对象。
-                inputStream = resolver.Call<AndroidJavaObject>("openInputStream", uri);
-                if (inputStream == null)
-                {
-                    reason = "openInputStream 返回空，URI 不可读或未授权。";
-                    return false;
-                }
-
+                using var bytes = new MemoryStream();
+                CopyToMemory(input, bytes);
+                string extension = Path.GetExtension(displayName ?? string.Empty).ToLowerInvariant();
+                if (extension != ".txt" && extension != ".md" && extension != ".docx" && extension != ".pdf")
+                    throw new IOException("文件没有可识别的剧本格式");
                 string folder = Path.Combine(Application.persistentDataPath, ImportFolder);
                 Directory.CreateDirectory(folder);
-                string fileName = SanitizeFileName(uri);
-                sandboxPath = Path.Combine(folder, fileName);
-
-                CopyStreamToFile(inputStream, sandboxPath);
+                string path = Path.Combine(folder, Guid.NewGuid().ToString("N") + extension);
+                using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                bytes.WriteTo(file);
+                sandboxPath = path;
                 return true;
             }
             catch (Exception ex)
             {
-                reason = $"SAF 复制进沙盒失败：{ex.Message}";
+                reason = $"SAF 文件导入失败：{ex.Message}";
                 return false;
             }
-            finally
-            {
-                inputStream?.Dispose();
-                resolver?.Dispose();
-            }
         }
 
-        private static void CopyStreamToFile(AndroidJavaObject inputStream, string destination)
+        private static void CopyToMemory(AndroidJavaObject input, MemoryStream destination)
         {
-            var buffer = new byte[8192];
-            using var fs = new FileStream(destination, FileMode.Create, FileAccess.Write);
-            while (true)
+            const int capacity = 8192;
+            var managed = new byte[capacity];
+            using var channels = new AndroidJavaClass("java.nio.channels.Channels");
+            using var channel = channels.CallStatic<AndroidJavaObject>("newChannel", input);
+            using var bufferType = new AndroidJavaClass("java.nio.ByteBuffer");
+            using var buffer = bufferType.CallStatic<AndroidJavaObject>("allocate", capacity);
+            try
             {
-                int read = inputStream.Call<int>("read", buffer);
-                if (read <= 0) break;
-                fs.Write(buffer, 0, read);
+                while (true)
+                {
+                    int read = channel.Call<int>("read", buffer);
+                    if (read < 0) break;
+                    if (read == 0) throw new IOException("文件流没有返回内容");
+                    if (destination.Length + read > ScriptImporterRouter.MaxFileBytes)
+                        throw new IOException("文件超过 25 MB");
+                    var javaBytes = buffer.Call<sbyte[]>("array");
+                    Buffer.BlockCopy(javaBytes, 0, managed, 0, read);
+                    destination.Write(managed, 0, read);
+                    using var cleared = buffer.Call<AndroidJavaObject>("clear");
+                }
             }
-        }
-
-        private static string SanitizeFileName(string uri)
-        {
-            string segment = uri;
-            int slash = uri.LastIndexOf('/');
-            if (slash >= 0) segment = uri.Substring(slash + 1);
-            if (string.IsNullOrWhiteSpace(segment)) segment = "imported_script";
-
-            var chars = segment.ToCharArray();
-            for (int i = 0; i < chars.Length; i++)
-            {
-                if (Array.IndexOf(Path.GetInvalidFileNameChars(), chars[i]) >= 0) chars[i] = '_';
-            }
-            return new string(chars);
+            finally { channel.Call("close"); }
         }
 #endif
     }
