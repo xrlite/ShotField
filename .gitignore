@@ -136,3 +136,9 @@ Assets/Scripts/Editor/Sc01ShellMaterialPatch.cs*
 # Unity MCP / 自动化测试临时截图（二进制不进公开仓库）
 /_evidence/
 /DataStore/
+
+# SP01 MVP 程序化烘培贴图（由 SpatialMvpBuilder 每次重建，二进制不入库；.mat 保留）
+/Assets/Art/SpatialMVP/*.png
+
+# 旧 Library 备份目录（大体积 + 超长路径，收不进索引，绝不入库）
+/Library_old_*/
