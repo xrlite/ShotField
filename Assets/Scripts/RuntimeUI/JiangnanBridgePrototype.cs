@@ -48,6 +48,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (Enabled && _instance == null) new GameObject("JiangnanBridgePrototype").AddComponent<JiangnanBridgePrototype>();
         }
 

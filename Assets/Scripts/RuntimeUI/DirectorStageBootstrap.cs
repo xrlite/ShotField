@@ -22,6 +22,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (Object.FindAnyObjectByType<DirectorStageBootstrap>(FindObjectsInactive.Include) != null) return;
             var go = new GameObject("[DirectorStageBootstrap]");
             go.AddComponent<DirectorStageBootstrap>();

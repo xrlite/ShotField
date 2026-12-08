@@ -39,6 +39,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             var director = Object.FindAnyObjectByType<TabletopDirector>(FindObjectsInactive.Include);
             if (director == null || director.tabletopProxyRoot == null) return;
             var root = director.tabletopProxyRoot;

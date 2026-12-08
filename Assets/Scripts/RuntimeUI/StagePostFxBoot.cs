@@ -27,6 +27,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             var cam = Camera.main;
             if (cam == null) { Debug.LogWarning("[StagePostFx] 找不到主相机，跳过。"); return; }
 

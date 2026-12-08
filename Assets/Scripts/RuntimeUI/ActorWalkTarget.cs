@@ -29,6 +29,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void BindTableSurface()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             var table = FindAnyObjectByType<TabletopDirector>();
             var top = GameObject.Find("Table_Inset");
             if (table == null || top == null) return;

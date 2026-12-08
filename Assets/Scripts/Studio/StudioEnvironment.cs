@@ -50,6 +50,7 @@ namespace ShotField.Studio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("SP01")) return;
             if (Instance != null) return;
             var existing = FindAnyObjectByType<StudioEnvironment>(FindObjectsInactive.Include);
             if (existing != null) { Instance = existing; return; }

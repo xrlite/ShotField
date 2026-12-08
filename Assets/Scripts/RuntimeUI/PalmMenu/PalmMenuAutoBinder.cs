@@ -27,6 +27,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (FindAnyObjectByType<PalmMenuAutoBinder>() != null) return;
 
             // 场景里 PalmMenuController 是零实例时，Bind() 会直接 return，

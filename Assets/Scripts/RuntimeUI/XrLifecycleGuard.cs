@@ -13,6 +13,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (FindAnyObjectByType<XrLifecycleGuard>(FindObjectsInactive.Include) != null) return;
             var go = new GameObject("[XrLifecycleGuard]");
             DontDestroyOnLoad(go);

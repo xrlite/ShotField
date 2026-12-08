@@ -23,6 +23,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             EditorCameraFallback.Ensure();
             // P0-2：ACTION_SEND 接收器过去只被 Editor 的 PlatformServicesVerifier 临时 new 出来，
             // 运行场景里从未存在，外部剧本永远进不来（2026-12-04 Editor Run 实测 receiver=False）。

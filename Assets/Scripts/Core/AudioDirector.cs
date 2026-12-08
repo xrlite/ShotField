@@ -25,6 +25,7 @@ namespace ShotField.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (_instance == null) new GameObject("AudioDirector").AddComponent<AudioDirector>();
         }
 

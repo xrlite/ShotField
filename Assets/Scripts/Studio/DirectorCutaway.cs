@@ -55,7 +55,7 @@ namespace ShotField.Studio
         private Component _cachedTabletop, _cachedShotLib;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Boot() => EnsureInstance();
+        private static void Boot() { if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("SP01")) return; EnsureInstance(); }
 
         public static DirectorCutaway EnsureInstance()
         {

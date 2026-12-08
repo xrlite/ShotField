@@ -23,6 +23,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (FindAnyObjectByType<ActorContextBubble>(FindObjectsInactive.Include) != null) return;
             var go = new GameObject("[ActorContextBubble]");
             go.AddComponent<ActorContextBubble>();

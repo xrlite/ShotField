@@ -19,6 +19,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Apply()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             var interactables = Object.FindObjectsByType<XRSimpleInteractable>(
                 FindObjectsInactive.Include);
 

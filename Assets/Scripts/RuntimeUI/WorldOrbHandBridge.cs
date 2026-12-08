@@ -45,6 +45,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (Instance != null) return;
             Instance = new GameObject("[WorldOrbBridge]").AddComponent<WorldOrbHandBridge>();
         }

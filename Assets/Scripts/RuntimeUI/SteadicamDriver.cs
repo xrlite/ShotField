@@ -43,6 +43,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (Object.FindAnyObjectByType<SteadicamDriver>(FindObjectsInactive.Include) != null) return;
 
             // Director 在沙盘态是 inactive，GameObject.Find 找不到它；

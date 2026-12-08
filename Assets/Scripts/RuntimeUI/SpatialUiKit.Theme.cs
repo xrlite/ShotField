@@ -129,6 +129,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void HookStudio()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             if (_hooked) return;
             _hooked = true;
             ShotField.Studio.StudioEnvironment.Changed += t => { if (t != null) ApplyMode(t.IsDark); };

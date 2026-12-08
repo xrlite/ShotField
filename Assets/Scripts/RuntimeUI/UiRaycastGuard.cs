@@ -27,7 +27,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
-            if (_instance != null) return;
+            if (_instance != null || ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             var go = new GameObject("[ShotField] UiRaycastGuard");
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<UiRaycastGuard>();

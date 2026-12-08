@@ -37,6 +37,7 @@ namespace ShotField.RuntimeUI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (ShotField.Core.SpatialSceneGate.IsSpatialScene()) return;
             EditorCameraFallback.Ensure();
             if (PlayerPrefs.GetInt(SeenKey, 0) == 1) return;
             if (FindAnyObjectByType<FirstRunOperationCard>(FindObjectsInactive.Include) != null) return;
