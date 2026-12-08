@@ -29,7 +29,7 @@ namespace ShotField.EditorTools
         internal static GameObject BuildIntoScene()
         {
             var root = new GameObject("SC01_Blockout");
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (!PlayerSettings.GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Android)
                     .Contains("ENABLE_PICO_OPENXR_SDK"))
                 root.AddComponent<ByteDance.PICO.XR.PXR_Manager>();

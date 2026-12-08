@@ -1,8 +1,4 @@
 using System.Collections;
-using ByteDance.PICO.OpenXR;
-#if !ENABLE_PICO_OPENXR_SDK
-using ByteDance.PICO.XR;
-#endif
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -56,9 +52,10 @@ namespace ShotField.RuntimeUI
 
         public void ApplyWarmPassthroughOnce()
         {
-            if (_passthroughApplied || Application.isEditor || !PassthroughFeature.isExtensionEnable) return;
+            // Spatial（PICO OS 6）：透视由系统空间容器合成，应用层不再接管 VST 样式。
+            if (_passthroughApplied || Application.isEditor) return;
             _passthroughApplied = true;
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             var lut = new Color[256];
             for (int i = 0; i < lut.Length; i++)
             {

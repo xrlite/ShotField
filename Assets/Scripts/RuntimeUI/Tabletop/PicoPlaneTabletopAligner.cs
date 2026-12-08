@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
 using ByteDance.PICO.XR;
 #endif
 using UnityEngine;
@@ -50,7 +50,7 @@ namespace ShotField.RuntimeUI
 
         private void OnEnable()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (!Application.isEditor)
             {
                 try { PXR_Manager.PlaneDetectionDataUpdated += OnPlanesUpdated; }
@@ -61,7 +61,7 @@ namespace ShotField.RuntimeUI
 
         private void OnDisable()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (!Application.isEditor)
             {
                 try { PXR_Manager.PlaneDetectionDataUpdated -= OnPlanesUpdated; }
@@ -72,7 +72,7 @@ namespace ShotField.RuntimeUI
 
         private void Start()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -87,7 +87,7 @@ namespace ShotField.RuntimeUI
             if (!_hasDetectedPlane) ApplyFallback();
         }
 
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
         private void OnPlanesUpdated(List<PxrPlaneData> planes)
         {
             if (planes == null || planes.Count == 0 || isLocked) return;

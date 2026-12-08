@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-#if !UNITY_EDITOR && (ENABLE_PICO_XR_SDK || ENABLE_PICO_OPENXR_SDK)
+#if SHOTFIELD_LEGACY_PXR
 using ByteDance.PICO.XR;
 #endif
 
@@ -41,7 +41,7 @@ namespace ShotField.RuntimeUI
                 return;
             }
 
-#if !UNITY_EDITOR && (ENABLE_PICO_XR_SDK || ENABLE_PICO_OPENXR_SDK)
+#if SHOTFIELD_LEGACY_PXR
             if (_enableMotionTracker) InitMotionTrackerHardware();
             if (_enableHandTracking) InitHandTrackingHardware();
             if (_enableEyeTracking) InitEyeTrackingHardware();
@@ -50,7 +50,7 @@ namespace ShotField.RuntimeUI
 #endif
         }
 
-#if !UNITY_EDITOR && (ENABLE_PICO_XR_SDK || ENABLE_PICO_OPENXR_SDK)
+#if SHOTFIELD_LEGACY_PXR
         private void InitMotionTrackerHardware()
         {
             try

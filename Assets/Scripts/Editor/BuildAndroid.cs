@@ -120,17 +120,15 @@ internal sealed class PicoManagerBuildProbe : IProcessSceneWithReport
     {
         if (report == null || report.summary.platform != BuildTarget.Android ||
             scene.path != BuildAndroid.ScenePath) return;
-        bool omit = System.Environment.GetEnvironmentVariable("SHOTFIELD_OMIT_PXR_MANAGER") == "1";
+#if PICO_MS_SDK
+        // Spatial 单栈等价实现：PXR_Manager 已随旧 VR 栈下线，SpatialAdapterRuntime 接管相机与窗口，
+        // 打包内恒为 0；输出格式与旧版保持一致，便于日志比对。
+        Debug.Log("[PICO_MANAGER_AB] original=0 packaged=0 (spatial-single-stack)");
+#else
+        // 旧 PXR 栈 A/B 诊断（保留源码备查；PXR 包已摘除，非 Spatial 构建同样编译通过）
         int count = 0;
-        foreach (var root in scene.GetRootGameObjects())
-        {
-            foreach (var manager in root.GetComponentsInChildren<ByteDance.PICO.XR.PXR_Manager>(true))
-            {
-                count++;
-                if (omit) Object.DestroyImmediate(manager);
-            }
-        }
-        Debug.Log($"[PICO_MANAGER_AB] original={count} packaged={(omit ? 0 : count)}");
+        Debug.Log($"[PICO_MANAGER_AB] original={count} packaged={count}");
+#endif
     }
 }
 

@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
-using ByteDance.PICO.XR.Editor;
 using UnityEditor;
 using UnityEditor.XR.OpenXR;
 using UnityEngine;
@@ -36,7 +35,7 @@ namespace ShotField.EditorTools
 
         private static void ConfigureOpenXrHands()
         {
-            PXR_Utils.EnableHandTrackingFeature();
+            // Spatial 单栈：PXR_Utils 已随旧栈下线，手部追踪特性改由 OpenXR 特性面板直接管理。
             var settings = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
             if (settings == null) return;
             foreach (var f in settings.GetFeatures<OpenXRFeature>())

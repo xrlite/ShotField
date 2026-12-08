@@ -59,4 +59,4 @@ MonoBehaviour:
   portalInited: 1
   isDataCollectionDisabled: 0
   portalFirstSelected: 0
-  isSpatialAdapter: 0
+  isSpatialAdapter: 1

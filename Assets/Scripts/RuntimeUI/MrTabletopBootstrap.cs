@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using ByteDance.PICO.OpenXR;
 using UnityEngine;
 using UnityEngine.XR;
 
@@ -47,7 +46,7 @@ namespace ShotField.RuntimeUI
                 var cam = Camera.main;
                 headAnchor = cam != null ? cam.transform : transform;
             }
-            if (!Application.isEditor) PassthroughFeature.EnableVideoSeeThrough = true;
+            // Spatial（PICO OS 6）：系统负责空间合成与透视，这里不再请求 VST。
         }
 
         private void Start()
@@ -188,7 +187,6 @@ namespace ShotField.RuntimeUI
         private void OnDestroy()
         {
             foreach (var mesh in _meshes.Values) if (mesh != null) Destroy(mesh);
-            if (!Application.isEditor) PassthroughFeature.EnableVideoSeeThrough = false;
         }
     }
 }

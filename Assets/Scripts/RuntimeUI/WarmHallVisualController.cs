@@ -1,7 +1,3 @@
-using ByteDance.PICO.OpenXR;
-#if !ENABLE_PICO_OPENXR_SDK
-using ByteDance.PICO.XR;
-#endif
 using ShotField.Studio;
 using UnityEngine;
 
@@ -44,14 +40,11 @@ namespace ShotField.RuntimeUI
             _useHallFog = hallEnvironment != null && hallEnvironment.GetComponentInChildren<HallAtmosphere>(true) != null;
             _hallLights = GetComponentsInChildren<Light>(true);
             _authoredLightsEnabled = System.Array.ConvertAll(_hallLights, light => light.enabled);
+            // Spatial（PICO OS 6）：透视由系统空间容器合成，应用层不再接管 VST 开关，
+            // 暖厅作为纯虚拟场景常驻；IsAnyVstPassthroughActive 保持 false。
             if (!Application.isEditor)
             {
-                // 动态判定 VST：若模拟器无 VST 扩展，isExtensionEnable 为 false，自动退回暖厅。
-                bool vst = usePassthroughState && PassthroughFeature.isExtensionEnable;
-                PassthroughFeature.EnableVideoSeeThrough = vst;
-#if !ENABLE_PICO_OPENXR_SDK
-                PXR_Manager.EnableVideoSeeThrough = vst;
-#endif
+                IsVstPassthroughActive = false;
             }
             HideLegacyStage();
             EnsureRimLight();
@@ -97,8 +90,8 @@ namespace ShotField.RuntimeUI
                     transform.position = new Vector3(tx, p.y, tz);
             }
 
-            bool requested = usePassthroughState && !Application.isEditor && PassthroughFeature.EnableVideoSeeThrough;
-            bool extensionReady = !Application.isEditor && PassthroughFeature.isExtensionEnable;
+            bool requested = false;
+            bool extensionReady = false;
             // 模拟器上扩展虽 ready 但系统 VST 色流 disabled，回退虚拟工作室；真机一字不动。
             bool passthrough = requested && extensionReady && !XrEmulatorHeightCompensator.IsEmulator;
             IsVstPassthroughActive = passthrough;

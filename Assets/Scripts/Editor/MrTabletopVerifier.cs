@@ -1,3 +1,4 @@
+#if SHOTFIELD_LEGACY_PXR   // Spatial 单栈：旧 OpenXR PassthroughFeature 门禁停用，保留源码备查
 #if UNITY_EDITOR
 using ByteDance.PICO.OpenXR;
 using ShotField.RuntimeUI;
@@ -42,4 +43,6 @@ namespace ShotField.EditorTools
         }
     }
 }
+#endif
+
 #endif

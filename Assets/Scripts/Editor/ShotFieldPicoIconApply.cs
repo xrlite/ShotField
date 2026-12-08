@@ -1,3 +1,4 @@
+#if SHOTFIELD_LEGACY_PXR   // Spatial 单栈：PICO IconConfigurator 属于 PXR 旧栈，暂停编译
 using System.Collections.Generic;
 using System.IO;
 using System.Xml.Linq;
@@ -129,3 +130,5 @@ namespace ShotField.EditorTools
         }
     }
 }
+
+#endif

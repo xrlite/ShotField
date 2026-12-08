@@ -1,11 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-#if ENABLE_PICO_OPENXR_SDK
-using ByteDance.PICO.OpenXR;
-#else
-using ByteDance.PICO.XR;
-#endif
 using UnityEngine;
 
 namespace ShotField.RuntimeUI
@@ -31,7 +26,7 @@ namespace ShotField.RuntimeUI
         public string PlaneProviderState { get; private set; } = "pending";
         public int PlaneCount { get; private set; }
 
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
         private ulong _anchorHandle;
 #endif
         private Guid _anchorUuid = Guid.Empty;
@@ -46,21 +41,21 @@ namespace ShotField.RuntimeUI
 
         private void OnEnable()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (!Application.isEditor) PXR_Manager.PlaneDetectionDataUpdated += OnPlanes;
 #endif
         }
 
         private void OnDisable()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (!Application.isEditor) PXR_Manager.PlaneDetectionDataUpdated -= OnPlanes;
 #endif
         }
 
         private void EnablePassthrough()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (Application.isEditor) { VstState = "editor"; return; }
             try
             {
@@ -75,27 +70,20 @@ namespace ShotField.RuntimeUI
                 Debug.LogWarning("[MR-SPIKE] PXR VST route failed: " + ex.Message);
             }
 #else
-            if (!Application.isEditor && PassthroughFeature.isExtensionEnable)
-            {
-                PassthroughFeature.EnableVideoSeeThrough = true;
-                VstState = "openxr-enabled";
-            }
-            else
-            {
-                VstState = Application.isEditor ? "openxr-editor" : "openxr-no-vst-ext";
-            }
-            Debug.Log("[MR-SPIKE] OpenXR mode: VST=" + VstState);
+            // Spatial 单栈：无 PassthroughFeature，透视由 OS 6 空间容器合成，这里不再申请 VST。
+            VstState = Application.isEditor ? "spatial-editor" : "spatial-system-passthrough";
+            Debug.Log("[MR-SPIKE] Spatial mode: VST=" + VstState);
 #endif
         }
 
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
         private static void OnVstStatus(PxrVstStatus status) =>
             Debug.Log("[MR-SPIKE] VST status=" + status);
 #endif
 
         private async Task RunAnchorFlow()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (Application.isEditor) { AnchorProviderState = "editor"; await Task.CompletedTask; return; }
             var started = await PXR_MixedReality.StartSenseDataProvider(PxrSenseDataProviderType.SpatialAnchor);
             AnchorProviderState = started.ToString();
@@ -127,7 +115,7 @@ namespace ShotField.RuntimeUI
 #endif
         }
 
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
         private void LocateTick()
         {
             if (PXR_MixedReality.LocateAnchor(_anchorHandle, out var p, out var q) == PxrResult.SUCCESS)
@@ -145,7 +133,7 @@ namespace ShotField.RuntimeUI
 
         private async Task ProbePlaneDetection()
         {
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
             if (Application.isEditor) { PlaneProviderState = "editor"; await Task.CompletedTask; return; }
             var started = await PXR_MixedReality.StartSenseDataProvider(PxrSenseDataProviderType.PlaneDetection);
             PXR_MixedReality.GetSenseDataProviderState(PxrSenseDataProviderType.PlaneDetection, out var state);
@@ -160,7 +148,7 @@ namespace ShotField.RuntimeUI
 #endif
         }
 
-#if !ENABLE_PICO_OPENXR_SDK
+#if SHOTFIELD_LEGACY_PXR
         private void OnPlanes(List<PxrPlaneData> planes)
         {
             if (planes != null) PlaneCount += planes.Count;

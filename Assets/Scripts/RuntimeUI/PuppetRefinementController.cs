@@ -34,12 +34,8 @@ namespace ShotField.RuntimeUI
             var devices = new List<UnityEngine.XR.InputDevice>();
             UnityEngine.XR.InputDevices.GetDevices(devices);
             bool eyeData = devices.Exists(d => d.isValid && d.TryGetFeatureValue(UnityEngine.XR.CommonUsages.eyesData, out _));
-#if ENABLE_PICO_OPENXR_SDK
-            bool bodyFeature = Application.isEditor || ByteDance.PICO.OpenXR.BodyTrackingFeature.isEnable;
-            bool passthroughFeature = Application.isEditor || ByteDance.PICO.OpenXR.PassthroughFeature.isExtensionEnable;
-#else
+            // Spatial 单栈：PXR 的身体追踪 / VST 扩展已下线，这里如实返回 false。
             bool bodyFeature = false, passthroughFeature = false;
-#endif
             return $"xrHands={subsystems.Count > 0}(run={handRunning}) eyesData={eyeData} picoBody={bodyFeature} picoVst={passthroughFeature}";
         }
 
