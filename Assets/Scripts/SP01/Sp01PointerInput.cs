@@ -19,7 +19,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01PointerInput : MonoBehaviour
+    public sealed partial class Sp01PointerInput : MonoBehaviour
     {
         [Tooltip("射线用的相机；留空取 Camera.main")]
         public Camera rayCamera;
@@ -27,6 +27,8 @@ namespace ShotField.SP01
         public float maxRayDistance = 8f;
         [Tooltip("启动后自动套用 sp01_layout.json 里保存的摆位")]
         public bool applySavedOnStart = true;
+        [Tooltip("由 Sp01SpatialChannel 接管后，本组件的鼠标/触摸通道不再自己跑")]
+        public bool spatialDriven;
 
         Sp01Piece m_Dragging;
         Vector3 m_GrabOffset;
@@ -53,8 +55,10 @@ namespace ShotField.SP01
         void Start()
         {
             if (!applySavedOnStart) return;
-            // 有 Sp01World 时由它的 Start 统一套用（物件在 Awake 生成完才套得上），这里不重复。
-            if (GetComponent<Sp01World>() != null) return;
+            // 世界由 Sp01World 运行时生成时，由它的 Start 统一套用（物件生成完才套得上），这里不重复。
+            // 世界已在场景里静态摆好（buildOnAwake=false）时，就必须由这里套用。
+            var world = GetComponent<Sp01World>();
+            if (world != null && world.buildOnAwake) return;
             ApplySaved();
         }
 
@@ -79,6 +83,8 @@ namespace ShotField.SP01
         void Update()
         {
 #if ENABLE_INPUT_SYSTEM
+            // 设备端由 Sp01SpatialChannel 走官方 SpatialInputSupport，本通道让位，避免双触发。
+            if (spatialDriven) return;
             if (Touch.activeTouches.Count > 0) HandleTouch();
             else HandleMouse();
 #endif

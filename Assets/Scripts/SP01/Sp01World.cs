@@ -82,11 +82,21 @@ namespace ShotField.SP01
             mGround = Make("SP01_Ground", new Color(0.70f, 0.68f, 0.64f), 0.0f, 0.12f);
         }
 
+        // 按设备端真实激活管线选 shader：打包后 Quality 档位未必继承 URP，硬找 URP/Lit 会在 Built-in 下变洋红。
+        static Shader ResolveShader()
+        {
+            var urp = GraphicsSettings.currentRenderPipeline != null;
+            var s = urp ? Shader.Find("Universal Render Pipeline/Lit") : null;
+            if (s != null && s.isSupported) return s;
+            s = Shader.Find("Standard");
+            if (s != null && s.isSupported) return s;
+            s = Shader.Find("Universal Render Pipeline/Unlit");
+            return s != null && s.isSupported ? s : Shader.Find("Sprites/Default");
+        }
+
         static Material Make(string name, Color baseColor, float metallic, float smoothness)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Standard");
+            var shader = ResolveShader();
 
             var m = new Material(shader) { name = name };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", baseColor);

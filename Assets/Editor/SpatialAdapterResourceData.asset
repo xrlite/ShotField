@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 686286754, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: SpatialAdapterResourceData
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterResourceData
+  SpatialEngineBundlePath: 
+  PrefabLookUps: []
+  TextureLookUps: []
+  MaterialLookUps:
+  - resource: {fileID: 2100000, guid: 0239b7eadbd19c84592df0185a272934, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseTop.mat.glb
+  - resource: {fileID: 2100000, guid: ddeb0a7b6f0a34940b37ccf1489cd6be, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CoveLight.mat.glb
+  - resource: {fileID: 2100000, guid: 877f1b4438197f341bc95cc431c71d41, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseSide.mat.glb
+  - resource: {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+    path: SpatialAdapterExport\Packages\com.unity.render-pipelines.universal\Runtime\Materials\Lit.mat.glb
+  - resource: {fileID: 2100000, guid: 95b6bfab9d417f64b910efa2b4ba6052, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_Exhibit.mat.glb
+  - resource: {fileID: 2100000, guid: d62f04d6c03e17b42a71062d09a075d6, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_FloorGlow.mat.glb
+  - resource: {fileID: 2100000, guid: a4f9e0cccbd6c364d96cc0aff3f237d5, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_WallGlow.mat.glb
+  - resource: {fileID: 2100000, guid: 240663d9fda15eb499d6e1994af39ff2, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitTop.mat.glb
+  - resource: {fileID: 2100000, guid: 85052a12e15f4994e8cd65fc71970a27, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseSideV.mat.glb
+  - resource: {fileID: 2100000, guid: 2e6e3b5af50aa554e9818c958073898f, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvFloorGrad.mat.glb
+  - resource: {fileID: 2100000, guid: d54c47067671df047beaa99a765af8af, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseBack.mat.glb
+  - resource: {fileID: 2100000, guid: 3a33f68fe92997f4ba6147c73d8fb3ce, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_Floor.mat.glb
+  - resource: {fileID: 2100000, guid: 831cde94efde5a545a800defe636ef5d, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitShadow.mat.glb
+  - resource: {fileID: 2100000, guid: 1819015fb47ff0d4493b09476742e30b, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvSky.mat.glb
+  - resource: {fileID: 2100000, guid: 5f8af8c19373e854390f49f8308a3dea, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_PanelGlass.mat.glb
+  - resource: {fileID: 2100000, guid: fec616894c3781446ab37388ee76366c, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvCeil.mat.glb
+  - resource: {fileID: -742784433140217584, guid: 661c0f95e5515764a80f2e64a4988000, type: 2}
+    path: SpatialAdapterExport\Assets\Resources\Fonts\ShotFieldSansSC SDF.asset.glb
+  - resource: {fileID: 2100000, guid: 1a834620ccdf12640bed1beea6e6f88a, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ContactShadow.mat.glb
+  - resource: {fileID: 2100000, guid: 97d29e907ec44f446ad443e93c6a2fb8, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_GoldLine.mat.glb
+  - resource: {fileID: 2100000, guid: 1ce89f426129e1c4789f11f2110550ab, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitV.mat.glb
+  - resource: {fileID: 2100000, guid: 8c909e67c1856d546a54181d647205e9, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseTopV.mat.glb
+  - resource: {fileID: 2100000, guid: 921f80a70dabf3c4483c82b99b7158c3, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseBackV.mat.glb
+  - resource: {fileID: 2100000, guid: dcd273c14dfd48c49bed3ed1c2fcad7c, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvWallSide.mat.glb
+  - resource: {fileID: 2100000, guid: ea629eb82edd61f4e8d94210196fe1e8, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseFrontV.mat.glb
+  - resource: {fileID: 2100000, guid: e6d272b090bfe3a40af868609b1961c9, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_5.mat.glb
+  - resource: {fileID: 2100000, guid: 80150c0b6698f6946a86bdbf9e7fc8f5, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_2.mat.glb
+  - resource: {fileID: 2100000, guid: 2872ba373207abe44b59f0c468a4cce9, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_6.mat.glb
+  - resource: {fileID: 2100000, guid: a0f1e7cf38784354fb89271761908b4d, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_4.mat.glb
+  - resource: {fileID: 2100000, guid: fcf570f296301b946bbbb3f7abacae15, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_1.mat.glb
+  - resource: {fileID: 2100000, guid: f86dfd29af46a4144828fca966cfdb65, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_3.mat.glb
+  - resource: {fileID: 2100000, guid: 0b9c87904c79f7e4f90b711be53bf646, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_0.mat.glb
+  - resource: {fileID: 2100000, guid: 65d52608fad31b24cb3522a4a5e0e9a9, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_1.mat.glb
+  - resource: {fileID: 2100000, guid: f7df3b1d3fb44e044bff889a34cfeb71, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_2.mat.glb
+  - resource: {fileID: 2100000, guid: a3765cf52a650f04dbf421db1809329d, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_3.mat.glb
+  - resource: {fileID: 2100000, guid: c709ba39558df9c49a6a7687aa5058f8, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_5.mat.glb
+  - resource: {fileID: 2100000, guid: cf3df8a1a3072f643a2bd76a544e50b4, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_0.mat.glb
+  - resource: {fileID: 2100000, guid: 64c30fd4cfdf7b4429764f923d9cd238, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_4.mat.glb
+  - resource: {fileID: 2100000, guid: 1159736b8c8b9354ca483285bb724c58, type: 2}
+    path: SpatialAdapterExport\Assets\Art\Studio\Baked\DaylightV02\DaylightV02_6.mat.glb
+  - resource: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    path: SpatialAdapterExport\Assets\TextMesh Pro\Resources\Fonts & Materials\LiberationSans SDF - Fallback.asset.glb
+  - resource: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+    path: SpatialAdapterExport\Assets\TextMesh Pro\Resources\Fonts & Materials\LiberationSans SDF.asset.glb
+  - resource: {fileID: 2100000, guid: e73a58f6e2794ae7b1b7e50b7fb811b0, type: 2}
+    path: SpatialAdapterExport\Assets\TextMesh Pro\Resources\Fonts & Materials\LiberationSans SDF - Drop Shadow.mat.glb
+  - resource: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    path: SpatialAdapterExport\Assets\TextMesh Pro\Resources\Fonts & Materials\LiberationSans SDF - Fallback.asset.glb
+  - resource: {fileID: 2100000, guid: 79459efec17a4d00a321bdcc27bbc385, type: 2}
+    path: SpatialAdapterExport\Assets\TextMesh Pro\Resources\Fonts & Materials\LiberationSans SDF - Outline.mat.glb
+  - resource: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+    path: SpatialAdapterExport\Assets\TextMesh Pro\Resources\Fonts & Materials\LiberationSans SDF.asset.glb
+  ShaderGraphLookUps: []
+  ShaderGraphResourcePaths: []
+  DefaultSpatialCameraConfiguration: {fileID: 11400000, guid: 3f0f12161122646a8bbc81d469b0eaeb, type: 2}
