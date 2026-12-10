@@ -53,7 +53,7 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.78, g: 0.76, b: 0.72, a: 1}
-    - _Color: {r: 0.26749995, g: 0.24499992, b: 0.21749994, a: 1}
+    - _Color: {r: 0.78, g: 0.76, b: 0.72, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4152836806124747420
