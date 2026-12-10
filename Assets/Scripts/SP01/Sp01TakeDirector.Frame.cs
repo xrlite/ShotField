@@ -22,10 +22,16 @@ namespace ShotField.SP01
             var tb = b != null && b.cameraTrajectory != null ? CameraTrajectory.FromDto(b.cameraTrajectory) : null;
 
             if (tb != null && rig.ApplyTrajectory("B", tb, false)) n++;
-            if (ta != null && rig.ApplyTrajectory("A", ta, true)) n++;
+            bool placedA = ta != null && rig.ApplyTrajectory("A", ta, true);
+            if (placedA) n++;
+
+            // 无护照（或读回失败）时也必须落位：否则影视相机停在场景初始位姿，
+            // 设备首帧就是一个没摆过的构图（实测首判「出画：A x=0.36 y=1.22 z=1.11」）。
+            // 回退到内置默认 A 轨迹，导演看到的至少是设计机位，而不是场景里随手放的那一台。
+            if (!placedA) rig.Cut("A", 0f);
 
             LastVerdict = FrameVerdict();
-            Debug.Log($"[SP01DIR] restore {n}/2 shotA={(a != null)} shotB={(b != null)} verdict={LastVerdict}");
+            Debug.Log($"[SP01DIR] restore {n}/2 shotA={(a != null)} shotB={(b != null)} placedA={placedA} verdict={LastVerdict}");
             return n;
         }
 
