@@ -80,7 +80,7 @@ namespace ShotField.SP01
             for (int i = 0; i < kv.Length; i++) { var p = kv[i].Split('|'); Row(p[0], p[1], 40f - i * 46f, i); }
             string[] ids = ActsOf(Track);
             for (int i = 0; i < 3; i++)
-                Btn(acts[i], ids[i], new Vector2(-136f + i * 136f, -170f), new Vector2(128f, 44f));
+                Btn(acts[i], ids[i], new Vector2(-136f + i * 136f, -170f), new Vector2(128f, 44f), i == 0);
             LastNote = "专业参数：" + Track + "轨";
             return true;
         }
@@ -148,7 +148,8 @@ namespace ShotField.SP01
             tmp.alignment = align; tmp.raycastTarget = false;
         }
 
-        private void Btn(string label, string pieceId, Vector2 pos, Vector2 size)
+        /// <summary>卡内按钮。primary 为主操作，暖底金字；其余为次级，冷灰底。三个同权会让用户不知道该点哪个。</summary>
+        private void Btn(string label, string pieceId, Vector2 pos, Vector2 size, bool primary = false)
         {
             var go = new GameObject("Btn_" + pieceId, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(_body, false);
@@ -156,8 +157,13 @@ namespace ShotField.SP01
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = size; rt.anchoredPosition = pos;
             var img = go.GetComponent<Image>();
-            img.color = new Color(0.145f, 0.156f, 0.175f, 0.95f); img.raycastTarget = false;
-            Txt(rt, label, Vector2.zero, new Vector2(size.x, size.y - 6f), 16f, new Color(0.949f, 0.937f, 0.914f, 1f), TextAlignmentOptions.Center);
+            img.color = primary
+                ? new Color(0.215f, 0.180f, 0.130f, 0.95f)
+                : new Color(0.145f, 0.156f, 0.175f, 0.95f);
+            img.raycastTarget = false;
+            Txt(rt, label, Vector2.zero, new Vector2(size.x, size.y - 6f), 16f,
+                primary ? new Color(1f, 0.87f, 0.60f, 1f) : new Color(0.949f, 0.937f, 0.914f, 1f),
+                TextAlignmentOptions.Center);
             var box = go.AddComponent<BoxCollider>();
             box.size = new Vector3(size.x, size.y, 12f);
             go.AddComponent<Sp01Piece>().pieceId = pieceId;
