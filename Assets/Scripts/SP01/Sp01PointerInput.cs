@@ -137,6 +137,13 @@ namespace ShotField.SP01
             var piece = hit.collider.GetComponentInParent<Sp01Piece>();
             if (piece == null) return false;
 
+            // ACT_* 导演按钮、TRK_* 轨条：点是「执行/选中」不是拖动，桌面必须与设备同链。
+            if (piece.pieceId != null && (piece.pieceId.StartsWith("ACT_") || piece.pieceId.StartsWith("TRK_")))
+            {
+                FindAnyObjectByType<Sp01SpatialChannel>()?.HandleActionTap(piece.pieceId);
+                return false;
+            }
+
             m_Dragging = piece;
             piece.SetSelected(true);
             // 水平面过物件当前高度：拖动只改水平位置，高度先由生成器/存档决定。
@@ -186,6 +193,7 @@ namespace ShotField.SP01
             }
 
             bool ok = Sp01LayoutStore.Save(poses, out string path);
+            FindAnyObjectByType<Sp01SpatialChannel>()?.PublishLayout(pieces);
             Debug.Log($"[SP01] placed id={placed.pieceId} local={placed.transform.localPosition.ToString("F3")} saved={ok} -> {path}");
         }
     }

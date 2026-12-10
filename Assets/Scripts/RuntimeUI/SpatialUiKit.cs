@@ -156,6 +156,9 @@ namespace ShotField.RuntimeUI
         public static Button Button(Transform parent, string name, string label, Vector2 pos, Vector2 size,
             Emphasis emphasis, UnityEngine.Events.UnityAction onClick = null)
         {
+            // 触摸目标下限：XR 手柄射线点击的可靠命中高度不低于 56dp（V4.0 §UI 规范）。
+            // 调用方给更矮的值时统一抬到 56，避免"看起来能点、实际点不中"。
+            if (size.y < MinTouchHeight) size.y = MinTouchHeight;
             Color background = emphasis == Emphasis.Primary ? Gold
                 : emphasis == Emphasis.Ghost
                     ? (IsDark ? new Color(1f, 1f, 1f, 0.05f) : new Color(0f, 0f, 0f, 0.04f))

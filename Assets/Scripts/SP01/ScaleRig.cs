@@ -97,7 +97,8 @@ namespace ShotField.SP01
                 default: return false;
             }
 #elif ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(toggleKey);
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            return kb != null && kb.tabKey.wasPressedThisFrame;
 #else
             return false;
 #endif

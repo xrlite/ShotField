@@ -30,6 +30,8 @@ namespace ShotField.Core
         [Header("身份与通用语义角色")]
         public Kind kind = Kind.Prop;
         public SemanticRole role = SemanticRole.Auto;
+        [Tooltip("功能属性，可多选：Surface / Obstacle / Anchor / ShotTarget。留空则按 role 自动推导")]
+        public SemanticCapability capabilities = SemanticCapability.None;
         public string[] tags = System.Array.Empty<string>();
         [Tooltip("稳定 ID，写入快照与护照，改名不影响")]
         public string markerId = "";
@@ -44,6 +46,25 @@ namespace ShotField.Core
             _ => SemanticRole.Surface
         };
 
+        /// <summary>生效功能属性：显式配置优先，未配置时由 role 推导，旧场景零改动。</summary>
+        public SemanticCapability EffectiveCapabilities
+        {
+            get
+            {
+                if (capabilities != SemanticCapability.None) return capabilities;
+                switch (EffectiveRole)
+                {
+                    case SemanticRole.Actor: return SemanticCapability.ShotTarget | SemanticCapability.Anchor;
+                    case SemanticRole.AnchorProp: return SemanticCapability.Anchor | SemanticCapability.ShotTarget;
+                    case SemanticRole.Surface: return SemanticCapability.Surface;
+                    case SemanticRole.Obstacle: return SemanticCapability.Obstacle | SemanticCapability.NavigationBlocked;
+                    case SemanticRole.Landmark: return SemanticCapability.Anchor;
+                    default: return SemanticCapability.None;
+                }
+            }
+        }
+
+        public bool Has(SemanticCapability c) => c != SemanticCapability.None && (EffectiveCapabilities & c) == c;
         [Header("关键面（用于可见性约束）")]
         [Tooltip("关键面在局部空间的朝向。信封正面朝 +Z 时填 (0,0,1)")]
         public Vector3 criticalFaceNormal = Vector3.forward;

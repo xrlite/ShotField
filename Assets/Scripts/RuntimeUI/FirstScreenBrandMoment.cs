@@ -177,7 +177,20 @@ namespace ShotField.RuntimeUI
             RenderSettings.ambientIntensity = _previousAmbientIntensity;
         }
 
-        private void CleanupOverlay() { if (_overlay != null) { Destroy(_overlay.gameObject); _overlay = null; } if (_archMaterials == null) return; for (int i = 0; i < _archMaterials.Length; i++) if (_archMaterials[i] != null) Destroy(_archMaterials[i]); _archMaterials = null; }
+        private void CleanupOverlay()
+        {
+            if (_overlay != null) { KillObject(_overlay.gameObject); _overlay = null; }
+            if (_archMaterials == null) return;
+            for (int i = 0; i < _archMaterials.Length; i++)
+                if (_archMaterials[i] != null) KillObject(_archMaterials[i]);
+            _archMaterials = null;
+        }
+
+        private static void KillObject(UnityEngine.Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
+        }
 
         private void OnDestroy() { CleanupOverlay(); RestoreAmbient(); }
     }

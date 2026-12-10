@@ -142,3 +142,6 @@ Assets/Scripts/Editor/Sc01ShellMaterialPatch.cs*
 
 # 旧 Library 备份目录（大体积 + 超长路径，收不进索引，绝不入库）
 /Library_old_*/
+
+# SpatialAdapter 构建导出中间物：每次打包由导出器重建，单场景 glb 8MB+，不进公开仓库
+/Assets/StreamingAssets/SpatialAdapterExport/

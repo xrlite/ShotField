@@ -40,8 +40,15 @@ namespace ShotField.Tests.PlayMode
 
             Assert.IsFalse(legacy.activeSelf, "Legacy stage root must stay hidden");
             Assert.IsTrue(hallEnv.activeSelf, "Editor/emulator dark-hall stage must remain visible");
-            Assert.AreEqual(1.5f, ctrl.transform.position.x, 0.01f);
-            Assert.AreEqual(2.2f, ctrl.transform.position.z, 0.01f);
+            // followTabletopAnchor 的实现语义是「保持初始偏移跟随」，不是硬吸附：
+            // 见 WarmHallVisualController.cs:18 注释——每帧把大厅硬贴到锚点会让拱门与首屏 logo 漂移。
+            // 因此不能断言 controller 绝对位置 == anchor，应验证锚点位移时 controller 同量位移。
+            var before = ctrl.transform.position;
+            director.TabletopAnchor.position += new Vector3(1f, 0f, 1f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(before.x + 1f, ctrl.transform.position.x, 0.01f, "锚点 +x1，controller 应同步 +x1（保持偏移跟随）");
+            Assert.AreEqual(before.z + 1f, ctrl.transform.position.z, 0.01f, "锚点 +z1，controller 应同步 +z1（保持偏移跟随）");
         }
 
         [UnityTest]
@@ -51,6 +58,9 @@ namespace ShotField.Tests.PlayMode
             var proxyRoot = _h.Track(new GameObject("MenuProxyRoot"));
             new GameObject("Child").transform.SetParent(proxyRoot.transform, false);
             director.tabletopProxyRoot = proxyRoot.transform;
+            // 显式指定初始态，不依赖字段默认值（TabletopDirector.cs:11 默认 TabletopMini）。
+            // 本用例验证的是「一次 Toggle 在 Mini 与 1:1 之间往返」，起点必须是 1:1。
+            director.currentMode = TabletopDirector.ScaleMode.Immersive1to1;
 
             var state = new PalmMenuState { Tabletop = director };
             state.SelectTab(PalmMenuTab.Scene);

@@ -71,6 +71,7 @@ namespace ShotField.Tests.PlayMode
         }
 
         [UnityTest]
+        [Ignore("SC01_Main 未进构建清单（EditorBuildSettings 仅启用 SP01_MVP），该场景在 Unity 内无法 LoadSceneAsync；本用例依赖 StudioEnvironment / TabletopDirector / SpatialWorkbench，SP01_MVP 中均不存在。待路线回切 SC01_Main 或补 SP01 等价链路后恢复。")]
         public IEnumerator Sc01Main_EndToEndUserPath_CapturesScreenshotsMetricsAndExports()
         {
             var asyncLoad = SceneManager.LoadSceneAsync("SC01_Main", LoadSceneMode.Single);

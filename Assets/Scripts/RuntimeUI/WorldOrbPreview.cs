@@ -19,7 +19,8 @@ namespace ShotField.RuntimeUI
         public static WorldOrbPreview Attach(SceneOrb orb)
         {
             if (orb == null) return null;
-            var preview = orb.GetComponent<WorldOrbPreview>() ?? orb.gameObject.AddComponent<WorldOrbPreview>();
+            var preview = orb.GetComponent<WorldOrbPreview>();
+            if (preview == null) preview = orb.gameObject.AddComponent<WorldOrbPreview>();
             preview.EnsureVisual(orb);
             return preview;
         }
@@ -28,8 +29,10 @@ namespace ShotField.RuntimeUI
         {
             if (orb == null) return;
             _core = FindOrCreateCore(orb.transform, orb.name + "_Core");
-            var mf = _core.GetComponent<MeshFilter>() ?? _core.gameObject.AddComponent<MeshFilter>();
-            var mr = _core.GetComponent<MeshRenderer>() ?? _core.gameObject.AddComponent<MeshRenderer>();
+            var mf = _core.GetComponent<MeshFilter>();
+            if (mf == null) mf = _core.gameObject.AddComponent<MeshFilter>();
+            var mr = _core.GetComponent<MeshRenderer>();
+            if (mr == null) mr = _core.gameObject.AddComponent<MeshRenderer>();
             if (mf.sharedMesh == null || mf.sharedMesh.name == "Cube")
                 mf.sharedMesh = BuildCoreMesh(orb.orbId);
             mr.sharedMaterial = GetSharedCoreMaterial();

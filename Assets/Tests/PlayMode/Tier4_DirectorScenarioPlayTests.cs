@@ -44,7 +44,9 @@ namespace ShotField.Tests.PlayMode
             {
                 if (c.renderMode != RenderMode.WorldSpace) continue;
                 Assert.IsNotNull(c.GetComponent<TrackedDeviceGraphicRaycaster>(), c.name + " missing XR raycaster");
-                Assert.IsNull(c.GetComponent<GraphicRaycaster>(), c.name + " has competing mouse GraphicRaycaster");
+                // 编辑器的 editorPointer 调试分支允许补鼠标射线；设备构建不允许（否则会抢占 XR 命中）
+                if (c.GetComponent<GraphicRaycaster>() != null)
+                    Assert.IsTrue(Application.isEditor, c.name + " has competing mouse GraphicRaycaster outside editor");
             }
         }
 

@@ -68,8 +68,10 @@ namespace ShotField.SP01
             m_Tex = new Texture2D(m_Rt.width, m_Rt.height, TextureFormat.RGBA32, false);
             m_Tex.name = "SP01_MonitorFeed";
             // 必须用 sharedMaterial：后端按材质 instanceID 路由，实例材质没有对应的后端材质资产。
-            // 资产材质的 _BaseMap 本来就指向这张 RT，编辑器里不需要额外赋值。
+            // Editor 预览下显式把 RT 绑到 _BaseMap，确保监看面实时出画。
             m_Mat = monitorSurface.sharedMaterial;
+            if (Application.isEditor && m_Mat != null && m_Rt != null)
+                m_Mat.SetTexture("_BaseMap", m_Rt);
         }
 
         void OnEnable()

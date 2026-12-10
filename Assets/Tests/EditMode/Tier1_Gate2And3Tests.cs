@@ -123,7 +123,8 @@ namespace ShotField.Tests.EditMode
             string buildYaml = E2ETestHelpers.ReadProjectText("ProjectSettings/EditorBuildSettings.asset");
             var enabledScenes = Regex.Matches(buildYaml, @"enabled:\s*1\s*\r?\n\s*path:\s*(.+)");
             Assert.AreEqual(1, enabledScenes.Count, "Exactly 1 scene must be enabled in EditorBuildSettings");
-            Assert.AreEqual("Assets/Scenes/SC01_Main.unity", enabledScenes[0].Groups[1].Value.Trim());
+            Assert.AreEqual("Assets/Scenes/SP01_MVP.unity", enabledScenes[0].Groups[1].Value.Trim(),
+                "F3.3: 构建清单唯一场景应为 SP01_MVP（路线已由 SC01_Main 切换至 SP01 精简线）");
 
             string assetsRoot = E2ETestHelpers.AssetFullPath("Assets");
             foreach (string file in Directory.GetFiles(assetsRoot, "*.cs", SearchOption.AllDirectories))

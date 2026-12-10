@@ -22,13 +22,20 @@ namespace ShotField.Tests.EditMode
 
             SpatialUiKit.ApplyMode(false);
             Assert.IsFalse(SpatialUiKit.IsDark);
+            // 本用例验证的是 SpatialGlass（SDF 玻璃）壳：必须走 useGlass 路径才有
+            // Image.Type.Simple + sprite 清空 + SpatialGlassBinder，漏传 useGlass 会落到九宫格 Rounded 分支。
             var surface = SpatialUiKit.Surface(parent, "GlassWin", Vector2.zero,
-                new Vector2(600f, 360f), 32, SpatialUiKit.Window, border: true, shadow: false);
+                new Vector2(600f, 360f), 32, SpatialUiKit.Window, border: true, shadow: false, useGlass: true);
             var img = surface.GetComponent<Image>();
             Assert.IsNotNull(img);
             Assert.AreEqual(Image.Type.Simple, img.type, "SpatialGlass shell must use Image.Type.Simple");
             Assert.IsNull(img.sprite, "SpatialGlass shell must clear sprite so 0..1 UVs match SDF corners");
             Assert.IsNotNull(surface.GetComponent<SpatialGlassBinder>());
+
+            // SpatialUiKit.IsDark 默认 true（见 SpatialUiKit.Theme.cs:19），本用例要覆盖
+            // 「浅色起点 -> 切深色」这条路径，必须先显式落回浅色，否则首条断言测的是深色 token。
+            SpatialUiKit.ApplyMode(false);
+            Assert.IsFalse(SpatialUiKit.IsDark, "Precondition: light mode must be the starting point");
 
             var label = RuntimeUiFactory.CreateTmpLabel(surface.transform, "Title", "标题",
                 (int)SpatialUiKit.Title, Vector2.zero, new Vector2(300f, 44f), SpatialUiKit.TextPrimary);
@@ -46,7 +53,10 @@ namespace ShotField.Tests.EditMode
             var custom = new Color(0.25f, 0.50f, 0.75f, 0.90f);
             SpatialUiKit.SetSurfaceColor(img, custom);
             Assert.AreEqual(Color.white, img.color, "Glass image tint must remain Color.white");
-            Assert.AreEqual(custom.b, img.material.GetColor("_BaseColor").b, 0.01f);
+            // SetSurfaceColor 走 SpatialGlassBinder 路径（见 SpatialUiKit.cs:113-129），
+            // 写入的是 binder 持有的基色，不回写 Image.color；读取必须用配套的 GetSurfaceColor。
+            Assert.AreEqual(custom.b, SpatialUiKit.GetSurfaceColor(img).b, 0.01f,
+                "Glass base color must round-trip through binder");
         }
 
         [Test]

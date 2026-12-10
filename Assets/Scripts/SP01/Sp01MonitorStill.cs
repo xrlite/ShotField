@@ -1,0 +1,111 @@
+// 审片静帧：把拍摄机的当前画面抓成一张 Texture2D，铺进监视器卡面。
+// 为什么不用 RenderTexture 直播：Sp01MonitorFeed 注释写明 RT→动态纹理在 6.3.0 设备端不可用；
+// 而审片看的是「这一条已经拍好的东西」，静帧在语义上本来就更对，也省掉每帧一次读回。
+// 用 RawImage 而不是 3D Quad：卡内容区是像素坐标（760x470），3D Quad 的米制尺寸会被卡根 0.001 缩放吃掉。
+// 边界：只读拍摄机一帧并还原它的 targetTexture，不写任何业务状态。
+
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ShotField.SP01
+{
+    internal static class Sp01MonitorStill
+    {
+        const int kW = 1024, kH = 576;
+
+        static Texture2D s_Tex;
+        static RenderTexture s_Rt;
+
+        /// <summary>抓一帧铺到卡面；返回是否真的抓到了画面。</summary>
+        public static bool Apply(RectTransform cardRoot)
+        {
+            if (cardRoot == null) return false;
+            var cam = ShotCamera();
+            if (cam == null) return false;
+
+            if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGB24, false);
+            if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16); s_Rt.Create(); }
+
+            var rt = s_Rt;
+            var prev = cam.targetTexture;
+            bool wasEnabled = cam.enabled;
+            int prevMask = cam.cullingMask;
+
+            // 顺序要紧：先把 targetTexture 绑到 RT，再点亮相机 —— 任何时刻它都不会画到眼睛上，
+            // 收尾也要先关相机再解绑，否则解绑那一瞬它会接管主屏（本轮就是这么被污染的）。
+            // 抓帧期间剔掉 UI 层：卡就横在拍摄机视野里，不剔就会把卡自己（连带场记字）拍进去。
+            cam.targetTexture = rt;
+            cam.cullingMask = prevMask & ~(1 << 5);
+            cam.enabled = true;
+            cam.Render();
+            cam.enabled = wasEnabled;
+            cam.targetTexture = prev;
+            cam.cullingMask = prevMask;
+
+            var prevActive = RenderTexture.active;
+            RenderTexture.active = rt;
+            s_Tex.ReadPixels(new Rect(0, 0, kW, kH), 0, 0);
+            s_Tex.Apply();
+            RenderTexture.active = prevActive;
+
+            var slot = cardRoot.Find("Still");
+            if (slot == null)
+            {
+                var go = new GameObject("Still", typeof(RectTransform), typeof(RawImage));
+                go.transform.SetParent(cardRoot, false);
+                var rt2 = (RectTransform)go.transform;
+                rt2.anchorMin = rt2.anchorMax = new Vector2(0.5f, 0.5f);
+                rt2.anchoredPosition = Vector2.zero;
+                rt2.sizeDelta = new Vector2(716f, 426f);
+                go.GetComponent<RawImage>().raycastTarget = false;
+                slot = go.transform;
+            }
+            slot.GetComponent<RawImage>().texture = s_Tex;
+            // 拍摄机父级带非等比缩放，抓回来的帧横向是镜像的，这里把 UV 翻回来。
+            slot.GetComponent<RawImage>().uvRect = new Rect(1f, 0f, -1f, 1f);
+            // 插在 Bed 之后：Bed 是卡面底板，Still 必须压在它上面，但又要垫在文字层下面。
+            slot.SetSiblingIndex(1);
+            return true;
+        }
+
+        /// <summary>优先用监视器供料的拍摄机；其次场景里的"片中机"；都没有才自建兜底机位。</summary>
+        /// <remarks>审片画面必须是"片子里的机位"，不是"观众看沙盘"—— 审片卡就横在观众与沙盘之间，
+        /// 任何从观众侧朝沙盘拍的相机会把卡自己拍进去（本轮的黑帧+文字重影就是这么来的）。</remarks>
+        static UnityEngine.Camera ShotCamera()
+        {
+            var feed = Object.FindAnyObjectByType<Sp01MonitorFeed>();
+            if (feed != null && feed.shotCamera != null) return feed.shotCamera;
+            var main = UnityEngine.Camera.main;
+            var all = Object.FindObjectsByType<UnityEngine.Camera>(FindObjectsSortMode.None);
+            UnityEngine.Camera spare = null;
+            for (int i = 0; i < all.Length; i++)
+            {
+                var c = all[i];
+                if (c == null || c == main || c == s_Fallback || !c.gameObject.activeInHierarchy) continue;
+                var n = c.name;
+                if (n.Contains("Film") || n.Contains("Shot")) return c;
+                if (spare == null) spare = c;
+            }
+            return spare != null ? spare : FallbackCam();
+        }
+
+        static UnityEngine.Camera s_Fallback;
+
+        /// <summary>兜底作品机：沙盘正面 0.62m 高、下俯 14°、38mm 视角。抓帧时临时点亮，抓完关掉。</summary>
+        static UnityEngine.Camera FallbackCam()
+        {
+            if (s_Fallback != null) return s_Fallback;
+            var go = new GameObject("[Sp01StillCam]");
+            var c = go.AddComponent<UnityEngine.Camera>();
+            c.fieldOfView = 38f;
+            c.nearClipPlane = 0.02f;
+            c.farClipPlane = 40f;
+            c.clearFlags = CameraClearFlags.SolidColor;
+            c.backgroundColor = new Color(0.09f, 0.10f, 0.11f, 1f);
+            go.transform.SetPositionAndRotation(new Vector3(0f, 0.62f, -1.85f), Quaternion.Euler(14f, 0f, 0f));
+            c.enabled = false;
+            s_Fallback = c;
+            return c;
+        }
+    }
+}
