@@ -101,7 +101,10 @@ namespace ShotField.SP01
             var stack = library.UndoStack;
             if (!stack.CanUndo) { LastVerdict = "撤销：无可撤"; return false; }
 
-            var target = stack.Undo(Snapshot(Active));
+            // currentState 必须取自「即将被弹出的那一条」所属的机位，不能取 Active。
+            // 否则切到 A 再撤销 B 时，压进重做栈的是 A 的快照，重做就成了空操作。
+            var peek = stack.PeekUndo();
+            var target = stack.Undo(Snapshot(CamOf(peek)));
             if (!Apply(target)) return false;
 
             library.UpsertSilent(Snapshot(CamOf(target)));
@@ -116,7 +119,8 @@ namespace ShotField.SP01
             var stack = library.UndoStack;
             if (!stack.CanRedo) { LastVerdict = "重做：无可重做"; return false; }
 
-            var target = stack.Redo(Snapshot(Active));
+            var peek = stack.PeekRedo();
+            var target = stack.Redo(Snapshot(CamOf(peek)));
             if (!Apply(target)) return false;
 
             library.UpsertSilent(Snapshot(CamOf(target)));

@@ -16,7 +16,7 @@ namespace ShotField.EditorTools
     public static class Sp01AsyncBuild
     {
         const string Scene = "Assets/Scenes/SP01_MVP.unity";
-        const string ApkName = "ShotField_SP01_b0_v50.apk";
+        const string ApkName = "ShotField_SP01_b0_v52.apk";
 
         static bool _running;
 
@@ -66,7 +66,7 @@ namespace ShotField.EditorTools
         {
             string proj = Path.GetDirectoryName(Application.dataPath);
             string outApk = Path.Combine(proj, "Builds", "Android", ApkName);
-            string logPath = Path.Combine(proj, "Logs", "sp01_build_v50.txt");
+            string logPath = Path.Combine(proj, "Logs", "sp01_build_v52.txt");
 
             try
             {
@@ -75,8 +75,8 @@ namespace ShotField.EditorTools
 
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-                PlayerSettings.Android.bundleVersionCode = 50;
-                PlayerSettings.bundleVersion = "0.0.1-sp01.50";
+                PlayerSettings.Android.bundleVersionCode = 52;
+                PlayerSettings.bundleVersion = "0.0.1-sp01.52";
 
                 File.WriteAllText(logPath, "[SP01BUILD] start " + DateTime.Now.ToString("HH:mm:ss") + "\n");
 
@@ -106,3 +106,4 @@ namespace ShotField.EditorTools
     }
 }
 // trigger-v49-a
+// trigger-v52-a

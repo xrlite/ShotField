@@ -69,6 +69,17 @@ namespace ShotField.Core
             return _undoList[_undoList.Count - 1].Clone();
         }
 
+        /// <summary>
+        /// 不出栈地看一眼重做栈顶。调用方需要先知道「下一步会重做哪一条」，才能把
+        /// currentState 取自同一条机位——否则 Undo/Redo 会把别的机位的当前状态压进去，
+        /// 重做就变成了空操作。纯新增，不改动既有 Undo/Redo 语义。
+        /// </summary>
+        public ShotData PeekRedo()
+        {
+            if (!CanRedo) return null;
+            return _redoList[_redoList.Count - 1].Clone();
+        }
+
         public ShotData PeekOldestUndo()
         {
             if (!CanUndo) return null;
