@@ -77,7 +77,7 @@ namespace ShotField.SP01
                     kv = new[] { "舞台|IndoorLiving", "氛围|夜 · 暖光溢出", "覆盖|全片 00:00 – 00:24", "预设|可编辑" };
                     acts = new[] { "只看它", "都显示", "关闭" }; break;
             }
-            for (int i = 0; i < kv.Length; i++) { var p = kv[i].Split('|'); Row(p[0], p[1], 40f - i * 46f); }
+            for (int i = 0; i < kv.Length; i++) { var p = kv[i].Split('|'); Row(p[0], p[1], 40f - i * 46f, i); }
             string[] ids = ActsOf(Track);
             for (int i = 0; i < 3; i++)
                 Btn(acts[i], ids[i], new Vector2(-136f + i * 136f, -170f), new Vector2(128f, 44f));
@@ -119,8 +119,8 @@ namespace ShotField.SP01
             img.color = new Color(1f, 0.83f, 0.45f, 0.25f); img.raycastTarget = false;
         }
 
-        /// <summary>参数行：左标签右对齐、右数值左对齐。扫读定位靠列，不靠读完整句子。</summary>
-        private void Row(string label, string value, float y)
+        /// <summary>参数行：左标签右对齐、右数值左对齐。斑马纹隔行微差，四行以上不串行。</summary>
+        private void Row(string label, string value, float y, int index)
         {
             var go = new GameObject("Row", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(_body, false);
@@ -128,7 +128,10 @@ namespace ShotField.SP01
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(400f, 38f); rt.anchoredPosition = new Vector2(0f, y);
             var img = go.GetComponent<Image>();
-            img.color = new Color(0.12f, 0.13f, 0.15f, 1f); img.raycastTarget = false;
+            img.color = index % 2 == 0
+                ? new Color(0.118f, 0.128f, 0.148f, 1f)
+                : new Color(0.142f, 0.153f, 0.175f, 1f);
+            img.raycastTarget = false;
             Txt(rt, label, new Vector2(-138f, 0f), new Vector2(112f, 30f), 14f, new Color(0.55f, 0.57f, 0.60f, 1f), TextAlignmentOptions.Right);
             Txt(rt, value, new Vector2(38f, 0f), new Vector2(232f, 30f), 18f, new Color(0.92f, 0.90f, 0.86f, 1f), TextAlignmentOptions.Left);
         }
