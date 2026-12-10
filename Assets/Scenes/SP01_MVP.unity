@@ -57707,6 +57707,10 @@ GameObject:
   - component: {fileID: 1962257099}
   - component: {fileID: 1962257098}
   - component: {fileID: 1962257100}
+  - component: {fileID: 1962257101}
+  - component: {fileID: 1962257104}
+  - component: {fileID: 1962257103}
+  - component: {fileID: 1962257102}
   m_Layer: 0
   m_Name: SP01Root
   m_TagString: Untagged
@@ -57864,6 +57868,101 @@ MonoBehaviour:
   library: {fileID: 124198064}
   safeMin: 0.05
   safeMax: 0.95
+--- !u!114 &1962257101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1962257091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73a6821bc43ad524e8a8c3d048d57196, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShotField.SP01.Sp01ExportBridge
+  recorder: {fileID: 1962257104}
+  comparison: {fileID: 1962257103}
+  videoSeconds: 3
+  rig: {fileID: 1962257099}
+  perf: {fileID: 1962257098}
+  director: {fileID: 1962257100}
+  library: {fileID: 124198064}
+  clayWidth: 512
+  clayHeight: 288
+  clayFps: 12
+  clayFrameCount: 12
+--- !u!328 &1962257102
+VideoPlayer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1962257091}
+  m_Enabled: 1
+  m_VideoClip: {fileID: 0}
+  m_TargetCameraAlpha: 1
+  m_TargetCamera3DLayout: 0
+  m_TargetCamera: {fileID: 0}
+  m_TargetTexture: {fileID: 0}
+  m_TimeReference: 0
+  m_TargetMaterialRenderer: {fileID: 0}
+  m_TargetMaterialProperty: <noninit>
+  m_RenderMode: 2
+  m_AspectRatio: 2
+  m_DataSource: 0
+  m_TimeUpdateMode: 2
+  m_PlaybackSpeed: 1
+  m_AudioOutputMode: 2
+  m_TargetAudioSources:
+  - {fileID: 0}
+  m_DirectAudioVolumes:
+  - 1
+  m_Url: 
+  m_EnabledAudioTracks: 01o
+  m_DirectAudioMutes: 00o
+  m_ControlledAudioTrackCount: 1
+  m_PlayOnAwake: 0
+  m_SkipOnDrop: 1
+  m_Looping: 0
+  m_WaitForFirstFrame: 1
+  m_FrameReadyEventEnabled: 0
+  m_VideoShaders: []
+--- !u!114 &1962257103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1962257091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49929652c1cd3994da01ed4ef643131a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.Core::ShotField.Core.VideoComparisonPlayer
+  videoPlayer: {fileID: 1962257102}
+  referenceCamera: {fileID: 0}
+  comparisonOutput: {fileID: 0}
+  displayMode: 1
+  splitRatio: 0.5
+--- !u!114 &1962257104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1962257091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc41a9dc8c644b429dbf76916a1ad7a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShotField.Export::ShotField.Export.VideoRecorderController
+  sourceCamera: {fileID: 0}
+  sourceTexture: {fileID: 0}
+  width: 1920
+  height: 1080
+  targetFps: 30
+  durationSeconds: 15
+  bitrate: 8000000
 --- !u!114 &1962656005
 MonoBehaviour:
   m_ObjectHideFlags: 0
