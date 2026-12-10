@@ -13,10 +13,11 @@
 //   SpatialFlowProbe        ← 空间层探针（可选）
 //
 // 边界：本类不改 Stage.localScale、不搬 Camera，全部交给 ScaleRig；
-//       StartTake / StopTake 只是签名占位，B2 竖切才接真实录制链路。
+//       StartTake / StopTake 已接真实录制链路（E3），本类只保留入口与引用收口。
 
 using ByteDance.PICO.SpatialAdapter;
 using ShotField.Core;
+using ShotField.RuntimeUI;
 using UnityEngine;
 
 namespace ShotField.SP01
@@ -44,6 +45,20 @@ namespace ShotField.SP01
             : "not-ready " + string.Join(";", m_Missing);
 
         readonly System.Collections.Generic.List<string> m_Missing = new System.Collections.Generic.List<string>();
+
+        // E3/i4: 拍摄数据链路（SaveDirOverride/环境变量可隔离；回退 ShotPassportStore.ProjectFolder）
+        static string s_SaveDirOverride;
+        public static string SaveDirOverride { get => !string.IsNullOrEmpty(s_SaveDirOverride) ? s_SaveDirOverride : (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR")) ? System.Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR") : ShotPassportStore.ProjectFolder); set => s_SaveDirOverride = value; }
+        CameraMotionRecorder m_Recorder;
+        ShotLibrary m_Library;
+        ShotData m_ActiveShot;
+        ActorTake m_ActiveTake;
+        UnityEngine.Camera m_FilmCamera;
+        UnityEngine.Camera m_ObserverCamera;
+        Transform m_Actor;
+        public Sp01Piece[] cameraPieces; public string activeCameraPieceId = "CAM_SP01_01";
+        public CameraMotionRecorder Recorder => m_Recorder;
+        public ShotData ActiveShot => m_ActiveShot;
 
         void Awake()
         {
@@ -109,17 +124,72 @@ namespace ShotField.SP01
             Debug.Log($"[SP01ROOT] enter {(oneToOne ? "1:1" : "sandbox")} stageScale={Stage.lossyScale.x:F3}");
         }
 
-        /// <summary>B2 竖切前只占位：返回 false 表示「还没有录制链路」，不伪造成功。</summary>
+        /// <summary>开始真实 Take：录机位轨迹 + 主角关键帧，护照落点取 Sp01PassportData。</summary>
         public bool StartTake()
         {
-            Debug.LogWarning("[SP01ROOT] StartTake 未接入（B2 竖切任务），本轮不做假成功。");
-            return false;
+            if (!IsReady) { Debug.LogError("[SP01ROOT] StartTake 失败：入口未就绪。"); return false; }
+            var libGo = transform.Find("Sp01PassportData");
+            m_Library = libGo != null ? libGo.GetComponent<ShotLibrary>() : null;
+            if (m_Library == null) { Debug.LogError("[SP01ROOT] StartTake 失败：缺少 Sp01PassportData/ShotLibrary。"); return false; }
+            var camPiece = cameraPieces != null ? System.Array.Find(cameraPieces, p => p != null && p.pieceId == activeCameraPieceId) : null;
+            m_FilmCamera = camPiece != null ? camPiece.GetComponentInChildren<UnityEngine.Camera>(true) : null;
+            var observerGo = GameObject.Find("MainCamera");
+            m_ObserverCamera = observerGo != null ? observerGo.GetComponent<UnityEngine.Camera>() : null;
+            if (camPiece != null) Debug.Log($"[SP01] select id={camPiece.pieceId} via=spatial");
+            if (m_FilmCamera == null || m_ObserverCamera == null)
+            {
+                Debug.LogError("[SP01ROOT] StartTake 失败：三路相机绑定凑不齐（filmCamera/hmdObserver）。");
+                return false;
+            }
+            var actorGo = Stage.Find("SP01Cast/Cast_Red_Protagonist");
+            m_Actor = actorGo != null ? actorGo.transform : null;
+
+            m_Recorder = GetComponent<CameraMotionRecorder>();
+            if (m_Recorder == null) m_Recorder = gameObject.AddComponent<CameraMotionRecorder>();
+            m_Recorder.poseSource = m_FilmCamera.transform;
+            m_Recorder.filmCamera = m_FilmCamera;
+            m_Recorder.hmdObserver = m_ObserverCamera;
+            m_Recorder.useDeviceInput = false;
+            m_Recorder.sampleRate = 30;
+            m_Recorder.smoothEnabled = false;
+            m_Recorder.StartRecording(Time.time);
+
+            m_ActiveShot = m_Library.CreateShot(SceneCaptureMode.Empty, "SP01 StartTake");
+            m_ActiveShot.cameraId = camPiece != null ? camPiece.pieceId : null;
+            m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
+            m_ActiveTake = new ActorTake { takeId = "SP01_E3", actorId = m_Actor != null ? m_Actor.name : "Cast_Red_Protagonist" };
+            if (m_Actor != null) m_ActiveTake.AddKeyframe(0f, m_Actor.position, m_Actor.rotation, "take_start");
+            m_ActiveShot.take = m_ActiveTake;
+            Debug.Log($"[SP01ROOT] StartTake ok shot={m_ActiveShot.shotId} film={m_FilmCamera.name} observer={m_ObserverCamera.name}");
+            return true;
         }
+
+        /// <summary>编辑器内探针推进采样用；设备输入仍由 CameraMotionRecorder 自身处理。</summary>
+        public bool TickTakeAt(float now) =>
+            m_Recorder != null && m_Recorder.CurrentState == CameraMotionRecorder.State.Recording && m_Recorder.TickRecordingAt(now);
 
         public bool StopTake()
         {
-            Debug.LogWarning("[SP01ROOT] StopTake 未接入（B2 竖切任务），本轮不做假成功。");
-            return false;
+            if (m_Recorder == null || m_Recorder.CurrentState != CameraMotionRecorder.State.Recording ||
+                m_ActiveShot == null || m_Library == null)
+            {
+                Debug.LogError("[SP01ROOT] StopTake 失败：没有进行中的 Take。");
+                return false;
+            }
+            m_Recorder.StopRecording(Time.time);
+            m_Recorder.ApplyToShot(m_ActiveShot);
+            m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
+            float end = m_ActiveShot.trajectory != null ? m_ActiveShot.trajectory.totalDuration : 0f;
+            if (m_Actor != null && m_ActiveTake != null)
+                m_ActiveTake.AddKeyframe(end, m_Actor.position, m_Actor.rotation, "take_end");
+
+            string folder = SaveDirOverride;
+            if (string.IsNullOrEmpty(folder)) folder = System.Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR");
+            if (string.IsNullOrEmpty(folder)) folder = ShotPassportStore.ProjectFolder;
+            var dto = ShotPassportMapper.FromShot(m_ActiveShot, "SC01", null, m_ActiveShot.cameraId);
+            string path = ShotPassportStore.SaveNextRevision(dto, folder);
+            Debug.Log($"[SP01ROOT] StopTake ok shot={dto.shot_id} rev={dto.revision} takeFrames={(dto.actorTake != null ? dto.actorTake.keyframes.Count : 0)} trajSamples={(dto.cameraTrajectory != null ? dto.cameraTrajectory.samples.Count : 0)} path={path}");
+            return true;
         }
     }
 }

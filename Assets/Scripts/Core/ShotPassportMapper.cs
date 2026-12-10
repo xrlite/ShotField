@@ -13,12 +13,13 @@ namespace ShotField.Core
         public static string QualifyShotId(string shotId, string sceneId) =>
             shotId.StartsWith(sceneId + "-", StringComparison.Ordinal) ? shotId : sceneId + "-" + shotId;
 
-        public static ShotPassportDto FromShot(ShotData shot, string sceneId, ConstraintSpec[] specs)
+        public static ShotPassportDto FromShot(ShotData shot, string sceneId, ConstraintSpec[] specs, string cameraId = null)
         {
             var state = shot.camera;
             var dto = new ShotPassportDto
             {
                 shot_id = QualifyShotId(shot.shotId, sceneId),
+                cameraId = string.IsNullOrWhiteSpace(cameraId) ? shot.cameraId : cameraId,
                 revision = shot.revision,
                 camera = new ShotPassportDto.CameraFields
                 {
@@ -79,7 +80,7 @@ namespace ShotField.Core
                 throw new FormatException("护照缺少必填字段。");
             return new ShotData
             {
-                shotId = dto.shot_id, revision = dto.revision, intent = dto.intent,
+                shotId = dto.shot_id, cameraId = dto.cameraId, revision = dto.revision, intent = dto.intent,
                 updatedAt = dto.updated_at, updatedBy = dto.updated_by,
                 approval = ReadApproval(dto.approval_status, dto.approvalLocked),
                 stage = dto.stage?.IsValid == true ? dto.stage : null,

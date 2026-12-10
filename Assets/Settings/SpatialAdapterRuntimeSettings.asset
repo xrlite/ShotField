@@ -20,8 +20,8 @@ MonoBehaviour:
   m_autoCreateSpatialCamera: 1
   m_disabledFeatures: 0
   m_disableUnlitTonemapping: 0
-  m_globalImageBasedLightingScale: 1
+  m_globalImageBasedLightingScale: 0.35
   m_autoAddUIHoverEffect: 0
-  m_enableDynamicLights: 0
+  m_enableDynamicLights: 1
   m_sharedSpaceLumenScale: 500
   m_fullspaceLumenScale: 15000

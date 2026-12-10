@@ -8,6 +8,7 @@ namespace ShotField.Core
     {
         public UndoStack UndoStack { get; } = new UndoStack(10);
         public AutoSaveService AutoSave { get; } = new AutoSaveService(30f);
+        public static string SaveRootOverride { get; set; }
 
         public event Action<ShotData> OnUndoExecuted;
         public event Action<ShotData> OnRedoExecuted;
@@ -62,7 +63,7 @@ namespace ShotField.Core
             if (Latest == null) return;
             try
             {
-                var folder = Path.Combine(ShotPassportStore.ProjectFolder, "AutoSave");
+                var folder = Path.Combine(string.IsNullOrEmpty(SaveRootOverride) ? ShotPassportStore.ProjectFolder : SaveRootOverride, "AutoSave");
                 var dto = ShotPassportMapper.FromShot(Latest, sceneId, Latest.recordedConstraints ?? Array.Empty<ConstraintSpec>());
                 var previous = ShotPassportStore.LoadLatest(dto.shot_id, folder);
                 if (previous != null)

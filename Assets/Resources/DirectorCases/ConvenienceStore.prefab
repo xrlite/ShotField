@@ -3240,6 +3240,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: convenience-store.CrookedUmbrella
   displayName: "\u96E8\u4F1E"
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -9525,6 +9527,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7347435310939331482}
   - component: {fileID: 6349460779880970864}
+  - component: {fileID: 459531343438562588}
+  - component: {fileID: 4261665342117684525}
   m_Layer: 0
   m_Name: ConvenienceStore
   m_TagString: Untagged
@@ -9563,6 +9567,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.EditableCaseStage
   caseId: convenience-store
+  definition: {fileID: 0}
   starterScript: "\u300A\u4E94\u6BDB\u94B1\u7684\u5FAE\u5149\u300B\n\u5185\u666F \u4FBF\u5229\u5E97 \u96E8\u591C\n\u6797\u9ED8\u5728\u7A97\u524D\u770B\u89C1\u8001\u5468\u628A\u4E00\u888B\u70ED\u98DF\u9012\u7ED9\u73AF\u536B\u5DE5\u3002\n\u6797\u9ED8\uFF1A\u4F60\u521A\u624D\u8DD1\u51FA\u53BB\uFF0C\u5C31\u662F\u4E3A\u4E86\u8FD9\u4E2A\uFF1F\n\u8001\u5468\u628A\u5E72\u6BDB\u5DFE\u63A8\u5230\u5427\u53F0\u4E0A\uFF0C\u8D70\u5411\u63D2\u5EA7\u3002\n\u5916\u666F \u5E97\u5916\u8857\u53E3 \u96E8\u591C\n\u6797\u9ED8\u6536\u8D77\u4EAE\u8D77\u7684\u624B\u673A\uFF0C\u7A7F\u8FC7\u6591\u9A6C\u7EBF\u3002"
   fullScale: {fileID: 7631557380415720887}
   miniature: {fileID: 870738660039677353}
@@ -9592,6 +9597,34 @@ MonoBehaviour:
   - {fileID: 2493815148019155912}
   - {fileID: 9043292638152282886}
   navigation: {fileID: 3015697707634521817}
+--- !u!114 &459531343438562588
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2660316156758307919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -292094107, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.PrefabId
+  m_prefabId: -2073498127
+--- !u!114 &4261665342117684525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2660316156758307919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -888096200, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterGameObjectTracker
+  parent: {fileID: 0}
+  uid: -1
+  isValid: 1
 --- !u!1 &2662258580865093056
 GameObject:
   m_ObjectHideFlags: 0
@@ -12203,6 +12236,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: convenience-store.StripedTowel
   displayName: "\u6BDB\u5DFE"
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -12350,7 +12385,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3789790374818865516}
-  - component: {fileID: 81414193287840553}
   - component: {fileID: 8261329687529124397}
   m_Layer: 0
   m_Name: SlantRain
@@ -12374,14 +12408,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5946290222621367391}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &81414193287840553
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3472029416550961290}
-  m_Mesh: {fileID: 4300000, guid: 9cb360b681688f24aa424c594d6ebe21, type: 2}
 --- !u!23 &8261329687529124397
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -17430,6 +17456,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  tags: []
   markerId: convenience-store.RainFoodBag
   displayName: "\u70ED\u98DF\u888B"
   criticalFaceNormal: {x: 0, y: 0, z: 1}

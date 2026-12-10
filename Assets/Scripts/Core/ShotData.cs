@@ -144,6 +144,7 @@ namespace ShotField.Core
     public class ShotData
     {
         public string shotId = "";
+        public string cameraId;
         public int revision = 1;
         public ShotCameraState camera = new ShotCameraState();
         public SceneSnapshot snapshot = new SceneSnapshot();

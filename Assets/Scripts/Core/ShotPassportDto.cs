@@ -6,7 +6,7 @@ namespace ShotField.Core
     [Serializable]
     public partial class ShotPassportDto
     {
-        public string shot_id, approval_status, updated_at, updated_by;
+        public string shot_id, cameraId, approval_status, updated_at, updated_by;
         public int revision;
         public CameraFields camera;
         public CameraExtras cameraExtras;

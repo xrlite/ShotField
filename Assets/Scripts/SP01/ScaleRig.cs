@@ -43,6 +43,20 @@ namespace ShotField.SP01
 
         bool m_OneToOne;
         float m_Blend = k_BlendEnd;
+        Sp01SpatialChannel m_Channel;
+
+        void OnEnable()
+        {
+            m_Channel = FindAnyObjectByType<Sp01SpatialChannel>();
+            if (m_Channel != null) m_Channel.ToggleScaleRequested += OnSpatialToggle;
+        }
+
+        void OnDisable()
+        {
+            if (m_Channel != null) m_Channel.ToggleScaleRequested -= OnSpatialToggle;
+        }
+
+        void OnSpatialToggle(bool _) => Toggle();
 
         public bool IsOneToOne => m_OneToOne;
         public bool IsImmersive => m_OneToOne;

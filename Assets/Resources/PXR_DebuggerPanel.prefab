@@ -195,9 +195,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldEulerAngleX
         m_Mode: 4
         m_Arguments:
@@ -460,6 +459,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &4522248359578822467
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -544,6 +545,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &228090380416734962
 GameObject:
   m_ObjectHideFlags: 0
@@ -744,6 +747,8 @@ MonoBehaviour:
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &235038935497953917
 GameObject:
   m_ObjectHideFlags: 0
@@ -902,6 +907,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &240469986939719744
 GameObject:
   m_ObjectHideFlags: 0
@@ -1023,7 +1030,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 531823611085305799}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_CustomManager, ByteDance.PICO.Debugger
         m_MethodName: Refresh
         m_Mode: 1
@@ -1055,6 +1062,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &274755946040567668
 GameObject:
   m_ObjectHideFlags: 0
@@ -1191,7 +1200,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3728917501567670270}
   - component: {fileID: 403535396849691494}
-  - component: {fileID: 7080312093688802183}
   m_Layer: 5
   m_Name: Delete
   m_TagString: Untagged
@@ -1270,7 +1278,7 @@ MonoBehaviour:
   onValueChanged:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5057219400295527344}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_LogManager, ByteDance.PICO.XR
         m_MethodName: DeleteAllMessages
         m_Mode: 1
@@ -1283,23 +1291,6 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   m_IsOn: 1
---- !u!114 &7080312093688802183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 306419060461482035}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5071c69d4f7ef49a5bf5261480d2d04f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.XR.PICO.UISet::PXR_TabBarVisualController
-  messageCount: 0
-  sprite: {fileID: -269052376, guid: aed934811164f40a8ae809e3faf501e6, type: 3}
-  image: {fileID: 4894362818156525141}
-  badge: {fileID: 7275000051551667989}
-  text: {fileID: 1012877966133112232}
 --- !u!1 &366061989809519088
 GameObject:
   m_ObjectHideFlags: 0
@@ -1452,7 +1443,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -1494,6 +1485,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &387433184235400760
 GameObject:
   m_ObjectHideFlags: 0
@@ -1609,7 +1602,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 00000000u
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -1939,6 +1932,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &416670286669492751
 GameObject:
   m_ObjectHideFlags: 0
@@ -2106,7 +2101,6 @@ GameObject:
   - component: {fileID: 178525913346959470}
   - component: {fileID: 707742226638252539}
   - component: {fileID: 169585478573991595}
-  - component: {fileID: 125747973228436563}
   m_Layer: 5
   m_Name: Inspector
   m_TagString: Untagged
@@ -2188,24 +2182,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
---- !u!114 &125747973228436563
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 474369943426688885}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 64828ca824904072b8fafa762e87d814, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  panel: {fileID: 744958425536834139}
-  defaultItemPrefab: {fileID: 1000000000000000002, guid: a1b1c1d1e1f1401a8a01010101010101, type: 3}
-  toggleItemPrefab: {fileID: 2000000000000000002, guid: a2b2c2d2e2f2402a8a02020202020202, type: 3}
-  rangeItemPrefab: {fileID: 3000000000000000002, guid: a3b3c3d3e3f3403a8a03030303030303, type: 3}
-  actionItemPrefab: {fileID: 4000000000000000002, guid: a4b4c4d4e4f4404a8a04040404040404, type: 3}
-  itemRoot: {fileID: 0}
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &481528750884088999
 GameObject:
   m_ObjectHideFlags: 0
@@ -2551,9 +2529,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldPositionZ
         m_Mode: 4
         m_Arguments:
@@ -2786,7 +2763,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -2828,6 +2805,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &700020852395516399
 GameObject:
   m_ObjectHideFlags: 0
@@ -3093,6 +3072,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &5760685776420459762
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3177,6 +3158,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &855323004987124781
 GameObject:
   m_ObjectHideFlags: 0
@@ -3189,7 +3172,6 @@ GameObject:
   - component: {fileID: 815866725487462150}
   - component: {fileID: 410792742699787971}
   - component: {fileID: 110365867532765334}
-  - component: {fileID: 531823611085305799}
   m_Layer: 5
   m_Name: CustomPanel
   m_TagString: Untagged
@@ -3282,21 +3264,6 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
---- !u!114 &531823611085305799
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 855323004987124781}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 48a1e0de043c4df79134073edd7470a0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  inspectItem: {fileID: 3813611594736855098, guid: b1b7065e3df7496b9dbb32ffc81fe33a, type: 3}
-  content: {fileID: 630035539292453601}
-  transformInfoNode: {fileID: 474369943426688885}
 --- !u!1 &886593536296137206
 GameObject:
   m_ObjectHideFlags: 0
@@ -3554,9 +3521,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalEulerAngleX
         m_Mode: 4
         m_Arguments:
@@ -3669,7 +3635,6 @@ GameObject:
   - component: {fileID: 7333669315000207914}
   - component: {fileID: 2224507629803656268}
   - component: {fileID: 477006226963944640}
-  - component: {fileID: 451847324802949725}
   m_Layer: 5
   m_Name: PXR_DebuggerPanel
   m_TagString: Untagged
@@ -3715,6 +3680,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -3756,20 +3722,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RaycastTriggerInteraction: 1
---- !u!114 &451847324802949725
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1206448648072376585}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 10de0c5e3cc484c64b5582c6c1ca3080, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  config: {fileID: 0}
-  origin: {x: 0, y: 0, z: 0}
 --- !u!1 &1214778221131848335
 GameObject:
   m_ObjectHideFlags: 0
@@ -3940,6 +3892,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &8571867377557711087
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4248,7 +4202,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -4290,6 +4244,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1611137537403941486
 GameObject:
   m_ObjectHideFlags: 0
@@ -4349,6 +4305,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &2065621477753675361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4474,6 +4432,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1693518612216084785
 GameObject:
   m_ObjectHideFlags: 0
@@ -4536,6 +4496,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &1297670875372311970
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4620,6 +4582,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1699702898675844378
 GameObject:
   m_ObjectHideFlags: 0
@@ -5139,7 +5103,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -5181,6 +5145,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1843159900459101079
 GameObject:
   m_ObjectHideFlags: 0
@@ -5533,7 +5499,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3298489274876181080}
-  - component: {fileID: 8157969599181179519}
   m_Layer: 5
   m_Name: ToolPanel
   m_TagString: Untagged
@@ -5561,23 +5526,6 @@ RectTransform:
   m_AnchoredPosition: {x: -1.3375931, y: 244.20355}
   m_SizeDelta: {x: 550, y: 500}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &8157969599181179519
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2043612707412564304}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f1ae80411dd94524a7ec7819b182046, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  defaultToolButton: {fileID: 898598608381288736}
-  toolButtons:
-  - {fileID: 1626973979868537657}
-  - {fileID: 5545321208334877517}
-  - {fileID: 7871301356379866559}
 --- !u!1 &2114004475759743450
 GameObject:
   m_ObjectHideFlags: 0
@@ -5677,6 +5625,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &2123841236392235641
 GameObject:
   m_ObjectHideFlags: 0
@@ -5792,7 +5742,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 00000000u
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -5989,6 +5939,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &2222955553477458112
 GameObject:
   m_ObjectHideFlags: 0
@@ -6109,9 +6061,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldEulerAngleX
         m_Mode: 4
         m_Arguments:
@@ -6184,6 +6135,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &5602611120518058436
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6268,6 +6221,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &2424745678247414418
 GameObject:
   m_ObjectHideFlags: 0
@@ -6330,6 +6285,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &8504949706225825418
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6414,6 +6371,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &2484524376255406574
 GameObject:
   m_ObjectHideFlags: 0
@@ -6476,6 +6435,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &7872707022830014163
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6560,6 +6521,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &2546756170834994132
 GameObject:
   m_ObjectHideFlags: 0
@@ -6619,6 +6582,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &5192641388186818261
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7188,6 +7153,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &3236127469996399854
 GameObject:
   m_ObjectHideFlags: 0
@@ -7308,9 +7275,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalPositionZ
         m_Mode: 4
         m_Arguments:
@@ -7495,6 +7461,8 @@ MonoBehaviour:
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &3411566098348764516
 GameObject:
   m_ObjectHideFlags: 0
@@ -7615,9 +7583,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalEulerAngleZ
         m_Mode: 4
         m_Arguments:
@@ -8033,7 +8000,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -8075,6 +8042,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &3641889248479296813
 GameObject:
   m_ObjectHideFlags: 0
@@ -8191,7 +8160,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -8233,6 +8202,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &3704101869473927615
 GameObject:
   m_ObjectHideFlags: 0
@@ -8348,7 +8319,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 00000000u
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -8555,6 +8526,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &1935440031688641609
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8739,6 +8712,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &3831105412404984998
 GameObject:
   m_ObjectHideFlags: 0
@@ -8749,8 +8724,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7935630761868534494}
   - component: {fileID: 2468279829774355486}
-  - component: {fileID: 5282302370584184368}
-  - component: {fileID: 8022793230213890427}
   m_Layer: 5
   m_Name: Warning
   m_TagString: Untagged
@@ -8829,7 +8802,7 @@ MonoBehaviour:
   onValueChanged:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 8022793230213890427}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_IconController, ByteDance.PICO.XR
         m_MethodName: FilterMessage
         m_Mode: 2
@@ -8842,37 +8815,6 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   m_IsOn: 1
---- !u!114 &5282302370584184368
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3831105412404984998}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5071c69d4f7ef49a5bf5261480d2d04f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.XR.PICO.UISet::PXR_TabBarVisualController
-  messageCount: 0
-  sprite: {fileID: 682757359, guid: aed934811164f40a8ae809e3faf501e6, type: 3}
-  image: {fileID: 7285782387681022925}
-  badge: {fileID: 1513874445121696398}
-  text: {fileID: 738829766278083072}
---- !u!114 &8022793230213890427
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3831105412404984998}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 60ab237280d6748d89f6d19657a8b7fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  type: 2
-  logManager: {fileID: 5057219400295527344}
 --- !u!1 &3886892721516447289
 GameObject:
   m_ObjectHideFlags: 0
@@ -9082,6 +9024,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &3992070406701298274
 GameObject:
   m_ObjectHideFlags: 0
@@ -9180,6 +9124,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &1173859118572287474
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9264,6 +9210,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &4027933569533737234
 GameObject:
   m_ObjectHideFlags: 0
@@ -9323,6 +9271,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &4402305161788420186
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9504,7 +9454,6 @@ GameObject:
   - component: {fileID: 8045371610383310004}
   - component: {fileID: 6848238993325835640}
   - component: {fileID: 9088954690954843660}
-  - component: {fileID: 7385050101264014554}
   m_Layer: 5
   m_Name: InspectorPanel
   m_TagString: Untagged
@@ -9597,23 +9546,6 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
---- !u!114 &7385050101264014554
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4335395727798351222}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 14d42ff010a0b45228c394b3ac252d02, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  inspectItem: {fileID: 3813611594736855098, guid: aec8263c8b09c4b7c883688f687fc920, type: 3}
-  content: {fileID: 1933497949501368632}
-  transformInfoNode: {fileID: 8557768342856199638}
-  buildBudgetMs: 2
-  trackIntervalSeconds: 0.3
 --- !u!1 &4358534188419048407
 GameObject:
   m_ObjectHideFlags: 0
@@ -9734,9 +9666,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalEulerAngleY
         m_Mode: 4
         m_Arguments:
@@ -9862,7 +9793,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 00000000u
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -9946,6 +9877,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &7215234991977179965
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10030,6 +9963,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &4540024004835470869
 GameObject:
   m_ObjectHideFlags: 0
@@ -10263,9 +10198,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldPositionZ
         m_Mode: 4
         m_Arguments:
@@ -10678,7 +10612,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -10720,6 +10654,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &4971081820955919170
 GameObject:
   m_ObjectHideFlags: 0
@@ -10779,6 +10715,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &954248679498027029
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10864,6 +10802,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &4808444387938342961
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10949,6 +10889,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &8861390201552139492
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11095,9 +11037,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalEulerAngleX
         m_Mode: 4
         m_Arguments:
@@ -11170,6 +11111,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &3492437819213956582
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11254,6 +11197,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &5134608847827492681
 GameObject:
   m_ObjectHideFlags: 0
@@ -11374,9 +11319,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalPositionX
         m_Mode: 4
         m_Arguments:
@@ -11507,9 +11451,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalPositionY
         m_Mode: 4
         m_Arguments:
@@ -11800,6 +11743,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &5311505849223508528
 GameObject:
   m_ObjectHideFlags: 0
@@ -11916,7 +11861,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -11958,6 +11903,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &5317084377046007159
 GameObject:
   m_ObjectHideFlags: 0
@@ -12078,9 +12025,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldPositionY
         m_Mode: 4
         m_Arguments:
@@ -12190,6 +12136,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &5411218944906851508
 GameObject:
   m_ObjectHideFlags: 0
@@ -12310,9 +12258,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldEulerAngleY
         m_Mode: 4
         m_Arguments:
@@ -12432,6 +12379,8 @@ MonoBehaviour:
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &5695266233372826551
 GameObject:
   m_ObjectHideFlags: 0
@@ -12824,6 +12773,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6008528397769488261
 GameObject:
   m_ObjectHideFlags: 0
@@ -12885,6 +12836,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &6900815709785572544
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12969,6 +12922,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6173802789006705744
 GameObject:
   m_ObjectHideFlags: 0
@@ -13089,9 +13044,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldPositionX
         m_Mode: 4
         m_Arguments:
@@ -13218,7 +13172,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -13260,6 +13214,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6431291543204437761
 GameObject:
   m_ObjectHideFlags: 0
@@ -13376,7 +13332,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -13418,6 +13374,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6569543875502028676
 GameObject:
   m_ObjectHideFlags: 0
@@ -13428,8 +13386,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6556015555653011667}
   - component: {fileID: 8280755993347647852}
-  - component: {fileID: 915788035391791769}
-  - component: {fileID: 1885473131684611275}
   m_Layer: 5
   m_Name: Info
   m_TagString: Untagged
@@ -13508,7 +13464,7 @@ MonoBehaviour:
   onValueChanged:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1885473131684611275}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_IconController, ByteDance.PICO.XR
         m_MethodName: FilterMessage
         m_Mode: 2
@@ -13521,37 +13477,6 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   m_IsOn: 1
---- !u!114 &915788035391791769
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6569543875502028676}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5071c69d4f7ef49a5bf5261480d2d04f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.XR.PICO.UISet::PXR_TabBarVisualController
-  messageCount: 0
-  sprite: {fileID: -1083729452, guid: aed934811164f40a8ae809e3faf501e6, type: 3}
-  image: {fileID: 8865627168179327343}
-  badge: {fileID: 7311747355846232899}
-  text: {fileID: 7924251748774645937}
---- !u!114 &1885473131684611275
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6569543875502028676}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 60ab237280d6748d89f6d19657a8b7fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  type: 3
-  logManager: {fileID: 5057219400295527344}
 --- !u!1 &6704783276373450833
 GameObject:
   m_ObjectHideFlags: 0
@@ -13689,6 +13614,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &308849542942554379
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13773,6 +13700,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6743332995559033406
 GameObject:
   m_ObjectHideFlags: 0
@@ -13893,9 +13822,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalPositionX
         m_Mode: 4
         m_Arguments:
@@ -14022,7 +13950,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -14064,6 +13992,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6933536321683496804
 GameObject:
   m_ObjectHideFlags: 0
@@ -14180,7 +14110,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -14222,6 +14152,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6972655243068661061
 GameObject:
   m_ObjectHideFlags: 0
@@ -14419,9 +14351,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalEulerAngleY
         m_Mode: 4
         m_Arguments:
@@ -14552,9 +14483,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalPositionY
         m_Mode: 4
         m_Arguments:
@@ -14627,6 +14557,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &2391623381760976527
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -14711,6 +14643,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7203132655145613009
 GameObject:
   m_ObjectHideFlags: 0
@@ -14957,9 +14891,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldPositionX
         m_Mode: 4
         m_Arguments:
@@ -15090,9 +15023,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldPositionY
         m_Mode: 4
         m_Arguments:
@@ -15237,6 +15169,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &8975100534772558336
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15800,6 +15734,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000011
 GameObject:
   m_ObjectHideFlags: 0
@@ -15866,7 +15802,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "World Scale"
+  m_text: World Scale
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -15958,6 +15894,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000016
 GameObject:
   m_ObjectHideFlags: 0
@@ -16020,6 +15958,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &7700000000000000019
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -16104,6 +16044,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000023
 GameObject:
   m_ObjectHideFlags: 0
@@ -16220,7 +16162,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -16262,6 +16204,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000028
 GameObject:
   m_ObjectHideFlags: 0
@@ -16321,6 +16265,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &7700000000000000031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16467,9 +16413,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeScaleX
         m_Mode: 4
         m_Arguments:
@@ -16600,9 +16545,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeScaleX
         m_Mode: 4
         m_Arguments:
@@ -16675,6 +16619,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &7700000000000000045
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -16759,6 +16705,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000049
 GameObject:
   m_ObjectHideFlags: 0
@@ -16875,7 +16823,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -16917,6 +16865,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000054
 GameObject:
   m_ObjectHideFlags: 0
@@ -16976,6 +16926,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &7700000000000000057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17122,9 +17074,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeScaleY
         m_Mode: 4
         m_Arguments:
@@ -17255,9 +17206,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeScaleY
         m_Mode: 4
         m_Arguments:
@@ -17330,6 +17280,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &7700000000000000071
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17414,6 +17366,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000075
 GameObject:
   m_ObjectHideFlags: 0
@@ -17530,7 +17484,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -17572,6 +17526,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7700000000000000080
 GameObject:
   m_ObjectHideFlags: 0
@@ -17631,6 +17587,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &7700000000000000083
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17777,9 +17735,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeScaleZ
         m_Mode: 4
         m_Arguments:
@@ -17910,9 +17867,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeScaleZ
         m_Mode: 4
         m_Arguments:
@@ -18208,9 +18164,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldEulerAngleZ
         m_Mode: 4
         m_Arguments:
@@ -18379,6 +18334,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &7864292320186980227
 GameObject:
   m_ObjectHideFlags: 0
@@ -18438,6 +18395,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &475121298628717681
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18584,9 +18543,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldEulerAngleY
         m_Mode: 4
         m_Arguments:
@@ -18833,7 +18791,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -18875,6 +18833,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8066453282461761967
 GameObject:
   m_ObjectHideFlags: 0
@@ -19010,7 +18970,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 166286747426485059}
-  - component: {fileID: 5057219400295527344}
   m_Layer: 5
   m_Name: ConsolePanel
   m_TagString: Untagged
@@ -19039,28 +18998,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 750, y: 500}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &5057219400295527344
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8117762128163067748}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 271c5a148a5be4011a1ab535a7074d49, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  infoList: []
-  warningList: []
-  errorList: []
-  errorMessage: {fileID: 6079625501053714273, guid: 521fbaf5c95414e9e8208ab3ea4ad868, type: 3}
-  warningMessage: {fileID: 2142132349404544739, guid: cba4896faa1594ce6a9e1831a6cd0f91, type: 3}
-  infoMessage: {fileID: 8331380891225596555, guid: 8394ef05c8bac4603a5ade20c735aac1, type: 3}
-  errorIcon: {fileID: 6412775250493531313}
-  warningIcon: {fileID: 5282302370584184368}
-  infoIcon: {fileID: 915788035391791769}
-  messageContainer: {fileID: 1605992020296178761}
 --- !u!1 &8122380529058051894
 GameObject:
   m_ObjectHideFlags: 0
@@ -19181,9 +19118,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalEulerAngleZ
         m_Mode: 4
         m_Arguments:
@@ -19204,7 +19140,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6917956558974719573}
   - component: {fileID: 5131429854964476496}
-  - component: {fileID: 8623527412606831374}
   - component: {fileID: 4955566471290930617}
   m_Layer: 5
   m_Name: Movement
@@ -19244,23 +19179,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8199475428708132981}
   m_CullTransparentMesh: 1
---- !u!114 &8623527412606831374
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8199475428708132981}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bda04fc8ff0c74d448fd043957bc2ddf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  image: {fileID: 6582890424804969767}
-  uiController: {fileID: 451847324802949725}
-  container: {fileID: 4734321254789321822}
-  defaultColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-  hoverColor: {r: 0.9490196, g: 0.9490196, b: 0.9490196, a: 1}
 --- !u!114 &4955566471290930617
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19350,6 +19268,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &2631528344964453161
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19660,6 +19580,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8407004417316053154
 GameObject:
   m_ObjectHideFlags: 0
@@ -19818,6 +19740,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8407327106649659356
 GameObject:
   m_ObjectHideFlags: 0
@@ -19880,6 +19804,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &2017413898412331703
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -19964,6 +19890,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8432560408442269266
 GameObject:
   m_ObjectHideFlags: 0
@@ -20085,8 +20013,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7378499911137787452}
   - component: {fileID: 4001958604567135509}
-  - component: {fileID: 6412775250493531313}
-  - component: {fileID: 9220197315112441650}
   m_Layer: 5
   m_Name: Error
   m_TagString: Untagged
@@ -20165,7 +20091,7 @@ MonoBehaviour:
   onValueChanged:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 9220197315112441650}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_IconController, ByteDance.PICO.XR
         m_MethodName: FilterMessage
         m_Mode: 2
@@ -20178,37 +20104,6 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   m_IsOn: 1
---- !u!114 &6412775250493531313
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8499024066121377053}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5071c69d4f7ef49a5bf5261480d2d04f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.XR.PICO.UISet::PXR_TabBarVisualController
-  messageCount: 0
-  sprite: {fileID: 499927893, guid: aed934811164f40a8ae809e3faf501e6, type: 3}
-  image: {fileID: 2277519150692341532}
-  badge: {fileID: 2766057569320086530}
-  text: {fileID: 4623131859645791798}
---- !u!114 &9220197315112441650
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8499024066121377053}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 60ab237280d6748d89f6d19657a8b7fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  type: 0
-  logManager: {fileID: 5057219400295527344}
 --- !u!1 &8534209051754243833
 GameObject:
   m_ObjectHideFlags: 0
@@ -20291,7 +20186,6 @@ GameObject:
   - component: {fileID: 3510972954609951094}
   - component: {fileID: 4280307707202704491}
   - component: {fileID: 727272125429227662}
-  - component: {fileID: 5779167348744493587}
   m_Layer: 5
   m_Name: Inspector
   m_TagString: Untagged
@@ -20373,38 +20267,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
---- !u!114 &5779167348744493587
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8557768342856199638}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c20504878692c4d13b188ce42ad418c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  panel: {fileID: 8534209051754243833}
-  targetName: {fileID: 4214835346192884001}
-  worldPositionX: {fileID: 1630242082428473899}
-  worldPositionY: {fileID: 7124564614163438680}
-  worldPositionZ: {fileID: 8683078190667778495}
-  localPositionX: {fileID: 608683528260022249}
-  localPositionY: {fileID: 6604428949857939039}
-  localPositionZ: {fileID: 5755808724372586562}
-  worldEulerX: {fileID: 7233881228715413682}
-  worldEulerY: {fileID: 3660815186791037710}
-  worldEulerZ: {fileID: 1854997371575870758}
-  localEulerX: {fileID: 9011393013964722520}
-  localEulerY: {fileID: 5310195367925199175}
-  localEulerZ: {fileID: 9012857467635681355}
-  worldQuaternion: {fileID: 6150074010939259470}
-  localQuaternion: {fileID: 1704602113559801919}
-  scaleX: {fileID: 7700000000000000026}
-  scaleY: {fileID: 7700000000000000052}
-  scaleZ: {fileID: 7700000000000000078}
-  toggle: {fileID: 3932555852982682903}
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8622096097141963389
 GameObject:
   m_ObjectHideFlags: 0
@@ -20464,6 +20328,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!114 &6119501178115236752
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20547,6 +20413,8 @@ MonoBehaviour:
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8685301886070539886
 GameObject:
   m_ObjectHideFlags: 0
@@ -20668,7 +20536,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 7385050101264014554}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorManager, ByteDance.PICO.Debugger
         m_MethodName: Refresh
         m_Mode: 1
@@ -20700,6 +20568,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8770148334356081175
 GameObject:
   m_ObjectHideFlags: 0
@@ -20856,9 +20726,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeWorldEulerAngleZ
         m_Mode: 4
         m_Arguments:
@@ -21004,6 +20873,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8888947555312036925
 GameObject:
   m_ObjectHideFlags: 0
@@ -21120,7 +20991,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 0
@@ -21162,6 +21033,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &8950233450391635037
 GameObject:
   m_ObjectHideFlags: 0
@@ -21357,9 +21230,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5779167348744493587}
-        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController,
-          ByteDance.PICO.Debugger
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: ByteDance.PICO.Debugger.PXR_InspectorController, ByteDance.PICO.Debugger
         m_MethodName: ChangeLocalPositionZ
         m_Mode: 4
         m_Arguments:
@@ -21431,6 +21303,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 0
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!222 &8423139419288131830
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -21515,6 +21389,8 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1001 &1229208433676208088
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21571,10 +21447,6 @@ PrefabInstance:
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 548078750440449249, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 8157969599181179519}
     - target: {fileID: 548078750440449249, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
@@ -22064,10 +21936,6 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 6772277824877413525, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 8157969599181179519}
-    - target: {fileID: 6772277824877413525, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
@@ -22338,10 +22206,6 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8949633704980759143, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 8157969599181179519}
-    - target: {fileID: 8949633704980759143, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
@@ -22388,44 +22252,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
---- !u!114 &1626973979868537657 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 548078750440449249, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
-  m_PrefabInstance: {fileID: 1229208433676208088}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
---- !u!114 &5545321208334877517 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6772277824877413525, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
-  m_PrefabInstance: {fileID: 1229208433676208088}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
 --- !u!224 &5725217203713377405 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6808044299744560037, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
   m_PrefabInstance: {fileID: 1229208433676208088}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7871301356379866559 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8949633704980759143, guid: bce0eafc117164b4093fa11759e37aed, type: 3}
-  m_PrefabInstance: {fileID: 1229208433676208088}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
 --- !u!1001 &1490479419135492859
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -22563,10 +22394,6 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7456980951689606641, guid: 7ce70cd48297f4c8783fce1c2b11e363, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 2988166579994404151}
-    - target: {fileID: 7456980951689606641, guid: 7ce70cd48297f4c8783fce1c2b11e363, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
@@ -22597,10 +22424,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7088599273765000288, guid: 7ce70cd48297f4c8783fce1c2b11e363, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2988166579994404151}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7ce70cd48297f4c8783fce1c2b11e363, type: 3}
 --- !u!224 &4379899344313042517 stripped
 RectTransform:
@@ -22612,30 +22436,12 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7456980951689606641, guid: 7ce70cd48297f4c8783fce1c2b11e363, type: 3}
   m_PrefabInstance: {fileID: 1490479419135492859}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8570627550089369243}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
---- !u!1 &8570627550089369243 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7088599273765000288, guid: 7ce70cd48297f4c8783fce1c2b11e363, type: 3}
-  m_PrefabInstance: {fileID: 1490479419135492859}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2988166579994404151
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8570627550089369243}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 673bb40bab89b4687b8e321bdca6de27, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  panel: {fileID: 311038316125959520}
 --- !u!1001 &3636058589785027841
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -22708,10 +22514,6 @@ PrefabInstance:
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 2761935452697002294, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 403439881254976665}
     - target: {fileID: 2761935452697002294, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
@@ -22828,10 +22630,6 @@ PrefabInstance:
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 5134153840874042130, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 4032450922727930509}
     - target: {fileID: 5134153840874042130, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
@@ -23057,72 +22855,16 @@ PrefabInstance:
     - {fileID: 7347063624248618581, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 7911975471045793168, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-      insertIndex: 2
+      insertIndex: 0
       addedObject: {fileID: 4379899344313042517}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 4783784216893313667, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 4032450922727930509}
-    - targetCorrespondingSourceObject: {fileID: 2555540416776298663, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 403439881254976665}
-    - targetCorrespondingSourceObject: {fileID: 4264576212691858864, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 4375445739501293887}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
---- !u!1 &674186983533232305 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4264576212691858864, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-  m_PrefabInstance: {fileID: 3636058589785027841}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &4375445739501293887
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 674186983533232305}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 673bb40bab89b4687b8e321bdca6de27, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  panel: {fileID: 3298489274876181080}
---- !u!114 &898598608381288736 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4471395660639163425, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-  m_PrefabInstance: {fileID: 3636058589785027841}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 674186983533232305}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
---- !u!1 &1225817466827838886 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2555540416776298663, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-  m_PrefabInstance: {fileID: 3636058589785027841}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &403439881254976665
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1225817466827838886}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 673bb40bab89b4687b8e321bdca6de27, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  panel: {fileID: 1138587242185235510}
 --- !u!114 &1450649105653363767 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2761935452697002294, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
   m_PrefabInstance: {fileID: 3636058589785027841}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1225817466827838886}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
@@ -23133,30 +22875,12 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 7911975471045793168, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
   m_PrefabInstance: {fileID: 3636058589785027841}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &8076795141700921218 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4783784216893313667, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
-  m_PrefabInstance: {fileID: 3636058589785027841}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &4032450922727930509
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8076795141700921218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 673bb40bab89b4687b8e321bdca6de27, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  panel: {fileID: 166286747426485059}
 --- !u!114 &8445882843563148819 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5134153840874042130, guid: d8f0124cfa0aa4691861af9e19722947, type: 3}
   m_PrefabInstance: {fileID: 3636058589785027841}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8076795141700921218}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
@@ -23182,10 +22906,6 @@ PrefabInstance:
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 5198353815815780877, guid: 9d3f658af28ea43a9a0e26c62e470c09, type: 3}
-      propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 5779167348744493587}
     - target: {fileID: 5198353815815780877, guid: 9d3f658af28ea43a9a0e26c62e470c09, type: 3}
       propertyPath: onValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2

@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: SpatialAdapterResourceData
   m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterResourceData
   SpatialEngineBundlePath: 
-  PrefabLookUps: []
+  PrefabLookUps:
+  - resource: -2073498127
+    path: SpatialAdapterExport\Assets\Resources\DirectorCases\ConvenienceStore.prefab.glb
   TextureLookUps: []
   MaterialLookUps:
-  - resource: {fileID: 2100000, guid: 0239b7eadbd19c84592df0185a272934, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseTop.mat.glb
+  - resource: {fileID: 2100000, guid: 2a59df6b4f90db7438d7b0178327ba43, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\AnodizedFrames.mat.glb
   - resource: {fileID: 2100000, guid: ddeb0a7b6f0a34940b37ccf1489cd6be, type: 2}
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CoveLight.mat.glb
   - resource: {fileID: 2100000, guid: 877f1b4438197f341bc95cc431c71d41, type: 2}
@@ -26,44 +28,134 @@ MonoBehaviour:
     path: SpatialAdapterExport\Packages\com.unity.render-pipelines.universal\Runtime\Materials\Lit.mat.glb
   - resource: {fileID: 2100000, guid: 95b6bfab9d417f64b910efa2b4ba6052, type: 2}
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_Exhibit.mat.glb
-  - resource: {fileID: 2100000, guid: d62f04d6c03e17b42a71062d09a075d6, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_FloorGlow.mat.glb
-  - resource: {fileID: 2100000, guid: a4f9e0cccbd6c364d96cc0aff3f237d5, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_WallGlow.mat.glb
-  - resource: {fileID: 2100000, guid: 240663d9fda15eb499d6e1994af39ff2, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitTop.mat.glb
-  - resource: {fileID: 2100000, guid: 85052a12e15f4994e8cd65fc71970a27, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseSideV.mat.glb
-  - resource: {fileID: 2100000, guid: 2e6e3b5af50aa554e9818c958073898f, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvFloorGrad.mat.glb
-  - resource: {fileID: 2100000, guid: d54c47067671df047beaa99a765af8af, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseBack.mat.glb
+  - resource: {fileID: 2100000, guid: 7a929390ad56fcf4f9b7c02df5bb9d61, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\WetAsphalt.mat.glb
+  - resource: {fileID: 2100000, guid: a676019975f2b7f45b50438aabf68010, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\GlassBlue.mat.glb
+  - resource: {fileID: 2100000, guid: 65a4498c970e41a468b6e13fb4992ac7, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\GutterWater.mat.glb
+  - resource: {fileID: 2100000, guid: 38362a02a64214d43922aa6c292aa640, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_EnvSky_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: 4fb661b0d9cb54b43977f416302efa42, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\BatteryGreen.mat.glb
+  - resource: {fileID: 2100000, guid: 49b3bef0d39283043a0deec96bbd1250, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\SignTrim.mat.glb
+  - resource: {fileID: 2100000, guid: 8039b4a473c805543993f17913864831, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\BatteryRed.mat.glb
+  - resource: {fileID: 2100000, guid: ebae79ef9ef723944b594dfeced101e7, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PackSilver.mat.glb
+  - resource: {fileID: 2100000, guid: 3e560921d2fab554db86c2963557a74d, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_EnvWallSide_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: 5499f39c854170b448ecb1d46e2bb158, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PhoneGlass.mat.glb
   - resource: {fileID: 2100000, guid: 3a33f68fe92997f4ba6147c73d8fb3ce, type: 2}
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_Floor.mat.glb
-  - resource: {fileID: 2100000, guid: 831cde94efde5a545a800defe636ef5d, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitShadow.mat.glb
-  - resource: {fileID: 2100000, guid: 1819015fb47ff0d4493b09476742e30b, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvSky.mat.glb
+  - resource: {fileID: 2100000, guid: ce1de77f028e32d4db3e8ca6af62dc92, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_ContactShadow_Safe.mat.glb
   - resource: {fileID: 2100000, guid: 5f8af8c19373e854390f49f8308a3dea, type: 2}
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_PanelGlass.mat.glb
-  - resource: {fileID: 2100000, guid: fec616894c3781446ab37388ee76366c, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvCeil.mat.glb
+  - resource: {fileID: 2100000, guid: b009ccee85c57204998c7a02dc397146, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\G3\M_Monitor_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: 4f1245f3f9da4474db569426e95b0320, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_WallGlow_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: f23d50561602f714a8c3d1d9ab5394bb, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\WindowDark.mat.glb
+  - resource: {fileID: 2100000, guid: b2f90f4d6e7e8c84d9486621c7d6804a, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_CaseFrontV_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: f12d0739c613dec4b98216ad97fb487f, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_FloorGlow_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: e19dd845db60d1243be84f8ce79bde26, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\TrikePaint.mat.glb
+  - resource: {fileID: 2100000, guid: 4c3521eaad745e2418f62531a61b9a9c, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\ProbeA\M_PA_4_LitTex.mat.glb
+  - resource: {fileID: 2100000, guid: 73fb35e3862512040acb25a1a18bd269, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_EnvFloorGrad_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: bd58a5d1d93014a43a4125f4c7de61f1, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\WarmGreyPlaster.mat.glb
+  - resource: {fileID: 2100000, guid: 8b153f94ac13b5f429865de086cf85c7, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\WhiteTube.mat.glb
+  - resource: {fileID: 2100000, guid: 185a874cd12e40748886173c87ea6625, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Laminate.mat.glb
+  - resource: {fileID: 2100000, guid: 8da533fa418ecfb4b9e326e68b64c5c6, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_EnvCeil_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: b85942539afd953409c9e0961d716228, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\CrosswalkPaint.mat.glb
+  - resource: {fileID: 2100000, guid: 33a05e5ee627a9248af844206c31c241, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_ExhibitShadow_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: 0fdec0bb5c52f1d40b757e2d089f7150, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\AmberLamp.mat.glb
+  - resource: {fileID: 2100000, guid: 436a99c6d4c245443b57fb59b98ee22d, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Oden.mat.glb
+  - resource: {fileID: 2100000, guid: 0239b7eadbd19c84592df0185a272934, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseTop.mat.glb
+  - resource: {fileID: 2100000, guid: 4e01d3ece1e872a4ebf03fb540251f27, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\BrushedSteel.mat.glb
+  - resource: {fileID: 2100000, guid: 80b6e10a31b1c444a8ffa63400ade192, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\WindowDwell.mat.glb
+  - resource: {fileID: 2100000, guid: 4fdd7bcc9d759654b82d6d6cb17b534d, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PhoneCrack.mat.glb
+  - resource: {fileID: 2100000, guid: d5c166cf301a4914bb3c33caca63be66, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\CupPaper.mat.glb
+  - resource: {fileID: 2100000, guid: 5c6989c2d9ca85340b60deb1351148f0, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\G3\M_MonitorBezel_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: c2bdcdf85b3693c45abf18434ed0ebff, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\StreetlampLens.mat.glb
+  - resource: {fileID: 2100000, guid: 7e439a670fb1b564ea311e3ab98986c1, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\TowelIvory.mat.glb
+  - resource: {fileID: 2100000, guid: 54ff0cb3cb0929c4187706408f690b7d, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Pavement.mat.glb
+  - resource: {fileID: 2100000, guid: 0cf50ca436a36094882972e2d0d3f804, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PackCream.mat.glb
+  - resource: {fileID: 2100000, guid: 194a9adedb12fa1488141f4c0c6a1e51, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_CaseBackV_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: c7ba083ef5ac50043baae5928fdc6be8, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\CatPlastic.mat.glb
+  - resource: {fileID: 2100000, guid: 240663d9fda15eb499d6e1994af39ff2, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitTop.mat.glb
+  - resource: {fileID: 2100000, guid: 58095945d618f104188432fdd277b9bf, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\OldWhiteCable.mat.glb
+  - resource: {fileID: 2100000, guid: 49b5dfc737dc5ce409e3f2afc1bcc60f, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PackBrick.mat.glb
+  - resource: {fileID: 2100000, guid: 94c1de9697e06b34db0f2160dbdf00a7, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Tape.mat.glb
+  - resource: {fileID: 2100000, guid: d334298fed15c8f4e8754f95474f0bba, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\TowelGreyBlue.mat.glb
+  - resource: {fileID: 2100000, guid: e1075fbff67d4c740baa9dfeecb75f45, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PackSage.mat.glb
+  - resource: {fileID: 2100000, guid: 1c38e9aae28f66a4fa7924a890b73252, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Rubber.mat.glb
+  - resource: {fileID: 2100000, guid: 3168fc06d12090f43b0661927863dfce, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\NightConcrete.mat.glb
+  - resource: {fileID: 2100000, guid: 339872b132102cb49935d285048c1f5e, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\NightBrick.mat.glb
+  - resource: {fileID: 2100000, guid: ef610b0a7771722459f32bf57fab2ddd, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\RainGlint.mat.glb
+  - resource: {fileID: 2100000, guid: b8e2e5a49209a9f4fbe89b4792c0762f, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Terrazzo.mat.glb
+  - resource: {fileID: 2100000, guid: 3734654263242ee43af1ba80de03e0f3, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\CounterEdge.mat.glb
+  - resource: {fileID: 2100000, guid: 9ec621859bc2cc44b804a0c0606bcdaf, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_ExhibitV_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: d54c47067671df047beaa99a765af8af, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseBack.mat.glb
+  - resource: {fileID: 2100000, guid: 0f73326ec25137346bfd8f51d3499a9c, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\ProbeA\M_PA_6_Emissive.mat.glb
+  - resource: {fileID: 2100000, guid: 065e1f93c966ec6418ab70ff9b41d6ca, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\ProbeA\M_PA_2_Lit.mat.glb
+  - resource: {fileID: 2100000, guid: 5e5d9b55895f91a4699bf9f8d152778a, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\ProbeA\M_PA_1_Unlit.mat.glb
   - resource: {fileID: -742784433140217584, guid: 661c0f95e5515764a80f2e64a4988000, type: 2}
     path: SpatialAdapterExport\Assets\Resources\Fonts\ShotFieldSansSC SDF.asset.glb
-  - resource: {fileID: 2100000, guid: 1a834620ccdf12640bed1beea6e6f88a, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ContactShadow.mat.glb
   - resource: {fileID: 2100000, guid: 97d29e907ec44f446ad443e93c6a2fb8, type: 2}
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_GoldLine.mat.glb
-  - resource: {fileID: 2100000, guid: 1ce89f426129e1c4789f11f2110550ab, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_ExhibitV.mat.glb
-  - resource: {fileID: 2100000, guid: 8c909e67c1856d546a54181d647205e9, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseTopV.mat.glb
-  - resource: {fileID: 2100000, guid: 921f80a70dabf3c4483c82b99b7158c3, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseBackV.mat.glb
-  - resource: {fileID: 2100000, guid: dcd273c14dfd48c49bed3ed1c2fcad7c, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_EnvWallSide.mat.glb
-  - resource: {fileID: 2100000, guid: ea629eb82edd61f4e8d94210196fe1e8, type: 2}
-    path: SpatialAdapterExport\Assets\Art\SpatialMVP\M_CaseFrontV.mat.glb
+  - resource: {fileID: 2100000, guid: 99f6f819b874ea240a60242350d8d1e2, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\ProbeA\M_PA_5_LitAlpha.mat.glb
+  - resource: {fileID: 2100000, guid: 3652d287d2b77be488fd17575154e1f6, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_CaseTopV_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: 02730e29d22a4504180702903dc5fcb5, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_CaseSideV_Safe.mat.glb
+  - resource: {fileID: 2100000, guid: 72c4b7fc3b7f3aa498513d1a969fec7e, type: 2}
+    path: SpatialAdapterExport\Assets\Art\SpatialMVP\ProbeA\M_PA_3_LitMetal.mat.glb
   - resource: {fileID: 2100000, guid: e6d272b090bfe3a40af868609b1961c9, type: 2}
     path: SpatialAdapterExport\Assets\Art\Studio\Baked\Daylight\Daylight_5.mat.glb
   - resource: {fileID: 2100000, guid: 80150c0b6698f6946a86bdbf9e7fc8f5, type: 2}

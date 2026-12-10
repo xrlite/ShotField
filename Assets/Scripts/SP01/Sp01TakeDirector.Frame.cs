@@ -1,0 +1,75 @@
+// Sp01TakeDirector 的取景层（partial）：冷启动回读 + 主体出画判定。
+//
+// 拆出来的原因：主文件已逼近 200 行红线，而这两块恰好是「一次进出」的边界逻辑，
+// 与改镜头/撤销/保存的编排不是同一件事。
+
+using ShotField.Core;
+using UnityEngine;
+
+namespace ShotField.SP01
+{
+    public sealed partial class Sp01TakeDirector
+    {
+        /// <summary>冷启动把两条机位读回来：B 先只装轨道，A 最后落位（开机默认看 A 全景）。</summary>
+        public int RestoreOnStart()
+        {
+            if (rig == null) return 0;
+            int n = 0;
+            var a = rig.LoadShot("A");
+            var b = rig.LoadShot("B");
+
+            var ta = a != null && a.cameraTrajectory != null ? CameraTrajectory.FromDto(a.cameraTrajectory) : null;
+            var tb = b != null && b.cameraTrajectory != null ? CameraTrajectory.FromDto(b.cameraTrajectory) : null;
+
+            if (tb != null && rig.ApplyTrajectory("B", tb, false)) n++;
+            if (ta != null && rig.ApplyTrajectory("A", ta, true)) n++;
+
+            LastVerdict = FrameVerdict();
+            Debug.Log($"[SP01DIR] restore {n}/2 shotA={(a != null)} shotB={(b != null)} verdict={LastVerdict}");
+            return n;
+        }
+
+        /// <summary>自动保存的最近状态，供正式 UI 一句话回显（不弹窗、不抢焦点）。</summary>
+        public string AutoSaveStatus => library != null ? library.LastAutoSaveStatus : "自动保存：未接";
+
+        /// <summary>
+        /// 主体出画判定：复用 Core 的 ShotSubjectInFrame（阈值 0.05/0.95、眼高 1.2m 同口径），
+        /// 输入是一份「当前机位 + 一条 framing 约束」的临时镜头，不写盘、不改用户取景。
+        /// </summary>
+        public string FrameVerdict()
+        {
+            if (rig == null || rig.filmCamera == null) return "出画：无影视相机";
+
+            // 不锁主体时不能直接判「无主体」：导演恰恰是在自由机位下才最容易把人切头，
+            // 这时回退到表演里的主演，判据照样要给答案。
+            var subject = rig.lookTarget;
+            if (subject == null)
+            {
+                var perf = FindAnyObjectByType<Sp01Performance>();
+                if (perf != null && perf.lead != null) subject = perf.lead;
+            }
+            if (subject == null) return "出画：无主体";
+
+            string cam = Active;
+            var shot = new ShotData
+            {
+                shotId = cam == "B" ? Sp01ShotRig.ShotIdB : Sp01ShotRig.ShotIdA,
+                cameraId = cam == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA,
+                camera = ShotCameraState.FromCamera(rig.filmCamera),
+                savedRevision = 1,
+                recordedConstraints = new[]
+                {
+                    new ConstraintSpec { type = "framing", targetId = subject.name, minX = safeMin, maxX = safeMax }
+                }
+            };
+
+            bool ok = ShotSubjectInFrame.Evaluate(shot);
+
+            // 同时给屏幕坐标：判「出画」时导演能看出差多少、往哪边挪。
+            var eye = subject.position + Vector3.up * 1.2f;
+            var vp = rig.filmCamera.WorldToViewportPoint(eye);
+            string pos = $"x={vp.x:F2} y={vp.y:F2} z={vp.z:F2}";
+            return ok ? $"在画：{cam} {pos}" : $"出画：{cam} {pos}";
+        }
+    }
+}
