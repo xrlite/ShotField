@@ -72,7 +72,12 @@ namespace ShotField.SP01
         bool Apply(ShotData s)
         {
             if (s == null || s.trajectory == null || rig == null) return false;
-            return rig.ApplyTrajectory(CamOf(s), s.trajectory);
+            // 撤销/重做要回到「改之前停的那一拍」，不是回到轨迹起点：
+            // 起点是另一个构图，画面上就是「撤销反而更远」（D-01）。
+            // 先取播放头再装轨道——ApplyTrajectory(place:true) 会把播放头重置成 0。
+            string cam = CamOf(s);
+            float t = rig.Playhead;
+            return rig.ApplyTrajectory(cam, s.trajectory, false) && rig.Cut(cam, t);
         }
 
         /// <summary>改一次 B：先压快照，再沿视线推一格（负值拉远），最后判一次出画。</summary>

@@ -57,6 +57,9 @@ namespace ShotField.SP01
         string m_Active = "A";
         public string ActiveCamera => m_Active;
 
+        /// <summary>相机停在哪一拍（Cut / PlayTo 写入）。撤销按它回位，否则一律回轨迹起点。</summary>
+        public float Playhead { get; private set; }
+
         public CameraTrajectory TrajectoryA { get; private set; }
         public CameraTrajectory TrajectoryB { get; private set; }
 
@@ -158,6 +161,7 @@ namespace ShotField.SP01
             EvaluateAt(traj, t, out var pos, out var rot, out var fov);
             ApplyPlacement(pos, rot, fov);
             m_Active = id == "B" ? "B" : "A";
+            Playhead = t;
             Debug.Log($"[SP01RIG] cut {m_Active} t={t:F2} local={filmCamera.transform.localPosition.ToString("F3")} fov={fov:F1}");
             return true;
         }
@@ -170,6 +174,7 @@ namespace ShotField.SP01
             float t = Mathf.Clamp01(u) * traj.totalDuration;
             EvaluateAt(traj, t, out var pos, out var rot, out var fov);
             ApplyPlacement(pos, rot, fov);
+            Playhead = t;
             return true;
         }
     }
