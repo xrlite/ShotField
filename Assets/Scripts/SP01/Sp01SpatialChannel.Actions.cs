@@ -62,6 +62,8 @@ namespace ShotField.SP01
             switch (pieceId)
             {
                 case "ACT_START":
+                    // 主体丢失时不能开录：录下来的只会是空场，导演却以为拍到了。
+                    if (dir != null && dir.SubjectLost) { FeedbackText = "开始：主体已丢失，先把演员放回场景"; break; }
                     FeedbackText = root != null && root.StartTake() ? "开始：录制中" : "开始：失败";
                     break;
                 case "ACT_STOP":

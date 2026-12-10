@@ -119,6 +119,8 @@ namespace ShotField.SP01
                 Debug.LogError("[SP01ROOT] Enter 失败：ScaleRig 缺失。");
                 return;
             }
+            // 录制中切换双尺度：先按明确策略结束并保存当前镜头（任务书 7.3）。
+            Sp01TakeDirector.OnScaleSwitching();
             if (oneToOne) Scale.ApplyInstant(true);
             else Scale.ApplyInstant(false);
             Debug.Log($"[SP01ROOT] enter {(oneToOne ? "1:1" : "sandbox")} stageScale={Stage.lossyScale.x:F3}");

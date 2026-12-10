@@ -38,6 +38,21 @@ namespace ShotField.SP01
         /// <summary>自动保存的最近状态，供正式 UI 一句话回显（不弹窗、不抢焦点）。</summary>
         public string AutoSaveStatus => library != null ? library.LastAutoSaveStatus : "自动保存：未接";
 
+        /// <summary>主体是否已丢失（引用为空或物体被停用）。录制入口据此拦截，避免拍到空场。</summary>
+        public bool SubjectLost
+        {
+            get
+            {
+                var s = rig != null ? rig.lookTarget : null;
+                if (s == null)
+                {
+                    var perf = FindAnyObjectByType<Sp01Performance>();
+                    if (perf != null) s = perf.lead;
+                }
+                return s == null || !s.gameObject.activeInHierarchy;
+            }
+        }
+
         /// <summary>
         /// 主体出画判定：复用 Core 的 ShotSubjectInFrame（阈值 0.05/0.95、眼高 1.2m 同口径），
         /// 输入是一份「当前机位 + 一条 framing 约束」的临时镜头，不写盘、不改用户取景。
@@ -55,6 +70,11 @@ namespace ShotField.SP01
                 if (perf != null && perf.lead != null) subject = perf.lead;
             }
             if (subject == null) return "出画：无主体";
+
+            // 主体被停用或删除时不能当正常取景判：Transform 还在，位置也还在，
+            // 判据会照旧给「在画」，导演以为拍到了，实际拍的是空场（实测 D-02）。
+            if (!subject.gameObject.activeInHierarchy)
+                return $"出画：主体已丢失（{subject.name} 不在场景中）";
 
             string cam = Active;
             var shot = new ShotData
