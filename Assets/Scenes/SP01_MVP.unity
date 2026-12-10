@@ -50853,6 +50853,43 @@ Transform:
   - {fileID: 2068209442}
   m_Father: {fileID: 122071048}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!84 &1710709946
+RenderTexture:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: VideoComparison_RT
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 6
+  m_Width: 1920
+  m_Height: 1080
+  m_AntiAliasing: 1
+  m_MipCount: -1
+  m_DepthStencilFormat: 0
+  m_ColorFormat: 4
+  m_MipMap: 0
+  m_GenerateMips: 1
+  m_SRGB: 1
+  m_UseDynamicScale: 0
+  m_UseDynamicScaleExplicit: 0
+  m_BindMS: 0
+  m_EnableCompatibleFormat: 1
+  m_EnableRandomWrite: 0
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_Dimension: 2
+  m_VolumeDepth: 1
+  m_ShadowSamplingMode: 2
 --- !u!1 &1711525981
 GameObject:
   m_ObjectHideFlags: 0
@@ -57711,6 +57748,7 @@ GameObject:
   - component: {fileID: 1962257104}
   - component: {fileID: 1962257103}
   - component: {fileID: 1962257102}
+  - component: {fileID: 1962257105}
   m_Layer: 0
   m_Name: SP01Root
   m_TagString: Untagged
@@ -57903,7 +57941,7 @@ VideoPlayer:
   m_TargetCameraAlpha: 1
   m_TargetCamera3DLayout: 0
   m_TargetCamera: {fileID: 0}
-  m_TargetTexture: {fileID: 0}
+  m_TargetTexture: {fileID: 1710709946}
   m_TimeReference: 0
   m_TargetMaterialRenderer: {fileID: 0}
   m_TargetMaterialProperty: <noninit>
@@ -57941,7 +57979,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.VideoComparisonPlayer
   videoPlayer: {fileID: 1962257102}
   referenceCamera: {fileID: 0}
-  comparisonOutput: {fileID: 0}
+  comparisonOutput: {fileID: 1710709946}
   displayMode: 1
   splitRatio: 0.5
 --- !u!114 &1962257104
@@ -57963,6 +58001,31 @@ MonoBehaviour:
   targetFps: 30
   durationSeconds: 15
   bitrate: 8000000
+--- !u!114 &1962257105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1962257091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85cc2d623cf3f5a4f95a632c8963b5cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShotField.SP01.Sp01AiBridge
+  act: 1
+  clipSeconds: 3
+  seedanceBusy: 0
+  tripoBusy: 0
+  normalizeOnImport: 1
+  rig: {fileID: 1962257099}
+  director: {fileID: 1962257100}
+  exportBridge: {fileID: 1962257101}
+  sampleScript: 
+  llmConfigured: 0
+  llmProvider: 
+  tripoConfigured: 0
+  lastRoute: "\u672A\u8FD0\u884C"
 --- !u!114 &1962656005
 MonoBehaviour:
   m_ObjectHideFlags: 0
