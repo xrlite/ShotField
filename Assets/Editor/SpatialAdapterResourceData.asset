@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterResourceData
   SpatialEngineBundlePath: 
   PrefabLookUps:
-  - resource: -2073498127
+  - resource: 874298929
     path: SpatialAdapterExport\Assets\Resources\DirectorCases\ConvenienceStore.prefab.glb
   TextureLookUps: []
   MaterialLookUps:
@@ -100,12 +100,12 @@ MonoBehaviour:
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\G3\M_MonitorBezel_Safe.mat.glb
   - resource: {fileID: 2100000, guid: c2bdcdf85b3693c45abf18434ed0ebff, type: 2}
     path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\StreetlampLens.mat.glb
-  - resource: {fileID: 2100000, guid: 7e439a670fb1b564ea311e3ab98986c1, type: 2}
-    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\TowelIvory.mat.glb
   - resource: {fileID: 2100000, guid: 54ff0cb3cb0929c4187706408f690b7d, type: 2}
     path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\Pavement.mat.glb
   - resource: {fileID: 2100000, guid: 0cf50ca436a36094882972e2d0d3f804, type: 2}
     path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\PackCream.mat.glb
+  - resource: {fileID: 2100000, guid: 7e439a670fb1b564ea311e3ab98986c1, type: 2}
+    path: SpatialAdapterExport\Assets\Scenes\Previs\FiveMao\TowelIvory.mat.glb
   - resource: {fileID: 2100000, guid: 194a9adedb12fa1488141f4c0c6a1e51, type: 2}
     path: SpatialAdapterExport\Assets\Art\SpatialMVP\EnvSafe\M_CaseBackV_Safe.mat.glb
   - resource: {fileID: 2100000, guid: c7ba083ef5ac50043baae5928fdc6be8, type: 2}

@@ -479,7 +479,7 @@ MonoBehaviour:
   motionPresetBtn: {fileID: 2124730101}
   posePresetBtn: {fileID: 792021239}
   scrubber: {fileID: 1772990254}
-  presetStatusText: {fileID: 58561149}
+  presetStatusText: {fileID: 0}
   currentMotion: 0
   currentPose: 0
 --- !u!114 &96837308
@@ -494,8 +494,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4076197cad87d184eaaaa2940833f3b5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.SceneObjectInspector
-  selectedLabel: {fileID: 1934330868}
-  statusText: {fileID: 412595380}
+  selectedLabel: {fileID: 0}
+  statusText: {fileID: 0}
   focusMarker: {fileID: 0}
 --- !u!114 &96837309
 MonoBehaviour:
@@ -530,7 +530,7 @@ MonoBehaviour:
     prefab: {fileID: 1297429722675945274, guid: b2569aaafaaa6934eb073ccca03c789c, type: 3}
   spawnAnchor: {fileID: 1769096688}
   sceneRoot: {fileID: 0}
-  statusText: {fileID: 1092426501}
+  statusText: {fileID: 0}
 --- !u!114 &96837310
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -680,9 +680,9 @@ MonoBehaviour:
   monitor: {fileID: 96837316}
   shotTitleText: {fileID: 0}
   shotInfoText: {fileID: 0}
-  visibilityStatusText: {fileID: 500657758}
-  axisStatusText: {fileID: 726415102}
-  notificationText: {fileID: 1030242489}
+  visibilityStatusText: {fileID: 0}
+  axisStatusText: {fileID: 0}
+  notificationText: {fileID: 0}
   visibilityPill: {fileID: 1593383278}
   axisPill: {fileID: 1443996752}
   prevBtn: {fileID: 1730512143}

@@ -17708,7 +17708,7 @@ MonoBehaviour:
   motionPresetBtn: {fileID: 1454138597}
   posePresetBtn: {fileID: 184868448}
   scrubber: {fileID: 1297601672}
-  presetStatusText: {fileID: 477037451}
+  presetStatusText: {fileID: 0}
   currentMotion: 0
   currentPose: 0
 --- !u!114 &1601099759
@@ -17723,8 +17723,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4076197cad87d184eaaaa2940833f3b5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.SceneObjectInspector
-  selectedLabel: {fileID: 447418066}
-  statusText: {fileID: 1331075990}
+  selectedLabel: {fileID: 0}
+  statusText: {fileID: 0}
   focusMarker: {fileID: 0}
 --- !u!114 &1601099760
 MonoBehaviour:
@@ -17759,7 +17759,7 @@ MonoBehaviour:
     prefab: {fileID: 1297429722675945274, guid: b2569aaafaaa6934eb073ccca03c789c, type: 3}
   spawnAnchor: {fileID: 625889562}
   sceneRoot: {fileID: 0}
-  statusText: {fileID: 797960845}
+  statusText: {fileID: 0}
 --- !u!114 &1601099761
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17909,9 +17909,9 @@ MonoBehaviour:
   monitor: {fileID: 1601099767}
   shotTitleText: {fileID: 0}
   shotInfoText: {fileID: 0}
-  visibilityStatusText: {fileID: 1965981742}
-  axisStatusText: {fileID: 305160806}
-  notificationText: {fileID: 1291944259}
+  visibilityStatusText: {fileID: 0}
+  axisStatusText: {fileID: 0}
+  notificationText: {fileID: 0}
   visibilityPill: {fileID: 1435590651}
   axisPill: {fileID: 891773356}
   prevBtn: {fileID: 725446302}
@@ -23335,11 +23335,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.ComfortSettingsPanel
   controller: {fileID: 0}
-  locomotionModeText: {fileID: 1427763149}
-  vignetteText: {fileID: 1628536665}
-  snapAngleText: {fileID: 1443096006}
-  heightModeText: {fileID: 871515148}
-  statusFeedbackText: {fileID: 1916326048}
+  locomotionModeText: {fileID: 0}
+  vignetteText: {fileID: 0}
+  snapAngleText: {fileID: 0}
+  heightModeText: {fileID: 0}
+  statusFeedbackText: {fileID: 0}
   firstQuestionDialog: {fileID: 0}
 --- !u!1 &1965981739
 GameObject:
