@@ -2,12 +2,10 @@
 //
 // 构建顺序有讲究：先标记（真身）→ 再桌面件（沙盘）→ 再克隆体（镜像）→ 最后机位。
 // 后一步只补视图或别名，不会覆盖前一步已经确认的 authority。
-
 using System;
 using System.Collections.Generic;
 using ShotField.Core;
 using UnityEngine;
-
 namespace ShotField.SP01
 {
     public static partial class Sp01EntityRegistry
@@ -19,13 +17,11 @@ namespace ShotField.SP01
             _byId.Clear();
             _duplicates = 0;
             _stage = FindStage();
-
             BuildFromMarkers();
             BuildFromPieces();
             LinkProxyViews();
             BuildFromCameras();
         }
-
         static void BuildFromMarkers()
         {
             var markers = UnityEngine.Object.FindObjectsByType<SemanticMarker>(
@@ -34,7 +30,7 @@ namespace ShotField.SP01
             {
                 var m = markers[i];
                 if (m == null || string.IsNullOrEmpty(m.markerId)) continue;
-                if (m.gameObject.name == "SP01Cast") continue; // 演员容器，不是实体
+                if (UnderLegacyCast(m.transform)) continue; // 停用旧演员容器（含其子节点标记）不算实体
                 var kind = m.kind == SemanticMarker.Kind.ActorPrimary || m.kind == SemanticMarker.Kind.ActorSecondary
                     ? Sp01EntityKind.Actor
                     : Sp01EntityKind.Prop;
@@ -44,7 +40,6 @@ namespace ShotField.SP01
                 AddView(e, m.transform, authority: true);
             }
         }
-
         static void BuildFromPieces()
         {
             var pieces = UnityEngine.Object.FindObjectsByType<Sp01Piece>(
@@ -55,13 +50,13 @@ namespace ShotField.SP01
                 if (p == null || string.IsNullOrEmpty(p.pieceId)) continue;
                 if (p.pieceId.StartsWith("ACT_") || p.pieceId.StartsWith("TRK_")) continue;
                 if (p.pieceId.StartsWith("CAM_SP01")) continue;
+                if (p.pieceId.StartsWith("LIGHT_")) continue; // 工作台给灯补的命中体，不是道具实体
                 var e = Ensure("prop." + Suffix(p.pieceId), Sp01EntityKind.Prop);
                 AddAlias(e, p.pieceId);
                 bool asAuthority = e.authority == null && !e.markerBacked;
                 AddView(e, p.transform, asAuthority);
             }
         }
-
         static void LinkProxyViews()
         {
             var all = UnityEngine.Object.FindObjectsByType<Transform>(
@@ -83,7 +78,6 @@ namespace ShotField.SP01
                 AddView(e, t, authority: false);
             }
         }
-
         static void BuildFromCameras()
         {
             var cams = UnityEngine.Object.FindObjectsByType<UnityEngine.Camera>(
@@ -97,9 +91,7 @@ namespace ShotField.SP01
                 AddView(e, c.transform, authority: true);
             }
         }
-
         // ── 小工具 ──────────────────────────────────────────────
-
         static Sp01Entity Ensure(string id, Sp01EntityKind kind)
         {
             if (_byId.TryGetValue(id, out var e)) return e;
@@ -108,7 +100,6 @@ namespace ShotField.SP01
             _all.Add(e);
             return e;
         }
-
         static void AddAlias(Sp01Entity e, string alias)
         {
             if (string.IsNullOrEmpty(alias)) return;
@@ -116,7 +107,6 @@ namespace ShotField.SP01
                 if (string.Equals(e.aliases[i], alias, StringComparison.OrdinalIgnoreCase)) return;
             e.aliases.Add(alias);
         }
-
         static void AddView(Sp01Entity e, Transform t, bool authority)
         {
             if (t == null) return;
@@ -134,7 +124,6 @@ namespace ShotField.SP01
             }
             else if (e.mirror == null) e.mirror = t;
         }
-
         static Sp01Entity FindByAlias(string raw)
         {
             if (string.IsNullOrEmpty(raw)) return null;
@@ -146,22 +135,20 @@ namespace ShotField.SP01
             }
             return null;
         }
-
         static bool AnyActive(Sp01Entity e)
         {
             for (int i = 0; i < e.views.Count; i++)
                 if (e.views[i] != null && e.views[i].gameObject.activeInHierarchy) return true;
             return false;
         }
-
-        static string KindName(Sp01EntityKind k) => k switch
+        /// <summary>旧塑料小人演员容器（阶段1 已停用）下的标记一律跳过，否则与写实演员重名。</summary>
+        static bool UnderLegacyCast(Transform t)
         {
-            Sp01EntityKind.Actor => "actor",
-            Sp01EntityKind.Camera => "camera",
-            Sp01EntityKind.Tool => "tool",
-            _ => "prop"
-        };
-
+            for (var p = t; p != null; p = p.parent)
+                if (p.name == "SP01Cast" || p.name == "Cast_Red_Protagonist") return true;
+            return false;
+        }
+        static string KindName(Sp01EntityKind k) => k == Sp01EntityKind.Actor ? "actor" : k == Sp01EntityKind.Camera ? "camera" : k == Sp01EntityKind.Tool ? "tool" : "prop";
         static string IdForMarker(SemanticMarker m)
         {
             switch (m.kind)
@@ -172,7 +159,6 @@ namespace ShotField.SP01
                 default: return "prop." + Suffix(m.markerId);
             }
         }
-
         /// <summary>取最后一段并转 snake：convenience-store.RainFoodBag → rain_food_bag。</summary>
         static string Suffix(string raw)
         {
@@ -190,7 +176,6 @@ namespace ShotField.SP01
             }
             return sb.ToString();
         }
-
         static Transform FindStage()
         {
             var go = GameObject.Find("Stage");

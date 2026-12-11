@@ -64,6 +64,16 @@ namespace ShotField.SP01
 
         public bool Toggle() { return Inside ? Exit() : Enter(); }
 
+        /// <summary>Tab / ScaleRig 这条路只在改相机，界面收放统一在 ScaleRig 判定后回调这里。
+        /// 只做可见性同步，不重复搬相机，避免两套位姿互相打。</summary>
+        public void SyncFromScale(bool inside)
+        {
+            Inside = inside;
+            SetChrome(!inside);
+            ShowReturn(inside);
+            LastNote = inside ? "1:1 片场（尺度杆）" : "回到沙盘（尺度杆）";
+        }
+
         private Transform _exitBtn;
 
         /// <summary>

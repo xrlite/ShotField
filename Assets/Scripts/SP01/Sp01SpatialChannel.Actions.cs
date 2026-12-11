@@ -4,16 +4,13 @@
 //   拍 / 停 / 回看 / 保存 / 切 A / 切 B / 推近一格（改镜头）/ 撤销
 // 其中「推近一格」与「撤销」是本轮新增：改 B 只压 B 的快照进 ShotLibrary.UndoStack，
 // 所以撤 B 不会动 A；改完立刻判一次主体出画，把结果写回反馈行。
-
 using ShotField.Core;
 using UnityEngine;
-
 namespace ShotField.SP01
 {
     public sealed partial class Sp01SpatialChannel
     {
         Sp01TakeDirector m_Director;
-
         public Sp01TakeDirector Director
         {
             get
@@ -22,7 +19,6 @@ namespace ShotField.SP01
                 return m_Director;
             }
         }
-
         /// <summary>冷启动把 A/B 两条机位从护照读回来，接着上一次继续编。</summary>
         public int RestoreCamerasOnStart()
         {
@@ -32,7 +28,6 @@ namespace ShotField.SP01
             if (n > 0) FeedbackText = $"续编：读回 {n}/2 机位";
             return n;
         }
-
         public bool RetrySave()
         {
             var root = Sp01Root.Instance;
@@ -52,13 +47,11 @@ namespace ShotField.SP01
                 return false;
             }
         }
-
         public void HandleActionTap(string pieceId)
         {
             var root = Sp01Root.Instance;
             var feed = FindAnyObjectByType<Sp01MonitorFeed>();
             var dir = Director;
-
             switch (pieceId)
             {
                 case "ACT_START":
@@ -157,12 +150,37 @@ namespace ShotField.SP01
                     ctxClose.Close();
                     FeedbackText = "对象：已关闭";
                     break;
+                // 上下文属性区：灯只改灯，机位只改视场，都不碰项目权威状态。
+                case "ACT_LIGHT_TOGGLE":
+                    var lamp = BoundLight();
+                    if (lamp == null) { FeedbackText = "灯：未选中灯具"; break; }
+                    lamp.enabled = !lamp.enabled;
+                    FeedbackText = "灯：" + lamp.name + (lamp.enabled ? " 开" : " 关");
+                    break;
+                case "ACT_LIGHT_BRIGHT":
+                    var dim = BoundLight();
+                    if (dim == null) { FeedbackText = "灯：未选中灯具"; break; }
+                    dim.intensity = dim.intensity >= 6f ? 0.8f : dim.intensity + 0.8f;
+                    FeedbackText = "亮度：" + dim.name + " " + dim.intensity.ToString("F2");
+                    break;
+                case "ACT_FOV_CYCLE":
+                    var camRig = FindAnyObjectByType<Sp01ShotRig>();
+                    if (camRig == null || camRig.filmCamera == null) { FeedbackText = "焦距：无机位"; break; }
+                    float f = camRig.filmCamera.fieldOfView;
+                    camRig.filmCamera.fieldOfView = f < 34f ? 40f : f < 46f ? 52f : f < 58f ? 65f : 28f;
+                    FeedbackText = "焦距：FOV " + camRig.filmCamera.fieldOfView.ToString("F0") + "°";
+                    break;
                 default:
                     FeedbackText = Sp01CommandMap.Route(pieceId);
                     break;
             }
         }
-
+        Light BoundLight()
+        {
+            var ctx = FindAnyObjectByType<Sp01ObjectContext>();
+            if (ctx == null || ctx.Bound == null) return null;
+            return ctx.Bound.GetComponentInParent<Light>();
+        }
         bool CutTo(string id)
         {
             var rig = FindAnyObjectByType<Sp01ShotRig>();
