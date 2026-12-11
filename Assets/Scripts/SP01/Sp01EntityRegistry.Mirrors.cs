@@ -63,8 +63,22 @@ namespace ShotField.SP01
             go.SetActive(true);
 
             // 身体只要网格与材质：行为脚本会把克隆体当成第二个真身，必须剥掉。
+            // 顺序有依赖：ScenePropGrab → XRGrabInteractable → Rigidbody（后两者是 RequireComponent 关系），
+            // 反过来删会报 “Can't remove ... because ... depends on it”。
             var behaviours = go.GetComponentsInChildren<MonoBehaviour>(true);
-            for (int i = 0; i < behaviours.Length; i++) Object.DestroyImmediate(behaviours[i]);
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                var b = behaviours[i];
+                if (b == null) continue;
+                if (b.GetType().Name == "XRGrabInteractable") continue;
+                Object.DestroyImmediate(b);
+            }
+            behaviours = go.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                var b = behaviours[i];
+                if (b != null && b.GetType().Name == "XRGrabInteractable") Object.DestroyImmediate(b);
+            }
             var colliders = go.GetComponentsInChildren<Collider>(true);
             for (int i = 0; i < colliders.Length; i++) Object.DestroyImmediate(colliders[i]);
             var bodies = go.GetComponentsInChildren<Rigidbody>(true);
