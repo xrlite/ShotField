@@ -4,6 +4,7 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.Recorder;
+using UnityEditor.Recorder.Encoder;
 using UnityEditor.Recorder.Input;
 using UnityEngine;
 
@@ -28,8 +29,11 @@ public static class SP01TourRecord
         movie.Enabled = true;
         movie.RecordMode = RecordMode.Manual;
         movie.OutputFile = outPath;
-        movie.OutputFormat = MovieRecorderSettings.VideoRecorderOutputFormat.MP4;
-        movie.VideoBitRateMode = VideoBitrateMode.High;
+        movie.EncoderSettings = new CoreEncoderSettings
+        {
+            Codec = CoreEncoderSettings.OutputCodec.MP4,
+            EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High
+        };
         movie.CaptureAudio = false;
         movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1600, OutputHeight = 900 };
 

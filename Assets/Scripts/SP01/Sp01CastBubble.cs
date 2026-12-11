@@ -57,7 +57,7 @@ namespace ShotField.SP01
                 SpatialUiKit.Window, border: true, shadow: true, useGlass: true, role: SpatialUiKit.TokenRole.Window);
             bg.GetComponent<Image>().raycastTarget = false;
             Label("Title", "主演 · 近场", 18f, SpatialUiKit.TextPrimary, new Vector2(-102f, 64f), new Vector2(120f, 26f), TextAnchor.MiddleLeft);
-            Label("Sub", "绿衣演员 · 走位 15%", 13f, new Color(0.62f, 0.65f, 0.69f, 1f), new Vector2(-86f, 42f), new Vector2(150f, 20f), TextAnchor.MiddleLeft);
+            Label("Sub", (_actor != null ? _actor.name : "主演") + " · 走位 15%", 13f, new Color(0.62f, 0.65f, 0.69f, 1f), new Vector2(-86f, 42f), new Vector2(150f, 20f), TextAnchor.MiddleLeft);
             for (int i = 0; i < 3; i++)
                 Chip(kVerbs[i], kIds[i], new Vector2(-104f + i * 104f, -42f));
             _root.gameObject.SetActive(false);
@@ -188,7 +188,6 @@ namespace ShotField.SP01
             _root.rotation = Quaternion.LookRotation(_root.position - cam.transform.position, Vector3.up);
         }
 
-        void ResolveActor() => _actor = (_perf != null && _perf.lead != null) ? _perf.lead
-            : GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist")?.transform;
+        void ResolveActor() => _actor = (_perf != null && _perf.lead != null) ? _perf.lead : Sp01EntityRegistry.FindLeadActor();
     }
 }

@@ -64,7 +64,6 @@ namespace ShotField.SP01
             b.aspect = a.aspect;
             b.depth = a.depth + 1f;
             b.targetDisplay = a.targetDisplay;
-            b.stereoTargetEye = a.stereoTargetEye;
             b.enabled = false;
             Debug.Log("[SP01RIG] 建第二台机 SP01ShotCamB（独立对象，非共享 transform）");
             return b;

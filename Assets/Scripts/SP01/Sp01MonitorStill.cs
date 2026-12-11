@@ -76,7 +76,7 @@ namespace ShotField.SP01
             var feed = Object.FindAnyObjectByType<Sp01MonitorFeed>();
             if (feed != null && feed.shotCamera != null) return feed.shotCamera;
             var main = UnityEngine.Camera.main;
-            var all = Object.FindObjectsByType<UnityEngine.Camera>(FindObjectsSortMode.None);
+            var all = Object.FindObjectsByType<UnityEngine.Camera>();
             UnityEngine.Camera spare = null;
             for (int i = 0; i < all.Length; i++)
             {

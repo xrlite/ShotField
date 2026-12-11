@@ -29,7 +29,7 @@ namespace ShotField.SP01
         static void BuildFromMarkers()
         {
             var markers = UnityEngine.Object.FindObjectsByType<SemanticMarker>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < markers.Length; i++)
             {
                 var m = markers[i];
@@ -48,7 +48,7 @@ namespace ShotField.SP01
         static void BuildFromPieces()
         {
             var pieces = UnityEngine.Object.FindObjectsByType<Sp01Piece>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < pieces.Length; i++)
             {
                 var p = pieces[i];
@@ -65,7 +65,7 @@ namespace ShotField.SP01
         static void LinkProxyViews()
         {
             var all = UnityEngine.Object.FindObjectsByType<Transform>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < all.Length; i++)
             {
                 var t = all[i];
@@ -87,7 +87,7 @@ namespace ShotField.SP01
         static void BuildFromCameras()
         {
             var cams = UnityEngine.Object.FindObjectsByType<UnityEngine.Camera>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < cams.Length; i++)
             {
                 var c = cams[i];

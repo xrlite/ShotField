@@ -177,7 +177,7 @@ namespace ShotField.SP01
             // 单一契约：写 project_doc.json（read-only 迁移 sp01_layout.json 已停写），并记入统一撤销流水。
             RecordDragUndo(placed);
             string path = Sp01ProjectDocument.SaveFromScene();
-            var pieces = Object.FindObjectsByType<Sp01Piece>(FindObjectsSortMode.None);
+            var pieces = Object.FindObjectsByType<Sp01Piece>();
             FindAnyObjectByType<Sp01SpatialChannel>()?.PublishLayout(pieces);
             NotifyFeedback(!string.IsNullOrEmpty(path) ? $"已放置：{placed.pieceId}（已保存）" : $"已放置：{placed.pieceId}");
             Debug.Log($"[SP01] placed id={placed.pieceId} local={placed.transform.localPosition.ToString("F3")} saved={!string.IsNullOrEmpty(path)} -> {path}");

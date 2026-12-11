@@ -102,9 +102,13 @@ namespace ShotField.EditorTools
                 float x=-5.8f + (float)rng.NextDouble()*11.6f;
                 float z=-.78f-(float)rng.NextDouble()*5.15f;
                 float y=(float)rng.NextDouble()*6f;
-                ids.Add(v.Count); v.Add(new(x,y,z)); ids.Add(v.Count); v.Add(new(x+.024f,y-.16f,z+.011f));
+                var a=new Vector3(x,y,z); var b=new Vector3(x+.024f,y-.16f,z+.011f);
+                var s=Vector3.Cross(b-a,Vector3.back).normalized*.003f;
+                int k=v.Count;
+                v.Add(a-s); v.Add(a+s); v.Add(b+s); v.Add(b-s);
+                ids.Add(k); ids.Add(k+1); ids.Add(k+2); ids.Add(k); ids.Add(k+2); ids.Add(k+3);
             }
-            MeshObject("SlantRain",street,v,ids,MeshTopology.Lines,wet);
+            MeshObject("SlantRain",street,v,ids,MeshTopology.Triangles,wet);
         }
 
         private static void BuildActors()

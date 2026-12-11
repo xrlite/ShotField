@@ -96,7 +96,7 @@ namespace ShotField.SP01
                     return new[] { $"实体|共 {cnt} 项统一 ID", $"当前|{pid}", $"道具撤销|深度 {pud}", "同步|ProjectDoc 单一契约" };
                 case "灯光":
                     int onLights = 0;
-                    foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l != null && l.enabled) onLights++;
+                    foreach (var l in FindObjectsByType<Light>()) if (l != null && l.enabled) onLights++;
                     return new[] { $"启用灯|{onLights} 盏场景光源", "模式|Dynamic Lights + IBL 0.35", $"覆盖|0.0 – {dur:F1}s", "管线|SpatialAdapter PBR" };
                 default:
                     string space = sr != null && sr.IsOneToOne ? "1:1 Full Space" : "沙盘 Shared Space (2.4m)";

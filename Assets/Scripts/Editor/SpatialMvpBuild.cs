@@ -19,7 +19,7 @@ using UnityEngine;
 
 public static class SpatialMvpBuild
 {
-    public const string ScenePath = "Assets/Scenes/SP01_MVP.unity";
+    public const string ScenePath = "Assets/Scenes/SP01_Studio.unity";
     const string OutDir = "Builds/Android";
     const string Pkg = "com.haoyunlai.shotfield";
 

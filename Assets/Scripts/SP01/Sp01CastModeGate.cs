@@ -46,11 +46,13 @@ namespace ShotField.SP01
 
             if (rig == null || immersiveCast == null) return;
 
-            bool one = rig.IsOneToOne;
-            if (m_Init && one == m_LastOneToOne) return;
+            var legacyCast = rig.stage != null ? rig.stage.Find("SP01Cast") : null;
+            bool dualCast = legacyCast != null && legacyCast.gameObject.activeSelf;
+            bool want = !dualCast || rig.IsOneToOne;
+            if (m_Init && want == m_LastOneToOne) return;
             m_Init = true;
-            m_LastOneToOne = one;
-            Apply(one);
+            m_LastOneToOne = want;
+            Apply(want);
         }
 
         void Apply(bool oneToOne)

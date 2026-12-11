@@ -169,7 +169,7 @@ namespace ShotField.SP01
         private void FillDrawer()
         {
             if (_drawer == null || _drawer.ContentRoot == null) return;
-            string[] items = { "《五毛钱的微光》", "SC01 便利店 · 夜", "主演 Cast_Red_Protagonist", "道具 便利店三件套", "舞台 FullScale / 沙盘双态" };
+            string[] items = { "《五毛钱的微光》", "SC01 便利店 · 夜", "主演 " + (Sp01EntityRegistry.FindLeadActor()?.name ?? "主演"), "道具 便利店三件套", "舞台 沙盘 / 1:1 双态" };
             for (int i = 0; i < items.Length; i++)
             {
                 float y = 96f - i * 58f;

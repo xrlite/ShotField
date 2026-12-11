@@ -30,7 +30,7 @@ namespace ShotField.SP01
 
         void Dump(string tag)
         {
-            var world = Object.FindFirstObjectByType<Sp01World>();
+            var world = Object.FindAnyObjectByType<Sp01World>();
             var root = world != null ? world.transform : null;
             var stage = root != null ? root.parent : null;
             var cam = Camera.main;

@@ -15,7 +15,7 @@ namespace ShotField.EditorTools
 {
     public static class Sp01AsyncBuild
     {
-        const string Scene = "Assets/Scenes/SP01_MVP.unity";
+        const string Scene = "Assets/Scenes/SP01_Studio.unity";
         const string ApkName = "ShotField_SP01_b0_v52.apk";
 
         static bool _running;

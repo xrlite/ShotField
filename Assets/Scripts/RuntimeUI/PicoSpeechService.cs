@@ -19,8 +19,8 @@ namespace ShotField.RuntimeUI
         public bool IsSupported => IsMockMode || Application.platform == RuntimePlatform.Android;
         public bool IsMockMode
         {
-            get => true; // 空间单栈：无内置 ASR，全部走模拟/上层服务
-            set => isMockMode = true;
+            get { _ = isMockMode; return true; } // 空间单栈：无内置 ASR，全部走模拟/上层服务
+            set => isMockMode = value;
         }
 
         public event Action<string, bool> OnTranscriptionResult;

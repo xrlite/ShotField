@@ -27,7 +27,7 @@ namespace ShotField.SP01
 
         void WireAllCards()
         {
-            foreach (var c in Object.FindObjectsByType<SpatialBlockCard>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var c in Object.FindObjectsByType<SpatialBlockCard>(FindObjectsInactive.Include))
                 if (c != null && c.CardId != null && c.CardId.StartsWith("sp01_")) WireCard(c);
             if (_host?.Monitor != null)
             {
@@ -128,7 +128,7 @@ namespace ShotField.SP01
 
         SpatialBlockCard FindCard(string cardId)
         {
-            foreach (var c in Object.FindObjectsByType<SpatialBlockCard>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var c in Object.FindObjectsByType<SpatialBlockCard>(FindObjectsInactive.Include))
                 if (c != null && c.CardId == cardId) return c;
             return null;
         }

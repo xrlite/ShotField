@@ -96,7 +96,7 @@ namespace ShotField.SP01
             var volumeGo = GameObject.Find("SpatialCamera");
             if (volumeGo != null) Volume = volumeGo.GetComponent<SpatialCamera>();
             if (Volume == null) m_Missing.Add("SpatialCamera（场景根物体 + SpatialCamera 组件）");
-            else if (m_Missing.Count == 0 && Object.FindObjectsByType<SpatialCamera>(FindObjectsSortMode.None).Length > 1)
+            else if (m_Missing.Count == 0 && Object.FindObjectsByType<SpatialCamera>().Length > 1)
                 Debug.LogError("[SP01ROOT] 场景内存在多个 SpatialCamera（官方只允许一个），先报不删。");
 
             var probeGo = GameObject.Find("SpatialFlowProbe");
@@ -139,7 +139,7 @@ namespace ShotField.SP01
             m_ObserverCamera = GameObject.Find("MainCamera")?.GetComponent<UnityEngine.Camera>();
             if (camPiece != null) Debug.Log($"[SP01] select id={camPiece.pieceId} via=spatial");
             if (m_FilmCamera == null || m_ObserverCamera == null) { Debug.LogError("[SP01ROOT] StartTake 失败：三路相机绑定凑不齐。"); return false; }
-            m_Actor = Stage.Find("SP01Cast/Cast_Red_Protagonist");
+            m_Actor = Sp01EntityRegistry.FindLeadActor(Stage);
 
             m_Recorder = GetComponent<CameraMotionRecorder>() ?? gameObject.AddComponent<CameraMotionRecorder>();
             m_Recorder.poseSource = m_FilmCamera.transform;

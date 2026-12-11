@@ -153,5 +153,17 @@ namespace ShotField.SP01
             }
             return sb.ToString();
         }
+
+        /// <summary>统一解析主演：先走注册表 actor.lead，再依次兜底片场唯一演员与旧沙盘演员。</summary>
+        public static Transform FindLeadActor(Transform stage = null)
+        {
+            var e = Resolve("actor.lead");
+            if (e != null && e.Anchor != null && e.Anchor.gameObject.activeInHierarchy) return e.Anchor;
+            var root = stage != null ? stage : Stage;
+            var unified = root != null ? root.Find("Set_FiveMao/Cast/LinMo") : GameObject.Find("Stage/Set_FiveMao/Cast/LinMo")?.transform;
+            if (unified != null && unified.gameObject.activeInHierarchy) return unified;
+            var legacy = root != null ? root.Find("SP01Cast/Cast_Red_Protagonist") : GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist")?.transform;
+            return legacy != null && legacy.gameObject.activeInHierarchy ? legacy : unified;
+        }
     }
 }

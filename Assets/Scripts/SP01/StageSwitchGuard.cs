@@ -125,7 +125,7 @@ namespace ShotField.SP01
         static Sp01Piece[] FindAll()
         {
 #if UNITY_2023_1_OR_NEWER
-            return Object.FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            return Object.FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include);
 #else
             return Object.FindObjectsOfType<Sp01Piece>(true);
 #endif

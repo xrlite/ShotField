@@ -66,11 +66,7 @@ namespace ShotField.SP01
         void Awake()
         {
             ResolveCameras();
-            if (lookTarget == null)
-            {
-                var go = GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist");
-                if (go != null) lookTarget = go.transform;
-            }
+            if (lookTarget == null) lookTarget = Sp01EntityRegistry.FindLeadActor();
 
             TrajectoryA = BuildA();
             TrajectoryB = BuildB();

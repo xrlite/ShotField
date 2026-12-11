@@ -20,7 +20,7 @@ public sealed class SpatialPayloadGuard : IPreprocessBuildWithReport, IPostproce
 {
     const string ExportFolder = "SpatialAdapterExport";
     const string SceneFolderUnderExport = "Assets/Scenes";
-    const string BuildScenePath = "Assets/Scenes/SP01_MVP.unity";
+    const string BuildScenePath = "Assets/Scenes/SP01_Studio.unity";
 
     static DateTime s_BuildStartUtc;
 
@@ -44,7 +44,7 @@ public sealed class SpatialPayloadGuard : IPreprocessBuildWithReport, IPostproce
         Debug.Log("PAYLOAD_PRECOPY skipped=1 reason=wait-for-exporter " + Describe(temp));
 
         if (enabled != 1)
-            throw new BuildFailedException($"SCENE_SET_MISMATCH enabled={enabled} expect=1（B0-3 要求构建场景表只留 SP01_MVP）");
+            throw new BuildFailedException($"SCENE_SET_MISMATCH enabled={enabled} expect=1（要求构建场景表只留单个主场景）");
     }
 
     public void OnPostprocessBuild(BuildReport report)

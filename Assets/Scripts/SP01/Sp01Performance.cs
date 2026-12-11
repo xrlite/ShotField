@@ -42,11 +42,7 @@ namespace ShotField.SP01
 
         void Awake()
         {
-            if (lead == null)
-            {
-                var go = GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist");
-                if (go != null) lead = go.transform;
-            }
+            if (lead == null) lead = Sp01EntityRegistry.FindLeadActor();
             if (lead != null) m_CastRoot = lead.parent;
             CaptureHome();
         }

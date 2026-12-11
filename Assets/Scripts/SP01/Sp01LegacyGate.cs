@@ -56,7 +56,7 @@ namespace ShotField.SP01
 
         void Sweep(string phase)
         {
-            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
             int muted = 0;
             for (int i = 0; i < all.Length; i++)
             {

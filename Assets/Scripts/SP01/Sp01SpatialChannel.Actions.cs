@@ -135,7 +135,7 @@ namespace ShotField.SP01
                     var ctx = FindAnyObjectByType<Sp01ObjectContext>();
                     if (ctx == null || ctx.Bound == null) { FeedbackText = "对象：未选中"; break; }
                     var keep = ctx.Bound;
-                    foreach (var pc in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    foreach (var pc in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include))
                     {
                         if (pc == null || pc == keep || (pc.pieceId != null && pc.pieceId.StartsWith("ACT_"))) continue;
                         pc.gameObject.SetActive(false);
@@ -144,7 +144,7 @@ namespace ShotField.SP01
                     break;
                 case "ACT_CTX_SHOWALL":
                     int shown = 0;
-                    foreach (var pc in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    foreach (var pc in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include))
                     {
                         if (pc == null || (pc.pieceId != null && pc.pieceId.StartsWith("ACT_"))) continue;
                         if (!pc.gameObject.activeSelf) { pc.gameObject.SetActive(true); shown++; }

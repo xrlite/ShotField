@@ -140,7 +140,7 @@ namespace ShotField.SP01
         /// <summary>巡回选中：没有手追时用键位/手柄逐个体检对象，选中即出上下文工具。</summary>
         public void Cycle()
         {
-            var all = Object.FindObjectsByType<Sp01Piece>(FindObjectsSortMode.None);
+            var all = Object.FindObjectsByType<Sp01Piece>();
             int start = 0;
             for (int i = 0; i < all.Length; i++) if (all[i] == Bound) { start = i + 1; break; }
             for (int k = 0; k < all.Length; k++)
