@@ -163,31 +163,6 @@ namespace ShotField.SP01
             }
         }
 
-        /// <summary>
-        /// 把当前摆放推入权威项目状态（UnifiedProjectState），并推进场景 revision。
-        /// 为什么必须走这里：Sp01LayoutStore 只是「落盘副本」，权威状态必须单点，
-        /// 否则沙盘、1:1 与历史镜头会各自维护一份位置，出现双轨漂移。
-        /// 推 Stage 本地坐标：双尺度只改 Stage 缩放，本地坐标在两种尺度下语义一致。
-        /// </summary>
-        public int PublishLayout(System.Collections.Generic.IReadOnlyList<Sp01Piece> pieces)
-        {
-            if (pieces == null || pieces.Count == 0) return 0;
-            var state = UnifiedProjectState.Current;
-            int n = 0;
-            for (int i = 0; i < pieces.Count; i++)
-            {
-                var p = pieces[i];
-                if (p == null || string.IsNullOrEmpty(p.pieceId)) continue;
-                // ACT_* 是工具条 UI，不是场景道具，不能进权威场景状态。
-                if (p.pieceId.StartsWith("ACT_")) continue;
-                state.UpsertEntity(p.pieceId, "prop", p.transform.localPosition,
-                    Quaternion.Euler(0f, p.transform.localEulerAngles.y, 0f), Vector3.one, p.gameObject.activeSelf);
-                n++;
-            }
-            if (n > 0) state.BumpSceneRevision(null, "sp01-layout-commit");
-            return n;
-        }
-
         bool CutTo(string id)
         {
             var rig = FindAnyObjectByType<Sp01ShotRig>();
