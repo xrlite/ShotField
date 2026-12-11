@@ -70,9 +70,9 @@ namespace ShotField.SP01
             {
                 var t = all[i];
                 if (t == null) continue;
-                string raw = null;
-                if (t.name.StartsWith("PropMirror_", StringComparison.Ordinal)) raw = t.name.Substring(11);
-                else if (t.name.StartsWith("TabletopProxy_", StringComparison.Ordinal)) raw = t.name.Substring(15);
+                string raw = null; const string mp = "PropMirror_", tp = "TabletopProxy_";
+                if (t.name.StartsWith(mp, StringComparison.Ordinal)) raw = t.name.Substring(mp.Length);
+                else if (t.name.StartsWith(tp, StringComparison.Ordinal)) raw = t.name.Substring(tp.Length);
                 if (string.IsNullOrEmpty(raw)) continue;
                 var e = FindByAlias(raw);
                 if (e == null)

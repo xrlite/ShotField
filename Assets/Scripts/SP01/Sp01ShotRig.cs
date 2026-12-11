@@ -65,11 +65,7 @@ namespace ShotField.SP01
 
         void Awake()
         {
-            if (filmCamera == null)
-            {
-                var go = GameObject.Find("Stage/SP01ShotCam");
-                if (go != null) filmCamera = go.GetComponent<UnityEngine.Camera>();
-            }
+            ResolveCameras();
             if (lookTarget == null)
             {
                 var go = GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist");
@@ -128,41 +124,26 @@ namespace ShotField.SP01
             fov = p.fieldOfView;
         }
 
-        /// <summary>落位：位置写本地空间（随 Stage 等比），朝向按主体世界位置重算。</summary>
+        /// <summary>落位到「当前机」（A/B 各一台真实相机，见 partial MultiCam）。</summary>
         public void ApplyPlacement(Vector3 posBase, Quaternion rotBase, float fov)
         {
-            if (filmCamera == null) return;
-            var t = filmCamera.transform;
-            var stage = t.parent;
-            Vector3 local = posBase / BaseScale;
-            t.localPosition = local;
-            Vector3 world = stage != null ? stage.TransformPoint(local) : local;
-
-            Quaternion rot = rotBase;
-            if (lookTarget != null)
-            {
-                // 瞄胸口而不是脚底：锁脚底会让 2.25m 高的演员在任何近机位都切头，
-                // 表现就是「构图偏空、人只占下半、判据一直报出画」。aimHeight=0 可退回旧行为。
-                var aim = lookTarget.position + Vector3.up * aimHeight;
-                var d = aim - world;
-                if (d.sqrMagnitude > 1e-6f) rot = Quaternion.LookRotation(d.normalized, Vector3.up);
-            }
-            t.rotation = rot;
-            filmCamera.fieldOfView = fov;
+            ApplyPlacementTo(filmCamera, posBase, rotBase, fov);
         }
 
-        /// <summary>切换机位并立刻把相机摆到该机位的 t 时刻。返回是否成功。</summary>
+        /// <summary>切换机位并立刻把该机摆到 t 时刻；另一台原地不动。返回是否成功。</summary>
         public bool Cut(string id, float t = 0f)
         {
-            if (filmCamera == null) return false;
+            var cam = CameraOf(id);
+            if (cam == null) return false;
             var traj = TrajectoryOf(id);
             if (traj == null || traj.Count == 0) return false;
 
             EvaluateAt(traj, t, out var pos, out var rot, out var fov);
-            ApplyPlacement(pos, rot, fov);
+            SetActiveCamera(cam);
+            ApplyPlacementTo(cam, pos, rot, fov);
             m_Active = id == "B" ? "B" : "A";
             Playhead = t;
-            Debug.Log($"[SP01RIG] cut {m_Active} t={t:F2} local={filmCamera.transform.localPosition.ToString("F3")} fov={fov:F1}");
+            Debug.Log($"[SP01RIG] cut {m_Active} t={t:F2} cam={cam.name} local={cam.transform.localPosition.ToString("F3")} fov={fov:F1}");
             return true;
         }
 

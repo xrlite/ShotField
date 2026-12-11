@@ -44,6 +44,10 @@ namespace ShotField.SP01
                 Debug.Log("[SP01] legacy SpatialPanel hidden");
             }
 
+            // 先补沙盘侧身体（1:1 真身在 FullScale 下未铺开的三件道具），再套存档，
+            // 否则存档里的基准位姿只能落到真身上，沙盘里仍然看不见。
+            Sp01EntityRegistry.SpawnMissingMirrors();
+
             // 存档里的摆位要在物件生成之后才套得上。
             var input = GetComponent<Sp01PointerInput>();
             if (input != null && input.applySavedOnStart) input.ApplySaved();

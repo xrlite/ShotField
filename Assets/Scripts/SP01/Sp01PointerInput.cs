@@ -8,6 +8,7 @@
 // 边界：不生成物件（Sp01World 负责），不建 UI，不做旋转手势；只做「选中—平移—确认」。
 
 using System.Collections.Generic;
+using ShotField.Core;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -62,21 +63,11 @@ namespace ShotField.SP01
             ApplySaved();
         }
 
-        /// <summary>把存档里的摆位套回场景（按 pieceId 匹配，缺的不动）。</summary>
+        /// <summary>把项目文档里的摆位套回场景（ProjectDoc 优先，旧 sp01_layout 只迁移一次）。</summary>
         public int ApplySaved()
         {
-            if (!Sp01LayoutStore.TryLoad(out var map)) return 0;
-            int n = 0;
-            var pieces = Object.FindObjectsByType<Sp01Piece>(FindObjectsSortMode.None);
-            for (int i = 0; i < pieces.Length; i++)
-            {
-                if (!map.TryGetValue(pieces[i].pieceId, out var pose)) continue;
-                var t = pieces[i].transform;
-                t.localPosition = pose.Position;
-                t.localRotation = Quaternion.Euler(0f, pose.yaw, 0f);
-                n++;
-            }
-            Debug.Log($"[SP01] layout applied pieces={n} file={Sp01LayoutStore.FilePath}");
+            int n = Sp01ProjectDocument.LoadAndApply();
+            if (n > 0) Debug.Log($"[SP01] layout applied pieces={n} file={ProjectDocumentStore.ResolvePath()}");
             return n;
         }
 
@@ -182,19 +173,11 @@ namespace ShotField.SP01
             m_Dragging = null;
             m_ActiveFinger = -1;
 
-            var poses = new List<KeyValuePair<string, Sp01LayoutStore.Pose>>();
+            // 单一契约：写 project_doc.json（read-only 迁移 sp01_layout.json 已停写）。
+            string path = Sp01ProjectDocument.SaveFromScene();
             var pieces = Object.FindObjectsByType<Sp01Piece>(FindObjectsSortMode.None);
-            for (int i = 0; i < pieces.Length; i++)
-            {
-                var t = pieces[i].transform;
-                poses.Add(new KeyValuePair<string, Sp01LayoutStore.Pose>(
-                    pieces[i].pieceId,
-                    new Sp01LayoutStore.Pose(t.localPosition, t.localEulerAngles.y)));
-            }
-
-            bool ok = Sp01LayoutStore.Save(poses, out string path);
             FindAnyObjectByType<Sp01SpatialChannel>()?.PublishLayout(pieces);
-            Debug.Log($"[SP01] placed id={placed.pieceId} local={placed.transform.localPosition.ToString("F3")} saved={ok} -> {path}");
+            Debug.Log($"[SP01] placed id={placed.pieceId} local={placed.transform.localPosition.ToString("F3")} saved={!string.IsNullOrEmpty(path)} -> {path}");
         }
     }
 }
