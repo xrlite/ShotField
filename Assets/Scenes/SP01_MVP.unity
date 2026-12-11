@@ -328,8 +328,8 @@ MonoBehaviour:
   blendDuration: 0.7
   toggleKey: 9
   hideSandboxVisualsInOneToOne: 1
-  sharedSpaceConfig: {fileID: 0}
-  fullSpaceConfig: {fileID: 0}
+  sharedSpaceConfig: {fileID: 11400000, guid: 3f0f12161122646a8bbc81d469b0eaeb, type: 2}
+  fullSpaceConfig: {fileID: 11400000, guid: 7bf278742d7ab4f58aa7195695c41f38, type: 2}
 --- !u!1 &9784272
 GameObject:
   m_ObjectHideFlags: 0
@@ -37437,6 +37437,7 @@ GameObject:
   - component: {fileID: 1161386800}
   - component: {fileID: 1161386799}
   - component: {fileID: 1161386798}
+  - component: {fileID: 1161386802}
   m_Layer: 0
   m_Name: Tower
   m_TagString: Untagged
@@ -37553,6 +37554,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1161386796}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1161386802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161386796}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &1164337901
 GameObject:
   m_ObjectHideFlags: 0
@@ -38431,6 +38444,7 @@ GameObject:
   - component: {fileID: 1199266150}
   - component: {fileID: 1199266149}
   - component: {fileID: 1199266148}
+  - component: {fileID: 1199266152}
   m_Layer: 0
   m_Name: Crystal
   m_TagString: Untagged
@@ -38545,6 +38559,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1199266146}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1199266152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1199266146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &1207861299
 GameObject:
   m_ObjectHideFlags: 0
@@ -39142,6 +39168,7 @@ GameObject:
   - component: {fileID: 1239938275}
   - component: {fileID: 1239938274}
   - component: {fileID: 1239938273}
+  - component: {fileID: 1239938276}
   m_Layer: 0
   m_Name: Ground
   m_TagString: Untagged
@@ -39242,6 +39269,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1239938271}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1239938276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1239938271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &1243613169
 GameObject:
   m_ObjectHideFlags: 0
@@ -46145,6 +46184,7 @@ GameObject:
   - component: {fileID: 1521211858}
   - component: {fileID: 1521211857}
   - component: {fileID: 1521211856}
+  - component: {fileID: 1521211859}
   m_Layer: 0
   m_Name: Tabletop
   m_TagString: Untagged
@@ -46245,6 +46285,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1521211854}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1521211859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1521211854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!114 &1521742411
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51648,6 +51700,7 @@ GameObject:
   - component: {fileID: 1744468399}
   - component: {fileID: 1744468398}
   - component: {fileID: 1744468397}
+  - component: {fileID: 1744468401}
   m_Layer: 0
   m_Name: TreeTrunk
   m_TagString: Untagged
@@ -51764,6 +51817,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1744468395}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1744468401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1744468395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &1747470798
 GameObject:
   m_ObjectHideFlags: 0
@@ -57170,6 +57235,7 @@ GameObject:
   - component: {fileID: 1939441940}
   - component: {fileID: 1939441939}
   - component: {fileID: 1939441938}
+  - component: {fileID: 1939441942}
   m_Layer: 0
   m_Name: Stele
   m_TagString: Untagged
@@ -57284,6 +57350,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1939441936}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1939441942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1939441936}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &1940407492
 GameObject:
   m_ObjectHideFlags: 0
@@ -60479,6 +60557,7 @@ GameObject:
   - component: {fileID: 2052557955}
   - component: {fileID: 2052557954}
   - component: {fileID: 2052557953}
+  - component: {fileID: 2052557957}
   m_Layer: 0
   m_Name: Figure
   m_TagString: Untagged
@@ -60595,6 +60674,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2052557951}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2052557957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2052557951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &2053122956
 GameObject:
   m_ObjectHideFlags: 0
@@ -61582,6 +61673,7 @@ GameObject:
   - component: {fileID: 2096665517}
   - component: {fileID: 2096665516}
   - component: {fileID: 2096665515}
+  - component: {fileID: 2096665519}
   m_Layer: 0
   m_Name: TreeCrown
   m_TagString: Untagged
@@ -61696,6 +61788,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2096665513}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2096665519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2096665513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!1 &2097743796
 GameObject:
   m_ObjectHideFlags: 0
@@ -61957,6 +62061,7 @@ GameObject:
   - component: {fileID: 2103770621}
   - component: {fileID: 2103770620}
   - component: {fileID: 2103770619}
+  - component: {fileID: 2103770623}
   m_Layer: 0
   m_Name: Mountain
   m_TagString: Untagged
@@ -62071,6 +62176,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2103770617}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2103770623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2103770617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -862100078, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterGroundingShadow
 --- !u!114 &2104774813
 MonoBehaviour:
   m_ObjectHideFlags: 0
