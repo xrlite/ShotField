@@ -98,6 +98,20 @@ namespace ShotField.SP01
                 site.Toggle();
                 return site.LastNote + "｜§09/" + CategoryOf(commandId);
             }
+            // Slice 2 两条新入口：监视器三态与演员近场气泡。都只转给组件，不在这里写业务。
+            if (commandId.StartsWith("ACT_MON"))
+            {
+                var desk = UnityEngine.Object.FindAnyObjectByType<Sp01MonitorDesk>();
+                if (desk == null) return "监视器：未挂载画面调度";
+                return desk.Show(commandId.Length > 8 ? commandId.Substring(8) : "") + "｜§07/Feedback";
+            }
+            if (commandId.StartsWith("ACT_CAST_"))
+            {
+                var bubble = UnityEngine.Object.FindAnyObjectByType<Sp01CastBubble>();
+                if (bubble == null) return "演员：未挂载近场气泡";
+                bubble.Act(commandId.Substring(9));
+                return bubble.LastNote + "｜§07/Object";
+            }
             var cat = CategoryOf(commandId);
             return cat.HasValue ? "已登记未接处理：" + commandId + "｜§09/" + cat.Value : "未识别：" + commandId;
         }

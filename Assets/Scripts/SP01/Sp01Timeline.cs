@@ -22,6 +22,9 @@ namespace ShotField.SP01
         private Transform _cursor;
         private TMP_Text _code;
 
+        /// <summary>给 Slice 2 的 Seek 桥用：它要在同一条轨上叠金轨与拖拽钮，必须拿到内容根。</summary>
+        public RectTransform Content => _radio;
+
         public void Build(RectTransform content)
         {
             if (content == null || _radio != null) return;
