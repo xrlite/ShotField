@@ -9,6 +9,7 @@
 //
 // 外部（Spatial 指针 / 胶囊按钮 / 脚本）可调用 SwitchMode / Toggle / ApplyInstant。
 
+using ByteDance.PICO.SpatialAdapter;
 using UnityEngine;
 
 namespace ShotField.SP01
@@ -34,6 +35,10 @@ namespace ShotField.SP01
         public float blendDuration = 0.7f;
         public KeyCode toggleKey = KeyCode.Tab;
         public bool hideSandboxVisualsInOneToOne = true;
+
+        [Header("SpatialAdapter 空间模式")]
+        public SpatialCameraConfiguration sharedSpaceConfig;
+        public SpatialCameraConfiguration fullSpaceConfig;
 
         // 沙盘期专有的视觉补丁：玻璃信息卡（自写 shader，不吃 CanvasGroup.alpha，只能 SetActive）、
         // 假接地影、展品投影。
@@ -118,6 +123,7 @@ namespace ShotField.SP01
             m_Blend = 0f;
             LastModeNote = immersive ? "切向 1:1 片场" : "切向沙盘";
             ShotField.Core.AudioDirector.SetEnvironmentScale(immersive);
+            SyncSpatialWindow(immersive);
         }
 
         /// <summary>直接落到目标状态，不做插值（供截图 / 外部一次性调用）。</summary>
@@ -127,6 +133,19 @@ namespace ShotField.SP01
             m_Blend = k_BlendEnd;
             LastModeNote = immersive ? "已落 1:1 片场" : "已落沙盘";
             Apply(immersive ? 1f : 0f);
+            SyncSpatialWindow(immersive);
+        }
+
+        void SyncSpatialWindow(bool immersive)
+        {
+            var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
+            if (vol == null) return;
+            var cfg = immersive
+                ? (fullSpaceConfig != null ? fullSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Unconstrained Spatial Camera Configuration"))
+                : (sharedSpaceConfig != null ? sharedSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Spatial Camera Configuration"));
+            if (cfg == null || vol.OutputConfiguration == cfg) return;
+            vol.OutputConfiguration = cfg;
+            if (Application.isPlaying && SpatialAdapterRuntime.Instance != null) vol.OpenWindow();
         }
 
         /// <summary>由外部（录制/时间轴）给定时插值进度 0..1，本组件不再自己掺和。</summary>
