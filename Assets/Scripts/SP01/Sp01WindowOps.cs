@@ -6,7 +6,10 @@
 //   WIN_LAYOUT —— 换布局：只换摆位与可见性，不碰上面三种几何量。
 // 边界：只作用于导演监视器这一张卡做示范，不改项目状态、不动其它卡的位置。
 
+using ShotField.RuntimeUI;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ShotField.SP01
 {
@@ -16,11 +19,102 @@ namespace ShotField.SP01
         public string LastNote { get; private set; } = "idle";
 
         private Sp01WorkspaceHost _host;
+        private bool _expanded;
 
-        public void Bind(Sp01WorkspaceHost host) { _host = host; }
+        public void Bind(Sp01WorkspaceHost host) { _host = host; WireAllCards(); }
+
+        private void Start() => WireAllCards();
+
+        void WireAllCards()
+        {
+            foreach (var c in Object.FindObjectsByType<SpatialBlockCard>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (c != null && c.CardId != null && c.CardId.StartsWith("sp01_")) WireCard(c);
+            if (_host?.Monitor != null)
+            {
+                BuildMonitorBar(_host.Monitor.ContentRoot);
+                _host.Monitor.Resized -= OnMonitorResized;
+                _host.Monitor.Resized += OnMonitorResized;
+            }
+        }
+
+        void WireCard(SpatialBlockCard card)
+        {
+            if (card == null) return;
+            card.OnRecenterFallback -= RecenterCard;
+            card.OnRecenterFallback += RecenterCard;
+            var band = card.transform.Find("GripBand");
+            if (band == null) return;
+            AddRayTarget(band.Find("RecenterCardBtn"), "WIN_RECENTER_" + card.CardId, new Vector3(88f, 44f, 12f));
+            AddRayTarget(band.Find("CloseCardBtn"), "WIN_CLOSE_" + card.CardId, new Vector3(88f, 44f, 12f));
+        }
+
+        void BuildMonitorBar(RectTransform root)
+        {
+            if (root == null || root.Find("Bar_ACT_MON_LIVE") != null) return;
+            string[] lbl = { "实时", "四分屏", "对比", "尺寸" };
+            string[] ids = { "ACT_MON_LIVE", "ACT_MON_QUAD", "ACT_MON_TAKE", "WIN_RESIZE" };
+            for (int i = 0; i < 4; i++)
+            {
+                var go = new GameObject("Bar_" + ids[i], typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(root, false);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(-180f + i * 120f, -176f);
+                rt.sizeDelta = new Vector2(106f, 34f);
+                var img = go.GetComponent<Image>(); img.color = new Color(0.11f, 0.12f, 0.14f, 0.96f); img.raycastTarget = false;
+                go.AddComponent<BoxCollider>().size = new Vector3(106f, 34f, 10f);
+                go.AddComponent<Sp01Piece>().pieceId = ids[i];
+                var tg = new GameObject("L", typeof(RectTransform)); tg.transform.SetParent(rt, false);
+                var tr = (RectTransform)tg.transform; tr.sizeDelta = new Vector2(100f, 28f);
+                var tmp = tg.AddComponent<TextMeshProUGUI>();
+                tmp.text = lbl[i]; tmp.fontSize = 14f; tmp.color = new Color(0.95f, 0.94f, 0.91f, 1f);
+                tmp.alignment = TextAlignmentOptions.Center; tmp.raycastTarget = false;
+            }
+            OnMonitorResized(_host.Monitor.PixelSize);
+        }
+
+        void OnMonitorResized(Vector2 size)
+        {
+            if (_host == null || _host.Monitor == null) return;
+            var root = _host.Monitor.ContentRoot;
+            float w = Mathf.Max(320f, size.x - 44f), h = Mathf.Max(200f, size.y - 128f);
+            if (root.Find("MonitorDeck") is RectTransform deck) { deck.anchoredPosition = new Vector2(0f, 22f); deck.localScale = new Vector3(w / 716f, h / 426f, 1f); }
+            if (root.Find("Still") is RectTransform still) { still.anchoredPosition = new Vector2(0f, 22f); still.sizeDelta = new Vector2(w, h); }
+            float barY = -(size.y - 80f) * 0.5f + 19f;
+            foreach (var id in new[] { "ACT_MON_LIVE", "ACT_MON_QUAD", "ACT_MON_TAKE", "WIN_RESIZE" })
+                if (root.Find("Bar_" + id) is RectTransform br) { br.anchoredPosition = new Vector2(br.anchoredPosition.x, barY); br.SetAsLastSibling(); }
+        }
+
+        static void AddRayTarget(Transform t, string id, Vector3 size)
+        {
+            if (t == null) return;
+            if (t.GetComponent<BoxCollider>() == null) t.gameObject.AddComponent<BoxCollider>().size = size;
+            var p = t.GetComponent<Sp01Piece>() ?? t.gameObject.AddComponent<Sp01Piece>();
+            p.pieceId = id;
+        }
+
+        void RecenterCard(SpatialBlockCard card)
+        {
+            if (_host == null || card == null) return;
+            _host.SetMode(_host.Current);
+            LastNote = "窗口归位：" + card.Title;
+        }
 
         public bool Handle(string actionId)
         {
+            if (!string.IsNullOrEmpty(actionId))
+            {
+                if (actionId.StartsWith("WIN_CLOSE_"))
+                {
+                    var card = FindCard(actionId.Substring(10));
+                    if (card != null) { card.SetOpen(false); LastNote = "收起：" + card.Title; return true; }
+                }
+                if (actionId.StartsWith("WIN_RECENTER_"))
+                {
+                    var card = FindCard(actionId.Substring(13));
+                    if (card != null) { RecenterCard(card); return true; }
+                }
+            }
             switch (actionId)
             {
                 case "WIN_MOVE": return Move();
@@ -30,6 +124,13 @@ namespace ShotField.SP01
             }
             LastNote = "窗口：未识别 " + actionId;
             return false;
+        }
+
+        SpatialBlockCard FindCard(string cardId)
+        {
+            foreach (var c in Object.FindObjectsByType<SpatialBlockCard>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (c != null && c.CardId == cardId) return c;
+            return null;
         }
 
         public bool Move()
@@ -52,15 +153,15 @@ namespace ShotField.SP01
             return true;
         }
 
-        /// <summary>主动改尺寸：窗口本体真的变大，内容按新尺寸重排。</summary>
+        /// <summary>主动改尺寸：改物理 PixelSize 并触发内容重排，禁用 Transform 等比缩放冒充。</summary>
         public bool Resize()
         {
             var card = _host != null ? _host.Monitor : null;
             if (card == null) return false;
-            var s = card.transform.localScale * 1.08f;
-            card.transform.localScale = s;
-            if (card.Slot != null) card.Slot.sizeMeters = card.PixelSize * s.x;
-            LastNote = "主动改尺寸：窗口放大 8%，内容随尺寸重排";
+            _expanded = !_expanded;
+            Vector2 next = _expanded ? new Vector2(960f, 590f) : new Vector2(760f, 470f);
+            card.SetSize(next);
+            LastNote = $"主动改尺寸：{(int)next.x}x{(int)next.y}，内容重排";
             return true;
         }
 

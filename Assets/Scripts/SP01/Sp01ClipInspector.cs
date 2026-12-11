@@ -49,7 +49,7 @@ namespace ShotField.SP01
             _card.Slot.preferredDistance = distance;
         }
 
-        /// <summary>选中某条轨的片段：清空后按轨类型产四行参数 + 三枚只属于它的动作。</summary>
+        /// <summary>选中某条轨的片段：按轨类型读真实场景与机位参数，不显示假占位文案。</summary>
         public bool Select(string track)
         {
             if (_card == null) return false;
@@ -58,25 +58,10 @@ namespace ShotField.SP01
             if (Track.Length == 0) { Show(false); LastNote = "未选中片段"; return false; }
             Show(true);
             Head("合 · " + Track + "轨片段");
-            string[] kv; string[] acts;
-            switch (Track)
-            {
-                case "演员":
-                    kv = new[] { "出场|00:00 – 00:18", "步速|1.2 m/s · 停顿 2 处", "情绪|克制 · 视线 对手", "身份|绿衣演员" };
-                    acts = new[] { "微调", "复位", "关闭" }; break;
-                case "摄影机":
-                    kv = new[] { "焦距|35mm · f/2.8", "机位|高 1.42m · 俯角 3°", "运镜|手持跟拍 · 24fps", "覆盖|00:00 – 00:24" };
-                    acts = new[] { "取景A", "取景B", "关闭" }; break;
-                case "道具":
-                    kv = new[] { "物件|条纹毛巾 · 台面", "交互|拿起 → 放下", "时点|00:06 · 停留 4s", "归属|SC01 便利店" };
-                    acts = new[] { "换位", "只留它", "关闭" }; break;
-                case "灯光":
-                    kv = new[] { "主光|街灯 2.0", "色温|3200K · 暖白", "时长|00:00 – 00:09", "补光|6 盏 · 1.10" };
-                    acts = new[] { "只看它", "都显示", "关闭" }; break;
-                default:
-                    kv = new[] { "舞台|IndoorLiving", "氛围|夜 · 暖光溢出", "覆盖|全片 00:00 – 00:24", "预设|可编辑" };
-                    acts = new[] { "只看它", "都显示", "关闭" }; break;
-            }
+            string[] kv = BuildRows(Track);
+            string[] acts = Track == "演员" ? new[] { "走位", "朝向", "关闭" }
+                : Track == "摄影机" ? new[] { "机位A", "机位B", "关闭" }
+                : new[] { "只看它", "都显示", "关闭" };
             for (int i = 0; i < kv.Length; i++) { var p = kv[i].Split('|'); Row(p[0], p[1], 40f - i * 46f, i); }
             string[] ids = ActsOf(Track);
             for (int i = 0; i < 3; i++)
@@ -85,11 +70,45 @@ namespace ShotField.SP01
             return true;
         }
 
+        static string[] BuildRows(string track)
+        {
+            var rig = FindAnyObjectByType<Sp01ShotRig>();
+            var perf = FindAnyObjectByType<Sp01Performance>();
+            var dir = FindAnyObjectByType<Sp01TakeDirector>();
+            var prop = FindAnyObjectByType<Sp01PropStage>();
+            var sr = FindAnyObjectByType<ScaleRig>();
+            float dur = Sp01Session.Duration;
+            switch (track)
+            {
+                case "演员":
+                    string lead = perf != null && perf.lead != null ? perf.lead.name : "Cast_Red_Protagonist";
+                    string pDur = perf != null ? $"{perf.duration:F1}s" : $"{dur:F1}s";
+                    return new[] { $"主演|{lead}", $"时长|0.0 – {pDur}", $"进度|{Sp01Session.Timecode()} / {dur:F1}s", "交互|桌面可拖拽与撤销" };
+                case "摄影机":
+                    string cam = rig != null ? rig.ActiveCamera : "A";
+                    float fov = rig != null && rig.filmCamera != null ? rig.filmCamera.fieldOfView : 52f;
+                    string v = dir != null ? dir.LastVerdict : "未判";
+                    return new[] { $"机位|机位 {cam} · 双真相机", $"视场|FOV {fov:F1}°", $"取景|{v}", $"播放头|{Sp01Session.Timecode()} / {dur:F1}s" };
+                case "道具":
+                    int cnt = Sp01EntityRegistry.All.Count;
+                    string pid = prop != null && !string.IsNullOrEmpty(prop.propId) ? prop.propId : "桌面/代理实体";
+                    int pud = prop != null ? prop.PropUndoDepth : 0;
+                    return new[] { $"实体|共 {cnt} 项统一 ID", $"当前|{pid}", $"道具撤销|深度 {pud}", "同步|ProjectDoc 单一契约" };
+                case "灯光":
+                    int onLights = 0;
+                    foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l != null && l.enabled) onLights++;
+                    return new[] { $"启用灯|{onLights} 盏场景光源", "模式|Dynamic Lights + IBL 0.35", $"覆盖|0.0 – {dur:F1}s", "管线|SpatialAdapter PBR" };
+                default:
+                    string space = sr != null && sr.IsOneToOne ? "1:1 Full Space" : "沙盘 Shared Space (2.4m)";
+                    return new[] { "舞台|SC01 便利店 · 夜", $"空间|{space}", $"全长|0.0 – {dur:F1}s", "保存|project_doc.json" };
+            }
+        }
+
         private static string[] ActsOf(string track)
         {
             switch (track)
             {
-                case "演员": return new[] { "ACT_NUDGE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" };
+                case "演员": return new[] { "ACT_CAST_MOVE", "ACT_CAST_POSE", "ACT_CTX_CLOSE" };
                 case "摄影机": return new[] { "ACT_CUTA", "ACT_CUTB", "ACT_CTX_CLOSE" };
                 default: return new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" };
             }

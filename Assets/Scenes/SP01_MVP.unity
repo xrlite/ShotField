@@ -6316,7 +6316,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &154664606
 RectTransform:
   m_ObjectHideFlags: 0
@@ -15050,7 +15050,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &429854738
 Transform:
   m_ObjectHideFlags: 0
@@ -21369,7 +21369,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &606397672
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30054,7 +30054,7 @@ Transform:
   m_GameObject: {fileID: 868141236}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.4, z: 1.08}
+  m_LocalPosition: {x: 0, y: 0.4, z: 1.12}
   m_LocalScale: {x: 16, y: 8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37444,7 +37444,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1161386797
 Transform:
   m_ObjectHideFlags: 0
@@ -38451,7 +38451,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1199266147
 Transform:
   m_ObjectHideFlags: 0
@@ -39306,8 +39306,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1243613169}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.016, y: 0.028, z: -0.4}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.055, z: -0.46}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -51480,7 +51480,7 @@ MonoBehaviour:
   m_Script: {fileID: -318036985, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialCamera
-  Dimensions: {x: 1.7, y: 1.3, z: 1.3}
+  Dimensions: {x: 2.4, y: 2.4, z: 2.4}
   OutputConfiguration: {fileID: 11400000, guid: 3f0f12161122646a8bbc81d469b0eaeb, type: 2}
   OpenWindowOnLoad: 1
 --- !u!4 &1730369412
@@ -51492,7 +51492,7 @@ Transform:
   m_GameObject: {fileID: 1730369410}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.060000002, z: -0.02000001}
+  m_LocalPosition: {x: 0, y: 0.25, z: -0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -51707,7 +51707,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1744468396
 Transform:
   m_ObjectHideFlags: 0
@@ -52395,7 +52395,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1770671293
 Transform:
   m_ObjectHideFlags: 0
@@ -57242,7 +57242,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1939441937
 Transform:
   m_ObjectHideFlags: 0
@@ -61680,7 +61680,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2096665514
 Transform:
   m_ObjectHideFlags: 0
@@ -62068,7 +62068,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2103770618
 Transform:
   m_ObjectHideFlags: 0

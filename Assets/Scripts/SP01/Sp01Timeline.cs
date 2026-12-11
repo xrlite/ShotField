@@ -15,8 +15,8 @@ namespace ShotField.SP01
         const float kRowW = 740f, kRowH = 52f, kTrackLeft = -228f, kTrackW = 545f;
 
         static readonly string[] kNames = { "演员", "摄影机", "道具", "灯光", "环境" };
-        // 每条轨在这 24 秒里的片段起止（秒）：演员走位 0–18、机位全程、道具 3–15、灯 0–9、环境铺满。
-        static readonly float[,] kSpans = { { 0f, 18f }, { 0f, 24f }, { 3f, 15f }, { 0f, 9f }, { 0f, 24f } };
+        // 与 Sp01ShotRig / Sp01Performance 的真实 3s 口径对齐，按归一化区间 0..1 渲染片段条。
+        static readonly float[,] kSpans = { { 0f, 1f }, { 0f, 1f }, { 0.12f, 0.72f }, { 0f, 0.45f }, { 0f, 1f } };
 
         private RectTransform _radio;
         private Transform _cursor;
@@ -40,7 +40,7 @@ namespace ShotField.SP01
                 box.size = new Vector3(kRowW, kRowH, 8f);
                 row.gameObject.AddComponent<Sp01Piece>().pieceId = "TRK_" + kNames[i];
                 Label("Name", row, kNames[i], 16, new Color(0.72f, 0.75f, 0.79f, 1f), 0f, -320f);
-                float a = kSpans[i, 0] / 24f, b = kSpans[i, 1] / 24f;
+                float a = kSpans[i, 0], b = kSpans[i, 1];
                 float w = Mathf.Max(36f, (b - a) * kTrackW);
                 float cx = kTrackLeft + (a + b) * 0.5f * kTrackW;
                 Panel("Clip", row, gold, new Vector2(cx, 0f), new Vector2(w, kRowH - 16f));

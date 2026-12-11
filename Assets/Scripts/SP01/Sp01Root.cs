@@ -133,31 +133,23 @@ namespace ShotField.SP01
             var libGo = transform.Find("Sp01PassportData");
             m_Library = libGo != null ? libGo.GetComponent<ShotLibrary>() : null;
             if (m_Library == null) { Debug.LogError("[SP01ROOT] StartTake 失败：缺少 Sp01PassportData/ShotLibrary。"); return false; }
+            var rig = FindAnyObjectByType<Sp01ShotRig>();
             var camPiece = cameraPieces != null ? System.Array.Find(cameraPieces, p => p != null && p.pieceId == activeCameraPieceId) : null;
-            m_FilmCamera = camPiece != null ? camPiece.GetComponentInChildren<UnityEngine.Camera>(true) : null;
-            var observerGo = GameObject.Find("MainCamera");
-            m_ObserverCamera = observerGo != null ? observerGo.GetComponent<UnityEngine.Camera>() : null;
+            m_FilmCamera = rig != null && rig.filmCamera != null ? rig.filmCamera : camPiece?.GetComponentInChildren<UnityEngine.Camera>(true);
+            m_ObserverCamera = GameObject.Find("MainCamera")?.GetComponent<UnityEngine.Camera>();
             if (camPiece != null) Debug.Log($"[SP01] select id={camPiece.pieceId} via=spatial");
-            if (m_FilmCamera == null || m_ObserverCamera == null)
-            {
-                Debug.LogError("[SP01ROOT] StartTake 失败：三路相机绑定凑不齐（filmCamera/hmdObserver）。");
-                return false;
-            }
-            var actorGo = Stage.Find("SP01Cast/Cast_Red_Protagonist");
-            m_Actor = actorGo != null ? actorGo.transform : null;
+            if (m_FilmCamera == null || m_ObserverCamera == null) { Debug.LogError("[SP01ROOT] StartTake 失败：三路相机绑定凑不齐。"); return false; }
+            m_Actor = Stage.Find("SP01Cast/Cast_Red_Protagonist");
 
-            m_Recorder = GetComponent<CameraMotionRecorder>();
-            if (m_Recorder == null) m_Recorder = gameObject.AddComponent<CameraMotionRecorder>();
+            m_Recorder = GetComponent<CameraMotionRecorder>() ?? gameObject.AddComponent<CameraMotionRecorder>();
             m_Recorder.poseSource = m_FilmCamera.transform;
             m_Recorder.filmCamera = m_FilmCamera;
             m_Recorder.hmdObserver = m_ObserverCamera;
-            m_Recorder.useDeviceInput = false;
-            m_Recorder.sampleRate = 30;
-            m_Recorder.smoothEnabled = false;
+            m_Recorder.useDeviceInput = false; m_Recorder.sampleRate = 30; m_Recorder.smoothEnabled = false;
             m_Recorder.StartRecording(Time.time);
 
             m_ActiveShot = m_Library.CreateShot(SceneCaptureMode.Empty, "SP01 StartTake");
-            m_ActiveShot.cameraId = camPiece != null ? camPiece.pieceId : null;
+            m_ActiveShot.cameraId = rig != null ? (rig.ActiveCamera == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA) : camPiece?.pieceId;
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
             m_ActiveTake = new ActorTake { takeId = "SP01_E3", actorId = m_Actor != null ? m_Actor.name : "Cast_Red_Protagonist" };
             if (m_Actor != null) m_ActiveTake.AddKeyframe(0f, m_Actor.position, m_Actor.rotation, "take_start");

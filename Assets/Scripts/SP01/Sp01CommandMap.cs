@@ -103,7 +103,8 @@ namespace ShotField.SP01
             {
                 var desk = UnityEngine.Object.FindAnyObjectByType<Sp01MonitorDesk>();
                 if (desk == null) return "监视器：未挂载画面调度";
-                return desk.Show(commandId.Length > 8 ? commandId.Substring(8) : "") + "｜§07/Feedback";
+                string view = commandId.StartsWith("ACT_MON_") ? commandId.Substring(8) : "";
+                return desk.Show(view) + "｜§07/Feedback";
             }
             if (commandId.StartsWith("ACT_CAST_"))
             {

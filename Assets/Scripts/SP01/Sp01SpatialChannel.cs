@@ -100,81 +100,62 @@ namespace ShotField.SP01
             Poll(m_Dev.secondary, ref m_LastSecondary);
         }
 
+        static bool IsCmd(Sp01Piece p) => p != null && p.pieceId != null &&
+            (p.pieceId.StartsWith("ACT_") || p.pieceId.StartsWith("TRK_") || p.pieceId.StartsWith("WIN_"));
+
+        static bool TrySeek(GameObject go, TouchPhase phase, Vector3 pos)
+        {
+            var p = go != null ? go.GetComponentInParent<Sp01Piece>() : null;
+            return p != null && p.pieceId == "ACT_SEEKBAR"
+                && (FindAnyObjectByType<Sp01TimelinePanel>()?.TrySpatialSeek(phase, pos) ?? false);
+        }
+
         void Poll(SpatialInputControl c, ref TouchPhase last)
         {
             if (c == null) return;
-
             var phase = c.phase.ReadValue();
             if (phase == TouchPhase.None) { last = TouchPhase.None; return; }
-
-            // 设备会把 Began / Ended 保持若干帧甚至一直保持，只有「刚进入这个阶段」才消费一次。
             bool entered = phase != last;
             last = phase;
-            bool isEdge = phase == TouchPhase.Began || phase == TouchPhase.Ended || phase == TouchPhase.Canceled;
-            if (isEdge && !entered) return;
+            if ((phase == TouchPhase.Began || phase == TouchPhase.Ended || phase == TouchPhase.Canceled) && !entered) return;
             if (c == m_Dev.secondary && phase == TouchPhase.Began && entered) ToggleScaleRequested?.Invoke(true);
-
             int id = c.interactionId.ReadValue();
             int type = c.type.ReadValue();
             Vector3 pos = c.currentPosition.ReadValue();
-
-            m_Tick++;
-            if (entered || m_Tick % 20 == 0)
-            {
-                Debug.Log("[SP01IP] ctrl=" + c.name + " type=" + type + " phase=" + phase + " id=" + id + " pos=" + pos);
-            }
-
+            if (entered || (++m_Tick % 20 == 0))
+                Debug.Log($"[SP01IP] ctrl={c.name} type={type} phase={phase} id={id} pos={pos}");
             if (target == null) return;
-
             switch (phase)
             {
                 case TouchPhase.Began:
-                    if (!target.spatialDriven)
-                    {
-                        target.spatialDriven = true;
-                        Debug.Log("[SP01] spatial channel engaged");
-                    }
+                    if (!target.spatialDriven) { target.spatialDriven = true; Debug.Log("[SP01] spatial channel engaged"); }
                     var hit = SpatialInputSupport.GetTargetObject(id);
-                    Debug.Log("[SP01] began id=" + id + " type=" + type + " hit=" + (hit == null ? "null" : hit.name));
+                    Debug.Log($"[SP01] began id={id} type={type} hit={(hit == null ? "null" : hit.name)}");
                     var tapPiece = hit != null ? hit.GetComponentInParent<Sp01Piece>() : null;
-                    if (tapPiece != null && tapPiece.pieceId.StartsWith("ACT_"))
-                    {
-                        m_TapTarget = hit; m_Interaction = id; m_StartPos = pos; m_Moved = false; break;
-                    }
-                    if (target.BeginAt(hit))
-                    {
-                        m_Interaction = id;
-                        m_StartPos = pos;
-                        m_Moved = false;
-                    }
+                    if (IsCmd(tapPiece)) { m_TapTarget = hit; m_Interaction = id; m_StartPos = pos; m_Moved = false; TrySeek(hit, phase, pos); break; }
+                    if (target.BeginAt(hit)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; }
                     break;
-
                 case TouchPhase.Moved:
                 case TouchPhase.Stationary:
                     if (id != m_Interaction) break;
-                    if (m_TapTarget != null) break;
+                    if (m_TapTarget != null) { TrySeek(m_TapTarget, TouchPhase.Moved, pos); break; }
                     if (!m_Moved && Vector3.Distance(pos, m_StartPos) > dragThreshold) m_Moved = true;
                     if (m_Moved) target.MoveToWorld(pos);
                     break;
-
                 case TouchPhase.Ended:
+                case TouchPhase.Canceled:
                     if (id != m_Interaction) break;
                     if (m_TapTarget != null)
                     {
-                        var actionPiece = m_TapTarget.GetComponentInParent<Sp01Piece>();
-                        if (actionPiece != null) HandleActionTap(actionPiece.pieceId);
+                        if (!TrySeek(m_TapTarget, phase, pos) && phase == TouchPhase.Ended)
+                        {
+                            var ap = m_TapTarget.GetComponentInParent<Sp01Piece>();
+                            if (ap != null) HandleActionTap(ap.pieceId);
+                        }
                         m_TapTarget = null; m_Interaction = int.MinValue; break;
                     }
-                    if (m_Moved) target.EndDrag();
+                    if (phase == TouchPhase.Ended && m_Moved) target.EndDrag();
                     else target.CancelDrag();
-                    Debug.Log("[SP01] end id=" + id + " moved=" + m_Moved);
-                    m_Interaction = int.MinValue;
-                    break;
-
-                case TouchPhase.Canceled:
-                    if (id != m_Interaction) break;
-                    target.CancelDrag();
-                    Debug.Log("[SP01] canceled id=" + id);
                     m_Interaction = int.MinValue;
                     break;
             }

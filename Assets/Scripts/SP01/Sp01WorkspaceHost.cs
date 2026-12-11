@@ -27,8 +27,9 @@ namespace ShotField.SP01
         private Sp01ReviewBar _reviewBar;
         private Sp01ClipInspector _inspector;
         private Sp01ToolRail _rail;
+        private Sp01ShotRig _rig;
         private Transform _head;
-        private TMP_Text _stateLabel;
+        private TMP_Text _stateLabel, _camLabel;
 
         private void Start()
         {
@@ -120,7 +121,10 @@ namespace ShotField.SP01
         private void Update()
         {
             if (!Ready) return;
+            if (_rig == null) _rig = FindAnyObjectByType<Sp01ShotRig>();
+            Sp01Session.SyncFromRig(_rig);
             Sp01Session.Tick(Time.deltaTime);
+            if (_camLabel != null) _camLabel.text = Sp01Session.Cam;
             if (_stateLabel != null) _stateLabel.text = Sp01Session.StateLine();
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
@@ -156,16 +160,16 @@ namespace ShotField.SP01
             if (_monitor == null || _monitor.ContentRoot == null) return;
             Panel("Bed", _monitor.ContentRoot, new Color(0.043f, 0.047f, 0.055f, 1f), Vector2.zero, new Vector2(720f, 430f));
             Panel("Scrim", _monitor.ContentRoot, new Color(0.02f, 0.022f, 0.026f, 0.86f), new Vector2(0f, -150f), new Vector2(720f, 118f));
-            Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -116f);
-            Label("Cam", _monitor.ContentRoot, Sp01Session.Cam, 18, new Color(0.72f, 0.75f, 0.79f, 1f), -152f);
-            _stateLabel = Label("State", _monitor.ContentRoot, Sp01Session.StateLine(), 18, new Color(0.79f, 0.66f, 0.38f, 1f), -188f);
-            Label("Hint", _monitor.ContentRoot, "静帧 · 最近一次录制", 15, new Color(0.62f, 0.65f, 0.69f, 1f), 192f);
+            Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -96f);
+            _camLabel = Label("Cam", _monitor.ContentRoot, Sp01Session.Cam, 18, new Color(0.72f, 0.75f, 0.79f, 1f), -126f);
+            _stateLabel = Label("State", _monitor.ContentRoot, Sp01Session.StateLine(), 18, new Color(0.79f, 0.66f, 0.38f, 1f), -152f);
+            Label("Hint", _monitor.ContentRoot, "导演监视器 · 真实机位取景", 15, new Color(0.62f, 0.65f, 0.69f, 1f), 178f);
         }
 
         private void FillDrawer()
         {
             if (_drawer == null || _drawer.ContentRoot == null) return;
-            string[] items = { "《五毛钱的微光》", "SC01 便利店 · 夜", "主演 绿衣演员", "道具 条纹毛巾", "舞台 IndoorLiving" };
+            string[] items = { "《五毛钱的微光》", "SC01 便利店 · 夜", "主演 Cast_Red_Protagonist", "道具 便利店三件套", "舞台 FullScale / 沙盘双态" };
             for (int i = 0; i < items.Length; i++)
             {
                 float y = 96f - i * 58f;
@@ -186,15 +190,11 @@ namespace ShotField.SP01
 
         private static TMP_Text Label(string name, RectTransform parent, string text, float size, Color color, float y = 0f)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false); var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(parent.rect.width, size * 2.2f);
-            rt.anchoredPosition = new Vector2(0f, y);
-            var tmp = go.AddComponent<TextMeshProUGUI>();
-            tmp.text = text; tmp.fontSize = size; tmp.color = color;
-            tmp.alignment = TextAlignmentOptions.Center; tmp.raycastTarget = false;
-            return tmp;
+            var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(parent.rect.width, size * 2.2f); rt.anchoredPosition = new Vector2(0f, y);
+            var tmp = go.AddComponent<TextMeshProUGUI>(); tmp.text = text; tmp.fontSize = size; tmp.color = color;
+            tmp.alignment = TextAlignmentOptions.Center; tmp.raycastTarget = false; return tmp;
         }
     }
 }

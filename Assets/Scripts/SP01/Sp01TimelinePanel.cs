@@ -17,8 +17,8 @@ namespace ShotField.SP01
         public const float TrackLeft = -228f, TrackWidth = 545f, BarY = -70f;
 
         static readonly string[] kNames = { "演员", "摄影机", "道具", "灯光", "环境" };
-        // 与 Sp01Timeline.kSpans 同一份区间：点片段要落到它的起点，两处口径必须一致。
-        static readonly float[,] kSpans = { { 0f, 18f }, { 0f, 24f }, { 3f, 15f }, { 0f, 9f }, { 0f, 24f } };
+        // 与 Sp01Timeline 一致的归一化起点 0..1。
+        static readonly float[] kStarts = { 0f, 0f, 0.12f, 0f, 0f };
 
         public string LastNote { get; private set; } = "时间轴：待拖拽";
         public float Progress { get; private set; }
@@ -67,8 +67,8 @@ namespace ShotField.SP01
             if (track == _lastTrack) return;
             _lastTrack = track;
             int i = System.Array.IndexOf(kNames, track);
-            if (i < 0 || i >= kSpans.GetLength(0)) return;
-            SeekTo(kSpans[i, 0] / 24f);
+            if (i < 0 || i >= kStarts.Length) return;
+            SeekTo(kStarts[i]);
             LastNote = "片段联动：" + track + " 起点 " + Sp01Session.Timecode();
         }
 
@@ -108,6 +108,26 @@ namespace ShotField.SP01
             if (!_plane.Raycast(ray, out float d)) return;
             var local = _rail.InverseTransformPoint(ray.GetPoint(d));
             SeekTo((local.x + TrackWidth * 0.5f) / TrackWidth);
+        }
+
+        /// <summary>设备端 SpatialInputDevice 射线拖 Seek 条（与鼠标共用同一 SeekTo 出口）。</summary>
+        public bool TrySpatialSeek(UnityEngine.InputSystem.TouchPhase phase, Vector3 worldPos)
+        {
+            if (_rail == null || !_rail.gameObject.activeInHierarchy) return false;
+            if (phase == UnityEngine.InputSystem.TouchPhase.Began || phase == UnityEngine.InputSystem.TouchPhase.Moved)
+            {
+                _drag = true;
+                var local = _rail.InverseTransformPoint(worldPos);
+                SeekTo((local.x + TrackWidth * 0.5f) / TrackWidth);
+                return true;
+            }
+            if (phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+            {
+                _drag = false;
+                LastNote = "空间 Seek 松手 " + Sp01Session.Timecode();
+                return true;
+            }
+            return false;
         }
 
         /// <summary>唯一的 Seek 入口：写会话播放头，同时把拍摄机推到同一进度（表演与镜头共用进度）。</summary>

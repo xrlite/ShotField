@@ -164,7 +164,7 @@ namespace ShotField.SP01
 
             var before = RenderTexture.active;
             RenderTexture.active = s_Rt;
-            var tex = new Texture2D(kW, kH, TextureFormat.RGB24, false);
+            var tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
             tex.ReadPixels(new Rect(0f, 0f, kW, kH), 0, 0);
             tex.Apply();
             RenderTexture.active = before;

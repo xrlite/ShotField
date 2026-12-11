@@ -4,15 +4,15 @@ using UnityEngine.XR;
 namespace ShotField.SP01
 {
     /// <summary>
-    /// Editor 无头显预览兜底：当 SpatialAdapter 在无设备 Play Mode 下清零 MainCamera 位姿时，
-    /// 保留编辑态设定的机位与朝向，确保 Game View 可直接预览片场。真机/XR 激活时不介入。
+    /// Editor 无头显预览兜底：仅当 SpatialAdapter 在无设备 Play Mode 下把 MainCamera 清零到原点时，
+    /// 恢复最近一次有效机位；允许 ScaleRig / Sp01OnSite 在编辑态自由切换视角，不再每帧覆写。
     /// </summary>
     [DefaultExecutionOrder(10000)]
     public sealed class Sp01EditorPreviewCamera : MonoBehaviour
     {
-        private Vector3 _initPos;
-        private Quaternion _initRot;
-        private bool _captured;
+        private Vector3 _lastValidPos;
+        private Quaternion _lastValidRot;
+        private bool _hasValid;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Attach()
@@ -25,15 +25,28 @@ namespace ShotField.SP01
 
         private void Awake()
         {
-            _initPos = transform.position;
-            _initRot = transform.rotation;
-            _captured = _initPos.sqrMagnitude > 0.01f;
+            if (transform.position.sqrMagnitude > 0.01f)
+            {
+                _lastValidPos = transform.position;
+                _lastValidRot = transform.rotation;
+                _hasValid = true;
+            }
         }
 
         private void LateUpdate()
         {
-            if (!_captured || !Application.isEditor || XRSettings.isDeviceActive) return;
-            transform.SetPositionAndRotation(_initPos, _initRot);
+            if (!Application.isEditor || XRSettings.isDeviceActive) return;
+            // 若 SpatialAdapter 未接设备把相机重置回原点，才回补上一次有效机位；正常移动则记录新机位。
+            if (transform.position.sqrMagnitude < 0.0001f)
+            {
+                if (_hasValid) transform.SetPositionAndRotation(_lastValidPos, _lastValidRot);
+            }
+            else
+            {
+                _lastValidPos = transform.position;
+                _lastValidRot = transform.rotation;
+                _hasValid = true;
+            }
         }
     }
 }

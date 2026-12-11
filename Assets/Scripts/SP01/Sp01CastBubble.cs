@@ -5,6 +5,8 @@
 // 点击仍由 ACT_CAST_* 走 Sp01CommandMap.Route，与工具条同一条入口。
 // 边界：不写护照、不改轨道、不替代对象上下文层（那个只管可见性，不管表演）。
 
+using ByteDance.PICO.SpatialAdapter;
+using ByteDance.PICO.SpatialAdapter.Component;
 using ShotField.RuntimeUI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,17 +41,17 @@ namespace ShotField.SP01
             _head = Camera.main != null ? Camera.main.transform : transform;
             ResolveActor();
             if (_actor == null) return;
-            EnsureHit(_actor);
+            EnsureCastSelectable();
 
             var go = new GameObject("ActorBubble", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(transform, false);
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = Camera.main;
-            canvas.sortingOrder = 3300;
+            canvas.sortingOrder = 3190;
             _root = (RectTransform)go.transform;
             _root.sizeDelta = new Vector2(344f, 200f);
-            _root.localScale = Vector3.one * 0.0009f; // ≈0.31m 宽，近场不挡脸
+            _root.localScale = Vector3.one * 0.00052f; // ≈0.18m 宽，紧贴微缩演员不遮半屏
 
             var bg = SpatialUiKit.Surface(_root, "Bg", Vector2.zero, new Vector2(344f, 200f), 24,
                 SpatialUiKit.Window, border: true, shadow: true, useGlass: true, role: SpatialUiKit.TokenRole.Window);
@@ -64,11 +66,9 @@ namespace ShotField.SP01
 
         void Chip(string label, string pieceId, Vector2 pos)
         {
-            var btn = SpatialUiKit.Button(_root, "Chip_" + pieceId, label, pos, new Vector2(96f, 56f),
-                SpatialUiKit.Emphasis.Secondary, null);
-            var go = btn.gameObject;
-            go.AddComponent<BoxCollider>().size = new Vector3(96f, 56f, 12f);
-            go.AddComponent<Sp01Piece>().pieceId = pieceId;
+            var btn = SpatialUiKit.Button(_root, "Chip_" + pieceId, label, pos, new Vector2(96f, 56f), SpatialUiKit.Emphasis.Secondary, null);
+            btn.gameObject.AddComponent<BoxCollider>().size = new Vector3(96f, 56f, 12f);
+            btn.gameObject.AddComponent<Sp01Piece>().pieceId = pieceId;
         }
 
         void Label(string name, string text, float size, Color color, Vector2 pos, Vector2 box, TextAnchor anchor)
@@ -77,13 +77,10 @@ namespace ShotField.SP01
             go.transform.SetParent(_root, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = box;
+            rt.anchoredPosition = pos; rt.sizeDelta = box;
             var tmp = go.AddComponent<TMPro.TextMeshProUGUI>();
-            tmp.text = text; tmp.fontSize = size; tmp.color = color;
-            tmp.alignment = anchor == TextAnchor.MiddleLeft
-                ? TMPro.TextAlignmentOptions.MidlineLeft : TMPro.TextAlignmentOptions.Center;
-            tmp.raycastTarget = false;
+            tmp.text = text; tmp.fontSize = size; tmp.color = color; tmp.raycastTarget = false;
+            tmp.alignment = anchor == TextAnchor.MiddleLeft ? TMPro.TextAlignmentOptions.MidlineLeft : TMPro.TextAlignmentOptions.Center;
         }
 
         /// <summary>气泡三项动作。verb 取 MOVE / POSE / SWAP（来自 ACT_CAST_* 的短名）。</summary>
@@ -95,30 +92,17 @@ namespace ShotField.SP01
             switch (v)
             {
                 case "MOVE":
-                    // 沿表演路径走一格：ApplyAt 会同步摆位、朝向与步态，其他演员转头看他。
-                    _u = Mathf.Repeat(_u + 0.15f, 1f);
-                    _perf.ApplyAt(_u);
-                    LastNote = $"走位 {_u * 100f:F0}%";
-                    break;
+                    _u = Mathf.Repeat(_u + 0.15f, 1f); _perf.ApplyAt(_u); LastNote = $"走位 {_u * 100f:F0}%"; break;
                 case "POSE":
-                    // 动作 = 转向导演（视线给到镜头外的人），只改朝向，不改位置。
-                    var d = _head.position - _actor.position;
-                    d.y = 0f;
+                    var d = _head.position - _actor.position; d.y = 0f;
                     if (d.sqrMagnitude > 1e-4f) _actor.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
-                    LastNote = "动作：转向导演";
-                    break;
+                    LastNote = "动作：转向导演"; break;
                 case "SWAP":
                     var root = _actor.parent;
                     if (root == null || root.childCount < 2) return LastNote = "换人：只有一位演员";
-                    int next = (_actor.GetSiblingIndex() + 1) % root.childCount;
-                    _actor = root.GetChild(next);
-                    if (_perf != null) _perf.lead = _actor;
-                    EnsureHit(_actor);
-                    _perf.ApplyAt(_u);
-                    LastNote = "换人：" + _actor.name;
-                    break;
-                default:
-                    return LastNote = "气泡：未识别 " + verb;
+                    _actor = root.GetChild((_actor.GetSiblingIndex() + 1) % root.childCount);
+                    _perf.lead = _actor; EnsureHit(_actor); _perf.ApplyAt(_u); LastNote = "换人：" + _actor.name; break;
+                default: return LastNote = "气泡：未识别 " + verb;
             }
             Bill();
             return LastNote;
@@ -150,51 +134,61 @@ namespace ShotField.SP01
         {
             if (_actor == null) return false;
             var cam = Camera.main;
-            if (cam == null) return false;
-            var chest = _actor.position + Vector3.up * 1.2f;
-            if (Vector3.Distance(cam.transform.position, chest) > 5f) return false;
+            var chest = Sp01ShotRig.AimPointOf(_actor, 1.0f);
+            if (cam == null || Vector3.Distance(cam.transform.position, chest) > 5f) return false;
 
+            var dev = UnityEngine.InputSystem.InputSystem.GetDevice<SpatialInputDevice>();
+            if (dev != null)
+            {
+                var t0 = SpatialInputSupport.GetTargetObject(dev.primary.interactionId.ReadValue());
+                if (t0 != null && t0.transform.IsChildOf(_actor)) return true;
+            }
             var m = UnityEngine.InputSystem.Mouse.current;
             if (m != null)
             {
-                var sp = cam.WorldToScreenPoint(chest);
-                if (sp.z > 0f && Vector2.Distance(new Vector2(sp.x, sp.y), m.position.ReadValue()) < 110f) return true;
+                var ray = cam.ScreenPointToRay(m.position.ReadValue());
+                if (Physics.Raycast(ray, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)
+                    && hit.collider.transform.IsChildOf(_actor)) return true;
             }
-            // 视线判定必须打中主演本体才算「看着演员」：只比夹角会把整张台面都当命中。
-            if (Physics.Raycast(cam.transform.position, cam.transform.forward, out var hit, 5f, ~0, QueryTriggerInteraction.Ignore)
-                && hit.collider.transform.IsChildOf(_actor)) return true;
-            // 兜底：主演没挂碰撞体（或有卡片挡在前面）时，用一个更紧的夹角，宁可不弹也不乱弹。
-            return Vector3.Angle(cam.transform.forward, chest - cam.transform.position) < 18f;
+            return false;
         }
 
-        /// <summary>主演身上必须有个可被射线打到的体，否则「看着演员」永远命中不到。</summary>
+        void EnsureCastSelectable()
+        {
+            var root = _actor != null && _actor.parent != null ? _actor.parent : _actor;
+            for (int i = 0; i < root.childCount; i++) EnsureHit(root.GetChild(i));
+        }
+
         static void EnsureHit(Transform a)
         {
-            if (a == null || a.GetComponentInChildren<Collider>() != null) return;
-            var box = a.gameObject.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, 1.05f, 0f);
-            box.size = new Vector3(0.5f, 1.9f, 0.4f);
+            if (a == null) return;
+            if (a.GetComponentInChildren<Collider>() == null)
+            {
+                var box = a.gameObject.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 1.05f, 0f);
+                box.size = new Vector3(0.55f, 1.9f, 0.55f);
+            }
+            if (a.GetComponent<Sp01Piece>() == null) a.gameObject.AddComponent<Sp01Piece>().pieceId = a.name;
+            if (a.GetComponent<MeshRenderer>() != null && a.GetComponent<SpatialAdapterHoverEffect>() == null)
+                a.gameObject.AddComponent<SpatialAdapterHoverEffect>();
         }
 
-        /// <summary>贴主演右前方摆位并朝向导演，避免挡脸也避免看到背面。</summary>
+        /// <summary>贴微缩主演右上方摆位并按身高锚定，避免 1.45m 悬空遮挡主视野。</summary>
         void Bill()
         {
-            if (_root == null || _actor == null) return;
             var cam = Camera.main;
-            if (cam == null) return;
+            if (_root == null || _actor == null || cam == null) return;
             var flat = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
-            if (flat.sqrMagnitude < 1e-4f) flat = Vector3.forward;
-            flat.Normalize();
+            flat = flat.sqrMagnitude < 1e-4f ? Vector3.forward : flat.normalized;
             var right = Vector3.Cross(Vector3.up, flat);
-            _root.position = _actor.position + Vector3.up * 1.45f + right * 0.34f - flat * 0.08f;
+            var r = _actor.GetComponentInChildren<Renderer>();
+            float h = r != null && r.bounds.size.y > 0.01f ? r.bounds.size.y : 0.12f;
+            _root.localScale = Vector3.one * Mathf.Clamp(h * 0.0042f, 0.00045f, 0.0012f);
+            _root.position = _actor.position + Vector3.up * (h + 0.09f) + right * Mathf.Max(0.14f, h * 0.9f) - flat * 0.04f;
             _root.rotation = Quaternion.LookRotation(_root.position - cam.transform.position, Vector3.up);
         }
 
-        void ResolveActor()
-        {
-            if (_perf != null && _perf.lead != null) { _actor = _perf.lead; return; }
-            var go = GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist");
-            if (go != null) _actor = go.transform;
-        }
+        void ResolveActor() => _actor = (_perf != null && _perf.lead != null) ? _perf.lead
+            : GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist")?.transform;
     }
 }

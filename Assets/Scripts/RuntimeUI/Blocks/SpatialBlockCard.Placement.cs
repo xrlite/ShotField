@@ -61,6 +61,7 @@ namespace ShotField.RuntimeUI
 
         public void Recenter()
         {
+            if (Registry == null && OnRecenterFallback != null) { OnRecenterFallback.Invoke(this); return; }
             RestoreDefaultDistance(DefaultDistance());
             Layout();
         }

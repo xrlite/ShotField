@@ -128,8 +128,8 @@ namespace ShotField.SP01
             var piece = hit.collider.GetComponentInParent<Sp01Piece>();
             if (piece == null) return false;
 
-            // ACT_* 导演按钮、TRK_* 轨条：点是「执行/选中」不是拖动，桌面必须与设备同链。
-            if (piece.pieceId != null && (piece.pieceId.StartsWith("ACT_") || piece.pieceId.StartsWith("TRK_")))
+            // ACT_* / TRK_* / WIN_* 控制热区：点是「执行/选中」不是拖动，桌面必须与设备同链。
+            if (IsCommandId(piece.pieceId))
             {
                 FindAnyObjectByType<Sp01SpatialChannel>()?.HandleActionTap(piece.pieceId);
                 return false;
@@ -137,9 +137,11 @@ namespace ShotField.SP01
 
             m_Dragging = piece;
             piece.SetSelected(true);
+            CaptureDragStart(piece);
             // 水平面过物件当前高度：拖动只改水平位置，高度先由生成器/存档决定。
             m_Plane = new Plane(Vector3.up, piece.transform.position);
             m_GrabOffset = piece.transform.position - OnPlane(ray, piece.transform.position);
+            NotifyFeedback($"已选中：{piece.pieceId}");
             Debug.Log($"[SP01] select id={piece.pieceId}");
             return true;
         }
@@ -159,9 +161,8 @@ namespace ShotField.SP01
             if (!m_Plane.Raycast(ray, out float d)) return;
 
             Vector3 world = ray.GetPoint(d) + m_GrabOffset;
-            var parent = m_Dragging.transform.parent;
-            // 存的是 Stage 本地坐标，所以拖动也要落到本地，否则双尺度（1.25/3.8）一换就错位。
-            m_Dragging.transform.localPosition = parent != null ? parent.InverseTransformPoint(world) : world;
+            // 统一走桌面边界夹持并写本地坐标，与空间通道保持一致，避免双尺度错位或拖出台面。
+            ApplyClampedWorld(world);
         }
 
         void Drop()
@@ -173,10 +174,12 @@ namespace ShotField.SP01
             m_Dragging = null;
             m_ActiveFinger = -1;
 
-            // 单一契约：写 project_doc.json（read-only 迁移 sp01_layout.json 已停写）。
+            // 单一契约：写 project_doc.json（read-only 迁移 sp01_layout.json 已停写），并记入统一撤销流水。
+            RecordDragUndo(placed);
             string path = Sp01ProjectDocument.SaveFromScene();
             var pieces = Object.FindObjectsByType<Sp01Piece>(FindObjectsSortMode.None);
             FindAnyObjectByType<Sp01SpatialChannel>()?.PublishLayout(pieces);
+            NotifyFeedback(!string.IsNullOrEmpty(path) ? $"已放置：{placed.pieceId}（已保存）" : $"已放置：{placed.pieceId}");
             Debug.Log($"[SP01] placed id={placed.pieceId} local={placed.transform.localPosition.ToString("F3")} saved={!string.IsNullOrEmpty(path)} -> {path}");
         }
     }

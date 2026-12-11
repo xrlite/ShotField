@@ -23,7 +23,7 @@ namespace ShotField.SP01
             var cam = ShotCamera();
             if (cam == null) return false;
 
-            if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGB24, false);
+            if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
             if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16); s_Rt.Create(); }
 
             var rt = s_Rt;

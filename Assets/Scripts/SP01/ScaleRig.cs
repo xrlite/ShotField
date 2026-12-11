@@ -40,9 +40,8 @@ namespace ShotField.SP01
         public SpatialCameraConfiguration sharedSpaceConfig;
         public SpatialCameraConfiguration fullSpaceConfig;
 
-        // 沙盘期专有的视觉补丁：玻璃信息卡（自写 shader，不吃 CanvasGroup.alpha，只能 SetActive）、
-        // 假接地影、展品投影。
-        static readonly string[] k_SandboxOnlyChildren = { "SpatialPanel", "ExhibitShadow", "ContactShadow" };
+        // 沙盘期专有的视觉补丁：假接地影、展品投影（SpatialPanel 已由 Sp01World 永久隐藏，切回沙盘也不再复活）。
+        static readonly string[] k_SandboxOnlyChildren = { "ExhibitShadow", "ContactShadow" };
 
         const float k_BlendEnd = 1f;
 

@@ -142,9 +142,12 @@ namespace ShotField.SP01
 
         bool PoseTo(PropPose pose, string reason)
         {
-            var marker = ResolveMarker(string.IsNullOrEmpty(pose.propId) ? propId : pose.propId);
-            if (marker == null) return false;
-            return PropPlacement.Move(marker.gameObject, pose.position, pose.rotation, reason);
+            string id = string.IsNullOrEmpty(pose.propId) ? propId : pose.propId;
+            var marker = ResolveMarker(id);
+            if (marker != null) return PropPlacement.Move(marker.gameObject, pose.position, pose.rotation, reason);
+            if (!Sp01EntityRegistry.ApplyBasePose(id, Sp01EntityRegistry.ToBase(pose.position), pose.rotation.eulerAngles.y)) return false;
+            Sp01ProjectDocument.SaveFromScene();
+            return true;
         }
 
         /// <summary>给 ID 就只认这个 ID（找不到即失败）；没给才退回场景默认道具。</summary>

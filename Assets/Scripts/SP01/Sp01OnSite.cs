@@ -20,13 +20,12 @@ namespace ShotField.SP01
 
         public void Bind(Sp01WorkspaceHost host) { _host = host; }
 
-        /// <summary>走进片场：站到片中机左肩，收起所有工作台 UI。</summary>
+        /// <summary>走进 1:1 片场：切到 Full Space 真实尺度并收起工作台 UI。</summary>
         public bool Enter()
         {
             if (Inside) return false;
             var cam = UnityEngine.Camera.main;
-            var shot = ShotCam();
-            if (cam == null || shot == null) { LastNote = "无片中机"; return false; }
+            if (cam == null) { LastNote = "无主相机"; return false; }
             if (!_hasHome)
             {
                 _homePos = cam.transform.position;
@@ -35,20 +34,27 @@ namespace ShotField.SP01
             }
             if (_host != null) _host.SetMode(Sp01WorkspaceHost.Mode.Scene);
             SetChrome(false);
-            var pos = shot.position + new Vector3(-0.11f, 0.02f, 0f);
-            cam.transform.SetPositionAndRotation(pos, Quaternion.Euler(3f, 174f, 0f));
+            var sr = Object.FindAnyObjectByType<ScaleRig>();
+            if (sr != null) sr.ApplyInstant(true);
+            else
+            {
+                var shot = ShotCam();
+                if (shot != null) cam.transform.SetPositionAndRotation(shot.position + new Vector3(-0.11f, 0.02f, 0f), shot.rotation);
+            }
             Inside = true;
             ShowReturn(true);
             LastNote = "1:1 片场";
             return true;
         }
 
-        /// <summary>退回沙盘：还原进片场前的相机位姿与 UI。</summary>
+        /// <summary>退回沙盘：切回 Shared Space 沙盘尺度与原视角、恢复 UI。</summary>
         public bool Exit()
         {
             if (!Inside) return false;
+            var sr = Object.FindAnyObjectByType<ScaleRig>();
+            if (sr != null) sr.ApplyInstant(false);
             var cam = UnityEngine.Camera.main;
-            if (cam != null && _hasHome) cam.transform.SetPositionAndRotation(_homePos, _homeRot);
+            if (cam != null && _hasHome && sr == null) cam.transform.SetPositionAndRotation(_homePos, _homeRot);
             SetChrome(true);
             ShowReturn(false);
             Inside = false;
@@ -81,10 +87,9 @@ namespace ShotField.SP01
                 go.AddComponent<Sp01Piece>().pieceId = "ACT_ONSITE";
             }
             _exitBtn.gameObject.SetActive(true);
-            // 片中机 fov 只有 23.8°，0.55m 处可见半宽仅约 0.20m：按钮必须贴在中轴附近，否则落在画面外。
-            var pos = cam.transform.position + cam.transform.forward * 0.52f
-                    - cam.transform.up * 0.065f + cam.transform.right * 0.105f;
-            // 面朝相机：Quad 法线是 +z，forward 必须指向相机，否则背面被剔除、按钮看不见。
+            // 1:1 视角下摆在右下近场，不遮挡街道与主演。
+            var pos = cam.transform.position + cam.transform.forward * 0.65f
+                    - cam.transform.up * 0.20f + cam.transform.right * 0.24f;
             _exitBtn.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - cam.transform.position, Vector3.up));
         }
 
@@ -98,13 +103,12 @@ namespace ShotField.SP01
             if (rail != null) rail.SetVisible(on);
         }
 
-        /// <summary>片中机 = 场景里名字带 Film 的拍摄机；片场的"眼睛"就是它。</summary>
+        /// <summary>片中机优先取 Sp01ShotRig 当前拍摄机，再兜底找 SP01ShotCam。</summary>
         private static Transform ShotCam()
         {
-            var all = Object.FindObjectsByType<UnityEngine.Camera>(FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
-                if (all[i] != null && all[i].name.Contains("Film")) return all[i].transform;
-            return null;
+            var rig = Object.FindAnyObjectByType<Sp01ShotRig>();
+            if (rig != null && rig.filmCamera != null) return rig.filmCamera.transform;
+            return GameObject.Find("Stage/SP01ShotCam")?.transform;
         }
 
         private void Update()

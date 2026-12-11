@@ -30,6 +30,7 @@ namespace ShotField.RuntimeUI
         private RectTransform _grabPill;
         private RectTransform _border;
         public event System.Action<Vector2> Resized;
+        public System.Action<SpatialBlockCard> OnRecenterFallback;
         public static SpatialBlockCard Create(Transform parent, string id, string title,
             Vector2 pixelSize, int order, BlockPanelRegistry registry, Transform headAnchor)
         {
@@ -102,7 +103,7 @@ namespace ShotField.RuntimeUI
         private void CloseCard()
         {
             var workspace = FindAnyObjectByType<ThreeCardWorkspace>();
-            if (workspace?.GetCard(CardId) != this) return;
+            if (workspace?.GetCard(CardId) != this) { SetOpen(false); return; }
             workspace.ToggleCard(CardId);
             if (CardId == ThreeCardWorkspace.TimelineId &&
                 workspace.CurrentPresentation == ThreeCardWorkspace.Presentation.Scene)

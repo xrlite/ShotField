@@ -92,12 +92,26 @@ namespace ShotField.SP01
             Quaternion rot = rotBase;
             if (lookTarget != null)
             {
-                var aim = lookTarget.position + Vector3.up * aimHeight;
+                var aim = AimPointOf(lookTarget, aimHeight);
                 var d = aim - world;
                 if (d.sqrMagnitude > 1e-6f) rot = Quaternion.LookRotation(d.normalized, Vector3.up);
             }
             t.rotation = rot;
             cam.fieldOfView = fov;
+        }
+
+        /// <summary>按主体实际可见高度折算瞄准高度（微缩约 0.11m 高，不能硬加真人 1.2m 去瞄天花板）。</summary>
+        public static Vector3 AimPointOf(Transform target, float nominalHeight)
+        {
+            if (target == null) return Vector3.zero;
+            if (nominalHeight <= 0.001f) return target.position;
+            var r = target.GetComponentInChildren<Renderer>();
+            if (r != null && r.bounds.size.y > 0.01f)
+            {
+                float ratio = Mathf.Clamp(nominalHeight / 1.75f, 0.1f, 0.9f);
+                return new Vector3(target.position.x, r.bounds.min.y + r.bounds.size.y * ratio, target.position.z);
+            }
+            return target.position + Vector3.up * (nominalHeight * Mathf.Clamp(target.lossyScale.y, 0.04f, 1.5f));
         }
     }
 }

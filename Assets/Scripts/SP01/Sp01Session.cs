@@ -10,8 +10,8 @@ namespace ShotField.SP01
     internal static class Sp01Session
     {
         public static string Shot = "SC01 · 镜头 01 / 01";
-        public static string Cam = "机位 A · 35mm · 24fps";
-        public static float Duration = 24f;
+        public static string Cam = "机位 A · FOV 52.0°";
+        public static float Duration = 3f;
         public static float Playhead;
         public static bool Playing;
 
@@ -31,10 +31,18 @@ namespace ShotField.SP01
             Playhead = Mathf.Repeat(Playhead + delta, Duration);
         }
 
+        public static void SyncFromRig(Sp01ShotRig rig)
+        {
+            if (rig == null) return;
+            float d = Mathf.Max(1f, rig.bDuration);
+            Duration = d;
+            float fov = rig.filmCamera != null ? rig.filmCamera.fieldOfView : 52f;
+            Cam = $"机位 {rig.ActiveCamera} · FOV {fov:F1}°";
+        }
+
         public static string Timecode()
         {
-            int total = Mathf.FloorToInt(Playhead);
-            return (total / 60).ToString("00") + ":" + (total % 60).ToString("00");
+            return $"{Playhead:F1}s";
         }
 
         public static string StateLine()

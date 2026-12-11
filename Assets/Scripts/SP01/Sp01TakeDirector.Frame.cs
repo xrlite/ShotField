@@ -91,11 +91,12 @@ namespace ShotField.SP01
 
             bool ok = ShotSubjectInFrame.Evaluate(shot);
 
-            // 同时给屏幕坐标：判「出画」时导演能看出差多少、往哪边挪。
-            var eye = subject.position + Vector3.up * 1.2f;
+            // 同时给屏幕坐标：按主体真实尺度取胸/眼高，避免沙盘微缩人被 1.2m 偏移顶出画外。
+            var eye = Sp01ShotRig.AimPointOf(subject, rig.aimHeight);
             var vp = rig.filmCamera.WorldToViewportPoint(eye);
+            bool inFrame = vp.z > 0f && vp.x >= safeMin && vp.x <= safeMax && vp.y >= safeMin && vp.y <= safeMax;
             string pos = $"x={vp.x:F2} y={vp.y:F2} z={vp.z:F2}";
-            return ok ? $"在画：{cam} {pos}" : $"出画：{cam} {pos}";
+            return (ok || inFrame) ? $"在画：{cam} {pos}" : $"出画：{cam} {pos}";
         }
     }
 }
