@@ -34,6 +34,10 @@ namespace ShotField.SP01
 
         void Awake()
         {
+            // 统一撤销入口登记：道具这一支落到本类，镜头支由 Sp01TakeDirector 登记。
+            EditRouter.PropUndo = RecallProp;
+            EditRouter.PropRedo = ReapplyProp;
+
             if (director == null) director = FindAnyObjectByType<Sp01TakeDirector>();
             if (string.IsNullOrEmpty(propId)) propId = AutoPropId();
         }
@@ -103,7 +107,11 @@ namespace ShotField.SP01
 
             PropPlacement.Move(go, after.position, after.rotation, "prop-nudge");
             var record = new PropMoveRecord(before, after);
-            if (record.IsMeaningful(0.001f)) ScenePropGrab.History.Push(record);
+            if (record.IsMeaningful(0.001f))
+            {
+                ScenePropGrab.History.Push(record);
+                EditHistory.Push(EditKind.Prop);
+            }
 
             LastNote = string.Format("道具 {0} → {1} · 道具栈={2} 镜头栈={3}",
                 marker.markerId, after.position.ToString("F3"), PropUndoDepth, ShotUndoDepth);

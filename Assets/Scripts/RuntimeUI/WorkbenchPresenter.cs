@@ -51,14 +51,14 @@ namespace ShotField.RuntimeUI
 
         public void UndoShot()
         {
-            bool ok = library != null && library.Undo();
+            bool ok = EditRouter.Undo();
             RefreshUI();
             ShowNotify(ok ? "已撤销一步" : "无可撤销操作");
         }
 
         public void RedoShot()
         {
-            bool ok = library != null && library.Redo();
+            bool ok = EditRouter.Redo();
             RefreshUI();
             ShowNotify(ok ? "已重做一步" : "无可重做操作");
         }

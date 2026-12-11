@@ -74,40 +74,48 @@ namespace ShotField.Core
 
         public static bool Exists() => File.Exists(ResolvePath());
 
-        /// <summary>写入快照并返回绝对路径；目录不存在时自动创建。</summary>
+        /// <summary>写入场景编辑段落（落进 ProjectDoc，不再单写 scene_edit.json）。返回文档路径。</summary>
         public static string Save(SceneEditStateDto state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             state.savedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss'Z'");
             Directory.CreateDirectory(ResolveFolder());
-            var path = ResolvePath();
-            var json = JsonUtility.ToJson(state, true);
-            File.WriteAllText(path, json, new UTF8Encoding(false));
+            var doc = ProjectDocumentStore.LoadOrCreate();
+            doc.sceneEditJson = JsonUtility.ToJson(state, false);
+            var path = ProjectDocumentStore.Save(doc);
             var lib = UnityEngine.Object.FindAnyObjectByType<ShotLibrary>(FindObjectsInactive.Include);
             UnifiedProjectState.Current.SyncFromEditState(state, lib);
             return path;
         }
 
-        /// <summary>读取存档；不存在或解析失败时返回 null，error 写明原因。</summary>
+        /// <summary>读场景编辑段落：ProjectDoc 优先，旧 scene_edit.json 只读兜底。</summary>
         public static SceneEditStateDto Load(out string error)
         {
             error = null;
+            if (ProjectDocumentStore.TryLoad(out var doc) && !string.IsNullOrEmpty(doc.sceneEditJson))
+                return Parse(doc.sceneEditJson, ProjectDocumentStore.ResolvePath(), out error);
+
             var path = ResolvePath();
-            if (!File.Exists(path)) { error = "存档不存在: " + path; return null; }
+            if (!File.Exists(path)) { error = "存档不存在: " + ProjectDocumentStore.ResolvePath(); return null; }
             try
             {
-                var json = File.ReadAllText(path, Encoding.UTF8);
-                var dto = JsonUtility.FromJson<SceneEditStateDto>(json);
-                if (dto == null) { error = "存档 JSON 为空: " + path; return null; }
-                if (dto.actors == null) dto.actors = Array.Empty<SceneActorDto>();
-                if (dto.props == null) dto.props = Array.Empty<ScenePropDto>();
-                return dto;
+                return Parse(File.ReadAllText(path, Encoding.UTF8), path, out error);
             }
             catch (Exception ex)
             {
                 error = ex.Message;
                 return null;
             }
+        }
+
+        static SceneEditStateDto Parse(string json, string path, out string error)
+        {
+            error = null;
+            var dto = JsonUtility.FromJson<SceneEditStateDto>(json);
+            if (dto == null) { error = "存档 JSON 为空: " + path; return null; }
+            if (dto.actors == null) dto.actors = Array.Empty<SceneActorDto>();
+            if (dto.props == null) dto.props = Array.Empty<ScenePropDto>();
+            return dto;
         }
     }
 }

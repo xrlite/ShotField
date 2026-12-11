@@ -35,6 +35,11 @@ namespace ShotField.Core
         public int sceneRevision = 1;
         public string savedUtc;
         public List<ProjectEntityDto> entities = new List<ProjectEntityDto>();
+
+        // 子件：场景编辑快照与项目时间轴。两者原本各写一份文件，
+        // 现在作为「项目文档内的段落」存放，各自仍是独立 DTO，只换承载文件。
+        public string sceneEditJson;
+        public string timelineJson;
     }
 
     /// <summary>project_doc.json 的读写。目录与 scene_edit 同源（Saves/ 或 persistentDataPath/Saves）。</summary>
@@ -72,6 +77,17 @@ namespace ShotField.Core
                 doc = null;
                 return false;
             }
+        }
+
+        /// <summary>取现有文档，没有就建一份空壳（供子件写入时用）。</summary>
+        public static ProjectDocumentDto LoadOrCreate()
+        {
+            if (TryLoad(out var doc)) return doc;
+            return new ProjectDocumentDto
+            {
+                projectId = UnifiedProjectState.Current.ProjectId ?? "sp01",
+                sceneRevision = UnifiedProjectState.Current.SceneRevision
+            };
         }
     }
 }

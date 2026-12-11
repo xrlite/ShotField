@@ -91,11 +91,11 @@ namespace ShotField.SP01
                         ? "改镜头：" + dir.LastVerdict
                         : "改镜头：失败";
                     break;
-                // 撤销：撤的永远是最后进栈的那一条（改 B 就撤 B），A 不受影响。
+                // 撤销：走统一流水，最后一步是改镜头就撤镜头，是摆道具就撤道具。
                 case "ACT_UNDO":
                     if (dir == null) { FeedbackText = "撤销：无导演链"; break; }
-                    FeedbackText = dir.Undo()
-                        ? $"撤销：剩 {dir.UndoDepth} 步 · {dir.LastVerdict}"
+                    FeedbackText = EditRouter.Undo()
+                        ? $"撤销：剩 {EditHistory.UndoCount} 步 · {dir.LastVerdict}"
                         : "撤销：无可撤";
                     break;
                 // 收放工具条：纯呈现，不动任何业务状态；收起后视野还给创作世界。

@@ -20,6 +20,7 @@ namespace ShotField.Core
         {
             if (shot == null) return;
             UndoStack?.Push(shot);
+            EditHistory.Push(EditKind.Shot);
         }
 
         public bool Undo()

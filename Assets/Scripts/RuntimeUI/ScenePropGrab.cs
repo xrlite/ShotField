@@ -69,6 +69,7 @@ namespace ShotField.RuntimeUI
             var record = new PropMoveRecord(_before, Capture());
             if (!record.IsMeaningful()) return;
             History.Push(record);
+            EditHistory.Push(EditKind.Prop);
             Commit("prop-grab");
         }
 

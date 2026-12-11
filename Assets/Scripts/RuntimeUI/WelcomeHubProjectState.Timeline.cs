@@ -32,7 +32,6 @@ namespace ShotField.RuntimeUI
         {
             var view = FindProjectTimelineView();
             if (view == null || view.Model == null) return true;
-            if (!TryGetTimelineFolder(CurrentProjectId, out string folder)) return false;
 
             var director = view.ProjectDirector;
             var scenePath = director != null ? director.gameObject.scene.path : view.gameObject.scene.path;
@@ -42,15 +41,12 @@ namespace ShotField.RuntimeUI
                 playhead = director != null ? director.currentTime : 0f,
                 refinedTakeId = director?.StagedRefinementId
             };
-            string key = TimelineSlotPrefix + CurrentProjectId;
-            int currentSlot = PlayerPrefs.GetInt(key, -1);
-            int slot = currentSlot == 0 ? 1 : 0;
             try
             {
-                Directory.CreateDirectory(folder);
-                // Publish the slot only after its file has been closed, keeping the preceding save available.
-                File.WriteAllText(TimelinePath(folder, slot), JsonUtility.ToJson(state));
-                PlayerPrefs.SetInt(key, slot);
+                // 时间轴降为 ProjectDoc 的子件：不再单写 Projects/<id>/timeline.<slot>.json。
+                var doc = ProjectDocumentStore.LoadOrCreate();
+                doc.timelineJson = JsonUtility.ToJson(state);
+                ProjectDocumentStore.Save(doc);
                 return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
@@ -62,6 +58,7 @@ namespace ShotField.RuntimeUI
 
         private static bool HasSavedTimeline(string projectId)
         {
+            if (TryReadProjectDocTimeline(out var state) && state.projectId == projectId) return true;
             if (!TryGetTimelineFolder(projectId, out string folder)) return false;
             int slot = PlayerPrefs.GetInt(TimelineSlotPrefix + projectId, -1);
             return (slot == 0 || slot == 1) &&
@@ -71,16 +68,40 @@ namespace ShotField.RuntimeUI
         internal static bool RestoreProjectTimeline()
         {
             var view = FindProjectTimelineView();
-            if (view == null || !TryGetTimelineFolder(CurrentProjectId, out string folder)) return false;
-            int slot = PlayerPrefs.GetInt(TimelineSlotPrefix + CurrentProjectId, -1);
-            if (slot != 0 && slot != 1) return false;
+            if (view == null) return false;
 
             var director = view.ProjectDirector;
             string scenePath = director != null ? director.gameObject.scene.path : view.gameObject.scene.path;
-            var state = ReadTimelineSlot(folder, slot, scenePath) ?? ReadTimelineSlot(folder, 1 - slot, scenePath);
+            ProjectTimelineState state = null;
+            if (TryReadProjectDocTimeline(out var docState) &&
+                docState.projectId == CurrentProjectId && docState.scenePath == scenePath) state = docState;
+
+            if (state == null)
+            {
+                // 旧档只读兜底：ProjectDoc 里还没有时间轴段落时读一次双槽文件。
+                if (!TryGetTimelineFolder(CurrentProjectId, out string folder)) return false;
+                int slot = PlayerPrefs.GetInt(TimelineSlotPrefix + CurrentProjectId, -1);
+                if (slot != 0 && slot != 1) return false;
+                state = ReadTimelineSlot(folder, slot, scenePath) ?? ReadTimelineSlot(folder, 1 - slot, scenePath);
+            }
             if (state == null) return false;
             view.ApplyProjectTimeline(state.chain, state.playhead, state.refinedTakeId);
             return true;
+        }
+
+        private static bool TryReadProjectDocTimeline(out ProjectTimelineState state)
+        {
+            state = null;
+            if (!ProjectDocumentStore.TryLoad(out var doc) || string.IsNullOrEmpty(doc.timelineJson)) return false;
+            try
+            {
+                state = JsonUtility.FromJson<ProjectTimelineState>(doc.timelineJson);
+                return state != null && state.version == 1 && state.chain?.clips != null;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
         }
 
         private static ProjectTimelineState ReadTimelineSlot(string folder, int slot, string scenePath)

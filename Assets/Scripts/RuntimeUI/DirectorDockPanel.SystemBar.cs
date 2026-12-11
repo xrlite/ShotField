@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using ShotField.Core;
 
 namespace ShotField.RuntimeUI
 {
@@ -105,8 +106,8 @@ namespace ShotField.RuntimeUI
         internal void UndoFromBar()
         {
             var bench = FindAnyObjectByType<SpatialWorkbench>(FindObjectsInactive.Include);
-            bool ok = bench != null && bench.library != null && bench.library.Undo();
-            if (ok) bench.RefreshUI();
+            bool ok = EditRouter.Undo();
+            if (ok && bench != null) bench.RefreshUI();
             SetStatus(ok ? "已撤销上一步" : "没有可撤销的操作");
         }
 

@@ -31,6 +31,10 @@ namespace ShotField.SP01
 
         void Awake()
         {
+            // 统一撤销入口登记：全局流水按发生顺序派活，镜头这一支落到本类。
+            EditRouter.ShotUndo = Undo;
+            EditRouter.ShotRedo = Redo;
+
             if (rig == null) rig = FindAnyObjectByType<Sp01ShotRig>();
             if (library == null)
             {
