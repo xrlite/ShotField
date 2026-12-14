@@ -89,32 +89,45 @@ namespace ShotField.SP01
 
         void Load()
         {
-            if (m_Perf == null || !System.IO.File.Exists(FilePath)) return;
+            if (m_Perf == null) return;
+            // 没有存档 / 存档读不懂：直接算加载完，不能每帧重试。
+            if (!System.IO.File.Exists(FilePath)) { m_Loaded = true; return; }
             RouteFile f = null;
             try { f = JsonUtility.FromJson<RouteFile>(System.IO.File.ReadAllText(FilePath)); }
-            catch { return; }
-            if (f == null || f.routes == null || f.routes.Count == 0) return;
-            var cast = m_Perf.lead != null ? m_Perf.lead.parent : null;
-            if (cast == null) return;
+            catch { m_Loaded = true; return; }
+            if (f == null || f.routes == null || f.routes.Count == 0) { m_Loaded = true; return; }
+            // 找演员不能只看「当前主演的父亲」：冷启动时主演可能还是场景里的旧假人，
+            // 那个根下找不到用户演员，走位就被静默丢掉（2026-12-14 实测：朋友那条没恢复）。
+            var stage = Sp01EntityRegistry.Stage;
             bool leadTaken = false;
+            int restored = 0;
             for (int i = 0; i < f.routes.Count; i++)
             {
                 var e = f.routes[i];
                 if (e == null || string.IsNullOrEmpty(e.actor)) continue;
-                var actor = cast.Find(e.actor);
+                Transform actor = stage != null ? stage.Find(e.actor) : null;
+                if (actor == null)
+                    foreach (var w in FindObjectsByType<Sp01WorldItem>(FindObjectsInactive.Include))
+                        if (w != null && w.name == e.actor) { actor = w.transform; break; }
                 if (actor == null) continue;
                 if (!leadTaken) { m_Perf.SetLead(actor); leadTaken = true; }
                 m_Perf.SetRoute(actor, e.from, e.to);
+                restored++;
             }
+            // 一条都没恢复出来多半是演员还没生成完：下一帧再试，但最多试 300 帧，
+            // 免得存档里写的是已改名的演员时永远重试。
+            m_Attempts++;
+            m_Loaded = restored > 0 || m_Attempts > 300;
         }
 
         bool m_Loaded;
+        int m_Attempts;
 
         void Update()
         {
             if (m_Perf == null) m_Perf = FindAnyObjectByType<Sp01Performance>();
-            if (m_Perf == null || m_Perf.lead == null) return;
-            if (!m_Loaded) { m_Loaded = true; Load(); }
+            if (m_Perf == null) return;
+            if (!m_Loaded) Load();
             // 排了走位的那位就是拍摄主体：相机锁定必须跟着他。
             // 否则重开项目后 BindActor 会把相机锁回「第一个演员」，走位的人全程在画外
             // （2026-12-14 实测：走位的是朋友，相机锁的是年轻人，偏轴 41.8°→53.8°）。

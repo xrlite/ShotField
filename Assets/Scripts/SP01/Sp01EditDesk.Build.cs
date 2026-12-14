@@ -28,7 +28,7 @@ namespace ShotField.SP01
         static readonly Vector3 kInsp = new Vector3(0.535f, 0.035f, 0f);
         static readonly Vector2 kInspSize = new Vector2(0.270f, 0.560f);
         static readonly Vector3 kBar = new Vector3(-0.090f, -0.325f, 0f);
-        static readonly Vector2 kBarSize = new Vector2(0.430f, 0.058f);
+        static readonly Vector2 kBarSize = new Vector2(0.520f, 0.058f);
 
         const float kLaneX0 = -0.335f, kLaneW = 0.735f;
         static readonly float[] kRowY = { -0.128f, -0.160f, -0.192f, -0.224f, -0.256f };
@@ -179,10 +179,11 @@ namespace ShotField.SP01
         {
             var b = Child(m_Content, "Toolbar", kBar);
             Sp01RailGfx.Plate("Plate", b, kBarSize, SpatialUiKit.Window, 0.004f, kBarSize.y * 500f);
-            string[] ids = { "ACT_DESK_START", "ACT_DESK_PLAY", "ACT_DESK_END", "ACT_UNDO", "ACT_ONSITE" };
-            string[] labels = { "起点", "播放", "终点", "撤销", "片场" };
+            // 「回放成片」原先只在 1:1 片场里有入口，剪辑台出完片在沙盘里没法就地回看。
+            string[] ids = { "ACT_DESK_START", "ACT_DESK_PLAY", "ACT_DESK_END", "ACT_UNDO", "ACT_ONSITE", "ACT_FILM_REVIEW" };
+            string[] labels = { "起点", "播放", "终点", "撤销", "片场", "回放成片" };
             for (int i = 0; i < ids.Length; i++)
-                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(-0.168f + i * 0.084f, 0f, 0f), new Vector2(0.074f, 0.040f),
+                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(-0.210f + i * 0.084f, 0f, 0f), new Vector2(0.074f, 0.040f),
                                  labels[i], ids[i], Sp01RailGfx.Role.Caption,
                                  i == 1 ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary);
         }
