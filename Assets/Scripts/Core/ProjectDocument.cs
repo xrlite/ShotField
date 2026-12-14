@@ -25,6 +25,12 @@ namespace ShotField.Core
         public Vector3 position;   // 沙盘基准（米），Stage=BaseScale 时的世界坐标
         public float yaw;          // 只存水平朝向，避免欧拉角多解
         public bool active = true;
+        // Optional for user-created objects. Missing source means an existing scene entity.
+        public string assetRef;
+        public string displayName;
+        public Vector3 stageLocal;
+        public Vector3 localScale;
+        public Quaternion localRotation;
     }
 
     [Serializable]

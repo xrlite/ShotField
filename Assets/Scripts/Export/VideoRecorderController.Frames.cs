@@ -51,9 +51,19 @@ namespace ShotField.Export
                 EnsureReadBuffer(rt.width, rt.height);
                 _readBuffer.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
                 _readBuffer.Apply(false);
-                // RenderTexture 原点在左下、Texture2D 在左上：ReadPixels 出来的行序是反的，
-                // 直接编码会让整段成片上下颠倒（12-04 的 SC01_Demo 抽帧已实证）。
+                // Windows MediaEncoder receives camera ReadPixels in the expected order.
+                // Keep the previous orientation for Android and supplied source textures.
+#if UNITY_EDITOR_WIN
+                if (temporary == null) FlipVertically(_readBuffer);
+#else
                 FlipVertically(_readBuffer);
+#endif
+                // ReadPixels 读回的是线性值（实测线性 0.5 → 128，sRGB 应为 188）：
+                // 不编码直接喂编码器，成片整体偏暗且改灯救不回来。
+#if UNITY_EDITOR_WIN
+                if (temporary == null || !rt.sRGB)
+#endif
+                    PrevisCameraRender.EncodeLinearToSrgb(_readBuffer);
                 return _readBuffer;
             }
             finally
@@ -67,6 +77,9 @@ namespace ShotField.Export
         {
             if (_readBuffer != null && _readBuffer.width == w && _readBuffer.height == h) return;
             if (_readBuffer != null) Destroy(_readBuffer);
+            // 缓冲保持 sRGB 标记（默认）。实测口径：默认标记 + 上面的线性→sRGB 编码，
+            // 成片末帧与 Play 态直接渲染一致（2026-12-13 逐像素比对）。
+            // linear:true 变体未验证出更好效果，不采用。
             _readBuffer = new Texture2D(w, h, TextureFormat.RGBA32, false);
         }
 

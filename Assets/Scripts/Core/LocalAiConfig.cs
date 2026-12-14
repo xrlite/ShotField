@@ -43,6 +43,9 @@ namespace ShotField.Core
         {
             var file = LoadMerged();
             var t = file?.tripo ?? new TripoSection();
+            // 默认端点用 .ai（用户这把 Key 绑定的区域；2026-12-12 实测 5 次生成全部走 .ai 成功）。
+            // 契约 ServiceEndpoints.TripoOpenApiBase 声明的是 .com：2026-12-13 实测 .com 可达但这把 Key 返回 401，
+            // .ai 解析到海外 IP、从本机连不上（42 s 超时）——两端点互斥，需人裁定默认口径；凭据文件可覆盖。
             string endpoint = string.IsNullOrWhiteSpace(t.endpoint) ? "https://openapi.tripo3d.ai/v3" : t.endpoint.Trim();
             string balance = string.IsNullOrWhiteSpace(t.balanceEndpoint)
                 ? "https://api.tripo3d.ai/v2/openapi/user/balance" : t.balanceEndpoint.Trim();

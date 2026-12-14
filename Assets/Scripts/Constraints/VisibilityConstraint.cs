@@ -111,7 +111,9 @@ namespace ShotField.Constraints
         {
             if (!string.IsNullOrEmpty(targetMarkerId))
             {
-                var one = SemanticMarker.Find(targetMarkerId);
+                // 含未激活对象：沙盘态下 1:1 片场是关着的，关键道具跟着被停用。
+                // 用默认的 Exclude 会查不到目标 → 整条规则退化成待判，等于没测。
+                var one = SemanticMarker.Find(targetMarkerId, FindObjectsInactive.Include);
                 return one != null ? new SemanticMarker[] { one } : new SemanticMarker[0];
             }
 

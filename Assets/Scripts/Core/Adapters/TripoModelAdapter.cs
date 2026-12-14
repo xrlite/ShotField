@@ -46,6 +46,11 @@ namespace ShotField.Core
             if (!config.IsConfigured)
                 throw new TripoException(TripoErrorCode.NotConfigured, "未配置 Tripo ApiKey / Endpoint，AI 资产未接通");
 
+            // Application.persistentDataPath 只能在主线程读。必须在第一个 await 之前取好：
+            // 下面用了 ConfigureAwait(false)，续体跑在线程池线程上，那时再读会抛
+            // UnityException「get_persistentDataPath can only be called from the main thread」。
+            string persistentRoot = Application.persistentDataPath;
+
             using var client = new TripoClient(config, _httpClient);
             var result = new TripoModelResult { message = "" };
 
@@ -53,7 +58,7 @@ namespace ShotField.Core
             var task = await client.PollTaskAsync(result.taskId, p => result.progress = p, ct).ConfigureAwait(false);
 
             string dir = string.IsNullOrEmpty(localDirectory)
-                ? Path.Combine(Application.persistentDataPath, "TripoModels")
+                ? Path.Combine(persistentRoot, "TripoModels")
                 : localDirectory;
             string localPath = Path.Combine(dir, fileName);
 

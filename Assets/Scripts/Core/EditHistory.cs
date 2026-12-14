@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace ShotField.Core
 {
-    public enum EditKind { None, Shot, Prop }
+    public enum EditKind { None, Shot, Prop, World }
 
     /// <summary>
     /// 单一编辑流水：镜头快照与道具位姿按真实发生顺序进同一条栈。
@@ -63,6 +63,7 @@ namespace ShotField.Core
     /// </summary>
     public static class EditRouter
     {
+        public static Func<bool> WorldUndo, WorldRedo;
         public static Func<bool> ShotUndo;
         public static Func<bool> ShotRedo;
         public static Func<bool> PropUndo;
@@ -75,6 +76,12 @@ namespace ShotField.Core
         {
             var kind = EditHistory.PeekUndo;
             if (kind == EditKind.None) return false;
+            if (kind == EditKind.World)
+            {
+                if (!Run(WorldUndo)) return false;
+                EditHistory.PopUndo();
+                return true;
+            }
             bool ok = kind == EditKind.Prop ? Run(PropUndo) : Run(ShotUndo);
             // 自愈：旧代码若绕过入口直接动了某一支，按流水顺序会空转，这里换另一支试一次。
             if (!ok) ok = kind == EditKind.Prop ? Run(ShotUndo) : Run(PropUndo);
@@ -87,6 +94,12 @@ namespace ShotField.Core
         {
             var kind = EditHistory.PeekRedo;
             if (kind == EditKind.None) return false;
+            if (kind == EditKind.World)
+            {
+                if (!Run(WorldRedo)) return false;
+                EditHistory.PopRedo();
+                return true;
+            }
             bool ok = kind == EditKind.Prop ? Run(PropRedo) : Run(ShotRedo);
             if (!ok) ok = kind == EditKind.Prop ? Run(ShotRedo) : Run(PropRedo);
             if (!ok) return false;

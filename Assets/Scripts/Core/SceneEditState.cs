@@ -61,7 +61,11 @@ namespace ShotField.Core
     {
         public const string FileName = "scene_edit.json";
 
-        public static string ResolveFolder()
+        public static string ProjectFolderOverride { get; set; }
+
+        public static string ResolveFolder() => ProjectFolderOverride ?? DefaultFolder();
+
+        public static string DefaultFolder()
         {
             var env = Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR");
             if (!string.IsNullOrWhiteSpace(env)) return Path.GetFullPath(env);
