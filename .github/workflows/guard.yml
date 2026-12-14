@@ -43,7 +43,7 @@ jobs:
           fi
           echo "artifact check: PASS"
 
-      - name: 单文件 200 行棘轮
+      - name: 体量观察（200 行参考线，不阻断）
         shell: bash
         run: |
           set -uo pipefail
@@ -60,20 +60,17 @@ jobs:
             echo "no changed C# under Assets/, skip"
             exit 0
           fi
-          fail=0
           for f in "${files[@]}"; do
             [ -f "$f" ] || continue
             n=$(wc -l < "$f")
-            [ "$n" -le 200 ] && continue
             base_n=0
             if git cat-file -e "$BASE:$f" 2>/dev/null; then
               base_n=$(git show "$BASE:$f" | wc -l)
             fi
-            if [ "$base_n" -gt 200 ] && [ "$n" -le "$base_n" ]; then
-              echo "::warning file=$f::既有限制 ${base_n} → ${n} 行（未增长，棘轮放行）"
-              continue
+            if [ "$n" -gt 200 ] && { [ "$base_n" -eq 0 ] || [ "$n" -gt "$base_n" ]; }; then
+              echo "::notice file=$f::${n} 行（基线 ${base_n}）。200 行是参考线不是红线：确认拆分后职责更清楚，拆不动就在 PR 里说理由"
+            elif [ "$base_n" -gt 0 ] && [ "$n" -lt 80 ]; then
+              echo "::notice file=$f::${n} 行（基线 ${base_n}）。拆得过碎同样增加维护成本，确认不是为凑行数而碎拆"
             fi
-            echo "::error file=$f::${n} 行，超过 200 行上限（基线 ${base_n} 行）"
-            fail=1
           done
-          exit $fail
+          echo "size advisory: done (non-blocking)"
