@@ -1,5 +1,8 @@
 # ShotField activeContext
 
+> **本文件已废弃（2026-11-30 后停更），仅作历史归档保留。**
+> 当前上下文一律以 [`Docs/STATE.md`](Docs/STATE.md) 为准；协作规矩见 [`Docs/COLLAB.md`](Docs/COLLAB.md)、权限边界见 [`Docs/CLOUD_BRIEF.md`](Docs/CLOUD_BRIEF.md)。
+
 > 更新时间：2026-11-30 22:53（UTC+8）
 
 ## 当前目标
