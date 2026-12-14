@@ -1,0 +1,108 @@
+// 设备端监视器画面。
+//
+// SDK 6.3.0 的 RawImage 只把材质与动态纹理绑到实体上，不同步网格（Image 才有网格同步），
+// 世界空间 Canvas 里的 RawImage 在设备上画不出来。这里改走 SDK 的公开链路：
+// 运行时 quad 网格 + SpatialAdapterRuntime.SyncMesh + RegisterDynamicTexture / UpdateMaterialDynamicTexture。
+// 画面外再垫一块深色底板（导出预制体 + 运行时颜色），卡面 Image 万一不同步也看得出监视器轮廓。
+// 边界：只读拍摄机抓下来的那张 Texture2D，不写业务状态。
+
+using ByteDance.PICO.SpatialAdapter;
+using UnityEngine;
+
+namespace ShotField.SP01
+{
+    internal sealed class Sp01DeviceStill : MonoBehaviour
+    {
+        const float kFront = -0.5f;   // 观众在卡的 -z 侧：画面压在卡面之前
+        const float kFrame = 2f;      // 底板垫在卡面之后
+        static readonly Color kFrameColor = new Color(0.043f, 0.047f, 0.055f, 1f);
+
+        MeshFilter m_Filter;
+        Material m_Mat;
+        int m_WaitFrames = 90;
+        bool m_Pushed;
+
+        public static Sp01DeviceStill Ensure(RectTransform cardRoot, Vector2 sizePx, Texture2D tex)
+        {
+            if (cardRoot == null || tex == null) return null;
+            var still = cardRoot.GetComponentInChildren<Sp01DeviceStill>(true);
+            if (still == null)
+            {
+                var baseMat = Resources.Load<Material>("UI/MonitorUnlit");
+                if (baseMat == null) return null;
+                Sp01RailGfx.Quad("Frame", cardRoot, sizePx + new Vector2(28f, 28f), kFrameColor, kFrame);
+                var go = new GameObject("StillQuad", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(cardRoot, false);
+                go.transform.localPosition = new Vector3(0f, 0f, kFront);
+                go.layer = 5;   // 抓帧时剔掉，避免监视器把自己拍进去
+                still = go.AddComponent<Sp01DeviceStill>();
+                still.m_Filter = go.GetComponent<MeshFilter>();
+                still.m_Filter.sharedMesh = Quad(sizePx);
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                still.m_Mat = new Material(baseMat) { name = "M_Sp01Still" };
+                mr.sharedMaterial = still.m_Mat;
+                Sp01DeviceMaterial.Register(still.m_Mat, baseMat);
+                LiftOverlays(cardRoot);
+                Sp01DeviceDiag.Dump(cardRoot, go.transform);
+            }
+            still.Push(tex);
+            return still;
+        }
+
+        /// <summary>把抓下来的帧推给后端：纹理资源按内容重建，再绑到这张材质上。</summary>
+        void Push(Texture2D tex)
+        {
+            int id = SpatialAdapterRuntime.RegisterDynamicTexture(tex);
+            bool ok = id >= 0 && SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex");
+            if (!m_Pushed || !ok)
+            {
+                m_Pushed = true;
+                Debug.Log("[SP01STILL] push tex=" + tex.width + "x" + tex.height + " id=" + id + " ok=" + ok);
+            }
+        }
+
+        void LateUpdate()
+        {
+            // 网格要等实体登记完（父级的 tracker 收到新子物体后才建实体），登记前推过去只会被后端丢掉。
+            if (m_WaitFrames <= 0 || m_Filter == null) return;
+            m_WaitFrames--;
+            if (GetComponent<SpatialAdapterGameObjectTracker>() == null) return;
+            var rt = SpatialAdapterRuntime.Instance;
+            if (rt == null) return;
+            rt.SyncMesh(m_Filter, VertexAttributeFlags.POSITION | VertexAttributeFlags.UV0 | VertexAttributeFlags.NORMAL);
+            m_WaitFrames = 0;
+        }
+
+        // 观众看的是卡的 -z 面，局部 +x 在观众右手边；抓回来的帧横向是镜像的（拍摄机父级带非等比缩放），
+        // 所以 u=0 放在 +x 侧，翻回来。三角形绕序朝 -z，法线显式给 -z。
+        static Mesh Quad(Vector2 size)
+        {
+            float w = size.x * 0.5f, h = size.y * 0.5f;
+            var mesh = new Mesh { name = "Sp01StillQuad" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-w, -h, 0f), new Vector3(w, -h, 0f),
+                new Vector3(-w, h, 0f), new Vector3(w, h, 0f)
+            };
+            mesh.uv = new[] { new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            mesh.normals = new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back };
+            mesh.triangles = new[] { 0, 2, 1, 2, 3, 1 };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // 压在画面上的遮罩与三行字要在画面之前，否则会被画面盖掉。
+        static void LiftOverlays(RectTransform cardRoot)
+        {
+            string[] names = { "Scrim", "Shot", "Cam", "State" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var t = cardRoot.Find(names[i]) as RectTransform;
+                if (t == null) continue;
+                var p = t.localPosition; p.z = -1f; t.localPosition = p;
+            }
+        }
+    }
+}

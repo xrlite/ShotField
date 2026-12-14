@@ -54,6 +54,9 @@ namespace ShotField.SP01
                 cam.targetTexture = prev;
                 cam.cullingMask = prevMask;
             }
+            // 设备端：RawImage 在 SDK 里不同步网格，画不出来，改走 quad + 动态纹理。
+            if (Application.isMobilePlatform)
+                return Sp01DeviceStill.Ensure(cardRoot, new Vector2(656f, 368f), s_Tex) != null;
             var slot = cardRoot.Find("Still");
             if (slot == null)
             {

@@ -18,6 +18,7 @@ namespace ShotField.SP01
                 var prefab = Resources.Load<GameObject>("UI/ModelBlockF9E6BC");
                 view.gameObject.AddComponent<MeshRenderer>().sharedMaterial = prefab.GetComponent<Renderer>().sharedMaterial;
                 view.gameObject.AddComponent<BoxCollider>().size = Vector3.one*.12f;
+                Sp01DeviceMesh.Attach(view.gameObject);
                 variants.Add(source,view);
             }
             Activate(source);

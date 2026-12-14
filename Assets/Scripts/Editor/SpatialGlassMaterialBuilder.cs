@@ -8,7 +8,8 @@ namespace ShotField.EditorTools
     /// <summary>生成 UGUI 空间玻璃共用材质；不手改 .mat，统一由 Unity 序列化。</summary>
     public static class SpatialGlassMaterialBuilder
     {
-        private const string MaterialPath = "Assets/Resources/UI/SpatialGlass.mat";
+        // 嵌套 Resources：顶层 Assets/Resources 不会被 SpatialAdapter 导出器导出（绝对路径 bug）。
+        private const string MaterialPath = "Assets/SP01/Resources/UI/SpatialGlass.mat";
 
         [MenuItem("ShotField/UI/Create SpatialGlass Material")]
         public static void Create()

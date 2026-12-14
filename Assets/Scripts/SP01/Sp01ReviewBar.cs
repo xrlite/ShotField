@@ -12,6 +12,8 @@ namespace ShotField.SP01
     public sealed class Sp01ReviewBar : MonoBehaviour
     {
         public bool Visible { get; private set; }
+        /// <summary>审片条根节点（诊断与布局校准用）。</summary>
+        public Transform Root => m_Root;
         public bool Playing => Sp01Session.Playing;
         public float Time => Sp01Session.Playhead;
         public float Duration { get => Sp01Session.Duration; set => Sp01Session.Duration = value; }

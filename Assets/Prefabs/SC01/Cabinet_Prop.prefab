@@ -78,6 +78,8 @@ GameObject:
   - component: {fileID: 7717344788456345639}
   - component: {fileID: 6884299159874893852}
   - component: {fileID: 6396197517858987734}
+  - component: {fileID: 7631097257546790348}
+  - component: {fileID: 7333921892613435003}
   m_Layer: 0
   m_Name: Cabinet_Prop
   m_TagString: Untagged
@@ -114,6 +116,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 3
+  role: 0
+  capabilities: 0
+  tags: []
   markerId: cabinetProp
   displayName: Cabinet_Prop
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -140,6 +145,34 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 0.9, z: 0.35}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7631097257546790348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231595620283799446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -292094107, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.PrefabId
+  m_prefabId: -2084489868
+--- !u!114 &7333921892613435003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231595620283799446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -888096200, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterGameObjectTracker
+  parent: {fileID: 0}
+  uid: -1
+  isValid: 1
 --- !u!1001 &1031015672208858857
 PrefabInstance:
   m_ObjectHideFlags: 0

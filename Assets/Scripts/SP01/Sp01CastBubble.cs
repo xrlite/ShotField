@@ -14,7 +14,7 @@ using UnityEngine.UI;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01CastBubble : MonoBehaviour
+    public sealed partial class Sp01CastBubble : MonoBehaviour
     {
         public string LastNote { get; private set; } = "气泡：收起";
         public bool Visible => _root != null && _root.gameObject.activeSelf;
@@ -44,6 +44,8 @@ namespace ShotField.SP01
             if (_actor == null) return;
             EnsureCastSelectable();
 
+            if (Application.isMobilePlatform) { BuildDevice(); return; }
+
             var go = new GameObject("ActorBubble", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(transform, false);
             var canvas = go.GetComponent<Canvas>();
@@ -71,6 +73,8 @@ namespace ShotField.SP01
             btn.gameObject.AddComponent<BoxCollider>().size = new Vector3(96f, 56f, 12f);
             btn.gameObject.AddComponent<Sp01Piece>().pieceId = pieceId;
         }
+
+
 
         void Label(string name, string text, float size, Color color, Vector2 pos, Vector2 box, TextAnchor anchor)
         {
@@ -163,25 +167,7 @@ namespace ShotField.SP01
             return false;
         }
 
-        void EnsureCastSelectable()
-        {
-            var root = _actor != null && _actor.parent != null ? _actor.parent : _actor;
-            for (int i = 0; i < root.childCount; i++) EnsureHit(root.GetChild(i));
-        }
 
-        static void EnsureHit(Transform a)
-        {
-            if (a == null) return;
-            if (a.GetComponentInChildren<Collider>() == null)
-            {
-                var box = a.gameObject.AddComponent<BoxCollider>();
-                box.center = new Vector3(0f, 1.05f, 0f);
-                box.size = new Vector3(0.55f, 1.9f, 0.55f);
-            }
-            if (a.GetComponent<Sp01Piece>() == null) a.gameObject.AddComponent<Sp01Piece>().pieceId = a.name;
-            if (a.GetComponent<MeshRenderer>() != null && a.GetComponent<SpatialAdapterHoverEffect>() == null)
-                a.gameObject.AddComponent<SpatialAdapterHoverEffect>();
-        }
 
         /// <summary>贴微缩主演右上方摆位并按身高锚定，避免 1.45m 悬空遮挡主视野。</summary>
         void Bill()
@@ -193,7 +179,10 @@ namespace ShotField.SP01
             var right = Vector3.Cross(Vector3.up, flat);
             var r = _actor.GetComponentInChildren<Renderer>();
             float h = r != null && r.bounds.size.y > 0.01f ? r.bounds.size.y : 0.12f;
-            _root.localScale = Vector3.one * Mathf.Clamp(h * 0.0042f, 0.00045f, 0.0012f);
+            // 设备端按米建的气泡不靠根缩放出尺寸（原生文字按米给背景），只按身高放大到可读。
+            _root.localScale = Application.isMobilePlatform
+                ? Vector3.one * Mathf.Clamp(h / 0.178f, 1f, 2.5f)
+                : Vector3.one * Mathf.Clamp(h * 0.0042f, 0.00045f, 0.0012f);
             _root.position = _actor.position + Vector3.up * (h + 0.09f) + right * Mathf.Max(0.14f, h * 0.9f) - flat * 0.04f;
             _root.rotation = Quaternion.LookRotation(_root.position - cam.transform.position, Vector3.up);
         }

@@ -103,6 +103,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7171231750082643401}
   - component: {fileID: 2328841681740458948}
+  - component: {fileID: 4065119907174243495}
+  - component: {fileID: 3317753486906676233}
   m_Layer: 0
   m_Name: StudioBlank
   m_TagString: Untagged
@@ -156,6 +158,34 @@ MonoBehaviour:
   - {fileID: 4842531261541011091}
   - {fileID: 7088318429702232576}
   navigation: {fileID: 7044414923793387035}
+--- !u!114 &4065119907174243495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3474307585830415031}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -292094107, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.PrefabId
+  m_prefabId: 942586626
+--- !u!114 &3317753486906676233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3474307585830415031}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -888096200, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterGameObjectTracker
+  parent: {fileID: 0}
+  uid: -1
+  isValid: 1
 --- !u!1 &3698355566470292617
 GameObject:
   m_ObjectHideFlags: 0
@@ -469,6 +499,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 4
+  role: 0
+  capabilities: 0
+  tags: []
   markerId: StudioBlank.Ground
   displayName: "\u6444\u5F71\u68DA\u5730\u9762"
   criticalFaceNormal: {x: 0, y: 0, z: 1}

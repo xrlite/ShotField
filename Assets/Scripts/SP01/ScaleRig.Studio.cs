@@ -43,6 +43,8 @@ namespace ShotField.SP01
                 mat.EnableKeyword("_EMISSION");
                 mat.SetColor("_EmissionColor", tint.linear * .55f);
                 r.sharedMaterial = mat;
+                Sp01DeviceMaterial.RegisterRuntime(mat);
+                Sp01DeviceMesh.Attach(r.gameObject);
             }
             return true;
         }

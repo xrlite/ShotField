@@ -1792,6 +1792,8 @@ GameObject:
   - component: {fileID: 7840146524845148920}
   - component: {fileID: 7860188429891665538}
   - component: {fileID: 1816982151362351894}
+  - component: {fileID: 5973406191238907312}
+  - component: {fileID: 3925295188413067926}
   m_Layer: 0
   m_Name: ActorB_Blue
   m_TagString: Untagged
@@ -1828,6 +1830,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ShotField.Core::ShotField.Core.SemanticMarker
   kind: 0
+  role: 0
+  capabilities: 0
+  tags: []
   markerId: actorb
   displayName: ActorA_Character
   criticalFaceNormal: {x: 0, y: 0, z: 1}
@@ -1910,6 +1915,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 78c9200be34872b408488850ab4c4462, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShotField.RuntimeUI::ShotField.RuntimeUI.ActorNavigator
+  walkingBool: Walking
+  runningBool: Running
   agent: {fileID: 7860188429891665538}
   animator: {fileID: 532816002933932854}
   targetMarker: {fileID: 0}
@@ -1917,8 +1924,35 @@ MonoBehaviour:
   runSpeed: 3.8
   stoppingDistance: 0.15
   turnSpeed: 10
-  walkingBool: Walking
-  runningBool: Running
+  actorId: 
+--- !u!114 &5973406191238907312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5114369040448231762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -292094107, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.PrefabId
+  m_prefabId: -1236734638
+--- !u!114 &3925295188413067926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5114369040448231762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -888096200, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterGameObjectTracker
+  parent: {fileID: 0}
+  uid: -1
+  isValid: 1
 --- !u!1 &5141331115271063192
 GameObject:
   m_ObjectHideFlags: 0

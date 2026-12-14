@@ -1,0 +1,97 @@
+// 设备端材质登记。
+//
+// SpatialAdapter 后端只认「导出过的材质资产」：渲染器第一次同步时拿材质实例 ID 去后端查资产，
+// 查不到就报 INVALID_OBJECT，物体显示成棋盘格占位（2026-12-14 模拟器实测：工具条、审片条、
+// 监视器全是占位块）。运行时 new 出来的材质实例没有资产路径，必须自己登记一次。
+//
+// MapMaterialToAsset 是 SDK 6.3.0 的 internal P/Invoke（没有公开入口），这里用反射调；
+// 登记之后 SDK 自带的材质参数跟踪器会按实例 ID 把 _BaseColor 推给后端，颜色就对了。
+// 边界：只登记材质，不改渲染状态、不碰业务数据；失败只记一条日志，不阻断界面。
+
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using ByteDance.PICO.SpatialAdapter;
+using UnityEngine;
+
+namespace ShotField.SP01
+{
+    internal static class Sp01DeviceMaterial
+    {
+        static MethodInfo s_Map;
+        static MethodInfo s_InstanceId;
+        static bool s_Probed;
+        static bool s_Reported;
+
+        /// <summary>把运行时材质实例挂到基材质资产的导出路径上。返回是否登记成功。</summary>
+        public static bool Register(Material instance, Material baseAsset)
+        {
+            if (!Application.isMobilePlatform || instance == null || baseAsset == null) return false;
+            var rt = SpatialAdapterRuntime.Instance;
+            if (rt == null || rt.resourceData == null) return false;
+            string path = PathOf(rt.resourceData.MaterialLookUps, baseAsset);
+            if (string.IsNullOrEmpty(path) || !EnsureMethod()) return false;
+            try
+            {
+                object rc = s_Map.Invoke(null, new object[] { InstanceIdOf(instance), BackendPath(path) });
+                if (!s_Reported)
+                {
+                    s_Reported = true;
+                    Debug.Log("[SP01DM] ok " + instance.name + " -> " + path + " rc=" + rc);
+                }
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (!s_Reported)
+                {
+                    s_Reported = true;
+                    Debug.LogWarning("[SP01DM] fail " + e.GetType().Name + " " + e.Message);
+                }
+                return false;
+            }
+        }
+
+        /// <summary>运行时按 shader 建的材质（沙盘台面、默认道具等）：按 shader 挑一份导出过的基材质登记。</summary>
+        public static bool RegisterRuntime(Material instance)
+        {
+            if (instance == null) return false;
+            bool unlit = instance.shader != null
+                && instance.shader.name.IndexOf("Unlit", StringComparison.OrdinalIgnoreCase) >= 0;
+            var baseAsset = Resources.Load<Material>(unlit ? "UI/MonitorUnlit" : "UI/ModelBlockF9E6BC");
+            return Register(instance, baseAsset);
+        }
+
+        static string PathOf(List<PathLookUp<Material>> lookups, Material asset)
+        {
+            if (lookups == null) return null;
+            for (int i = 0; i < lookups.Count; i++)
+                if (lookups[i].resource == asset) return lookups[i].path;
+            return null;
+        }
+
+        // 与 SDK 自己的登记口径一致：asset:// + 导出目录里的相对路径。
+        static string BackendPath(string path)
+            => System.IO.Path.Combine("asset://", path.Replace('\\', '/'));
+
+        static bool EnsureMethod()
+        {
+            if (s_Probed) return s_Map != null;
+            s_Probed = true;
+            s_Map = typeof(SpatialAdapterRuntime).GetMethod("MapMaterialToAsset",
+                BindingFlags.NonPublic | BindingFlags.Static, null, new[] { typeof(int), typeof(string) }, null);
+            if (s_Map == null) Debug.LogWarning("[SP01DM] MapMaterialToAsset not found");
+            return s_Map != null;
+        }
+
+        // 后端按 SDK 自己的口径（Object.GetInstanceID）认材质；Unity 6000.6 已把它标成过时错误，
+        // 直接写会编译不过，所以这里反射取同一个值。
+        static int InstanceIdOf(UnityEngine.Object o)
+        {
+            if (s_InstanceId == null)
+                s_InstanceId = typeof(UnityEngine.Object).GetMethod("GetInstanceID",
+                    BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
+            return s_InstanceId != null ? (int)s_InstanceId.Invoke(o, null) : 0;
+        }
+    }
+}

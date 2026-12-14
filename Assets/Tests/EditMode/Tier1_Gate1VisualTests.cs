@@ -104,7 +104,7 @@ namespace ShotField.Tests.EditMode
         [Test]
         public void F14_SpatialGlassMaterialAndApi_PreserveWarmDefaultsAndInstanceOverrides()
         {
-            var source = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/UI/SpatialGlass.mat");
+            var source = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/SP01/Resources/UI/SpatialGlass.mat");
             Assert.IsNotNull(source, "SpatialGlass.mat must exist");
             Assert.AreEqual(32f, source.GetFloat("_CornerRadius"), 0.01f,
                 "F1.4: 32px is the shared source default; roles override per instance");

@@ -8,7 +8,9 @@ public static class Sp01PreviewAssets
         var colors = new[] { "276F77", "F9E6BC", "E26E36", "173C43", "80B9AE" };
         foreach (var hex in colors)
         {
-            string path = "Assets/Resources/UI/ModelBlock" + hex;
+            // 设备端必须放在「嵌套的 Resources」里：SpatialAdapter 导出器对顶层 Assets/Resources 用绝对路径、
+            // 整目录不导出（2026-12-14 实测：UI 预制体与材质在设备上全部缺失）。
+            string path = "Assets/SP01/Resources/UI/ModelBlock" + hex;
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path + ".prefab")) continue;
             var material = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
             if (!material)

@@ -13,7 +13,7 @@ using UnityEngine.Rendering;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01World : MonoBehaviour
+    public sealed partial class Sp01World : MonoBehaviour
     {
         [Tooltip("进入播放后自动生成；关掉则只保留手摆内容")]
         public bool buildOnAwake = true;
@@ -108,6 +108,8 @@ namespace ShotField.SP01
             if (m.HasProperty("_Color")) m.SetColor("_Color", baseColor);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            // 设备端后端只认导出过的材质资产，运行时材质不登记就是占位块。
+            Sp01DeviceMaterial.RegisterRuntime(m);
             return m;
         }
 
@@ -129,33 +131,6 @@ namespace ShotField.SP01
             ground.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        void SetupLighting()
-        {
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.60f, 0.59f, 0.56f);
-            RenderSettings.ambientIntensity = 1f;
-
-            var keyGo = new GameObject("Sp01KeyLight");
-            keyGo.transform.SetParent(m_Root, false);
-            keyGo.transform.rotation = Quaternion.Euler(52f, -34f, 0f);
-            var key = keyGo.AddComponent<Light>();
-            key.type = LightType.Directional;
-            key.color = new Color(1f, 0.97f, 0.92f);
-            key.intensity = 0.95f;
-            key.shadows = LightShadows.Soft;
-            key.shadowStrength = 0.5f;
-
-            var fillGo = new GameObject("Sp01FillLight");
-            fillGo.transform.SetParent(m_Root, false);
-            fillGo.transform.localPosition = new Vector3(0f, 0.85f, -0.15f);
-            var fill = fillGo.AddComponent<Light>();
-            fill.type = LightType.Point;
-            fill.color = new Color(0.92f, 0.95f, 1f);
-            fill.intensity = 0.9f;
-            fill.range = 2.2f;
-            fill.shadows = LightShadows.None;
-        }
-
         GameObject AddPlain(string name, Vector3 pos, Vector3 scale, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -166,6 +141,7 @@ namespace ShotField.SP01
             var col = go.GetComponent<Collider>();
             if (col != null) Destroy(col);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            Sp01DeviceMesh.Attach(go);
             return go;
         }
 
@@ -177,6 +153,7 @@ namespace ShotField.SP01
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            Sp01DeviceMesh.Attach(go);
 
             var piece = go.AddComponent<Sp01Piece>();
             piece.pieceId = id;

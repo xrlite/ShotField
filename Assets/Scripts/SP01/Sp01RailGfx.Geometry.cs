@@ -53,6 +53,8 @@ namespace ShotField.SP01
             var solid = new Color(c.r, c.g, c.b, 1f);
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", solid);
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", solid);
+            // 设备端后端只认导出过的材质资产：运行时实例不登记就是一块棋盘格占位。
+            Sp01DeviceMaterial.Register(mat, s_BlockBase);
             s_BlockMats[key] = mat;
             return mat;
         }
