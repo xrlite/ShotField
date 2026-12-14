@@ -57,14 +57,18 @@ namespace ShotField.SP01
             !HasActorTake(saved) &&
             (saved.intent == "A 全景固定，交代人物与空间" || saved.intent == "B 低机位近景，沿路径推行，锁主演");
 
-        /// <summary>重开后按 id 读回镜头记录；返回 null 表示没有。</summary>
-        public ShotPassportDto LoadShot(string id)
+        /// <summary>最近一次 LoadShot 匹配到几条可用记录（换 Take 的循环范围；不含默认空壳）。</summary>
+        public int LastMatchCount { get; private set; }
+
+        /// <summary>重开后按 id 读回镜头记录；返回 null 表示没有。take = 0 取最新一条，n 取第 n 条更早的记录（换 Take 用，历史记录不覆盖）。</summary>
+        public ShotPassportDto LoadShot(string id, int take = 0)
         {
             bool customCam = id != "A" && id != "B";
             string shotId = id == "B" ? ShotIdB : ShotIdA;
             string folder = Sp01Root.SaveDirOverride;
             ShotPassportDto dto = null;
             string camera = customCam ? id : (id == "B" ? CameraIdB : CameraIdA);
+            var matches = new System.Collections.Generic.List<ShotPassportDto>();
             // ShotLibrary numbers takes chronologically. The first take can be B.
             if (Directory.Exists(folder))
             {
@@ -90,11 +94,12 @@ namespace ShotField.SP01
                     if (match)
                     {
                         if (IsDefaultEmptyShell(saved)) { dto ??= saved; continue; }
-                        dto = saved;
-                        break;
+                        matches.Add(saved);
                     }
                 }
             }
+            if (matches.Count > 0) dto = matches[Mathf.Clamp(take, 0, matches.Count - 1)];
+            LastMatchCount = matches.Count;
             if (dto == null)
                 Debug.Log($"[SP01RIG] load {camera} 没有记录 folder={folder}");
             else

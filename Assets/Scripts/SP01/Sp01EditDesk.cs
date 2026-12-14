@@ -149,6 +149,39 @@ namespace ShotField.SP01
                 if (m_SeqTxt != null) m_SeqTxt.text = note2;
                 return "剪辑台：" + note2;
             }
+            if (commandId == "ACT_DESK_SEQ_UP")
+            {
+                string note = Sp01Sequence.MoveLastUp();
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_DOWN")
+            {
+                string note = Sp01Sequence.MoveFirstDown();
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_TRIM_HEAD")
+            {
+                string note = Sp01Sequence.TrimLastStart();
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_TAKE")
+            {
+                // 换一条 Take：只改「末段读哪一条记录」，历史 revision 一条都不动。
+                var seqNow = Sp01Sequence.Load();
+                if (seqNow.segments.Count == 0) return "剪辑台：序列为空";
+                var lastSeg = seqNow.segments[seqNow.segments.Count - 1];
+                if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                if (m_Rig == null) return "剪辑台：没有机位数据";
+                m_Rig.LoadShot(lastSeg.cam);
+                int count = m_Rig.LastMatchCount;
+                if (count <= 1) return "剪辑台：这台相机只有 1 条 Take，先重拍一条再换";
+                string note = Sp01Sequence.CycleLastTake(count);
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
             if (commandId == "ACT_DESK_SEQ_CLEAR")
             {
                 string note = Sp01Sequence.Clear();

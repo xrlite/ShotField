@@ -92,24 +92,34 @@ namespace ShotField.SP01
             m_AssetTxt = Text(m_TabBody[2], "AssetTxt", new Vector3(0f, 0.030f, 0f), AssetText(), 0.220f, 0.130f,
                               Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary);
             m_TabBody[3] = Child(lib, "TabSequence", Vector3.zero);
-            // 顺序文本放最上面，七枚键排四行：多出来的一枚是「＋选中相机」——
-            // 素材库拖出来的第三台相机也要能进序列（2026-12-14 实测：此前只有 ＋A / ＋B）。
+            // 顺序文本放最上面，十一枚键排五行：除了加段 / 出片 / 清空，还要能改排列、裁起点、换一条 Take
+            // ——「只能删了重加」等于没有剪辑（2026-12-14 实测：此前只有 ＋A / ＋B / 删末段 / 裁末段 / 清空）。
             m_SeqTxt = Text(m_TabBody[3], "SeqTxt", new Vector3(0f, 0.100f, 0f), Sp01Sequence.Describe(), 0.220f, 0.030f,
                             Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary);
-            Sp01RailGfx.Chip(m_TabBody[3], "AddA", new Vector3(-0.056f, 0.066f, -0.001f), new Vector2(0.104f, 0.032f),
-                             "＋A 机镜头", "ACT_DESK_SEQ_ADD_A", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
-            Sp01RailGfx.Chip(m_TabBody[3], "AddB", new Vector3(0.056f, 0.066f, -0.001f), new Vector2(0.104f, 0.032f),
-                             "＋B 机镜头", "ACT_DESK_SEQ_ADD_B", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
-            Sp01RailGfx.Chip(m_TabBody[3], "AddCam", new Vector3(-0.056f, 0.032f, -0.001f), new Vector2(0.104f, 0.032f),
-                             "＋选中相机", "ACT_DESK_SEQ_ADD_CAM", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
-            Sp01RailGfx.Chip(m_TabBody[3], "SeqExport", new Vector3(0.056f, 0.032f, -0.001f), new Vector2(0.104f, 0.032f),
+            var chip = new Vector2(0.104f, 0.028f);
+            var narrow = new Vector2(0.070f, 0.028f);
+            Sp01RailGfx.Chip(m_TabBody[3], "AddA", new Vector3(-0.074f, 0.072f, -0.001f), narrow,
+                             "＋A 机", "ACT_DESK_SEQ_ADD_A", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "AddB", new Vector3(0f, 0.072f, -0.001f), narrow,
+                             "＋B 机", "ACT_DESK_SEQ_ADD_B", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "AddCam", new Vector3(0.074f, 0.072f, -0.001f), narrow,
+                             "＋相机", "ACT_DESK_SEQ_ADD_CAM", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqExport", new Vector3(-0.056f, 0.042f, -0.001f), chip,
                              "序列出片", "ACT_DESK_SEQ_EXPORT", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Primary);
-            Sp01RailGfx.Chip(m_TabBody[3], "SeqTrim", new Vector3(-0.056f, -0.002f, -0.001f), new Vector2(0.104f, 0.032f),
-                             "裁末段 -2s", "ACT_DESK_SEQ_TRIM", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
-            Sp01RailGfx.Chip(m_TabBody[3], "SeqDel", new Vector3(0.056f, -0.002f, -0.001f), new Vector2(0.104f, 0.032f),
-                             "删末段", "ACT_DESK_SEQ_DEL", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
-            Sp01RailGfx.Chip(m_TabBody[3], "SeqClear", new Vector3(-0.056f, -0.036f, -0.001f), new Vector2(0.104f, 0.032f),
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqClear", new Vector3(0.056f, 0.042f, -0.001f), chip,
                              "清空", "ACT_DESK_SEQ_CLEAR", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqTrim", new Vector3(-0.056f, 0.012f, -0.001f), chip,
+                             "裁末段 -2s", "ACT_DESK_SEQ_TRIM", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqTrimHead", new Vector3(0.056f, 0.012f, -0.001f), chip,
+                             "裁首段 +2s", "ACT_DESK_SEQ_TRIM_HEAD", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqDel", new Vector3(-0.056f, -0.018f, -0.001f), chip,
+                             "删末段", "ACT_DESK_SEQ_DEL", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqUp", new Vector3(0.056f, -0.018f, -0.001f), chip,
+                             "上移末段", "ACT_DESK_SEQ_UP", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqDown", new Vector3(-0.056f, -0.048f, -0.001f), chip,
+                             "下移首段", "ACT_DESK_SEQ_DOWN", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqTake", new Vector3(0.056f, -0.048f, -0.001f), chip,
+                             "换一条 Take", "ACT_DESK_SEQ_TAKE", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
             for (int k = 1; k < m_TabBody.Length; k++) m_TabBody[k].gameObject.SetActive(false);
 
             // 中：导演监视器（真实取景）+ 进度细线 + 时间码。

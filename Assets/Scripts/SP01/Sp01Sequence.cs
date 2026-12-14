@@ -19,6 +19,8 @@ namespace ShotField.SP01
         public float start = 0f;
         /// <summary>段内终点（秒）；<=0 = 一直到轨迹结尾。</summary>
         public float end = 0f;
+        /// <summary>用这台相机的第几条 Take（0 = 最新一条，1 = 上一条……）；换 Take 不覆盖历史记录。</summary>
+        public int take = 0;
     }
 
     [Serializable]
@@ -102,6 +104,64 @@ namespace ShotField.SP01
             return Describe(seq);
         }
 
+        /// <summary>把末段往前挪一位：顺序只能靠「删了重加」时，导演没法改镜头排列。</summary>
+        public static string MoveLastUp()
+        {
+            var seq = Load();
+            int n = seq.segments.Count;
+            if (n < 2) return "序列：至少两段才能上移";
+            var last = seq.segments[n - 1];
+            seq.segments[n - 1] = seq.segments[n - 2];
+            seq.segments[n - 2] = last;
+            Save(seq);
+            return Describe(seq);
+        }
+
+        /// <summary>把首段往后挪一位。与「上移末段」一起，三段以内可以排出任意顺序。</summary>
+        public static string MoveFirstDown()
+        {
+            var seq = Load();
+            if (seq.segments.Count < 2) return "序列：至少两段才能下移";
+            var first = seq.segments[0];
+            seq.segments[0] = seq.segments[1];
+            seq.segments[1] = first;
+            Save(seq);
+            return Describe(seq);
+        }
+
+        /// <summary>把末段的起点往后裁 TrimStep 秒；与裁末段一样最短留 1 秒。</summary>
+        public static string TrimLastStart()
+        {
+            var seq = Load();
+            if (seq.segments.Count == 0) return "序列为空";
+            var seg = seq.segments[seq.segments.Count - 1];
+            if (seg.end <= 0f) return "序列：末段是整条（旧格式），删掉重加才能裁";
+            float next = seg.start + TrimStep;
+            float max = seg.end - 1f;
+            if (next >= max)
+            {
+                if (seg.start >= max) return "序列：末段已是最短 1.0 秒";
+                seg.start = Mathf.Max(0f, max);
+                Save(seq);
+                return "序列：末段已裁到最短 1.0 秒";
+            }
+            seg.start = next;
+            Save(seq);
+            return Describe(seq);
+        }
+
+        /// <summary>末段换一条 Take：在「最新一条」与更早的记录之间循环，历史记录不被覆盖。</summary>
+        public static string CycleLastTake(int takeCount)
+        {
+            var seq = Load();
+            if (seq.segments.Count == 0) return "序列为空";
+            var seg = seq.segments[seq.segments.Count - 1];
+            int n = Mathf.Max(1, takeCount);
+            seg.take = (seg.take + 1) % n;
+            Save(seq);
+            return Describe(seq);
+        }
+
         public static string Clear()
         {
             var seq = Load();
@@ -122,13 +182,22 @@ namespace ShotField.SP01
             {
                 if (i > 0) sb.Append(" → ");
                 var s = seq.segments[i];
-                sb.Append(s.cam);
+                sb.Append(CamLabel(s.cam));
+                if (s.take > 0) sb.Append("·T").Append(s.take + 1);
                 if (s.start > 0f || s.end > 0f)
                     sb.Append('(').Append(s.start.ToString("F0")).Append('-')
                       .Append(s.end > 0f ? s.end.ToString("F0") : "尾").Append(')');
             }
             sb.Append(" · ").Append(seq.segments.Count).Append(" 段");
             return sb.ToString();
+        }
+
+        /// <summary>序列文本里给用户看的机位名：A/B 直出，素材库拖出来的相机用它的物件名（实体 ID 是一串哈希）。</summary>
+        static string CamLabel(string cam)
+        {
+            if (cam == "A" || cam == "B") return cam;
+            var c = Sp01ShotRig.FindCameraItem(cam);
+            return c != null ? c.name : cam;
         }
     }
 }

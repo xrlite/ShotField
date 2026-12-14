@@ -141,7 +141,7 @@ namespace ShotField.SP01
             {
                 var s = seq.segments[i];
                 bool custom = s.cam != "A" && s.cam != "B";
-                var dto = rig.LoadShot(s.cam);
+                var dto = rig.LoadShot(s.cam, s.take);
                 var traj = dto != null && dto.cameraTrajectory != null ? CameraTrajectory.FromDto(dto.cameraTrajectory) : null;
                 if (traj == null || traj.Count == 0) { Note("[SP01EXP] 序列出片：跳过没有轨迹的 " + s.cam + " 机"); continue; }
                 if (custom && Sp01ShotRig.FindCameraItem(s.cam) == null) { Note("[SP01EXP] 序列出片：找不到相机 " + s.cam + "，跳过"); continue; }
