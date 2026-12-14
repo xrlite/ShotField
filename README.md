@@ -2,7 +2,7 @@
 
 **让创作者走进自己想拍的故事。** 专为 PICO 空间计算打造的影视级空间预演与虚拟制片工具：AI 剧本拆解、MR 透视沙盘与 1:1 片场无缝切换、1:1 真人表演实录、斯坦尼康运镜增稳、五轨空间探针剪辑、多域载具导航与创作资产社区复用。
 
-> **当前状态**：`v0.2.0`（pre-release，锚定提交 `a3199c9`）｜主线分支 `art/w1-hero`（`main` 为旧版 PXR 归档代码，只读）｜云端 AI 开工前先读 [Docs/CLOUD_BRIEF.md](Docs/CLOUD_BRIEF.md) 与 [Docs/STATE.md](Docs/STATE.md)。
+> **当前状态**：`v0.2.0`（pre-release，锚定提交 `a3199c9`）｜主线分支 `art/w1-hero`（`main` 为旧版 PXR 归档代码，只读）｜云端 AI 开工前先读 [Docs/CLOUD_BRIEF.md](Docs/CLOUD_BRIEF.md)、[Docs/COLLAB.md](Docs/COLLAB.md) 与 [Docs/STATE.md](Docs/STATE.md)。
 > **验收口径**：编译通过、编辑器 PASS、单张截图都不等于真机验收。本项目无真机，验收层为 PICO Emulator（Swan x86_64 / PICO OS 6）。
 
 [快速开始](#快速开始) · [核心能力与实测门禁](#核心能力与实测门禁) · [二次开发与扩展指南](#二次开发与扩展指南) · [六阶段端到端流程](#六阶段端到端全链路) · [Android 构建](#android-构建) · [许可证](#许可证与来源)
