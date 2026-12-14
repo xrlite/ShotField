@@ -1,0 +1,79 @@
+# 云端门禁：密钥扫描 + 单文件 200 行棘轮 + 禁凭据/安装包入仓
+# 只做静态检查。编译、Play、出包、真机取证仍在本地执行。
+name: guard
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 密钥扫描
+        shell: bash
+        run: |
+          set -uo pipefail
+          PATTERN='gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|BEGIN [A-Z ]*PRIVATE KEY'
+          # 排除扫描器自身的测试用例（内含刻意构造的假串）
+          if git grep -I -n -E "$PATTERN" -- . ':(exclude)Tools/tests/e2e/test_tier2_boundaries.py'; then
+            echo "::error::发现疑似密钥或私钥，禁止合并"
+            exit 1
+          fi
+          echo "secret scan: PASS"
+
+      - name: 禁凭据与安装包入仓
+        shell: bash
+        run: |
+          set -uo pipefail
+          bad=$(git ls-files | grep -Eiv '^$' | grep -Ei '\.(apk|aab|keystore|jks)$|(^|/)(\.env|ai_config\.local\.json|ai_credentials\.json)$' || true)
+          if [ -n "$bad" ]; then
+            echo "$bad"
+            echo "::error::凭据文件或安装包不得入仓"
+            exit 1
+          fi
+          echo "artifact check: PASS"
+
+      - name: 单文件 200 行棘轮
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+              BASE="$(git rev-list --max-parents=0 HEAD | tail -1)"
+            fi
+          fi
+          mapfile -t files < <(git diff --name-only --diff-filter=AMR "$BASE" HEAD -- 'Assets/**/*.cs' || true)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no changed C# under Assets/, skip"
+            exit 0
+          fi
+          fail=0
+          for f in "${files[@]}"; do
+            [ -f "$f" ] || continue
+            n=$(wc -l < "$f")
+            [ "$n" -le 200 ] && continue
+            base_n=0
+            if git cat-file -e "$BASE:$f" 2>/dev/null; then
+              base_n=$(git show "$BASE:$f" | wc -l)
+            fi
+            if [ "$base_n" -gt 200 ] && [ "$n" -le "$base_n" ]; then
+              echo "::warning file=$f::既有限制 ${base_n} → ${n} 行（未增长，棘轮放行）"
+              continue
+            fi
+            echo "::error file=$f::${n} 行，超过 200 行上限（基线 ${base_n} 行）"
+            fail=1
+          done
+          exit $fail

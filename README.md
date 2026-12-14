@@ -2,9 +2,12 @@
 
 **让创作者走进自己想拍的故事。** 专为 PICO 空间计算打造的影视级空间预演与虚拟制片工具：AI 剧本拆解、MR 透视沙盘与 1:1 片场无缝切换、1:1 真人表演实录、斯坦尼康运镜增稳、五轨空间探针剪辑、多域载具导航与创作资产社区复用。
 
+> **当前状态**：`v0.2.0`（pre-release，锚定提交 `a3199c9`）｜主线分支 `art/w1-hero`（`main` 为旧版 PXR 归档代码，只读）｜云端 AI 开工前先读 [Docs/CLOUD_BRIEF.md](Docs/CLOUD_BRIEF.md) 与 [Docs/STATE.md](Docs/STATE.md)。
+> **验收口径**：编译通过、编辑器 PASS、单张截图都不等于真机验收。本项目无真机，验收层为 PICO Emulator（Swan x86_64 / PICO OS 6）。
+
 [快速开始](#快速开始) · [核心能力与实测门禁](#核心能力与实测门禁) · [二次开发与扩展指南](#二次开发与扩展指南) · [六阶段端到端流程](#六阶段端到端全链路) · [Android 构建](#android-构建) · [许可证](#许可证与来源)
 
-![Gates](https://img.shields.io/badge/gates-36%2F36%20PASS-brightgreen) ![License](https://img.shields.io/badge/license-AGPL--3.0-blue) ![Unity](https://img.shields.io/badge/Unity-6000.6.5f1-blue) ![Platform](https://img.shields.io/badge/target-PICO%20Android%20ARM64-orange) ![OpenSource](https://img.shields.io/badge/PICO%20Space%20Program-2026%20Open%20Source-brightgreen) ![Entropy](https://img.shields.io/badge/entropy-354%20scripts%20%7C%200%20oversize-brightgreen)
+![Gates](https://img.shields.io/badge/gates-36%2F36%20PASS-brightgreen) ![License](https://img.shields.io/badge/license-AGPL--3.0-blue) ![Unity](https://img.shields.io/badge/Unity-6000.6.5f1-blue) ![Platform](https://img.shields.io/badge/target-PICO%20Android%20ARM64-orange) ![OpenSource](https://img.shields.io/badge/PICO%20Space%20Program-2026%20Open%20Source-brightgreen) ![Entropy](https://img.shields.io/badge/entropy-725%20scripts%20%7C%2016%20oversize-orange)
 
 > **工程透明承诺**：本项目严格区分「编辑器无头实测通过」「有接口待真机」「尚未实现」。代码存在不等于功能可用；所有测试结论均附可复现门禁脚本与日志，详见 **[VERIFICATION.md](VERIFICATION.md)**。
 
