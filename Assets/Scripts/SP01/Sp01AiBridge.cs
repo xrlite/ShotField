@@ -108,7 +108,21 @@ namespace ShotField.SP01
         public string EffectiveScript(string script) =>
             !string.IsNullOrWhiteSpace(script) ? script
             : !string.IsNullOrWhiteSpace(sampleScript) ? sampleScript
+            : !string.IsNullOrWhiteSpace(ProjectStory) ? ProjectStory
             : SampleScriptDefault;
+
+        /// <summary>
+        /// 当前项目的故事文本。交付条上的「AI 提案」不传剧本，原先直接落到内置样例，
+        /// 结果把别人的剧本写进这个项目的提案与分镜（2026-12-14 实测：《最后一班车》的分镜被改成《五毛钱的微光》）。
+        /// </summary>
+        string ProjectStory
+        {
+            get
+            {
+                var meta = Sp01Projects.ReadMeta(Sp01Projects.CurrentId);
+                return meta != null ? meta.story : null;
+            }
+        }
 
         /// <summary>对外唯一提案入口：有 Key 走在线，没 Key 立刻离线，绝不阻塞主线程。</summary>
         public void RequestProposal(string script = null)
