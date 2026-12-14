@@ -134,17 +134,21 @@ namespace ShotField.SP01
                 if (empty) empty.FeedbackText = "序列出片：先在剪辑台「序列」页排镜头";
                 return;
             }
-            var segs = new System.Collections.Generic.List<(string cam, float from, float to)>();
+            // 每段用它自己已落盘的那条轨迹：A/B 仍按「锁主体」落位，用户从素材库拖出来的相机用它自己拍下的位姿。
+            var segs = new System.Collections.Generic.List<(string cam, bool custom, CameraTrajectory traj, float from, float to)>();
             float total = 0f;
             for (int i = 0; i < seq.segments.Count; i++)
             {
                 var s = seq.segments[i];
+                bool custom = s.cam != "A" && s.cam != "B";
                 var dto = rig.LoadShot(s.cam);
-                float full = dto != null && dto.cameraTrajectory != null ? dto.cameraTrajectory.duration : 0f;
-                if (full < 0.1f) { Note("[SP01EXP] 序列出片：跳过没有轨迹的 " + s.cam + " 机"); continue; }
+                var traj = dto != null && dto.cameraTrajectory != null ? CameraTrajectory.FromDto(dto.cameraTrajectory) : null;
+                if (traj == null || traj.Count == 0) { Note("[SP01EXP] 序列出片：跳过没有轨迹的 " + s.cam + " 机"); continue; }
+                if (custom && Sp01ShotRig.FindCameraItem(s.cam) == null) { Note("[SP01EXP] 序列出片：找不到相机 " + s.cam + "，跳过"); continue; }
+                float full = traj.totalDuration;
                 float from = Mathf.Clamp(s.start, 0f, Mathf.Max(0f, full - 0.1f));
                 float to = s.end > 0f ? Mathf.Clamp(s.end, from + 0.1f, full) : full;
-                segs.Add((s.cam, from, to));
+                segs.Add((s.cam, custom, traj, from, to));
                 total += to - from;
             }
             if (segs.Count == 0) { Note("[SP01EXP] 序列出片：序列里的镜头都没有轨迹。"); return; }
@@ -171,7 +175,23 @@ namespace ShotField.SP01
                         }
                         float span = Mathf.Max(0.01f, segs[idx].to - segs[idx].from);
                         if (perf != null) perf.ApplyAt(Mathf.Clamp01((local - segs[idx].from) / span));
-                        rig.Cut(segs[idx].cam, local);
+                        var seg = segs[idx];
+                        if (seg.custom)
+                        {
+                            // 用户自己拖出来的相机：按它这条已存轨迹的位姿摆出片机，不走 A/B 的「锁主体」重瞄。
+                            var p = seg.traj.Evaluate(Mathf.Clamp(local, 0f, seg.traj.totalDuration));
+                            rig.PlaceCameraAt(cam, p.position, p.rotation, p.fieldOfView);
+                        }
+                        else
+                        {
+                            rig.Cut(seg.cam, local);
+                            // 录制器只渲染出片机这一台：这一段用的是另一台机位时，把那一台的位姿拷给出片机。
+                            if (rig.filmCamera != null && rig.filmCamera != cam)
+                            {
+                                cam.transform.SetPositionAndRotation(rig.filmCamera.transform.position, rig.filmCamera.transform.rotation);
+                                cam.fieldOfView = rig.filmCamera.fieldOfView;
+                            }
+                        }
                     },
                     (ok, message) =>
                     {

@@ -22,6 +22,27 @@ namespace ShotField.SP01
         public UnityEngine.Camera CameraOf(string id) => id == "B" && cameraB != null ? cameraB : cameraA;
         public int CameraCount => (cameraA != null ? 1 : 0) + (cameraB != null ? 1 : 0);
 
+        /// <summary>按实体 ID 找素材库拖出来的相机（它的 Camera 组件就挂在实体自身上）。</summary>
+        public static UnityEngine.Camera FindCameraItem(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var item in UnityEngine.Object.FindObjectsByType<Sp01CameraItem>(FindObjectsInactive.Include))
+                if (item != null && item.GetComponent<Sp01Piece>()?.pieceId == id) return item.Camera;
+            return null;
+        }
+
+        /// <summary>
+        /// 把指定相机摆到「沙盘基准世界坐标」的位姿，方向用轨迹自带的那一个，不重瞄主体。
+        /// A/B 走 ApplyPlacementTo（要锁主体）；用户自己拖出来的相机用它自己拍下来的位姿。
+        /// </summary>
+        public void PlaceCameraAt(UnityEngine.Camera cam, Vector3 posBase, Quaternion rotBase, float fov)
+        {
+            if (cam == null) return;
+            cam.transform.localPosition = posBase / BaseScale;
+            cam.transform.rotation = rotBase;
+            cam.fieldOfView = fov;
+        }
+
         /// <summary>Awake 里解析两台机；A 找不到就停用整套 AB 机位。</summary>
         void ResolveCameras()
         {

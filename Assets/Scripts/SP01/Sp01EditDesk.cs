@@ -133,6 +133,22 @@ namespace ShotField.SP01
                 if (m_SeqTxt != null) m_SeqTxt.text = note;
                 return "剪辑台：" + note;
             }
+            if (commandId == "ACT_DESK_SEQ_ADD_CAM")
+            {
+                // 素材库拖出来的相机也要能进序列：按它自己的实体 ID 排段，出片时用它自己已存的轨迹。
+                var tools = FindAnyObjectByType<Sp01WorldTools>();
+                var item = tools != null && tools.Current != null ? tools.Current.GetComponent<Sp01CameraItem>() : null;
+                if (item == null) return "剪辑台：先在沙盘里点选一台从素材库拖出来的相机";
+                string id = item.GetComponent<Sp01Piece>()?.pieceId;
+                if (string.IsNullOrEmpty(id)) return "剪辑台：这台相机没有实体 ID";
+                if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                var dto = m_Rig != null ? m_Rig.LoadShot(id) : null;
+                if (dto == null || dto.cameraTrajectory == null || dto.cameraTrajectory.samples == null || dto.cameraTrajectory.samples.Count == 0)
+                    return "剪辑台：这台相机还没有拍过镜头，先开拍再点「停止」";
+                string note2 = Sp01Sequence.Add(id, dto.cameraTrajectory.duration);
+                if (m_SeqTxt != null) m_SeqTxt.text = note2;
+                return "剪辑台：" + note2;
+            }
             if (commandId == "ACT_DESK_SEQ_CLEAR")
             {
                 string note = Sp01Sequence.Clear();
