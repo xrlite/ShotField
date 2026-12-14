@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a24229b743b725b4c97d67cd5d31a67e, type: 3}
+  m_Name: Sp01LegacyLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::ShotField.SP01.Sp01LegacyLibrary
+  entries:
+  - id: actorA
+    prefab: {fileID: 3591567378098638079, guid: 5086b0cbc659f744ea6a57e2a69e2b47, type: 3}
+  - id: actorRed
+    prefab: {fileID: 5562288346192283162, guid: 4a340dc530bc9364ba31b8e64048c225, type: 3}
+  - id: actorBlue
+    prefab: {fileID: 5114369040448231762, guid: 4cc5b7b0da4add1449e74a51b0fc6bfb, type: 3}
+  - id: actorYellow
+    prefab: {fileID: 2900166135078407967, guid: 07bbcc26dec7803419951977ddb112ad, type: 3}
+  - id: actorGreen
+    prefab: {fileID: 3974622895515439754, guid: f5da77e767e31a24c9593bc4d38a194e, type: 3}
+  - id: actorViolet
+    prefab: {fileID: 4999656864625823273, guid: a4158c58bae5f9740a5dd0a59af78a14, type: 3}
+  - id: actorMagenta
+    prefab: {fileID: 5526681251181783210, guid: a62a371370e937f448a15cd47695e284, type: 3}
+  - id: sofa
+    prefab: {fileID: 8214989275426046392, guid: f600b229e9d1c254f9cba86862bf20f2, type: 3}
+  - id: chair
+    prefab: {fileID: 3796145363204517163, guid: 94af20fa581b67448bb7b30c09cbb782, type: 3}
+  - id: coffeeTable
+    prefab: {fileID: 5417670323775267330, guid: ff9350e5b1c3ad643beb2d59c9a7d7da, type: 3}
+  - id: shoeCabinet
+    prefab: {fileID: 7231595620283799446, guid: 7f3e874c4584d3546b22a4f30540bf06, type: 3}
+  - id: armChairRaw
+    prefab: {fileID: 342039779859174323, guid: 7046bf22089795c4ba58f858f76ed0ce, type: 3}
+  - id: coffeeTableRaw
+    prefab: {fileID: 6285919774154151039, guid: 53944349ff9f8c14294ae33062900389, type: 3}
+  - id: woodenCabinetRaw
+    prefab: {fileID: 3848158605370296650, guid: 3e0902f6510c48b44929785cf4e8a220, type: 3}
+  - id: sofaRaw
+    prefab: {fileID: 4945105036611966016, guid: 7891d3d6799ddc44aabd88d07b97e7ca, type: 3}
+  - id: envelope
+    prefab: {fileID: 3139302818871094311, guid: 44eea21d2dda7844fa61cf4ea3e5f6ea, type: 3}
+  - id: plant
+    prefab: {fileID: 1297429722675945274, guid: b2569aaafaaa6934eb073ccca03c789c, type: 3}
+  - id: pottedPlantRaw
+    prefab: {fileID: 8457423273412084661, guid: c5ac550d63931504081ddd593466e341, type: 3}
