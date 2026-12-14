@@ -15,6 +15,9 @@ namespace ShotField.SP01
         public static float Playhead;
         public static bool Playing;
 
+        /// <summary>回看中：播放头推进的是「拍下来的这一条」，由 Sp01TakeDirector 驱动画面。</summary>
+        public static bool Replaying;
+
         /// <summary>当前布局与进入审片前的那一个布局（退出审片据此还原）。</summary>
         public static Sp01WorkspaceHost.Mode Layout = Sp01WorkspaceHost.Mode.Scene;
         public static Sp01WorkspaceHost.Mode PrevLayout = Sp01WorkspaceHost.Mode.Scene;
@@ -34,8 +37,8 @@ namespace ShotField.SP01
         public static void SyncFromRig(Sp01ShotRig rig)
         {
             if (rig == null) return;
-            float d = Mathf.Max(1f, rig.bDuration);
-            Duration = d;
+            // 回看时长度归「这一条」所有：按 rig.bDuration 盖回去会把长镜头截在 3s 就停住。
+            if (!Replaying) Duration = Mathf.Max(1f, rig.bDuration);
             float fov = rig.filmCamera != null ? rig.filmCamera.fieldOfView : 52f;
             Cam = $"机位 {rig.ActiveCamera} · FOV {fov:F1}°";
         }
@@ -47,7 +50,10 @@ namespace ShotField.SP01
 
         public static string StateLine()
         {
-            return (Playing ? "● 录制中" : "○ 待录制") + "     " + Timecode();
+            // 回看与录制是两件事：回看时写着「录制中」会让人以为机器还在拍。
+            string badge = Replaying ? (Playing ? "▶ 回看中" : "■ 回看完毕")
+                                      : (Playing ? "● 播放中" : "○ 待录制");
+            return badge + "     " + Timecode();
         }
 
         /// <summary>进入审片前调用：记住来时的布局，退出时原路返回。</summary>

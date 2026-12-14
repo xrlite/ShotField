@@ -4,7 +4,6 @@ using TMPro;
 using ShotField.RuntimeUI;
 namespace ShotField.SP01
 {
-    /// <summary>SP01 工作台骨架：左大纲抽屉 / 中空出沙盘 / 右 16:9 监视器 + 上下文属性，中央默认零遮挡。</summary>
     public sealed class Sp01WorkspaceHost : MonoBehaviour
     {
         public enum Mode { Scene, Overview, Professional, Review }
@@ -26,8 +25,6 @@ namespace ShotField.SP01
         TMP_Text _stateLabel, _camLabel, _shotTitle, _drawerShot, _drawerCam;
         void Start()
         {
-            // 按「窗口内代理头」摆卡：真实头常在 2.4m 窗口立方体之外，直接用头位会把整套
-            // 工作台 UI 摆到窗口外，被空间窗口裁掉（用户侧表现为「UI 不见了」）。
             _head = Sp01UiAnchor.Of(Camera.main) ?? (Camera.main != null ? Camera.main.transform : transform);
             Build();
         }
@@ -74,7 +71,7 @@ namespace ShotField.SP01
                     if (_inspector != null) { _inspector.Place(_head, 1.30f, -0.26f, 24f, 0.00046f); _inspector.Show(true); }
                     LastNote = "专业工作区"; break;
                 case Mode.Review:
-                    Open(true, false, false); Place(_monitor, 1.60f, -0.70f, 0f, 0.00190f); LastNote = "沉浸审片"; break;
+                    Open(true, false, false); Place(_monitor, 1.55f, -0.07f, 0f, 0.00128f); LastNote = "沉浸审片"; break;
             }
             if (_rail != null) _rail.SetVisible(mode != Mode.Review);
             if (_reviewBar != null) _reviewBar.Show(mode == Mode.Review);
@@ -148,12 +145,12 @@ namespace ShotField.SP01
         void FillMonitor()
         {
             if (_monitor == null || _monitor.ContentRoot == null) return;
-            Panel("Bed", _monitor.ContentRoot, new Color(0.043f, 0.047f, 0.055f, 1f), Vector2.zero, new Vector2(760f, 420f));
-            Panel("Scrim", _monitor.ContentRoot, new Color(0.02f, 0.022f, 0.026f, 0.86f), new Vector2(0f, -150f), new Vector2(760f, 112f));
-            _shotTitle = Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -92f);
-            _camLabel = Label("Cam", _monitor.ContentRoot, Sp01Session.Cam, 18, new Color(0.72f, 0.75f, 0.79f, 1f), -122f);
-            _stateLabel = Label("State", _monitor.ContentRoot, Sp01Session.StateLine(), 18, new Color(0.79f, 0.66f, 0.38f, 1f), -148f);
-            Label("Hint", _monitor.ContentRoot, "导演监视器 · 真实机位取景", 17, new Color(0.62f, 0.65f, 0.69f, 1f), 176f);
+            Panel("Bed", _monitor.ContentRoot, new Color(0.043f, 0.047f, 0.055f, 1f), Vector2.zero, new Vector2(756f, 368f));
+            Panel("Scrim", _monitor.ContentRoot, new Color(0.02f, 0.022f, 0.026f, 0.86f), new Vector2(0f, -124f), new Vector2(756f, 118f));
+            _shotTitle = Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -84f);
+            _camLabel = Label("Cam", _monitor.ContentRoot, Sp01Session.Cam, 18, new Color(0.72f, 0.75f, 0.79f, 1f), -106f);
+            _stateLabel = Label("State", _monitor.ContentRoot, Sp01Session.StateLine(), 18, new Color(0.79f, 0.66f, 0.38f, 1f), -128f);
+            Label("Hint", _monitor.ContentRoot, "导演监视器 · 真实机位取景", 17, new Color(0.62f, 0.65f, 0.69f, 1f), 160f);
         }
         void FillDrawer()
         {

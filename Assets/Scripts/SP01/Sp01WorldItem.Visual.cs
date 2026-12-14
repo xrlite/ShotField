@@ -44,19 +44,6 @@ namespace ShotField.SP01
             {
                 if (!r.enabled || !r.sharedMesh || !r.sharedMaterial) continue;
                 var part = Bone(r.transform).gameObject;
-                if (extra && !Application.isMobilePlatform)
-                {
-                    Mesh key = r.sharedMesh;
-                    if (!extras.TryGetValue(key, out var mesh) || !mesh)
-                    {
-                        mesh = new Mesh();
-                        r.BakeMesh(mesh);
-                        extras[key] = mesh;
-                    }
-                    part.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    part.AddComponent<MeshRenderer>().sharedMaterials = r.sharedMaterials;
-                    continue;
-                }
                 var skin = part.AddComponent<SkinnedMeshRenderer>();
                 skin.sharedMesh = r.sharedMesh;
                 skin.sharedMaterials = r.sharedMaterials;
@@ -65,6 +52,16 @@ namespace ShotField.SP01
                 skin.localBounds = r.localBounds;
             }
             if (dst.GetComponentInChildren<Renderer>(true) == null) CopySurfaces(src, dst);
+            var originalAnimator = src.GetComponentInChildren<Animator>(true);
+            if (originalAnimator && originalAnimator.avatar && originalAnimator.avatar.isValid)
+            {
+                var root = Bone(originalAnimator.transform);
+                foreach (var joint in originalAnimator.GetComponentsInChildren<Transform>(true)) Bone(joint);
+                var animator = root.gameObject.AddComponent<Animator>();
+                animator.avatar = originalAnimator.avatar;
+                animator.applyRootMotion = false;
+                animator.Rebind();
+            }
         }
 
         static bool Fit(Transform view, string source)

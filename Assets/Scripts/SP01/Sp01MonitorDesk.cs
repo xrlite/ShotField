@@ -39,26 +39,26 @@ namespace ShotField.SP01
             _rig = FindAnyObjectByType<Sp01ShotRig>();
             var card = _host != null ? _host.Monitor : null;
             if (card == null || card.ContentRoot == null) return;
-            _deck = Panel("MonitorDeck", card.ContentRoot, Vector2.zero, new Vector2(716f, 426f), Color.clear);
+            _deck = Panel("MonitorDeck", card.ContentRoot, Vector2.zero, new Vector2(740f, 360f), Color.clear);
             for (int i = 0; i < 4; i++) BuildSlot(i);
             _deck.gameObject.SetActive(false);
         }
 
         void BuildSlot(int i)
         {
-            var cell = Panel("Slot" + i, _deck, CellPos(i), new Vector2(352f, 208f), new Color(0.055f, 0.060f, 0.070f, 0.98f));
+            var cell = Panel("Slot" + i, _deck, CellPos(i), new Vector2(356f, 174f), new Color(0.055f, 0.060f, 0.070f, 0.98f));
             var go = new GameObject("Thumb", typeof(RectTransform), typeof(RawImage));
             go.transform.SetParent(cell, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(336f, 180f);
+            rt.sizeDelta = new Vector2(280f, 144f);
             rt.anchoredPosition = new Vector2(0f, 10f);
             var img = go.GetComponent<RawImage>();
             img.raycastTarget = false;
             // 拍摄机父级带非等比缩放，抓回来的帧横向镜像，这里把 UV 翻回来（与静帧卡同口径）。
             img.uvRect = new Rect(1f, 0f, -1f, 1f);
             _thumb[i] = img;
-            _cap[i] = Text("Cap", cell, "—", 14f, new Color(0.72f, 0.75f, 0.79f, 1f), new Vector2(0f, -92f), new Vector2(330f, 20f));
+            _cap[i] = Text("Cap", cell, "—", 14f, new Color(0.72f, 0.75f, 0.79f, 1f), new Vector2(0f, -76f), new Vector2(330f, 20f));
         }
 
         /// <summary>切三态之一。view 接受 live/quad/take（「实时/四分屏/历史」同义）。</summary>
@@ -171,7 +171,7 @@ namespace ShotField.SP01
             return tex;
         }
 
-        static Vector2 CellPos(int i) => new Vector2(i % 2 == 0 ? -181f : 181f, i < 2 ? 104f : -104f);
+        static Vector2 CellPos(int i) => new Vector2(i % 2 == 0 ? -182f : 182f, i < 2 ? 90f : -90f);
 
         static RectTransform Panel(string name, Transform parent, Vector2 pos, Vector2 size, Color color)
         {

@@ -34,9 +34,12 @@ namespace ShotField.SP01
         public AnimationClip gaitClip;
 
         Transform m_CastRoot;
-        Vector3[] m_HomePos;
-        Quaternion[] m_HomeRot;
+        readonly List<Transform> m_HomeTargets = new List<Transform>();
+        readonly List<Vector3> m_HomePos = new List<Vector3>();
+        readonly List<Quaternion> m_HomeRot = new List<Quaternion>();
         bool m_HomeCaptured;
+        BoxCollider m_Deck;
+        bool m_DeckResolved;
 
         public bool IsReady => lead != null;
 
@@ -53,15 +56,49 @@ namespace ShotField.SP01
         void CaptureHome()
         {
             if (m_CastRoot == null || m_HomeCaptured) return;
-            int n = m_CastRoot.childCount;
-            m_HomePos = new Vector3[n];
-            m_HomeRot = new Quaternion[n];
-            for (int i = 0; i < n; i++)
+            m_HomeTargets.Clear();
+            m_HomePos.Clear();
+            m_HomeRot.Clear();
+            for (int i = 0; i < m_CastRoot.childCount; i++)
             {
-                m_HomePos[i] = m_CastRoot.GetChild(i).localPosition;
-                m_HomeRot[i] = m_CastRoot.GetChild(i).localRotation;
+                var t = m_CastRoot.GetChild(i);
+                // 只记演员：Cast_Red_Protagonist 这类旧容器里也有灯/道具，按索引整表还写会把它们一起挪走。
+                if (!IsCastMember(m_CastRoot, t)) continue;
+                m_HomeTargets.Add(t);
+                m_HomePos.Add(t.localPosition);
+                m_HomeRot.Add(t.localRotation);
             }
             m_HomeCaptured = true;
+        }
+
+        /// <summary>台面范围（Stage 本地）：演员走位绝不能走出沙盘台面，否则录制时人会悬在空中。</summary>
+        bool TryDeckRange(Transform space, out float minX, out float maxX, out float minZ, out float maxZ)
+        {
+            minX = maxX = minZ = maxZ = 0f;
+            if (space == null) return false;
+            if (!m_DeckResolved)
+            {
+                m_DeckResolved = true;
+                var go = GameObject.Find("Stage/ProjectPreview/Deck");
+                m_Deck = go != null ? go.GetComponent<BoxCollider>() : null;
+            }
+            if (m_Deck == null) return false;
+            var b = m_Deck.bounds;
+            var a = space.InverseTransformPoint(b.min);
+            var c = space.InverseTransformPoint(b.max);
+            minX = Mathf.Min(a.x, c.x) + 0.04f;
+            maxX = Mathf.Max(a.x, c.x) - 0.04f;
+            minZ = Mathf.Min(a.z, c.z) + 0.04f;
+            maxZ = Mathf.Max(a.z, c.z) - 0.04f;
+            return maxX > minX && maxZ > minZ;
+        }
+
+        Vector3 OnDeck(Vector3 local, Transform space)
+        {
+            if (!TryDeckRange(space, out var minX, out var maxX, out var minZ, out var maxZ)) return local;
+            local.x = Mathf.Clamp(local.x, minX, maxX);
+            local.z = Mathf.Clamp(local.z, minZ, maxZ);
+            return local;
         }
 
         /// <summary>纯函数：进度 u → 主演本地位置与朝向。u 会被夹到 0..1。</summary>
@@ -86,8 +123,10 @@ namespace ShotField.SP01
             if (lead == null) return false;
             CaptureHome();
 
+            var space = lead.parent;
+            KeepRouteOnDeck(space);
             SampleLead(u, out var pos, out var rot);
-            lead.localPosition = pos;
+            lead.localPosition = OnDeck(pos, space);
             lead.localRotation = rot;
             var gait = Gait();
             if (gait != null) gait.Sample(Stride(u));
@@ -98,7 +137,7 @@ namespace ShotField.SP01
                 var r = routes[i];
                 if (r == null || r.actor == null || r.actor == lead) continue;
                 var p = Vector3.Lerp(r.from, r.to, u);
-                r.actor.localPosition = p;
+                r.actor.localPosition = OnDeck(p, r.actor.parent);
                 var walk = r.to - r.from;
                 if (walk.sqrMagnitude > 0.0001f)
                     r.actor.localRotation = Quaternion.LookRotation(walk.normalized, Vector3.up);
@@ -190,10 +229,13 @@ namespace ShotField.SP01
             lead = actor;
             m_CastRoot = actor.parent;
             m_HomeCaptured = false;
-            m_HomePos = null;
-            m_HomeRot = null;
+            m_RouteSeeded = false;
+            m_HomeTargets.Clear();
+            m_HomePos.Clear();
+            m_HomeRot.Clear();
             DisposeGaits();
             CaptureHome();
+            if (!Sp01Projects.Example) KeepRouteOnDeck(actor.parent);
         }
 
         /// <summary>把主演当前站位记成走位的起点或终点（Cast 本地坐标）。用户把演员拖到位后点一下即可。</summary>
@@ -221,14 +263,34 @@ namespace ShotField.SP01
         /// <summary>懒建/自愈步态采样器：图失效就重建，否则播放会静默停摆（人物变木偶）。</summary>
         Sp01CastGait Gait() => GaitOf(lead);
 
+        /// <summary>
+        /// 用户没排过走位时，场景里残留的旧端点（换项目 / 换比例后仍在旧坐标）可能落在台面外，
+        /// 录制时人就会悬在空中。发现越界就按演员当下站位重排一段台面内走位。
+        /// 只做一次：之后端点就是用户的。
+        /// </summary>
+        void KeepRouteOnDeck(Transform space)
+        {
+            if (leadRouteSet || m_RouteSeeded) return;
+            if (!TryDeckRange(space, out var minX, out var maxX, out var minZ, out var maxZ)) return;
+            bool fromOut = leadFrom.x < minX || leadFrom.x > maxX || leadFrom.z < minZ || leadFrom.z > maxZ;
+            bool toOut = leadTo.x < minX || leadTo.x > maxX || leadTo.z < minZ || leadTo.z > maxZ;
+            if (!fromOut && !toOut) { m_RouteSeeded = true; return; }
+            var home = OnDeck(lead != null ? lead.localPosition : Vector3.zero, space);
+            leadFrom = home;
+            leadTo = OnDeck(home + new Vector3(0.18f, 0f, -0.12f), space);
+            m_RouteSeeded = true;
+        }
+
+        bool m_RouteSeeded;
+
         /// <summary>恢复全员原位：演出结束必须调用，否则布局会被表演污染。</summary>
         public void Restore()
         {
-            if (m_CastRoot == null || !m_HomeCaptured) return;
-            for (int i = 0; i < m_CastRoot.childCount && i < m_HomePos.Length; i++)
+            if (!m_HomeCaptured) return;
+            for (int i = 0; i < m_HomeTargets.Count; i++)
             {
-                var t = m_CastRoot.GetChild(i);
-                if (!IsCastMember(m_CastRoot, t)) continue;
+                var t = m_HomeTargets[i];
+                if (t == null) continue;
                 t.localPosition = m_HomePos[i];
                 t.localRotation = m_HomeRot[i];
             }
@@ -248,6 +310,8 @@ namespace ShotField.SP01
             SampleLead(0f, out var p0, out var r0);
             SampleLead(0.5f, out var p1, out var r1);
             SampleLead(1f, out var p2, out var r2);
+            var space = lead != null ? lead.parent : null;
+            p0 = OnDeck(p0, space); p1 = OnDeck(p1, space); p2 = OnDeck(p2, space);
             take.AddKeyframe(0f, p0, r0, "perf_start");
             take.AddKeyframe(duration * 0.5f, p1, r1, "perf_mid");
             take.AddKeyframe(duration, p2, r2, "perf_end");
@@ -272,7 +336,8 @@ namespace ShotField.SP01
             var root = Sp01Root.Instance;
             var rec = root != null ? root.Recorder : null;
             bool recording = rec != null && rec.CurrentState.ToString() == "Recording";
-            if (!recording) { m_Live = false; return; }
+            // 停拍回到原位：表演只借用演员，不能把导演摆好的调度留在走位终点。
+            if (!recording) { if (m_Live) Restore(); m_Live = false; return; }
             if (!m_Live) { m_Live = true; m_LiveStart = Time.time; }
             ApplyAt(LiveProgress);
         }

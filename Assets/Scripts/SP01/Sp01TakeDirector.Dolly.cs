@@ -46,6 +46,7 @@ namespace ShotField.SP01
                     Quaternion.LookRotation(aim - pos), Mathf.Clamp(eye.fieldOfView + 9f, 48f, 65f));
             }
             if (!rig.ApplyTrajectory("B", track)) return "未能设置机位";
+            MarkDirty("B");
             library.RecordUndo(before);
             library.UpsertSilent(Snapshot("B"));
             return "已从眼前设置 B 机推镜 · 可撤销";

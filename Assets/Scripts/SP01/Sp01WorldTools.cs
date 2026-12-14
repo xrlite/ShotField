@@ -2,20 +2,19 @@ using System.Collections.Generic;
 using ShotField.Core;
 using TMPro;
 using UnityEngine;
-
 namespace ShotField.SP01
 {
     public sealed class Sp01WorldTools : MonoBehaviour
     {
         static readonly string[][] Pages = {
-            new[]{"ground 地面","shop 店铺","bag 提袋","phone 手机","umbrella 雨伞","actor 演员","extra 群演","edit 编辑","back 返回"},
+            new[]{"ground 地面","model 建模","bag 提袋","phone 手机","umbrella 雨伞","actor 演员","extra 群演","edit 编辑","back 返回"},
             new[]{"larger 放大","smaller 缩小","turn 旋转","copy 复制","swap 替换","snap 落地","undo 撤销","redo 重做","more 更多"},
-            new[]{"next 下一件","hide 移除","save 保存场景","left 向左","right 向右","forward 向前","shot 改镜头","edit 编辑","back 返回"}
+            new[]{"next 下一件","hide 移除","save 保存场景","left 向左","right 向右","forward 向前","shot 改镜头","edit 编辑","back 返回"},
+            new[]{"block 方块","shop 店铺","bevel 倒角","width 加宽","height 加高","depth 加深","smaller 缩小","edit 编辑","menu 返回"}
         };
         readonly List<System.Action> undo = new(), redo = new();
         readonly List<Transform> keys = new();
         Sp01WorldItem current;
-        /// <summary>当前选中的自建对象（相机实体靠它判断「我被选中了」）。</summary>
         public Sp01WorldItem Current => current;
         Sp01PointerInput pointer;
         int page = -1;
@@ -91,9 +90,9 @@ namespace ShotField.SP01
         public string Run(string op)
         {
             if (Sp01ToolRail.Recording || previousCompact) return "请在沙盘展开工具";
-            if (op=="menu" || op=="edit" || op=="more" || op=="back")
+            if (op=="model" || op=="menu" || op=="edit" || op=="more" || op=="back")
             {
-                page = op=="menu"?0:op=="edit"?1:op=="more"?2:-1;
+                page = op=="model"?3:op=="menu"?0:op=="edit"?1:op=="more"?2:-1;
                 Draw();
                 return page<0?"导演工具":page==0?"添加到沙盘":current ? "编辑 · "+current.name : "选中场景中的自建对象";
             }
@@ -108,7 +107,7 @@ namespace ShotField.SP01
                 return "选中 · "+current.name;
             }
             bool copy = op=="copy";
-            var add = System.Array.Find(Pages[0], x=>x.StartsWith(op+" "));
+            var add = System.Array.Find(op=="block"||op=="shop"?Pages[3]:Pages[0], x=>x.StartsWith(op+" "));
             bool create = copy || add!=null;
             if ((copy || !create) && (!current || !current.gameObject.activeSelf)) return "请先选择自建对象";
             if (create)
@@ -133,6 +132,12 @@ namespace ShotField.SP01
             var t=target.transform;
             switch(op)
             {
+                case "bevel":
+                    if (target.Source!="block" && target.Source!="block1" && target.Source!="block2") return "请先添加或选中方块";
+                    target.Use(target.Source=="block"?"block1":target.Source=="block1"?"block2":"block"); break;
+                case "width": case "height": case "depth":
+                    if (!target.Source.StartsWith("block")) return "请先选中方块";
+                    t.localScale+=.1f*(op=="width"?Vector3.right:op=="height"?Vector3.up:Vector3.forward); break;
                 case "hide": target.gameObject.SetActive(false); break;
                 case "turn": t.Rotate(Vector3.up,15f); break;
                 case "larger": t.localScale*=1.1f; break;
@@ -184,7 +189,6 @@ namespace ShotField.SP01
             EditHistory.Push(EditKind.World);
             return obj.name + (Save() ? " · 已保存" : " · 保存失败");
         }
-
         static bool Save()
         {
             try { return !string.IsNullOrEmpty(Sp01ProjectDocument.SaveFromScene()); }

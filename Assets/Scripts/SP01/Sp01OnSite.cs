@@ -162,8 +162,15 @@ namespace ShotField.SP01
         {
             var ws = transform.Find("[Sp01Workspace_Root]");
             if (ws != null) ws.gameObject.SetActive(on);
+            // 审片条只在审片布局里该出现：从 1:1 退回沙盘时无脑打开，会把播放/进度/叉
+            // 一条播放器留在沙盘上（实测回沙盘后 ACT_PLAY/ACT_SEEK/ACT_EXITREVIEW 又冒出来）。
             var rb = transform.Find("[Sp01ReviewBar]");
-            if (rb != null) rb.gameObject.SetActive(on);
+            if (rb != null)
+            {
+                var host = GetComponent<Sp01WorkspaceHost>();
+                bool review = host != null && host.Current == Sp01WorkspaceHost.Mode.Review;
+                rb.gameObject.SetActive(on && review);
+            }
             var rail = GetComponent<Sp01ToolRail>();
             if (rail != null) rail.PresentOnSite(!on);
         }

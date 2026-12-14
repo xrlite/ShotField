@@ -24,7 +24,7 @@ namespace ShotField.SP01
 {
     [DefaultExecutionOrder(-400)]
     [DisallowMultipleComponent]
-    public sealed class Sp01Root : MonoBehaviour
+    public sealed partial class Sp01Root : MonoBehaviour
     {
         public static Sp01Root Instance { get; private set; }
 
@@ -152,7 +152,7 @@ namespace ShotField.SP01
             m_Recorder.poseSource = m_FilmCamera.transform;
             m_Recorder.filmCamera = m_FilmCamera;
             m_Recorder.hmdObserver = m_ObserverCamera;
-            m_Recorder.useDeviceInput = false; m_Recorder.sampleRate = 30; m_Recorder.smoothEnabled = false;
+            m_Recorder.useDeviceInput = false; m_Recorder.sampleRate = 30; m_Recorder.smoothEnabled = true;
             m_Recorder.StartRecording(Time.time);
 
             m_ActiveShot = m_Library.CreateShot(SceneCaptureMode.Empty, "SP01 StartTake");
@@ -162,8 +162,8 @@ namespace ShotField.SP01
             m_ActiveShot.cameraId = !string.IsNullOrEmpty(camPieceId) ? camPieceId
                 : (rig != null ? (rig.ActiveCamera == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA) : camPiece?.pieceId);
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
-            m_ActiveTake = new ActorTake { takeId = "SP01_E3", actorId = m_Actor != null ? m_Actor.name : "Cast_Red_Protagonist" };
-            if (m_Actor != null) m_ActiveTake.AddKeyframe(0f, m_Actor.position, m_Actor.rotation, "take_start");
+            m_ActiveTake = BeginActorTrack();
+            SampleActor(0f, "take_start");
             m_ActiveShot.take = m_ActiveTake;
             Debug.Log($"[SP01ROOT] StartTake ok shot={m_ActiveShot.shotId} film={m_FilmCamera.name} observer={m_ObserverCamera.name}");
             return true;
@@ -183,10 +183,11 @@ namespace ShotField.SP01
             }
             m_Recorder.StopRecording(Time.time);
             m_Recorder.ApplyToShot(m_ActiveShot);
+            NormalizeAndSyncRig();
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
             float end = m_ActiveShot.trajectory != null ? m_ActiveShot.trajectory.totalDuration : 0f;
             if (m_Actor != null && m_ActiveTake != null)
-                m_ActiveTake.AddKeyframe(end, m_Actor.position, m_Actor.rotation, "take_end");
+                SampleActor(end, "take_end");
 
             string folder = SaveDirOverride;
             if (string.IsNullOrEmpty(folder)) folder = System.Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR");

@@ -90,6 +90,26 @@ namespace ShotField.SP01
             var cam = faceCamera != null ? faceCamera : Camera.main;
             if (cam == null) return;
             var t = m_Root;
+            // 1:1 片场 / 录制中只剩一枚键（开拍或停止）。这时导演已经站在布景里，
+            // 这枚键必须待在视线下缘：沙盘那套「代理头前下方」在 1:1 会把键摆到画面正中
+            // （实测 ACT_START 落在 1003,513，正压着演员），因为真实头与窗口代理头在 1:1 差得很远。
+            if (_onSite || _focused)
+            {
+                var head = cam.transform;
+                var low = head.position
+                        + head.forward * (distance * 0.9f)
+                        + head.up * -(distance * 0.23f);
+                t.position = Vector3.Lerp(t.position, low, 0.35f);
+                var toKey = t.position - head.position;
+                if (toKey.sqrMagnitude > 0.0001f)
+                    t.rotation = Quaternion.Slerp(t.rotation,
+                        Quaternion.LookRotation(toKey.normalized, head.up), 0.35f);
+                for (int i = 0; i < m_Slots.Count; i++)
+                {
+                    var lp = m_SlotsPos[i]; lp.z = m_Slots[i].localPosition.z; m_Slots[i].localPosition = lp;
+                }
+                return;
+            }
             // 用窗口内代理头，否则头站在 2.4m 空间窗口之外时整条工具列会被窗口裁掉。
             var eye = Sp01UiAnchor.Of(cam);
             Vector3 want = eye.position

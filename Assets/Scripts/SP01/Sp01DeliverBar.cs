@@ -59,9 +59,9 @@ namespace ShotField.SP01
             if (shotTools.gameObject.activeSelf != show) shotTools.gameObject.SetActive(show);
             if (show)
             {
-                var eye = Sp01UiAnchor.Of(cam);
-                var pos = eye.TransformPoint(-.205f,-.2f,.65f);
-                shotTools.SetPositionAndRotation(pos,Quaternion.LookRotation(pos-eye.position,eye.up));
+                var head = cam.transform;
+                var pos = head.position + head.forward * 0.66f - head.up * 0.175f - head.right * 0.22f;
+                shotTools.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - head.position, head.up));
             }
         }
         ScaleRig scaleRig;

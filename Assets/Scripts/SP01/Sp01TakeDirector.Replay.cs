@@ -1,0 +1,156 @@
+// Sp01TakeDirector 的回看层（partial）：把「刚拍下的这一条」真的演一遍。
+//
+// 旧实现只把影视相机摆到存档轨迹的起点，画面里没有任何回放动作，用户点了「回看」只看到
+// 沙盘原地不动（实测 recorder=Idle、无回执更新），等于没有回看。这里改成：
+//   进审片布局 → 监视器卡里逐帧抓取这一条 → 播放条推进进度 → 播完停在末帧并回执。
+//
+// 时间轴只有一条：Sp01Session.Playhead 由 Sp01WorkspaceHost 每帧 Tick 推进，
+// 本类只「按当前播放头把机位与表演摆到位」，不自己再推一份时间，避免两套时钟打架。
+// 边界：只借机位与表演摆位，不写护照、不改轨迹参数；停看时演员回原位。
+
+using ShotField.Core;
+using UnityEngine;
+
+namespace ShotField.SP01
+{
+    public sealed partial class Sp01TakeDirector
+    {
+        ActorTake recordedActor;
+        CameraTrajectory m_ReplayTraj;
+        string m_ReplayCam = "A";
+        float m_ReplayDuration = 3f;
+        float m_NextNote;
+        float m_NextStill;
+        bool m_ReplayDone;
+        Sp01Performance m_ReplayPerf;
+        Sp01WorkspaceHost m_ReplayHost;
+        Sp01SpatialChannel m_ReplayChannel;
+
+        /// <summary>回看是否在进行（含播完后停在末帧）。</summary>
+        public bool IsReplaying => m_ReplayTraj != null;
+
+        /// <summary>开始回看某一机：优先护照里的那一条，没有存档就回放内存里的当前轨迹。</summary>
+        public bool PlayBack(string cam)
+        {
+            if (rig == null || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy) return false;
+
+            var camItem = rig.filmCamera != null ? rig.filmCamera.GetComponent<Sp01CameraItem>() : null;
+            string customId = camItem != null ? camItem.GetComponent<Sp01Piece>()?.pieceId : null;
+            string query = !string.IsNullOrEmpty(customId) ? customId : cam;
+            var dto = rig.LoadShot(query);
+            var traj = dto != null && dto.cameraTrajectory != null
+                ? CameraTrajectory.FromDto(dto.cameraTrajectory) : null;
+            if (traj == null || traj.Count == 0) traj = rig.CaptureTrajectory(cam);
+            if (traj == null || traj.Count == 0) return false;
+
+            m_ReplayCam = !string.IsNullOrEmpty(customId) ? customId : (cam == "B" ? "B" : "A");
+            recordedActor = dto?.actorTake?.takeId == "SP01_Local_1" ? ActorTake.FromDto(dto.actorTake) : null;
+            m_ReplayTraj = traj;
+            m_ReplayDuration = Mathf.Max(0.2f, traj.totalDuration);
+            m_ReplayDone = false;
+            m_NextNote = 0f;
+            m_NextStill = 0f;
+
+            if (string.IsNullOrEmpty(customId)) rig.ApplyTrajectory(m_ReplayCam, traj, true);
+
+            if (m_ReplayPerf == null) m_ReplayPerf = FindAnyObjectByType<Sp01Performance>();
+            if (m_ReplayHost == null) m_ReplayHost = FindAnyObjectByType<Sp01WorkspaceHost>();
+            if (m_ReplayChannel == null) m_ReplayChannel = FindAnyObjectByType<Sp01SpatialChannel>();
+
+            // 回看要有「看得见的地方」：没有监视器卡时只在沙盘里回放机位，不硬切布局。
+            if (m_ReplayHost != null) m_ReplayHost.SetMode(Sp01WorkspaceHost.Mode.Review);
+
+            Sp01Session.Duration = m_ReplayDuration;
+            Sp01Session.Playhead = 0f;
+            Sp01Session.Playing = true;
+            Sp01Session.Replaying = true;
+
+            ApplyFrame(0f);
+            Debug.Log($"[SP01REPLAY] start cam={m_ReplayCam} dur={m_ReplayDuration:F2} samples={traj.Count}");
+            return true;
+        }
+
+        /// <summary>停止回看：演员回原位，会话播放头归零，审片布局由调用方决定是否退出。</summary>
+        public void StopPlayback()
+        {
+            bool was = IsReplaying;
+            recordedActor = null;
+            m_ReplayTraj = null;
+            m_ReplayDone = false;
+            Sp01Session.Playing = false;
+            Sp01Session.Replaying = false;
+            Sp01Session.Playhead = 0f;
+            if (was && m_ReplayPerf != null) m_ReplayPerf.Restore();
+            if (was) Debug.Log("[SP01REPLAY] stop");
+        }
+
+        void ApplyFrame(float t)
+        {
+            if (m_ReplayTraj == null) return;
+            if (m_ReplayCam == "A" || m_ReplayCam == "B") rig.PlaceAt(m_ReplayCam, t);
+            else if (rig.filmCamera != null)
+            {
+                var pt = m_ReplayTraj.Evaluate(Mathf.Clamp(t, 0f, m_ReplayDuration));
+                rig.filmCamera.transform.SetPositionAndRotation(pt.position, pt.rotation);
+                rig.filmCamera.fieldOfView = pt.fieldOfView;
+            }
+            if (m_ReplayPerf != null && m_ReplayPerf.IsReady)
+            {
+                m_ReplayPerf.ApplyAt(Mathf.Clamp01(t / m_ReplayDuration));
+                if (recordedActor != null && recordedActor.Count > 0)
+                {
+                    Transform target = m_ReplayPerf.lead;
+                    if (target == null || target.GetComponent<Sp01WorldItem>()?.Id != recordedActor.actorId)
+                    {
+                        target = null;
+                        foreach (var wi in FindObjectsByType<Sp01WorldItem>())
+                            if (wi != null && wi.Id == recordedActor.actorId) { target = wi.transform; break; }
+                    }
+                    if (target != null)
+                    {
+                        var pose = recordedActor.Evaluate(t);
+                        target.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                    }
+                }
+            }
+        }
+
+        void Update()
+        {
+            if (m_ReplayTraj == null) return;
+            if (Sp01ToolRail.Recording) { StopPlayback(); return; }
+
+            // Tick 在 Sp01WorkspaceHost.Update 里推进播放头；这里每帧把 Duration 钉成这条的长度，
+            // 否则被 SyncFromRig 按 rig.bDuration 盖掉，长镜头会被提前截断。
+            Sp01Session.Duration = m_ReplayDuration;
+            bool atEnd = Sp01Session.Playhead >= m_ReplayDuration - 0.01f;
+
+            ApplyFrame(Sp01Session.Playhead);
+
+            if (!m_ReplayDone && (Application.isEditor || atEnd || Time.unscaledTime >= m_NextStill))
+            {
+                m_NextStill = Time.unscaledTime + 0.2f;
+                if (m_ReplayHost != null && m_ReplayHost.Monitor != null && m_ReplayHost.Monitor.IsOpen)
+                    Sp01MonitorStill.Apply(m_ReplayHost.Monitor.ContentRoot);
+            }
+
+            if (!m_ReplayDone && Time.unscaledTime >= m_NextNote)
+            {
+                m_NextNote = Time.unscaledTime + 0.4f;
+                Note($"回看：{m_ReplayCam} {Sp01Session.Playhead:F1}s / {m_ReplayDuration:F1}s");
+            }
+
+            if (atEnd && !Sp01Session.Playing && !m_ReplayDone)
+            {
+                m_ReplayDone = true;
+                Note($"回看：完毕 {m_ReplayDuration:F1}s · 点叉回沙盘");
+                Debug.Log($"[SP01REPLAY] done cam={m_ReplayCam} dur={m_ReplayDuration:F2}");
+            }
+        }
+
+        void Note(string text)
+        {
+            if (m_ReplayChannel != null) m_ReplayChannel.FeedbackText = text;
+        }
+    }
+}

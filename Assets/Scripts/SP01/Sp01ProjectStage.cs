@@ -120,10 +120,6 @@ namespace ShotField.SP01
                 Box(root, "LampPost", new Vector3(-0.28f, 0.13f, -0.06f), new Vector3(0.016f, 0.22f, 0.016f), 3);
                 Box(root, "LampGlow", new Vector3(-0.26f, 0.235f, -0.06f), new Vector3(0.042f, 0.022f, 0.042f), 1);
             }
-            Box(root, "CastA", new Vector3(-0.14f, 0.088f, 0.02f), new Vector3(0.042f, 0.135f, 0.042f), 2);
-            Box(root, "HeadA", new Vector3(-0.14f, 0.172f, 0.02f), new Vector3(0.034f, 0.034f, 0.034f), 1);
-            Box(root, "CastB", new Vector3(0.16f, 0.088f, -0.02f), new Vector3(0.042f, 0.135f, 0.042f), 4);
-            Box(root, "HeadB", new Vector3(0.16f, 0.172f, -0.02f), new Vector3(0.034f, 0.034f, 0.034f), 1);
         }
 
         static void SpawnStarter(string src, string title, Vector3 localPos)
@@ -161,7 +157,9 @@ namespace ShotField.SP01
         {
             if (Sp01Projects.Home || (lead && lead.isActiveAndEnabled && lead.Actor) || Time.time < nextScan) return;
             nextScan = Time.time + 0.4f;
-            foreach (var item in FindObjectsByType<Sp01WorldItem>())
+            var items = FindObjectsByType<Sp01WorldItem>();
+            System.Array.Sort(items, (a,b) => (a.Source == "actor" ? 0 : 1).CompareTo(b.Source == "actor" ? 0 : 1));
+            foreach (var item in items)
             {
                 if (!item.Actor) continue;
                 lead = item;
@@ -181,7 +179,7 @@ namespace ShotField.SP01
             if (!preview) return;
             bool showDeck = !Sp01ExportBridge.FilmBusy;
             if (preview.gameObject.activeSelf != showDeck) preview.gameObject.SetActive(showDeck);
-            bool showMini = showDeck && !Sp01Root.Instance.IsOneToOne && !Sp01ToolRail.Recording;
+            bool showMini = showDeck && !Sp01Projects.Idea && !lead && !Sp01Session.Replaying && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review && !Sp01Root.Instance.IsOneToOne && !Sp01ToolRail.Recording;
             if (miniDecor != null && miniDecor.gameObject.activeSelf != showMini) miniDecor.gameObject.SetActive(showMini);
             if (!showMini) return;
             float t = Time.time;

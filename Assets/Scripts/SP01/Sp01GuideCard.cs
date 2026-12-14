@@ -25,6 +25,14 @@ namespace ShotField.SP01
         public static string Choose(string action)
         {
             if (!instance) return "工作台尚未就绪";
+            if (action=="assets")
+            {
+                var library = FindAnyObjectByType<Sp01AssetPanel>();
+                if (!library) return "素材库尚未就绪";
+                library.Requested = !library.Requested;
+                return library.Requested ? "已打开素材库，再点一次关闭" : "已收起素材库";
+            }
+            if (action.StartsWith("plan")) return instance.PlanAction(action);
             if (action == "back") { instance.ShowView("home"); return "首页"; }
             if (action == "list") { instance.RefreshProjects(); instance.ShowView("list"); return "我的作品"; }
             if (action == "idea") { instance.ShowView("idea"); return "从想法开始"; }
@@ -32,7 +40,7 @@ namespace ShotField.SP01
             if (action == "next" || action == "prev") { instance.SelectProject(action == "next" ? 1 : -1); return "选择作品"; }
             if (action == "rename") return instance.RenameSelected();
             if (action == "archive") return instance.ArchiveSelected();
-            if (action.StartsWith("idea")) return Sp01Projects.OpenIdea(action.Substring(4));
+            if (action == "ideabus" || action == "ideatemple" || action == "ideabridge" || action == "ideaclip") return Sp01Projects.OpenIdea(action.Substring(4));
             if (action == "keyllm" || action == "keytripo" || action == "clearkeys" || action == "offline")
                 return instance.HandleSettingsAction(action);
             if (action == "stepnext") { instance.AdvanceStep(); return "下一步教学"; }
@@ -48,6 +56,7 @@ namespace ShotField.SP01
         IEnumerator Start()
         {
             instance = this;
+            ApplySessionChoice();
             if (!Sp01Projects.Example && GetComponent<Sp01ProjectStage>() == null)
                 gameObject.AddComponent<Sp01ProjectStage>();
             while (!Camera.main || !Sp01Root.Instance) yield return null;
@@ -58,14 +67,45 @@ namespace ShotField.SP01
             }
             panel = Child(transform, "ProjectPanel", 0f);
             if (Sp01Projects.Home) BuildHome();
-            else BuildHeader();
+            else
+            {
+                EnsureTool<Sp01EditDesk>();
+                EnsureTool<Sp01DeliverBar>();
+                EnsureTool<Sp01AssetPanel>();
+                EnsureTool<Sp01CastPath>();
+                EnsureTool<Sp01CameraBubble>();
+                EnsureTool<Sp01GroundingBudget>();
+                BuildHeader();
+                if (!lesson) { BuildPlan(); Button(panel,"assets","素材库",-.29f,.04f,.20f); }
+                SetUiLayer(GameObject.Find("Sp01ToolRail"));
+            }
+            SetUiLayer(panel.gameObject);
             Position();
+        }
+
+        static void EnsureTool<T>() where T : MonoBehaviour
+        {
+            if (!FindAnyObjectByType<T>(FindObjectsInactive.Include))
+                new GameObject("[" + typeof(T).Name + "]").AddComponent<T>();
+        }
+
+        static void SetUiLayer(GameObject root)
+        {
+            if (!root) return;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 5;
+        }
+
+        Sp01EditDesk editDesk;
+        bool GetComponentInSceneDesk()
+        {
+            if (!editDesk) editDesk = FindAnyObjectByType<Sp01EditDesk>();
+            return editDesk && editDesk.IsOpen;
         }
 
         void LateUpdate()
         {
             if (!panel || !Sp01Root.Instance) return;
-            bool visible = !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne;
+            bool visible = !Sp01Session.Replaying && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne;
             if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
             if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();
         }

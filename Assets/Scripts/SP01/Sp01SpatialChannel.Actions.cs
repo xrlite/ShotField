@@ -50,23 +50,27 @@ namespace ShotField.SP01
         public void HandleActionTap(string pieceId)
         {
             var root = Sp01Root.Instance;
-            var feed = FindAnyObjectByType<Sp01MonitorFeed>();
             var dir = Director;
             switch (pieceId)
             {
                 case "ACT_START":
                     // 主体丢失时不能开录：示例场景下拍空场要拦；空白自由场景允许只拍景物或空镜。
                     if (Sp01Projects.Example && dir != null && dir.SubjectLost) { FeedbackText = "开始：主体已丢失，先把演员放回场景"; break; }
+                    // 回看还开着就开拍：先把回看收掉（演员回原位），否则录制起点落在末帧姿态上。
+                    if (dir != null && dir.IsReplaying) dir.StopPlayback();
                     FeedbackText = root != null && root.StartTake() ? "开始：录制中" : "开始：失败";
                     break;
                 case "ACT_STOP":
                     FeedbackText = root != null && root.StopTake() ? "停止：已保存" : "停止：保存失败";
                     break;
                 case "ACT_REPLAY":
-                    // 回看回的是「当前选中的那一机」，不是固定回 A。
-                    if (dir != null && dir.Recall(dir.Active)) FeedbackText = "回看：" + dir.Active + " 已到位";
-                    else if (feed != null && feed.Replay(1, 0f)) FeedbackText = "回看：A 已到位";
-                    else FeedbackText = "回看：无数据";
+                    // 回看 = 把这一条真的演一遍（进审片布局、监视器里逐帧回放、播放条走进度）。
+                    // 旧实现只把机位摆到存档起点，画面毫无变化，用户以为按钮坏了。
+                    if (dir == null) { FeedbackText = "回看：无导演链"; break; }
+                    if (dir.IsReplaying) { dir.StopPlayback(); FeedbackText = "回看：已停止"; break; }
+                    FeedbackText = dir.PlayBack(dir.Active)
+                        ? "回看：" + dir.Active + " 播放中"
+                        : "回看：无数据（先拍一条）";
                     break;
                 case "ACT_SAVE":
                     FeedbackText = dir != null ? dir.SaveBoth() : (RetrySave() ? "保存：已保存" : "保存：失败");
@@ -120,6 +124,8 @@ namespace ShotField.SP01
                 case "ACT_EXITREVIEW":
                     var host = FindAnyObjectByType<Sp01WorkspaceHost>();
                     if (host == null) { FeedbackText = "审片：未挂载"; break; }
+                    // 退出审片即结束回看：演员回原位，播放头归零，不然回到沙盘还停在末帧姿态。
+                    if (dir != null && dir.IsReplaying) dir.StopPlayback();
                     host.ExitReview();
                     FeedbackText = "审片：已退出，回到" + host.LastNote;
                     break;

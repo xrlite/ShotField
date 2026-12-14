@@ -34,20 +34,26 @@ namespace ShotField.SP01
             // 顺序要紧：先把 targetTexture 绑到 RT，再点亮相机 —— 任何时刻它都不会画到眼睛上，
             // 收尾也要先关相机再解绑，否则解绑那一瞬它会接管主屏（本轮就是这么被污染的）。
             // 抓帧期间剔掉 UI 层：卡就横在拍摄机视野里，不剔就会把卡自己（连带场记字）拍进去。
-            cam.targetTexture = rt;
-            cam.cullingMask = prevMask & ~(1 << 5);
-            cam.enabled = true;
-            cam.Render();
-            cam.enabled = wasEnabled;
-            cam.targetTexture = prev;
-            cam.cullingMask = prevMask;
-
             var prevActive = RenderTexture.active;
-            RenderTexture.active = rt;
-            s_Tex.ReadPixels(new Rect(0, 0, kW, kH), 0, 0);
-            s_Tex.Apply();
-            RenderTexture.active = prevActive;
-
+            try
+            {
+                cam.targetTexture = rt;
+                cam.cullingMask = prevMask & ~(1 << 5);
+                cam.Render();
+                if (!Application.isEditor)
+                {
+                    RenderTexture.active = rt;
+                    s_Tex.ReadPixels(new Rect(0, 0, kW, kH), 0, 0);
+                    s_Tex.Apply();
+                }
+            }
+            finally
+            {
+                RenderTexture.active = prevActive;
+                cam.enabled = wasEnabled;
+                cam.targetTexture = prev;
+                cam.cullingMask = prevMask;
+            }
             var slot = cardRoot.Find("Still");
             if (slot == null)
             {
@@ -56,11 +62,11 @@ namespace ShotField.SP01
                 var rt2 = (RectTransform)go.transform;
                 rt2.anchorMin = rt2.anchorMax = new Vector2(0.5f, 0.5f);
                 rt2.anchoredPosition = Vector2.zero;
-                rt2.sizeDelta = new Vector2(716f, 426f);
+                rt2.sizeDelta = new Vector2(656f, 368f);
                 go.GetComponent<RawImage>().raycastTarget = false;
                 slot = go.transform;
             }
-            slot.GetComponent<RawImage>().texture = s_Tex;
+            slot.GetComponent<RawImage>().texture = Application.isEditor ? (Texture)rt : s_Tex;
             // 拍摄机父级带非等比缩放，抓回来的帧横向是镜像的，这里把 UV 翻回来。
             slot.GetComponent<RawImage>().uvRect = new Rect(1f, 0f, -1f, 1f);
             // 插在 Bed 之后：Bed 是卡面底板，Still 必须压在它上面，但又要垫在文字层下面。
@@ -73,6 +79,8 @@ namespace ShotField.SP01
         /// 任何从观众侧朝沙盘拍的相机会把卡自己拍进去（本轮的黑帧+文字重影就是这么来的）。</remarks>
         static UnityEngine.Camera ShotCamera()
         {
+            var rig = Object.FindAnyObjectByType<Sp01ShotRig>();
+            if (rig && rig.filmCamera) return rig.filmCamera;
             var feed = Object.FindAnyObjectByType<Sp01MonitorFeed>();
             if (feed != null && feed.shotCamera != null) return feed.shotCamera;
             var main = UnityEngine.Camera.main;

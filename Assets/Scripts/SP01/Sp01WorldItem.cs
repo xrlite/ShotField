@@ -32,6 +32,8 @@ namespace ShotField.SP01
         public bool Use(string source)
         {
             if (string.IsNullOrEmpty(source)) return false;
+            if (source == "block" || source == "block1" || source == "block2")
+                return UseBlock(source, source == "block" ? 0 : source == "block1" ? 1 : 2);
             if (source == "camera") return UseCamera();
             if (source.EndsWith(".glb", System.StringComparison.OrdinalIgnoreCase)) return UseGlb(source);
             if (!variants.TryGetValue(source, out var view))

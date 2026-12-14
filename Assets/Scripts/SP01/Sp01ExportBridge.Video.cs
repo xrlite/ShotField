@@ -64,9 +64,18 @@ namespace ShotField.SP01
                 return;
             }
             string active = rig.ActiveCamera;
-            var traj = rig.TrajectoryOf(active);
+            var camItem = cam.GetComponent<Sp01CameraItem>();
+            string camKey = camItem != null ? (camItem.GetComponent<Sp01Piece>()?.pieceId ?? active) : active;
+            var dto = rig.LoadShot(camKey);
+            var recTraj = dto?.cameraTrajectory != null ? CameraTrajectory.FromDto(dto.cameraTrajectory) : null;
+            var traj = (recTraj != null && recTraj.Count > 0) ? recTraj : rig.TrajectoryOf(active);
             float dur = traj != null ? traj.totalDuration : 0f;
-            float total = seconds > 0f ? seconds : Mathf.Max(0.5f, dur);
+            float total = seconds > 0f ? seconds : (dur > 0.05f ? dur : Mathf.Max(0.5f, videoSeconds));
+            var recTake = dto?.actorTake?.takeId == "SP01_Local_1" ? ActorTake.FromDto(dto.actorTake) : null;
+            Transform recActor = null;
+            if (recTake != null && !string.IsNullOrEmpty(recTake.actorId))
+                foreach (var wi in FindObjectsByType<Sp01WorldItem>())
+                    if (wi != null && wi.Id == recTake.actorId) { recActor = wi.transform; break; }
 
             var cast = perf != null && perf.lead != null ? perf.lead.parent : null;
             var saved = CaptureCast(cast);
@@ -77,7 +86,18 @@ namespace ShotField.SP01
                 t =>
                 {
                     if (perf != null) perf.ApplyAt(Mathf.Clamp01(t / Mathf.Max(0.01f, total)));
-                    rig.Cut(active, Mathf.Clamp(t, 0f, dur));
+                    if (recActor != null && recTake.Count > 0)
+                    {
+                        var key = recTake.Evaluate(t);
+                        recActor.SetLocalPositionAndRotation(key.position, key.rotation);
+                    }
+                    if (camItem != null && traj != null && traj.Count > 0)
+                    {
+                        var pt = traj.Evaluate(Mathf.Clamp(t, 0f, dur));
+                        cam.transform.SetPositionAndRotation(pt.position, pt.rotation);
+                        cam.fieldOfView = pt.fieldOfView;
+                    }
+                    else rig.Cut(active, Mathf.Clamp(t, 0f, dur));
                 },
                 (ok, message) =>
                 {

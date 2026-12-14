@@ -6,6 +6,17 @@ namespace ShotField.SP01
 {
     public sealed partial class Sp01GuideCard
     {
+        static bool? offlineChoice;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ClearSessionChoice() => offlineChoice = null;
+
+        void ApplySessionChoice()
+        {
+            if (offlineChoice.HasValue && FindAnyObjectByType<Sp01AiBridge>() is { } ai)
+                ai.forceOffline = offlineChoice.Value;
+        }
+
         void BuildHome()
         {
             Sp01RailGfx.Plate("Surface", panel, new Vector2(0.94f, 0.64f), SpatialUiKit.Window, 0.015f, SpatialUiKit.CornerWindow);
@@ -35,7 +46,7 @@ namespace ShotField.SP01
         {
             ideaView = Child(panel, "Idea", 0f);
             Text(ideaView, "从一句想法开始 · 选择故事开拍", 0.22f, 0.84f, Sp01RailGfx.Role.Section);
-            Text(ideaView, "自动脱离便利店示例，构建独立沙盘（无 Key 自动走离线规划）", 0.155f, 0.84f, Sp01RailGfx.Role.Caption);
+            Text(ideaView, "优先联网时剧本会发送给模型服务，可在设置切换离线", 0.155f, 0.84f, Sp01RailGfx.Role.Caption);
             Button(ideaView, "ideabus", "雨夜末班车（公交站 · 双人交接）", 0f, 0.065f, 0.78f, true);
             Button(ideaView, "ideatemple", "山寺清晨 · 提灯", -0.20f, -0.015f, 0.38f);
             Button(ideaView, "ideabridge", "廊桥微光 · 水岸", 0.20f, -0.015f, 0.38f);
@@ -64,7 +75,7 @@ namespace ShotField.SP01
             settingsCaption = Text(settingsView, "", 0.120f, 0.84f, Sp01RailGfx.Role.Caption);
             Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.005f, 0.38f);
             Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.005f, 0.38f);
-            Button(settingsView, "offline", "切换 离线/联网", -0.20f, -0.080f, 0.38f);
+            Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.080f, 0.38f);
             Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.080f, 0.38f);
             Button(settingsView, "back", "返回首页", 0f, -0.165f, 0.36f);
             RefreshSettings();
@@ -122,7 +133,7 @@ namespace ShotField.SP01
             if (action == "offline")
             {
                 var ai = FindAnyObjectByType<Sp01AiBridge>();
-                if (ai != null) ai.forceOffline = !ai.forceOffline;
+                if (ai != null) offlineChoice = ai.forceOffline = !ai.forceOffline;
                 RefreshSettings();
                 return ai != null && ai.forceOffline ? "已切为强制离线规则" : "已切为优先在线模式";
             }

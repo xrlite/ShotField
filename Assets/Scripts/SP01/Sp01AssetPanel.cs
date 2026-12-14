@@ -24,6 +24,7 @@ namespace ShotField.SP01
         Transform m_Root;
         Transform m_Content;
         bool m_Built;
+        public bool Requested { get; set; }
 
         string m_Style = "写实";
         string m_Group = "";
@@ -60,7 +61,7 @@ namespace ShotField.SP01
             var site = FindAnyObjectByType<Sp01OnSite>();
             // 1:1 片场里不出现素材库：片场要突出人物、摄影机与监看。
             // 2026-12-13 实测：进 1:1 后面板仍占住上半屏，场景被完全挡住。
-            bool show = !Sp01Projects.Home && rail != null && rail.Visible && !rail.Collapsed
+            bool show = Requested && !Sp01ToolRail.Recording && !Sp01Session.Replaying && !Sp01Projects.Home && rail != null && rail.Visible && !rail.Collapsed
                         && (desk == null || !desk.IsOpen) && (site == null || !site.Inside);
             if (m_Root.gameObject.activeSelf != show) m_Root.gameObject.SetActive(show);
             if (!show) return;
@@ -73,6 +74,12 @@ namespace ShotField.SP01
         {
             var cam = Camera.main;
             if (cam == null) return;
+            if (Application.isEditor)
+            {
+                m_Root.SetPositionAndRotation(cam.ViewportToWorldPoint(new Vector3(.5f,.41f,1.15f)),cam.transform.rotation);
+                m_Root.localScale = Vector3.one * .85f;
+                return;
+            }
             var eye = Sp01UiAnchor.Of(cam);
             Vector3 want = eye.position + eye.forward * distance
                          + Vector3.down * drop + eye.right * right;

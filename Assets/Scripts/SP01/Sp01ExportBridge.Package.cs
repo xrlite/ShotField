@@ -32,20 +32,40 @@ namespace ShotField.SP01
             ExportOneReferenceZip("B");
         }
 
+        void PlaceRecorded(string cam, ShotData shot, float time, bool pose = true)
+        {
+            if (pose && shot.take?.takeId == "SP01_Local_1" && !string.IsNullOrEmpty(shot.take.actorId))
+            {
+                UnityEngine.Transform target = perf && perf.lead && perf.lead.GetComponent<Sp01WorldItem>()?.Id == shot.take.actorId
+                    ? perf.lead : null;
+                if (target == null)
+                    foreach (var wi in FindObjectsByType<Sp01WorldItem>())
+                        if (wi != null && wi.Id == shot.take.actorId) { target = wi.transform; break; }
+                if (target != null)
+                {
+                    var key = shot.take.Evaluate(time);
+                    target.SetLocalPositionAndRotation(key.position, key.rotation);
+                }
+            }
+            var point = shot.trajectory.Evaluate(time);
+            rig.SetActiveCamera(rig.CameraOf(cam));
+            rig.ApplyPlacement(point.position, point.rotation, point.fieldOfView);
+        }
+
         void ExportOneReferenceZip(string cam)
         {
-            var shot = director != null ? director.Snapshot(cam) : null;
+            var shot = rig ? rig.LoadShot(cam)?.ToShot() : null;
             if (shot == null)
             {
                 Note("[SP01EXP] 静态参考包 " + cam + "：无镜头数据，跳过。");
                 return;
             }
-            shot.take = perf != null ? perf.BuildTake() : null;
+
             string path = Path.Combine(ExportRoot, "SP01_" + cam + "_ref.zip");
             try
             {
                 // 先把相机摆到该机位起点再抓帧，保证参考帧与包里的机位是同一眼。
-                if (rig != null) rig.Cut(cam, 0f);
+                PlaceRecorded(cam, shot, 0f, false);
                 ShotPackageExporter.ExportPackageToFile(shot, GrabClayFrame(), path, "clay_" + cam + ".png");
                 NoteArtifact("静态参考包 " + cam, path);
             }
@@ -58,13 +78,13 @@ namespace ShotField.SP01
         /// <summary>动态参考包：护照 + 提示词 + 轨迹 + 白模序列帧 + 清单。</summary>
         public void ExportDynamicZip(string cam)
         {
-            var shot = director != null ? director.Snapshot(cam) : null;
+            var shot = rig ? rig.LoadShot(cam)?.ToShot() : null;
             if (shot == null)
             {
                 Note("[SP01EXP] 动态参考包 " + cam + "：无镜头数据，跳过。");
                 return;
             }
-            shot.take = perf != null ? perf.BuildTake() : null;
+
             var frames = CollectClayFrames(cam);
             string path = Path.Combine(ExportRoot, "SP01_" + cam + "_dynamic.zip");
             try
@@ -78,19 +98,31 @@ namespace ShotField.SP01
             }
         }
 
-        /// <summary>链清单：把 A/B 两条镜头按 TimelineChainModel.AddCapture 收进同一份离线链。</summary>
+        /// <summary>链清单：把各镜头按 TimelineChainModel.AddCapture 收进同一份离线链。</summary>
         public void ExportChainManifest()
         {
             var model = new TimelineChainModel();
-            var a = director != null ? director.Snapshot("A") : null;
-            var b = director != null ? director.Snapshot("B") : null;
-            if (a != null) model.AddCapture(a);
-            if (b != null) model.AddCapture(b);
+            var added = new System.Collections.Generic.HashSet<string>();
+            var a = rig.LoadShot("A")?.ToShot();
+            var b = rig.LoadShot("B")?.ToShot();
+            if (a != null && added.Add(a.shotId)) model.AddCapture(a);
+            if (b != null && added.Add(b.shotId)) model.AddCapture(b);
+            string folder = Sp01Root.SaveDirOverride;
+            if (Directory.Exists(folder))
+            {
+                foreach (var dir in Directory.GetDirectories(folder, "SC01-S*"))
+                {
+                    string sid = Path.GetFileName(dir);
+                    if (added.Contains(sid)) continue;
+                    var extra = ShotPassportStore.LoadLatest(sid, folder)?.ToShot();
+                    if (extra != null && added.Add(extra.shotId)) model.AddCapture(extra);
+                }
+            }
 
             var proposal = new ChainProposalDto
             {
-                sceneTitle = "SC01 · 五毛钱的微光",
-                sourceScript = "SP01_MVP 空间导演台：A/B 双机位现场记录"
+                sceneTitle = Sp01Projects.Title(Sp01Projects.CurrentId),
+                sourceScript = Sp01Projects.ReadMeta(Sp01Projects.CurrentId)?.story ?? ""
             };
             try
             {

@@ -112,6 +112,15 @@ namespace ShotField.SP01
         {
             if (target == null) return Vector3.zero;
             if (nominalHeight <= 0.001f) return target.position;
+            if (target.TryGetComponent<Sp01WorldItem>(out var item) && item.Actor)
+            {
+                var box = target.GetComponentInChildren<BoxCollider>();
+                if (box)
+                {
+                    float ratio = Mathf.Clamp01(nominalHeight / 1.75f);
+                    return box.transform.TransformPoint(box.center + Vector3.up * ((ratio-.5f)*box.size.y));
+                }
+            }
             float scaleY = Mathf.Clamp(target.lossyScale.y, 0.04f, 1.5f);
             return target.position + Vector3.up * (nominalHeight * scaleY);
         }

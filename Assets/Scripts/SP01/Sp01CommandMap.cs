@@ -163,7 +163,7 @@ namespace ShotField.SP01
             {
                 var ex = UnityEngine.Object.FindAnyObjectByType<Sp01ExportBridge>();
                 if (ex == null) return "成片：未挂载 Sp01ExportBridge";
-                ex.ExportTimelineVideo(3f);
+                ex.ExportTimelineVideo(0f);
                 return "成片：录制中，完成后写回状态行";
             }
             if (commandId == "ACT_AI_PROPOSAL")

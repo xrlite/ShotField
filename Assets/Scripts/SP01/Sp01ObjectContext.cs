@@ -104,7 +104,8 @@ namespace ShotField.SP01
         {
             var id = p.pieceId ?? "";
             var n = p.gameObject.name;
-            if (id.StartsWith("CAM") || n.Contains("Cam") || n.Contains("camera")) return 0;
+            if (id.StartsWith("CAM") || n.Contains("Cam") || n.Contains("camera") || p.GetComponent<Sp01CameraItem>() != null) return 0;
+            if (id.StartsWith("user.actor.") || (p.TryGetComponent<Sp01WorldItem>(out var wi) && wi.Actor)) return 1;
             // 演员优先按语义标记判：写实演员叫 LinMo / Zhou / SanitationWorker，名字里没有 actor / Cast，
             // 2026-12-13 实测它们全落进「景物」，拿不到走位工具。
             var marker = p.GetComponent<ShotField.Core.SemanticMarker>();
@@ -134,11 +135,20 @@ namespace ShotField.SP01
         static string DisplayName(Sp01Piece p)
         {
             var n = p.gameObject.name;
-            return string.IsNullOrEmpty(p.pieceId) ? n : p.pieceId;
+            return !string.IsNullOrEmpty(n) ? n : p.pieceId;
         }
+        Sp01EditDesk m_Desk;
+        Sp01OnSite m_Site;
+        Sp01AssetPanel m_Assets;
         void Update()
         {
-            if (Sp01ToolRail.Recording) { if (m_Root) m_Root.gameObject.SetActive(false); return; }
+            if (m_Desk == null) m_Desk = FindAnyObjectByType<Sp01EditDesk>();
+            if (m_Site == null) m_Site = FindAnyObjectByType<Sp01OnSite>();
+            if (m_Assets == null) m_Assets = FindAnyObjectByType<Sp01AssetPanel>();
+            bool block = Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy
+                      || (m_Desk != null && m_Desk.IsOpen) || (m_Site != null && m_Site.Inside)
+                      || (m_Assets != null && m_Assets.Requested);
+            if (block) { if (m_Root) m_Root.gameObject.SetActive(false); return; }
             if (Visible && !Bound) Show(null);
             if (Visible && m_Root && !m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(true);
             // 手柄 primaryButton 换腕位档，无手追踪时这就是「手柄替代入口」（施工令 05A）。
@@ -165,21 +175,27 @@ namespace ShotField.SP01
             // 锚点仍在对象头顶，但卡片放在离眼睛固定的距离上。
             // 2026-12-13 实测：卡片按世界尺寸贴在沙盘演员（0.18 m 高）头上时，字只有约 0.28°，
             // 远低于 0.92° 的可读下限，整张卡在暗场景里根本读不出来。贴脸固定距离后字号回到 1.0°。
-            var anchor = Bound.transform.position + Vector3.up * (Lift(Bound) + 0.06f);
+            var anchor = Bound.transform.position + Vector3.up * (Lift(Bound) + 0.04f);
             var dir = anchor - cam.position;
             if (dir.sqrMagnitude < 1e-5f) return;
-            // 卡片中心比锚点再抬高半个卡高，下缘正好落在对象头顶，不压住对象本身。
-            var want = cam.position + dir.normalized * 0.85f + Vector3.up * 0.11f;
+            // 卡片中心比锚点再抬高半个卡高，下缘正好落在对象头顶，不压住对象本身；并限制不超出视角顶边。
+            var want = cam.position + dir.normalized * 0.95f + cam.right * 0.22f + cam.up * 0.04f;
+            var offset = want - (cam.position + cam.forward * 0.95f);
+            float upProj = Vector3.Dot(offset, cam.up);
+            if (upProj > 0.22f) want -= cam.up * (upProj - 0.22f);
+            else if (upProj < -0.14f) want -= cam.up * (upProj + 0.14f);
             m_Root.position = Vector3.Lerp(m_Root.position, want, 0.35f);
             // 图元与文字都画在 -Z 面：+Z 必须背对相机，否则整张卡的字是镜像的。
             m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
                 Quaternion.LookRotation(dir.normalized, Vector3.up), 0.35f);
-            m_Root.localScale = Vector3.Lerp(m_Root.localScale, Vector3.one, 0.25f);
+            m_Root.localScale = Vector3.Lerp(m_Root.localScale, Vector3.one * 0.72f, 0.25f);
         }
         static float Lift(Sp01Piece p)
         {
+            var r = p.GetComponentInChildren<Renderer>();
+            if (r != null && r.bounds.size.y > 0.01f) return Mathf.Min(0.45f, r.bounds.size.y);
             var s = p.transform.lossyScale;
-            return Mathf.Max(0.05f, s.y * 0.75f);
+            return Mathf.Clamp(s.y * 0.16f, 0.05f, 0.30f);
         }
     }
 }

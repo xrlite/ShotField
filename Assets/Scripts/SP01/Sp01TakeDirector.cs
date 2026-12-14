@@ -31,6 +31,9 @@ namespace ShotField.SP01
         public int UndoDepth => library != null ? library.UndoStack.UndoCount : 0;
         public int RedoDepth => library != null ? library.UndoStack.RedoCount : 0;
         public string LastVerdict { get; private set; } = "出画：未判";
+        bool m_DirtyA, m_DirtyB;
+
+        public void MarkDirty(string cam) { if (cam == "B") m_DirtyB = true; else if (cam == "A") m_DirtyA = true; }
 
         void Awake()
         {
@@ -101,6 +104,7 @@ namespace ShotField.SP01
             library.RecordUndo(before);
             if (!rig.NudgeB(dolly, dFov, rise)) return false;
 
+            m_DirtyB = true;
             library.UpsertSilent(Snapshot("B"));
             LastVerdict = FrameVerdict();
             Debug.Log($"[SP01DIR] nudge ok undo={UndoDepth} verdict={LastVerdict}");
@@ -123,6 +127,7 @@ namespace ShotField.SP01
             bool ok = cam == "B" ? rig.NudgeB(0f, dFov) : rig.NudgeA(dFov);
             if (!ok) return false;
 
+            MarkDirty(cam);
             library.UpsertSilent(Snapshot(cam));
             LastVerdict = FrameVerdict();
             Debug.Log($"[SP01DIR] nudgeActive cam={cam} dFov={dFov:F1} undo={UndoDepth} verdict={LastVerdict}");
@@ -181,18 +186,23 @@ namespace ShotField.SP01
             return true;
         }
 
-        /// <summary>两条独立记录一起落盘（同一段表演，两条镜头）。</summary>
+        /// <summary>手动保存：写场景文档 + 仅当某机位被改过或尚无存档时落盘（保留演员表演数据）。</summary>
         public string SaveBoth()
         {
             if (rig == null) return "保存：无 rig";
-            // 落盘失败不能把异常抛到交互回调里：设备上会直接断在点击事件中。
-            // 失败时内存里的机位一律保留，用户再点一次保存即可重试。
             try
             {
-                var a = rig.RecordShot("A", null);
-                var b = rig.RecordShot("B", null);
+                if (!Sp01Projects.Home) Sp01ProjectDocument.SaveFromScene();
+                var perf = FindAnyObjectByType<Sp01Performance>();
+                var take = perf != null && perf.IsReady ? perf.BuildTake() : null;
+                bool saveA = m_DirtyA || rig.LoadShot("A") == null;
+                bool saveB = m_DirtyB || rig.LoadShot("B") == null;
+                string a = saveA ? rig.RecordShot("A", take) : "kept";
+                string b = saveB ? rig.RecordShot("B", take) : "kept";
+                if (a != null) m_DirtyA = false;
+                if (b != null) m_DirtyB = false;
                 LastVerdict = FrameVerdict();
-                return a != null && b != null ? "保存：A/B 已存" : "保存：失败（可重试）";
+                return a != null && b != null ? "保存：场景与镜头已存" : "保存：失败（可重试）";
             }
             catch (System.Exception e)
             {

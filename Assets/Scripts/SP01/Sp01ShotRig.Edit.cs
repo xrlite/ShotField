@@ -104,5 +104,22 @@ namespace ShotField.SP01
             Debug.Log($"[SP01RIG] nudge A fov={aFov:F1} fovTo={aFovTo:F1} ok={ok}");
             return ok;
         }
+
+        /// <summary>
+        /// 回看落位：按绝对秒把某机摆到位。与 Cut 的区别是不打日志（回看每帧都调用），
+        /// 也不改轨迹本身——回放只借机位，不改导演的编辑结果。
+        /// </summary>
+        public bool PlaceAt(string id, float t)
+        {
+            var cam = CameraOf(id);
+            var traj = TrajectoryOf(id);
+            if (cam == null || traj == null || traj.Count == 0) return false;
+            EvaluateAt(traj, Mathf.Clamp(t, 0f, traj.totalDuration), out var pos, out var rot, out var fov);
+            if (filmCamera != cam) SetActiveCamera(cam);
+            ApplyPlacementTo(cam, pos, rot, fov);
+            m_Active = id == "B" ? "B" : "A";
+            Playhead = t;
+            return true;
+        }
     }
 }

@@ -72,6 +72,8 @@ namespace ShotField.SP01
             b.localRotation = Quaternion.Euler(0f, 0f, -45f);
             Bind(exit, "ACT_EXITREVIEW", new Vector2(0.034f, 0.034f));
 
+            if (!Application.isMobilePlatform)
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 5;
             Refresh();
             root.SetActive(false);
         }

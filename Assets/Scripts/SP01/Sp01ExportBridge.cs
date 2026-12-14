@@ -96,7 +96,9 @@ namespace ShotField.SP01
             var frames = new List<byte[]>();
             if (rig == null || FilmCamera == null) return frames;
             string restore = rig.ActiveCamera;
-            float dur = cam == "B" ? rig.bDuration : 0f;
+            var shot = rig.LoadShot(cam)?.ToShot();
+            if (shot?.trajectory == null) return frames;
+            float dur = shot.trajectory.totalDuration;
             int n = Mathf.Clamp(clayFrameCount, 1, 120);
             // 白模帧是给外部生成用的参考：人物必须跟着走，否则参考里只有镜头在动。
             var cast = perf != null && perf.lead != null ? perf.lead.parent : null;
@@ -106,8 +108,9 @@ namespace ShotField.SP01
                 for (int i = 0; i < n; i++)
                 {
                     float u = n == 1 ? 0f : (float)i / (n - 1);
-                    if (!rig.Cut(cam, dur * u)) continue;
+                    if (!rig.CameraOf(cam)) continue;
                     if (perf != null) perf.ApplyAt(u);
+                    PlaceRecorded(cam, shot, dur * u);
                     var png = GrabClayFrame();
                     if (png != null) frames.Add(png);
                 }
@@ -133,11 +136,11 @@ namespace ShotField.SP01
             string active = rig.ActiveCamera;
             try
             {
-                Note("[SP01EXP] 护照：" + director.SaveBoth());
+                if (rig.LoadShot("A") == null && rig.LoadShot("B") == null) { Note("请先拍摄并保存镜头"); return; }
                 Directory.CreateDirectory(ExportRoot);
                 WriteHandoffText();
                 ExportReferenceZips();
-                ExportDynamicZip("B");
+                ExportDynamicZip(rig.LoadShot("B") != null ? "B" : "A");
                 ExportChainManifest();
                 Note("[SP01EXP] 交付物目录 " + ExportRoot);
             }

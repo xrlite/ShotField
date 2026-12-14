@@ -26,14 +26,20 @@ namespace ShotField.SP01
             new GameObject("[Sp01CameraBubble]").AddComponent<Sp01CameraBubble>();
         }
 
+        Sp01EditDesk m_Desk;
+        Sp01OnSite m_Site;
         void Update()
         {
             if (m_Tools == null) m_Tools = FindAnyObjectByType<Sp01WorldTools>();
+            if (m_Desk == null) m_Desk = FindAnyObjectByType<Sp01EditDesk>();
+            if (m_Site == null) m_Site = FindAnyObjectByType<Sp01OnSite>();
             var item = m_Tools != null && m_Tools.Current != null
                 ? m_Tools.Current.GetComponent<Sp01CameraItem>() : null;
             if (item != m_Item) { m_Item = item; m_BuiltFor = ""; }
 
-            bool show = m_Item != null && m_Item.gameObject.activeInHierarchy;
+            bool show = m_Item != null && m_Item.gameObject.activeInHierarchy
+                     && !Sp01Session.Replaying && !Sp01ExportBridge.FilmBusy
+                     && (m_Desk == null || !m_Desk.IsOpen) && (m_Site == null || !m_Site.Inside);
             if (m_Root != null && m_Root.gameObject.activeSelf != show) m_Root.gameObject.SetActive(show);
             if (!show) return;
 
@@ -77,7 +83,7 @@ namespace ShotField.SP01
             if (cam == null || m_Item == null) return;
             Vector3 want = m_Item.transform.position + Vector3.up * 0.10f;
             m_Root.position = Vector3.Lerp(m_Root.position, want, 0.4f);
-            var dir = cam.transform.position - m_Root.position;
+            var dir = m_Root.position - cam.transform.position;
             if (dir.sqrMagnitude < 1e-6f) return;
             m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
                 Quaternion.LookRotation(dir.normalized, Vector3.up), 0.4f);

@@ -120,8 +120,9 @@ namespace ShotField.SP01
             int need = 1 + m_Perf.routes.Count;
             while (m_Lines.Count < need) m_Lines.Add(NewLine(m_Lines.Count));
 
-            // 主演一条，其余演员各一条。
-            SetLine(0, root, m_Perf.leadFrom, m_Perf.leadTo);
+            // 主演一条（仅在用户设置过路径时绘制，避免未排路径时按旧场景坐标悬空画线），其余演员各一条。
+            if (m_Perf.leadRouteSet) SetLine(0, root, m_Perf.leadFrom, m_Perf.leadTo);
+            else m_Lines[0].enabled = false;
             for (int i = 0; i < m_Perf.routes.Count; i++)
             {
                 var r = m_Perf.routes[i];

@@ -38,6 +38,7 @@ namespace ShotField.SP01
         Vector3 m_LastSample;
         Sp01WorldTools m_Tools;
         Sp01ShotRig m_Rig;
+        bool m_WasMine;
 
         public UnityEngine.Camera Camera => m_Cam;
         public int PathCount => m_Path.Count;
@@ -111,8 +112,9 @@ namespace ShotField.SP01
             if (m_Tools == null || m_Rig == null || m_Cam == null) return;
 
             bool mine = m_Tools.Current == GetComponent<Sp01WorldItem>();
+            if (mine && !m_WasMine) m_Rig.SetActiveCamera(m_Cam);
+            m_WasMine = mine;
             if (!mine) return;
-            m_Rig.SetActiveCamera(m_Cam);
             Sample();
         }
 

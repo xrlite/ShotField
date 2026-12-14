@@ -85,6 +85,7 @@ namespace ShotField.SP01
             LastNote = m_Open ? "剪辑台：已打开" : "剪辑台：已收起";
             SyncRail();
             if (m_Open && m_Built) Refresh();
+            else if (!m_Open) { Sp01Session.Playing = false; FindAnyObjectByType<Sp01Performance>()?.Restore(); }
             return LastNote;
         }
 
@@ -96,7 +97,7 @@ namespace ShotField.SP01
 
         public string Handle(string commandId)
         {
-            if (commandId == "ACT_DESK_CLOSE") { m_Open = false; SyncRail(); LastNote = "剪辑台：已收起"; return LastNote; }
+            if (commandId == "ACT_DESK_CLOSE") { m_Open = false; Sp01Session.Playing = false; FindAnyObjectByType<Sp01Performance>()?.Restore(); SyncRail(); LastNote = "剪辑台：已收起"; return LastNote; }
             if (commandId.StartsWith("ACT_DESK_TAB_"))
             {
                 int i;
@@ -128,6 +129,7 @@ namespace ShotField.SP01
                 if (Mathf.Approximately(next, m_Rig.bDuration)) return "剪辑台：时长已到边界";
                 m_Rig.bDuration = next;
                 m_Rig.RebuildBOnly();
+                FindAnyObjectByType<Sp01TakeDirector>()?.MarkDirty("B");
                 Refresh();
                 return "剪辑台：时长 " + next.ToString("F1") + "s";
             }
@@ -137,6 +139,7 @@ namespace ShotField.SP01
             {
                 if (Sp01Session.Playhead >= dur) Sp01Session.Playhead = 0f;
                 Sp01Session.Playing = !Sp01Session.Playing;
+                if (!Sp01Session.Playing && Sp01Session.Playhead <= 0.01f) FindAnyObjectByType<Sp01Performance>()?.Restore();
                 return Sp01Session.Playing ? "剪辑台：播放" : "剪辑台：暂停";
             }
             return "剪辑台：未知命令";
@@ -146,7 +149,10 @@ namespace ShotField.SP01
         {
             if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
             if (m_Rig == null) return;
-            m_Rig.PlayTo(Sp01Session.Playhead / Mathf.Max(0.1f, Sp01Session.Duration));
+            float u = Mathf.Clamp01(Sp01Session.Playhead / Mathf.Max(0.1f, Sp01Session.Duration));
+            var perf = FindAnyObjectByType<Sp01Performance>();
+            if (perf != null && perf.IsReady) perf.ApplyAt(u);
+            m_Rig.PlayTo(u);
             m_NextPreview = 0f;
         }
 
@@ -157,8 +163,10 @@ namespace ShotField.SP01
             float dur = Mathf.Max(0.1f, Sp01Session.Duration);
             if (Sp01Session.Playing)
             {
-                Sp01Session.Tick(Time.deltaTime);
-                if (m_Rig != null) m_Rig.PlayTo(Sp01Session.Playhead / dur);
+                float u = Mathf.Clamp01(Sp01Session.Playhead / dur);
+                var perf = FindAnyObjectByType<Sp01Performance>();
+                if (perf != null && perf.IsReady) perf.ApplyAt(u);
+                if (m_Rig != null) m_Rig.PlayTo(u);
             }
             float k = Mathf.Clamp01(Sp01Session.Playhead / dur);
             if (m_Playhead != null) m_Playhead.localPosition = new Vector3(kLaneX0 + k * kLaneW, -0.190f, -0.003f);

@@ -8,6 +8,8 @@
 // 会随尺度不同而不同，属正常，不作构图依据。
 
 using ShotField.Core;
+using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace ShotField.SP01
@@ -43,16 +45,57 @@ namespace ShotField.SP01
             return path;
         }
 
+        static bool HasActorTake(ShotPassportDto saved) =>
+            saved?.actorTake != null &&
+            (!string.IsNullOrEmpty(saved.actorTake.takeId) ||
+             (saved.actorTake.keyframes != null && saved.actorTake.keyframes.Count > 0));
+
+        static bool IsDefaultEmptyShell(ShotPassportDto saved) =>
+            !HasActorTake(saved) &&
+            (saved.intent == "A 全景固定，交代人物与空间" || saved.intent == "B 低机位近景，沿路径推行，锁主演");
+
         /// <summary>重开后按 id 读回镜头记录；返回 null 表示没有。</summary>
         public ShotPassportDto LoadShot(string id)
         {
+            bool customCam = id != "A" && id != "B";
             string shotId = id == "B" ? ShotIdB : ShotIdA;
             string folder = Sp01Root.SaveDirOverride;
-            var dto = ShotPassportStore.LoadLatest(shotId, folder);
+            ShotPassportDto dto = null;
+            string camera = customCam ? id : (id == "B" ? CameraIdB : CameraIdA);
+            // ShotLibrary numbers takes chronologically. The first take can be B.
+            if (Directory.Exists(folder))
+            {
+                var files = new DirectoryInfo(folder).EnumerateDirectories("SC01-S*")
+                    .Where(dir => System.Text.RegularExpressions.Regex.IsMatch(dir.Name, @"^SC01-S[0-9]+$"))
+                    .SelectMany(dir => dir.EnumerateFiles("rev*.json"))
+                    .Where(file => System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"^rev[0-9]{3,}\.json$"))
+                    .OrderByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name);
+                foreach (var file in files)
+                {
+                    ShotPassportDto saved;
+                    try { saved = ShotPassportStore.Load(file.FullName); }
+                    catch (System.Exception ex) when (ex is IOException || ex is System.FormatException ||
+                        ex is System.ArgumentException || ex is System.UnauthorizedAccessException)
+                    {
+                        Debug.LogWarning($"[SP01RIG] 跳过无法读取的记录 {file.Directory.Name}/{file.Name}");
+                        continue;
+                    }
+                    if (saved == null || saved.cameraTrajectory == null) continue;
+                    bool match = customCam
+                        ? saved.cameraId == camera
+                        : (saved.cameraId == camera || (string.IsNullOrEmpty(saved.cameraId) && saved.shot_id == shotId));
+                    if (match)
+                    {
+                        if (IsDefaultEmptyShell(saved)) { dto ??= saved; continue; }
+                        dto = saved;
+                        break;
+                    }
+                }
+            }
             if (dto == null)
-                Debug.LogWarning($"[SP01RIG] load {shotId} 没有记录 folder={folder}");
+                Debug.Log($"[SP01RIG] load {camera} 没有记录 folder={folder}");
             else
-                Debug.Log($"[SP01RIG] load {shotId} rev={dto.revision} samples={(dto.cameraTrajectory != null ? dto.cameraTrajectory.samples.Count : 0)} takeFrames={(dto.actorTake != null ? dto.actorTake.keyframes.Count : 0)}");
+                Debug.Log($"[SP01RIG] load {dto.shot_id} rev={dto.revision} samples={(dto.cameraTrajectory != null ? dto.cameraTrajectory.samples.Count : 0)} takeFrames={(dto.actorTake != null ? dto.actorTake.keyframes.Count : 0)}");
             return dto;
         }
 
@@ -65,7 +108,7 @@ namespace ShotField.SP01
 
             var p = traj.Evaluate(t);
             ApplyPlacement(p.position, p.rotation, p.fieldOfView);
-            m_Active = dto.shot_id != null && dto.shot_id.EndsWith("S02") ? "B" : "A";
+            m_Active = dto.cameraId == CameraIdB || (string.IsNullOrEmpty(dto.cameraId) && dto.shot_id == ShotIdB) ? "B" : "A";
             return true;
         }
     }
