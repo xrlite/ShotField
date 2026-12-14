@@ -119,6 +119,11 @@ namespace ShotField.RuntimeUI
         {
             if (IsOpen == open) return;
             IsOpen = open; gameObject.SetActive(open);
+            // 卡面内容普遍在 Create 之后才填（监视器文字、时间轴轨道、属性行），
+            // 那批图元不会经过 Build 里的 ForceOnTop，仍是 UI/Default + ZTest LEqual，
+            // 于是会被台面/店面直接压住——「UI 藏在建筑底下」就是这么来的。
+            // 每次打开时整棵重刷一次最前材质，新增内容也一并覆盖。
+            if (open) SpatialUiKit.ForceOnTop(gameObject);
             if (open) { if (Registry != null) Registry.Register(Slot); Layout(); }
             else if (Registry != null) Registry.Unregister(Slot);
         }

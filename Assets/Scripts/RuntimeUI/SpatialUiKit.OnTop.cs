@@ -14,7 +14,6 @@ namespace ShotField.RuntimeUI
     {
         static Material _onTopImage;
         static Material _onTopText;
-        static Material _onTopTmp;
         static bool _shaderMissingLogged;
 
         public static void ForceOnTop(GameObject root)
@@ -27,11 +26,11 @@ namespace ShotField.RuntimeUI
                 string current = g.material != null && g.material.shader != null
                     ? g.material.shader.name : string.Empty;
 
-                // 注意：TMP / Legacy Text 未显式赋材质时，Graphic.material 的 getter 会回落到
-                // UI/Default（不是 TextMeshPro/*），所以这里的判定必须把 UI/Default 也算作「未定制」。
+                // 注意：TMP 在 SpatialAdapter 下必须保留字体资产自带的材质（含 _MainTex 图集），
+                // 不能用无贴图的 new Material(TMP_SDF Overlay) 覆盖，否则设备端会报 Expected unlit material 并丢字。
                 if (g is TMP_Text)
                 {
-                    if (_onTopTmp != null && IsDefaultLike(current)) g.material = _onTopTmp;
+                    continue;
                 }
                 else if (g is Text)
                 {
@@ -52,7 +51,6 @@ namespace ShotField.RuntimeUI
         {
             if (_onTopImage == null) _onTopImage = Make("ShotField/UiAlwaysOnTop");
             if (_onTopText == null) _onTopText = Make("ShotField/UIAtlasText");
-            if (_onTopTmp == null) _onTopTmp = Make("TextMeshPro/Distance Field Overlay");
         }
 
         static Material Make(string shaderName)

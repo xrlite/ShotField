@@ -155,6 +155,15 @@ namespace ShotField.RuntimeUI
             return hasInit ? b : new Bounds(Vector3.zero, Vector3.one * 0.5f);
         }
 
+        /// <summary>把模型重新接地到父级原点。异步导入完成时父级可能已移位（摆位/拖动），那时模型还钉在导入时的世界坐标上。</summary>
+        public static void SnapToParentOrigin(GameObject model)
+        {
+            if (model == null) return;
+            var b = GetLocalBounds(model);
+            float s = model.transform.localScale.x;
+            model.transform.localPosition = -new Vector3(b.center.x, b.min.y, b.center.z) * s;
+        }
+
         private static void Normalize(GameObject model, Vector3 position, float targetHeight)
         {
             FixMaterialsToUrpLit(model);

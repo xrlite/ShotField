@@ -151,6 +151,7 @@ namespace ShotField.RuntimeUI
 
         public void EnsureLineRenderer()
         {
+            if (Application.isMobilePlatform) return;
             if (trajectoryLine == null) trajectoryLine = GetComponent<LineRenderer>();
             if (trajectoryLine == null) trajectoryLine = gameObject.AddComponent<LineRenderer>();
             trajectoryLine.startWidth = 0.012f;
@@ -179,6 +180,7 @@ namespace ShotField.RuntimeUI
 
         public void RefreshTrajectoryLine()
         {
+            if (Application.isMobilePlatform) return;
             var traj = ActiveTrajectory;
             if (trajectoryLine == null || traj == null) return;
             int count = traj.points.Count;

@@ -46,10 +46,12 @@ namespace ShotField.RuntimeUI
         public const float GapIn = 12f;
         public const float GapOut = 24f;
 
-        internal static Color GlassBorderColor =>
+        /// <summary>玻璃描边色：暗色主题用白 16%，亮色主题用石墨 18%。世界空间图元（Sp01RailGfx）也要用，所以公开。</summary>
+        public static Color GlassBorderColor =>
             IsDark ? new Color(1f, 1f, 1f, 0.16f) : new Color(0.20f, 0.22f, 0.25f, 0.18f);
 
-        internal static Color GlassHighlightColor =>
+        /// <summary>玻璃顶高光色：暗色主题 22%，亮色主题 45%。</summary>
+        public static Color GlassHighlightColor =>
             IsDark ? new Color(1f, 1f, 1f, 0.22f) : new Color(1f, 1f, 1f, 0.45f);
     }
 }

@@ -4,6 +4,7 @@ Shader "ShotField/UIAtlasText"
     {
         [PerRendererData] _MainTex ("Font Atlas", 2D) = "white" {}
         _FaceColor ("Face Color", Color) = (1,1,1,1)
+        [HideInInspector] _CullMode ("Cull", Float) = 0
     }
 
     SubShader
@@ -17,7 +18,7 @@ Shader "ShotField/UIAtlasText"
 
         Pass
         {
-            Cull Off
+            Cull [_CullMode]
             ZWrite Off
             ZTest Always
             Blend SrcAlpha OneMinusSrcAlpha
