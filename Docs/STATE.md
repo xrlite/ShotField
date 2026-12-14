@@ -25,7 +25,7 @@
 
 - 最新 Release：`v0.2.0`（pre-release），锚定提交 `a3199c9`
 - 产物：`ShotField_SP01_b0_v80.apk`（bundleVersion `0.0.1-sp01.80` / AndroidBundleVersionCode 80）
-- 引擎：Unity 6000.6.5f1 + PICO SpatialAdapter 6.3.0，强制 ARM64 + IL2CPP
+- 引擎：Unity 6000.6.5f1 + PICO SpatialAdapter 6.3.0（`Packages/manifest.json:3`，`Packages/packages-lock.json` 同为 6.3.0 / depth 0），强制 ARM64 + IL2CPP；**6.2.0 是历史归档口径，不再对外引用**
 
 ## 4. 验收三栏（云端不得改写）
 
