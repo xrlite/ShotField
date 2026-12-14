@@ -30,6 +30,73 @@ namespace ShotField.SP01
         static bool IsCommandId(string id) =>
             !string.IsNullOrEmpty(id) && (id.StartsWith("ACT_") || id.StartsWith("TRK_") || id.StartsWith("WIN_"));
 
+        /// <summary>
+        /// 沿射线找第一个可点选目标；透明件（橱窗玻璃、贴花）不拦点击——用户看得见就该点得到。
+        /// 2026-12-13 实测：主演站在店铺橱窗内，射线先打到 WindowPane（alpha 0.08 的玻璃），
+        /// 而它没有 Sp01Piece，单次 Raycast 直接判空 → 橱窗后的演员完全点不到（关键输入失效）。
+        /// 实心遮挡（墙、柜体）仍然拦截：点到墙不该选中墙后的东西。
+        /// </summary>
+        public static Sp01Piece PickThroughGlass(Ray ray, float maxDistance)
+        {
+            var hits = Physics.RaycastAll(ray, maxDistance, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var piece = hits[i].collider.GetComponentInParent<Sp01Piece>();
+                if (piece != null) return piece;
+                if (!IsSeeThrough(hits[i].collider)) return null;
+            }
+            return null;
+        }
+
+        /// <summary>透明件判定：进透明队列（≥2500）或底色 alpha 明显小于 1。</summary>
+        static bool IsSeeThrough(Collider c)
+        {
+            var mr = c.GetComponent<MeshRenderer>();
+            var m = mr != null ? mr.sharedMaterial : null;
+            if (m == null) return false;
+            if (m.renderQueue >= 2500) return true;
+            if (m.HasProperty("_BaseColor") && m.GetColor("_BaseColor").a < 0.5f) return true;
+            if (m.HasProperty("_Color") && m.GetColor("_Color").a < 0.5f) return true;
+            return false;
+        }
+
+        // 素材库按下待定：移动超过阈值才算「拖出」，否则松手仍按「点一下添加」。
+        Sp01Piece m_PendingLibrary;
+        Vector2 m_PendingScreen;
+
+        void BeginLibraryPending(Sp01Piece piece, Vector2 screen)
+        {
+            m_PendingLibrary = piece;
+            m_PendingScreen = screen;
+        }
+
+        /// <summary>按住素材库条目后移动：超阈值就在指针处生成预览件并转入拖动。返回是否已接管。</summary>
+        bool LibraryDrag(Vector2 screen)
+        {
+            if (Vector2.Distance(screen, m_PendingScreen) < 14f) return true;   // 还没拖出去，继续等
+            var panel = FindAnyObjectByType<Sp01AssetPanel>();
+            var item = panel != null ? panel.SpawnForDrag(m_PendingLibrary.pieceId, screen) : null;
+            m_PendingLibrary = null;
+            if (item == null) return true;
+            m_Dragging = item;
+            m_HasMoved = true;
+            item.SetSelected(true);
+            CaptureDragStart(item);
+            m_Plane = new Plane(Vector3.up, item.transform.position);
+            m_GrabOffset = Vector3.zero;
+            return true;
+        }
+
+        /// <summary>没拖出去就松手：按「点一下添加」处理（走既有命令链）。</summary>
+        void LibraryDrop()
+        {
+            var pending = m_PendingLibrary;
+            m_PendingLibrary = null;
+            m_ActiveFinger = -1;
+            if (pending != null) FindAnyObjectByType<Sp01SpatialChannel>()?.HandleActionTap(pending.pieceId);
+        }
+
         void CaptureDragStart(Sp01Piece piece)
         {
             if (piece == null) return;
@@ -59,6 +126,7 @@ namespace ShotField.SP01
             if (piece == null) return false;
 
             m_Dragging = piece;
+            m_HasMoved = false;
             piece.SetSelected(true);
             m_Plane = new Plane(Vector3.up, piece.transform.position);
             m_GrabOffset = Vector3.zero;
@@ -75,7 +143,15 @@ namespace ShotField.SP01
         {
             if (m_Dragging == null) return;
             world.y = m_SpatialY;
+            NoteMove(world);
             ApplyClampedWorld(world);
+        }
+
+        /// <summary>位移超过 5 mm 才算「拖过」；低于它按手抖处理，仍归为纯点选。</summary>
+        void NoteMove(Vector3 world)
+        {
+            if (m_HasMoved || m_Dragging == null) return;
+            if ((world - m_Dragging.transform.position).sqrMagnitude > 2.5e-5f) m_HasMoved = true;
         }
 
         void ApplyClampedWorld(Vector3 world)
@@ -83,11 +159,19 @@ namespace ShotField.SP01
             if (m_Dragging == null) return;
             if (!m_TableResolved) ResolveTable();
 
+            // 桌面包围盒必须真的有效才夹持。2026-12-13 实测：SP01Static/Tabletop 在本场景是退化盒
+            // （bounds.extents 全 0），min > max 会让 Mathf.Clamp 把物件吸到对角 —— 纯点选一次就把演员
+            // 吸走 0.06 m 并写盘，用户以为只是"点了一下"。退化时按不夹持处理，物件留在原位。
             if (m_Table != null)
             {
                 var b = m_Table.bounds;
-                world.x = Mathf.Clamp(world.x, b.min.x + TableMargin, b.max.x - TableMargin);
-                world.z = Mathf.Clamp(world.z, b.min.z + TableMargin, b.max.z - TableMargin);
+                float minX = b.min.x + TableMargin, maxX = b.max.x - TableMargin;
+                float minZ = b.min.z + TableMargin, maxZ = b.max.z - TableMargin;
+                if (maxX > minX && maxZ > minZ)
+                {
+                    world.x = Mathf.Clamp(world.x, minX, maxX);
+                    world.z = Mathf.Clamp(world.z, minZ, maxZ);
+                }
             }
 
             var parent = m_Dragging.transform.parent;
@@ -121,8 +205,9 @@ namespace ShotField.SP01
         {
             m_TableResolved = true;
             var go = GameObject.Find(TablePath);
-            if (go == null) return;
-            m_Table = go.GetComponent<BoxCollider>();
+            if (go != null && go.activeInHierarchy) { m_Table = go.GetComponent<BoxCollider>(); return; }
+            var deck = GameObject.Find("Stage/ProjectPreview/Deck");
+            if (deck != null) m_Table = deck.GetComponent<BoxCollider>();
         }
     }
 }

@@ -138,9 +138,13 @@ namespace ShotField.SP01
             if (cam == null || Vector3.Distance(cam.transform.position, chest) > 5f) return false;
 
             var dev = UnityEngine.InputSystem.InputSystem.GetDevice<SpatialInputDevice>();
-            if (dev != null)
+            var pointer = dev?.primary;
+            var phase = pointer == null ? UnityEngine.InputSystem.TouchPhase.None : pointer.phase.ReadValue();
+            if (phase == UnityEngine.InputSystem.TouchPhase.Began ||
+                phase == UnityEngine.InputSystem.TouchPhase.Moved ||
+                phase == UnityEngine.InputSystem.TouchPhase.Stationary)
             {
-                var t0 = SpatialInputSupport.GetTargetObject(dev.primary.interactionId.ReadValue());
+                var t0 = SpatialInputSupport.GetTargetObject(pointer.interactionId.ReadValue());
                 if (t0 != null && t0.transform.IsChildOf(_actor)) return true;
             }
             var m = UnityEngine.InputSystem.Mouse.current;

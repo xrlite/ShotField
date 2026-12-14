@@ -40,14 +40,14 @@ namespace ShotField.SP01
 
             sb.AppendLine("## 三、共用与差异");
             sb.AppendLine("- 共用：同一 `SP01_MVP` 场景、同一段表演、同一套轨迹求值器（位置/朝向分开求值）。");
-            sb.AppendLine("- 差异：A 为单点固定机位；B 从 A 的机位出发沿路径推行，全程锁主演。");
+            sb.AppendLine("- 差异：A 从 0s 到 3s 缓慢推近（位移 0.92 m、FOV 50°→38°）；B 从街面推到橱窗前（位移 1.20 m、FOV 46°→38°），全程锁主演。");
             sb.Append("- 物理上只有一台影视相机，A/B 是两套机位数据，切换机位不新增 RenderTexture。");
             sb.AppendLine();
 
             sb.AppendLine();
             sb.AppendLine("## 四、约束");
             sb.Append("- 尺度基准 ").Append(Sp01ShotRig.BaseScale.ToString("F2")).Append("：机位写入 Stage 本地空间，沙盘与 1:1 取景等比一致。").AppendLine();
-            sb.AppendLine("- 设备端动态纹理通道不可用（6.3.0 原生崩溃），监视器为构建期静帧，非实时画面。");
+            sb.AppendLine("- 设备端动态纹理通道不可用（6.3.0 原生崩溃）；监视器卡改为按 10 fps 直接抓拍摄机单帧，拖播放头或切 A/B 即换帧，画面随播放头走。");
             sb.AppendLine("- 表演结束必须 `Restore()`，否则演员布局被表演污染。");
 
             var ca = a != null ? a.revision : 0;

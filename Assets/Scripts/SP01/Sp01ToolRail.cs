@@ -1,25 +1,15 @@
-// 导演工具条：8 个 ACT_ 动作做成看得见、点得中的世界空间按钮，并落实评审 Gate E「工具可收起」。
-// 场景里的 Sp01ActionBoard 只挂了 SpatialAdapterNativeText，按钮是空物体、编辑器下不可见。
-// 这里只重做呈现与命中，动作一律走 Sp01SpatialChannel.HandleActionTap 同一条业务链；
-// 收起态只留右上角一个小把手，视野还给创作世界，不新增任何权威状态。
-
 using TMPro;
 using UnityEngine;
+using ShotField.RuntimeUI;
 
 namespace ShotField.SP01
 {
-    [DisallowMultipleComponent]
     public sealed class Sp01ToolRail : MonoBehaviour
     {
-        [Tooltip("跟随的相机；留空取 Camera.main")]
         public Camera faceCamera;
-        [Tooltip("离相机距离（米）")]
         public float distance = 0.66f;
-        [Tooltip("相对视线中心向下偏移（米）")]
         public float drop = 0.20f;
-        [Tooltip("面板向用户倾斜的角度")]
         public float pitch = 20f;
-
         static readonly string[] k_Ids =
         {
             "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_SAVE",
@@ -27,17 +17,15 @@ namespace ShotField.SP01
         };
         static readonly string[] k_Labels =
         {
-            "开拍", "停", "回看", "保存",
+            "开拍", "停止", "回看", "保存",
             "机位A", "机位B", "改镜头", "撤销", "片场"
         };
-
         const float k_BtnW = 0.150f;
-        const float k_BtnH = 0.062f;
+        const float k_BtnH = 0.048f;
         const float k_GapX = 0.012f;
-        const float k_GapY = 0.010f;
+        const float k_GapY = 0.008f;
         const float k_HandleW = 0.076f;
         const float k_HandleH = 0.038f;
-
         Transform m_Root;
         Transform m_Plate;
         Transform m_Handle;
@@ -46,57 +34,69 @@ namespace ShotField.SP01
         bool m_Built;
         bool m_Visible = true;
         bool m_Collapsed;
-
-        // 按钮的权威布局：UI 只由自己摆放。场景里的摆放存档会把任何 Sp01Piece
-        // 当成道具回写位置，若不钉住，按钮会被旧存档拖散。
         readonly System.Collections.Generic.List<Transform> m_Slots = new System.Collections.Generic.List<Transform>();
         readonly System.Collections.Generic.List<Vector3> m_SlotsPos = new System.Collections.Generic.List<Vector3>();
-
+        internal static string Command(int i) => i==1 ? "ACT_DESK" : k_Ids[i];
+        internal static string Caption(int i) => i==1 ? "工作台" : k_Labels[i];
         public bool Collapsed => m_Collapsed;
-
-        // 近场层两档：常态是视线下方的导演工具条；腕位档更近更小、只留 4 个高频动作，
-        // 相当于把「随身导演工具」压到手腕高度。真机接上手追后换位置即可，业务入口不变。
-
+        /// <summary>整体可见性（剪辑台打开时由它收起来，把整屏让给四张卡）。</summary>
+        public bool Visible => m_Visible;
         public void ToggleWrist() { SetWrist(distance > 0.55f); }
-
         public void SetWrist(bool wrist)
         {
             distance = wrist ? 0.46f : 0.66f;
-            drop = wrist ? 0.19f : 0.20f;
+            drop = wrist ? 0.13f : 0.22f;
             pitch = wrist ? 34f : 20f;
-            for (int i = 0; i < m_Slots.Count; i++)
-            {
-                if (m_Slots[i] == null) continue;
-                m_Slots[i].gameObject.SetActive(!wrist || i < 4);
-            }
+            if (m_Built) SetCollapsed(m_Collapsed);
         }
-
         void Start()
         {
+            gameObject.AddComponent<Sp01WorldTools>();
             Build();
-            // 首屏不摆按钮墙：默认收成一个「工具」把手（施工令 06/12 要求主控面板不长期占据主要视野）。
-            SetCollapsed(true);
+            // 折叠态只剩 7.6cm 把手，用户实测「界面根本看不到」；首屏直接展开，收起仍可点右上角。
+            SetCollapsed(false);
+            if (GetComponent<Sp01GuideCard>() == null) gameObject.AddComponent<Sp01GuideCard>();
             if (GetComponent<Sp01WorkspaceHost>() == null)
                 gameObject.AddComponent<Sp01WorkspaceHost>();
         }
-
+        internal static bool Recording => Sp01Root.Instance && Sp01Root.Instance.Recorder &&
+            Sp01Root.Instance.Recorder.CurrentState == ShotField.RuntimeUI.CameraMotionRecorder.State.Recording;
+        bool _focused, _wasOpen, _onSite;
+        public void PresentOnSite(bool on)
+        {
+            _onSite = on;
+            SetVisible(true);
+            SetCollapsed(m_Collapsed);
+        }
+        Transform _desk;
         void Update()
         {
+            if (_focused != Recording)
+            {
+                _focused = Recording;
+                if (_focused) { _desk = transform.Find("[Sp01Workspace_Root]"); _wasOpen = _desk && _desk.gameObject.activeSelf; }
+                if (_desk && _wasOpen) _desk.gameObject.SetActive(!_focused);
+                SetCollapsed(m_Collapsed);
+            }
+            if (_focused || _onSite) return;
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) ToggleWrist();
         }
-
         void LateUpdate()
         {
             if (!m_Built || !m_Visible) return;
+            if (m_Root.gameObject.activeSelf == Sp01ExportBridge.FilmBusy)
+                m_Root.gameObject.SetActive(!Sp01ExportBridge.FilmBusy);
             var cam = faceCamera != null ? faceCamera : Camera.main;
             if (cam == null) return;
             var t = m_Root;
-            Vector3 want = cam.transform.position
-                         + cam.transform.forward * distance
-                         + Vector3.down * drop;
+            // 用窗口内代理头，否则头站在 2.4m 空间窗口之外时整条工具列会被窗口裁掉。
+            var eye = Sp01UiAnchor.Of(cam);
+            Vector3 want = eye.position
+                         + eye.forward * distance
+                         + Vector3.down * Mathf.Min(drop, distance * .33f);
             t.position = Vector3.Lerp(t.position, want, 0.45f);
-            var userDir = t.position - cam.transform.position;
+            var userDir = t.position - eye.position;
             if (userDir.sqrMagnitude > 0.0001f)
             {
                 var face = Quaternion.LookRotation(userDir.normalized, Vector3.up)
@@ -105,96 +105,93 @@ namespace ShotField.SP01
             }
             for (int i = 0; i < m_Slots.Count; i++)
             {
-                if (m_Slots[i].localPosition != m_SlotsPos[i]) m_Slots[i].localPosition = m_SlotsPos[i];
+                var pos = m_SlotsPos[i]; pos.z = m_Slots[i].localPosition.z; m_Slots[i].localPosition = pos;
             }
         }
-
         public void SetVisible(bool visible)
         {
             m_Visible = visible;
             if (m_Root != null) m_Root.gameObject.SetActive(visible);
         }
-
         public void ToggleCollapsed() { SetCollapsed(!m_Collapsed); }
-
-        /// <summary>收起只留把手，展开恢复两行布局；纯呈现，不动业务状态。</summary>
         public void SetCollapsed(bool collapsed)
         {
             if (!m_Built) return;
+            var key = m_Slots[_focused ? 1 : 0];
+            key.GetComponent<Sp01Piece>().pieceId = _focused ? "ACT_STOP" : "ACT_START";
+            key.GetComponentInChildren<TextMeshPro>(true).text = _focused ? "停止" : "开拍";
+            // 语义色：录制中是 Recording 红，其余时候开拍是全条唯一的金色主操作。
+            var state = key.GetComponent<Sp01ChipState>();
+            if (state != null) state.tint = _focused ? SpatialUiKit.Recording : (Color?)null;
+            m_Plate.gameObject.SetActive(!_focused && !_onSite);
+            if (_focused || _onSite)
+            {
+                for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].gameObject.SetActive(i == (_focused ? 1 : 0));
+                m_SlotsPos[_focused ? 1 : 0] = Vector3.zero;
+                return;
+            }
             m_Collapsed = collapsed;
-            foreach (Transform child in m_Root)
+            bool wrist = distance <= 0.55f;
+            for (int i = 0; i < k_Ids.Length; i++)
             {
-                if (child == m_Plate || child == m_Handle) continue;
-                child.gameObject.SetActive(!collapsed);
+                int slot = i == 7 ? 2 : i;
+                bool show = !wrist || i == 0 || i == 1 || i == 3 || i == 7;
+                m_Slots[i].gameObject.SetActive(!collapsed && show);
+                if (show) m_SlotsPos[i] = wrist
+                    ? new Vector3((slot % 2 - .5f) * (k_BtnW + k_GapX), (.5f - slot / 2) * (k_BtnH + k_GapY), 0)
+                    : new Vector3((i % 3 - 1) * (k_BtnW + k_GapX), (1 - i / 3) * (k_BtnH + k_GapY), 0);
             }
-            if (collapsed)
-            {
-                m_Plate.localScale = new Vector3(k_HandleW + 0.028f, k_HandleH + 0.022f, 1f);
-                m_Plate.localPosition = new Vector3(m_HandlePos.x, m_HandlePos.y, 0.004f);
-            }
-            else
-            {
-                m_Plate.localScale = new Vector3(m_PlateSize.x, m_PlateSize.y, 1f);
-                m_Plate.localPosition = new Vector3(0f, 0f, 0.004f);
-            }
-            var label = m_Handle.GetComponentInChildren<TextMeshPro>();
+            m_HandlePos = wrist ? new Vector2(.18f, .084f) : new Vector2(m_PlateSize.x / 2 + .012f, m_PlateSize.y / 2 + .003f);
+            m_SlotsPos[k_Ids.Length] = new Vector3(m_HandlePos.x, m_HandlePos.y, -.002f);
+            GetComponent<Sp01WorldTools>().Layout(m_Slots,wrist);
+            m_Handle.gameObject.SetActive(true);
+            Sp01RailGfx.Resize(m_Plate, collapsed ? new Vector2(k_HandleW + 0.028f, k_HandleH + 0.022f)
+                                                  : wrist ? new Vector2(.348f, .134f) : m_PlateSize);
+            m_Plate.localPosition = collapsed ? new Vector3(m_HandlePos.x, m_HandlePos.y, 0.010f)
+                                              : new Vector3(0f, 0f, 0.010f);
+            var label = m_Handle.GetComponentInChildren<TextMeshPro>(true);
             if (label != null) label.text = collapsed ? "工具" : "收起";
         }
-
         void Build()
         {
             var cam = faceCamera != null ? faceCamera : Camera.main;
             var go = new GameObject("Sp01ToolRail");
             m_Root = go.transform;
+            if (Application.isMobilePlatform) { m_Root.localScale = Vector3.one * 1.65f; drop = 0.06f; }
             if (cam != null)
             {
                 m_Root.position = cam.transform.position
                                 + cam.transform.forward * distance
-                                + Vector3.down * drop;
+                                + Vector3.down * Mathf.Min(drop, distance * .33f);
                 m_Root.rotation = Quaternion.LookRotation(
                     m_Root.position - cam.transform.position, Vector3.up) * Quaternion.Euler(-pitch, 0f, 0f);
             }
-
             int cols = 3;
             float totalW = cols * k_BtnW + (cols - 1) * k_GapX;
             float totalH = 3f * k_BtnH + 2f * k_GapY;   // 9 键 ÷ 3 列 = 3 行
             m_PlateSize = new Vector2(totalW + 0.036f, totalH + 0.030f);
-
-            m_Plate = Sp01RailGfx.Quad("Plate", m_Root, m_PlateSize,
-                                       new Color(0.075f, 0.082f, 0.095f, 0.86f), -0.004f);
-            m_Plate.localPosition = new Vector3(0f, 0f, 0.004f);
-
+            m_Plate = Sp01RailGfx.Plate("Plate", m_Root, m_PlateSize, SpatialUiKit.Window, 0.010f, SpatialUiKit.CornerWindow);
             for (int i = 0; i < k_Ids.Length; i++)
             {
                 float x = -totalW * 0.5f + k_BtnW * 0.5f + (i % cols) * (k_BtnW + k_GapX);
                 float y = totalH * 0.5f - k_BtnH * 0.5f - (i / cols) * (k_BtnH + k_GapY);
                 MakeButton(k_Ids[i], k_Labels[i], new Vector2(x, y), k_BtnW, k_BtnH, 0f);
             }
-
             m_HandlePos = new Vector2(totalW * 0.5f + 0.030f, totalH * 0.5f + 0.018f);
             m_Handle = MakeButton("ACT_PANEL", "收起", m_HandlePos, k_HandleW, k_HandleH, -0.002f);
-
             m_Built = true;
             m_Root.gameObject.SetActive(m_Visible);
             Debug.Log("[SP01] tool rail built items=" + k_Ids.Length + " handle=1");
         }
-
         Transform MakeButton(string id, string label, Vector2 pos, float w, float h, float z)
         {
-            var btn = new GameObject("Btn_" + id);
-            btn.transform.SetParent(m_Root, false);
-            btn.transform.localPosition = new Vector3(pos.x, pos.y, z);
-            m_Slots.Add(btn.transform);
+            // 开拍是全条唯一的金色主操作；其余一律次操作，颜色不抢。
+            var emphasis = id == "ACT_START" ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary;
+            var t = Sp01RailGfx.Chip(m_Root, "Btn_" + id, new Vector3(pos.x, pos.y, z), new Vector2(w, h),
+                                     label, id, Sp01RailGfx.Role.Control, emphasis);
+            m_Slots.Add(t);
             m_SlotsPos.Add(new Vector3(pos.x, pos.y, z));
-
-            Sp01RailGfx.Quad("Face", btn.transform, new Vector2(w, h),
-                             new Color(0.145f, 0.156f, 0.175f, 0.95f), 0f);
-            Sp01RailGfx.Label(btn.transform, label, w, h);
-
-            var box = btn.AddComponent<BoxCollider>();
-            box.size = new Vector3(w, h, 0.012f);
-            var piece = btn.AddComponent<Sp01Piece>(); piece.pieceId = id;
-            return btn.transform;
+            return t;
         }
     }
 }

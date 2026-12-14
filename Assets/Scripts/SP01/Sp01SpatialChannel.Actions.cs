@@ -55,8 +55,8 @@ namespace ShotField.SP01
             switch (pieceId)
             {
                 case "ACT_START":
-                    // 主体丢失时不能开录：录下来的只会是空场，导演却以为拍到了。
-                    if (dir != null && dir.SubjectLost) { FeedbackText = "开始：主体已丢失，先把演员放回场景"; break; }
+                    // 主体丢失时不能开录：示例场景下拍空场要拦；空白自由场景允许只拍景物或空镜。
+                    if (Sp01Projects.Example && dir != null && dir.SubjectLost) { FeedbackText = "开始：主体已丢失，先把演员放回场景"; break; }
                     FeedbackText = root != null && root.StartTake() ? "开始：录制中" : "开始：失败";
                     break;
                 case "ACT_STOP":
@@ -150,6 +150,24 @@ namespace ShotField.SP01
                     ctxClose.Close();
                     FeedbackText = "对象：已关闭";
                     break;
+                // 镜头级可见性：把选中对象标成「不进这个镜头」。只改正式摄影机的渲染归属，
+                // 观察相机照常可见、碰撞与导航一律不动（Physical 可见性不变）。
+                case "ACT_SHOT_HIDE":
+                    var cutHide = FindAnyObjectByType<Sp01Cutaway>();
+                    var ctxHide = FindAnyObjectByType<Sp01ObjectContext>();
+                    var tgt = ctxHide != null ? ctxHide.Bound : null;
+                    if (cutHide == null || tgt == null) { FeedbackText = "镜头：未选中对象"; break; }
+                    var hideGo = tgt.gameObject;
+                    var next = new System.Collections.Generic.List<GameObject>(cutHide.shotHiddenObjects);
+                    bool wasHidden = next.Contains(hideGo);
+                    if (wasHidden) next.Remove(hideGo); else next.Add(hideGo);
+                    cutHide.SetShotHiddenObjects(next);
+                    var bridge = FindAnyObjectByType<Sp01ExportBridge>();
+                    if (bridge != null) cutHide.ApplyShotMask(bridge.FilmCamera);
+                    FeedbackText = wasHidden
+                        ? "镜头：" + hideGo.name + " 恢复进镜头"
+                        : "镜头：" + hideGo.name + " 不进这个镜头";
+                    break;
                 // 上下文属性区：灯只改灯，机位只改视场，都不碰项目权威状态。
                 case "ACT_LIGHT_TOGGLE":
                     var lamp = BoundLight();
@@ -160,8 +178,20 @@ namespace ShotField.SP01
                 case "ACT_LIGHT_BRIGHT":
                     var dim = BoundLight();
                     if (dim == null) { FeedbackText = "灯：未选中灯具"; break; }
+                    RememberBase(dim);
                     dim.intensity = dim.intensity >= 6f ? 0.8f : dim.intensity + 0.8f;
                     FeedbackText = "亮度：" + dim.name + " " + dim.intensity.ToString("F2");
+                    break;
+                // 精确复位：回到第一次被调光前的强度（不是步进回绕），面板上有一枚「亮度复位」。
+                case "ACT_LIGHT_RESET":
+                    var rl = BoundLight();
+                    if (rl == null) { FeedbackText = "灯：未选中灯具"; break; }
+                    if (s_LightBase.TryGetValue(rl, out float baseI))
+                    {
+                        rl.intensity = baseI;
+                        FeedbackText = "亮度：复位 " + rl.name + " " + baseI.ToString("F2");
+                    }
+                    else { RememberBase(rl); FeedbackText = "亮度：未改动，已是 " + rl.intensity.ToString("F2"); }
                     break;
                 case "ACT_FOV_CYCLE":
                     var camRig = FindAnyObjectByType<Sp01ShotRig>();
@@ -174,6 +204,15 @@ namespace ShotField.SP01
                     FeedbackText = Sp01CommandMap.Route(pieceId);
                     break;
             }
+            Sp01GuideCard.NotifyCommand(pieceId);
+        }
+        static readonly System.Collections.Generic.Dictionary<Light, float> s_LightBase =
+            new System.Collections.Generic.Dictionary<Light, float>();
+
+        static void RememberBase(Light l)
+        {
+            if (l == null || s_LightBase.ContainsKey(l)) return;
+            s_LightBase[l] = l.intensity;
         }
         Light BoundLight()
         {

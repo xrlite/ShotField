@@ -70,13 +70,18 @@ namespace ShotField.SP01
             }
 
             Instance = this;
+            Sp01Projects.Bind();
             Resolve();
             Debug.Log("[SP01ROOT] " + Status);
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Sp01Projects.Unbind();
+                Instance = null;
+            }
         }
 
         void Resolve()
@@ -139,7 +144,9 @@ namespace ShotField.SP01
             m_ObserverCamera = GameObject.Find("MainCamera")?.GetComponent<UnityEngine.Camera>();
             if (camPiece != null) Debug.Log($"[SP01] select id={camPiece.pieceId} via=spatial");
             if (m_FilmCamera == null || m_ObserverCamera == null) { Debug.LogError("[SP01ROOT] StartTake 失败：三路相机绑定凑不齐。"); return false; }
-            m_Actor = Sp01EntityRegistry.FindLeadActor(Stage);
+            var performance = GetComponent<Sp01Performance>();
+            m_Actor = performance && performance.lead && performance.lead.gameObject.activeInHierarchy
+                ? performance.lead : Sp01EntityRegistry.FindLeadActor(Stage);
 
             m_Recorder = GetComponent<CameraMotionRecorder>() ?? gameObject.AddComponent<CameraMotionRecorder>();
             m_Recorder.poseSource = m_FilmCamera.transform;
@@ -149,7 +156,11 @@ namespace ShotField.SP01
             m_Recorder.StartRecording(Time.time);
 
             m_ActiveShot = m_Library.CreateShot(SceneCaptureMode.Empty, "SP01 StartTake");
-            m_ActiveShot.cameraId = rig != null ? (rig.ActiveCamera == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA) : camPiece?.pieceId;
+            // 镜头要记下「是哪台相机拍的」：拖出来的相机实体用它的 pieceId，不再一律记成 A/B。
+            var camItem = m_FilmCamera != null ? m_FilmCamera.GetComponent<Sp01CameraItem>() : null;
+            string camPieceId = camItem != null ? camItem.GetComponent<Sp01Piece>()?.pieceId : null;
+            m_ActiveShot.cameraId = !string.IsNullOrEmpty(camPieceId) ? camPieceId
+                : (rig != null ? (rig.ActiveCamera == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA) : camPiece?.pieceId);
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
             m_ActiveTake = new ActorTake { takeId = "SP01_E3", actorId = m_Actor != null ? m_Actor.name : "Cast_Red_Protagonist" };
             if (m_Actor != null) m_ActiveTake.AddKeyframe(0f, m_Actor.position, m_Actor.rotation, "take_start");

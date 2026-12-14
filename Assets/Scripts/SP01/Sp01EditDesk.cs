@@ -1,0 +1,261 @@
+// 剪辑台：按概念图重做的四张卡——素材 / 预览 / 时间轴 / 检查器。
+//
+// 为什么重做：旧的四张 Canvas 卡（drawer/monitor/timeline/inspector）全部关闭、点不到，
+// 用户看得到的只有工具条与素材库；概念图要的是「四张卡一起看」的剪辑台。
+//
+// 口径：
+//   · 全部用 Sp01RailGfx 的世界空间图元（与素材库同一套视觉语言），不用 Canvas。
+//   · 只显示真实数据：镜头/机位/时长来自 Sp01Session 与 Sp01ShotRig，实体数来自注册表；
+//     没有的东西（音频波形、光圈/ISO 驱动画面）如实写「未接入」，不画假波形。
+//   · 预览按需渲染：打开、跳转、播放时才渲，播放时 10Hz，绝不每帧渲整场景。
+//   · 卡片整体放在 UI 层（5），拍摄机取景时排除这一层，预览里不会拍到剪辑台自己。
+//   · 版式与四张卡的构建在 Sp01EditDesk.Build.cs。
+
+using TMPro;
+using UnityEngine;
+using ShotField.RuntimeUI;
+
+namespace ShotField.SP01
+{
+    [DisallowMultipleComponent]
+    public sealed partial class Sp01EditDesk : MonoBehaviour
+    {
+        [Tooltip("离眼睛的距离（米）。1.15 m：四张卡 56.6°×36.6°，落在 PICO 规范的 ±33.5°/±20° 内")]
+        public float distance = 1.15f;
+        [Tooltip("相对视线的下沉量（米）。打开时工具条会收起来，四张卡占满整屏，所以基本居中")]
+        public float drop = -0.02f;
+        [Tooltip("面板俯仰（度）")]
+        public float pitch = 12f;
+
+        const int kUiLayer = 5;
+
+        Transform m_Root, m_Content, m_Preview, m_Playhead, m_Fill, m_ClipQuad;
+        TextMeshPro m_Title, m_Time, m_State, m_Cam, m_Fov, m_Focal, m_Dur, m_ClipName, m_SceneTxt, m_AssetTxt;
+        readonly TextMeshPro[] m_Ruler = new TextMeshPro[5];
+        readonly Transform[] m_KeyQuad = new Transform[4];
+        readonly Transform[] m_StripQuad = new Transform[6];
+        readonly Transform[] m_TabBody = new Transform[4];
+        readonly Transform[] m_TabChip = new Transform[4];
+        Texture2D m_PreviewTex;
+        Sp01ShotRig m_Rig;
+        bool m_Built, m_Open;
+        int m_Tab;
+        float m_NextPreview;
+
+        public bool IsOpen => m_Open;
+        public string LastNote { get; private set; } = "剪辑台：未打开";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Spawn()
+        {
+            if (FindAnyObjectByType<Sp01EditDesk>() != null) return;
+            // 视觉参考（PICO Vibe Lab 分享会的视频编辑界面）是中性浅色材质 + 深石墨字，
+            // 镜场保留暖米白品牌底；这里把令牌切到亮色主题，SP01 全部界面统一取同一套。
+            SpatialUiKit.ApplyMode(false);
+            new GameObject("[Sp01EditDesk]").AddComponent<Sp01EditDesk>();
+        }
+
+        void Update()
+        {
+            if (!m_Built) Build();
+            if (m_Root == null) return;
+            if (m_Root.gameObject.activeSelf != m_Open) m_Root.gameObject.SetActive(m_Open);
+            if (!m_Open) return;
+            Follow();
+            Tick();
+        }
+
+        void Follow()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            var eye = Sp01UiAnchor.Of(cam);
+            Vector3 want = eye.position + eye.forward * distance + Vector3.down * drop;
+            m_Root.position = Vector3.Lerp(m_Root.position, want, 0.45f);
+            var dir = m_Root.position - eye.position;
+            if (dir.sqrMagnitude < 0.0001f) return;
+            m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
+                Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(-pitch, 0f, 0f), 0.35f);
+        }
+
+        /// <summary>开/关剪辑台。打开时收起工具条把整屏让给四张卡，并重抓关键帧与胶片条。</summary>
+        public string Toggle()
+        {
+            m_Open = !m_Open;
+            LastNote = m_Open ? "剪辑台：已打开" : "剪辑台：已收起";
+            SyncRail();
+            if (m_Open && m_Built) Refresh();
+            return LastNote;
+        }
+
+        void SyncRail()
+        {
+            var rail = FindAnyObjectByType<Sp01ToolRail>();
+            if (rail != null) rail.SetVisible(!m_Open);
+        }
+
+        public string Handle(string commandId)
+        {
+            if (commandId == "ACT_DESK_CLOSE") { m_Open = false; SyncRail(); LastNote = "剪辑台：已收起"; return LastNote; }
+            if (commandId.StartsWith("ACT_DESK_TAB_"))
+            {
+                int i;
+                if (!int.TryParse(commandId.Substring(13), out i) || i < 0 || i >= m_TabBody.Length) return "剪辑台：页签无效";
+                m_Tab = i;
+                for (int k = 0; k < m_TabBody.Length; k++)
+                {
+                    if (m_TabBody[k] != null) m_TabBody[k].gameObject.SetActive(k == i);
+                    var st = m_TabChip[k] != null ? m_TabChip[k].GetComponent<Sp01ChipState>() : null;
+                    if (st != null) st.selected = k == i;
+                }
+                return "剪辑台：素材页签 " + i;
+            }
+            float dur = Mathf.Max(0.1f, Sp01Session.Duration);
+            // 检查器可调：视角与时长。视角走导演链（压撤销栈 + 判主体出画），时长只重建 B 轨。
+            if (commandId == "ACT_DESK_FOV_DEC" || commandId == "ACT_DESK_FOV_INC")
+            {
+                var dir = FindAnyObjectByType<Sp01TakeDirector>();
+                if (dir == null) return "剪辑台：没有导演链";
+                if (!dir.NudgeActive(commandId == "ACT_DESK_FOV_INC" ? 2f : -2f)) return "剪辑台：改视角失败";
+                Refresh();
+                return "剪辑台：视角 · " + dir.LastVerdict;
+            }
+            if (commandId == "ACT_DESK_DUR_DEC" || commandId == "ACT_DESK_DUR_INC")
+            {
+                if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                if (m_Rig == null) return "剪辑台：没有机位";
+                float next = Mathf.Clamp(m_Rig.bDuration + (commandId == "ACT_DESK_DUR_INC" ? 0.5f : -0.5f), 0.5f, 30f);
+                if (Mathf.Approximately(next, m_Rig.bDuration)) return "剪辑台：时长已到边界";
+                m_Rig.bDuration = next;
+                m_Rig.RebuildBOnly();
+                Refresh();
+                return "剪辑台：时长 " + next.ToString("F1") + "s";
+            }
+            if (commandId == "ACT_DESK_START") { Sp01Session.Playhead = 0f; Sp01Session.Playing = false; Seek(); return "剪辑台：回到起点"; }
+            if (commandId == "ACT_DESK_END") { Sp01Session.Playhead = dur; Sp01Session.Playing = false; Seek(); return "剪辑台：跳到终点"; }
+            if (commandId == "ACT_DESK_PLAY")
+            {
+                if (Sp01Session.Playhead >= dur) Sp01Session.Playhead = 0f;
+                Sp01Session.Playing = !Sp01Session.Playing;
+                return Sp01Session.Playing ? "剪辑台：播放" : "剪辑台：暂停";
+            }
+            return "剪辑台：未知命令";
+        }
+
+        void Seek()
+        {
+            if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+            if (m_Rig == null) return;
+            m_Rig.PlayTo(Sp01Session.Playhead / Mathf.Max(0.1f, Sp01Session.Duration));
+            m_NextPreview = 0f;
+        }
+
+        void Tick()
+        {
+            if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+            Sp01Session.SyncFromRig(m_Rig);
+            float dur = Mathf.Max(0.1f, Sp01Session.Duration);
+            if (Sp01Session.Playing)
+            {
+                Sp01Session.Tick(Time.deltaTime);
+                if (m_Rig != null) m_Rig.PlayTo(Sp01Session.Playhead / dur);
+            }
+            float k = Mathf.Clamp01(Sp01Session.Playhead / dur);
+            if (m_Playhead != null) m_Playhead.localPosition = new Vector3(kLaneX0 + k * kLaneW, -0.190f, -0.003f);
+            if (m_Fill != null)
+            {
+                m_Fill.localScale = new Vector3(Mathf.Max(0.002f, kFillW * k), kFillH, 1f);
+                m_Fill.localPosition = new Vector3(kFillX0 + kFillW * k * 0.5f, kFillY, -0.002f);
+            }
+            float fov = m_Rig != null && m_Rig.filmCamera != null ? m_Rig.filmCamera.fieldOfView : 52f;
+            if (m_Title != null) m_Title.text = Sp01Session.Shot;
+            if (m_ClipName != null) m_ClipName.text = Sp01Session.Shot;
+            if (m_Time != null) m_Time.text = Sp01Session.Timecode() + " / " + dur.ToString("F1") + "s";
+            if (m_State != null) m_State.text = Sp01Session.Playing ? "播放中" : "已暂停";
+            if (m_Cam != null) m_Cam.text = Sp01Session.Cam;
+            if (m_Fov != null) m_Fov.text = fov.ToString("F1") + "°";
+            if (m_Focal != null) m_Focal.text = (18f / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad)).ToString("F0") + "mm";
+            if (m_Dur != null) m_Dur.text = dur.ToString("F1") + "s";
+            for (int i = 0; i < m_Ruler.Length; i++)
+                if (m_Ruler[i] != null) m_Ruler[i].text = (dur * i / (m_Ruler.Length - 1f)).ToString("F1") + "s";
+            if (m_SceneTxt != null) m_SceneTxt.text = SceneText();
+            if (m_AssetTxt != null) m_AssetTxt.text = AssetText();
+            if (Time.time >= m_NextPreview)
+            {
+                m_NextPreview = Time.time + (Sp01Session.Playing ? 0.1f : 0.6f);
+                RenderPreview();
+            }
+        }
+
+        void RenderPreview()
+        {
+            if (m_Rig == null || m_Rig.filmCamera == null || m_Preview == null) return;
+            // 动态纹理（把 RenderTexture 直接贴到材质）在设备端已实证崩溃（见 Sp01MonitorFeed 注释），
+            // 所以这里抓成静态 Texture2D 再贴，播放时 10Hz、平时按需。
+            if (m_PreviewTex == null) m_PreviewTex = new Texture2D(640, 360, TextureFormat.RGBA32, false);
+            if (!SnapInto(m_PreviewTex)) return;
+            Apply(m_Preview, m_PreviewTex);
+        }
+
+        Texture2D Grab(string camId, float u, int w, int h)
+        {
+            if (m_Rig == null) return null;
+            var traj = m_Rig.TrajectoryOf(camId);
+            if (traj == null || traj.Count == 0) return null;
+            string active = m_Rig.ActiveCamera; float back = m_Rig.Playhead;
+            m_Rig.EvaluateAt(traj, u * traj.totalDuration, out var pos, out var rot, out var fov);
+            m_Rig.ApplyPlacement(pos, rot, fov);
+            var tex = Snap(w, h);
+            m_Rig.Cut(active, back);
+            return tex;
+        }
+
+        Texture2D Snap(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            return SnapInto(tex) ? tex : null;
+        }
+
+        /// <summary>把拍摄机当前画面抓进一张已有纹理（不新开纹理，避免播放时反复分配）。</summary>
+        bool SnapInto(Texture2D tex)
+        {
+            var cam = m_Rig != null ? m_Rig.filmCamera : null;
+            if (cam == null || tex == null) return false;
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 16);
+            var prev = cam.targetTexture; bool was = cam.enabled; int mask = cam.cullingMask;
+            cam.targetTexture = rt; cam.cullingMask = mask & ~(1 << kUiLayer);
+            cam.enabled = true; cam.Render();
+            cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
+            var before = RenderTexture.active;
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
+            tex.Apply(false);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(rt);
+            return true;
+        }
+
+        /// <summary>打开时重抓关键帧与胶片条（真实渲染，不留旧图）。</summary>
+        void Refresh()
+        {
+            if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+            for (int i = 0; i < 4; i++) Apply(m_KeyQuad[i], Grab(i < 2 ? "A" : "B", i % 2 == 0 ? 0f : 1f, 320, 180));
+            string cam = m_Rig != null ? m_Rig.ActiveCamera : "A";
+            for (int i = 0; i < 6; i++) Apply(m_StripQuad[i], Grab(cam, i / 5f, 320, 180));
+            Apply(m_ClipQuad, Grab(cam, 0f, 320, 180));
+            m_NextPreview = 0f;
+        }
+
+        static void Apply(Transform quad, Texture tex)
+        {
+            var mr = quad != null ? quad.GetComponent<MeshRenderer>() : null;
+            var m = mr != null ? mr.sharedMaterial : null;
+            if (m == null || tex == null) return;
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            // 槽位初始是深色空槽，贴上真实画面后必须把底色换回白，否则贴图会被乘暗。
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+        }
+    }
+}

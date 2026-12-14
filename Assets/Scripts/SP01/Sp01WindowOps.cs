@@ -77,7 +77,9 @@ namespace ShotField.SP01
         {
             if (_host == null || _host.Monitor == null) return;
             var root = _host.Monitor.ContentRoot;
-            float w = Mathf.Max(320f, size.x - 44f), h = Mathf.Max(200f, size.y - 128f);
+            // 16:9 锁定：高度由宽度反算，像素尺寸再变也不拉画面、不压字（旧版 h=size.y-128 会随卡片高度跑偏）。
+            float w = Mathf.Max(320f, size.x - 44f);
+            float h = w * 9f / 16f;
             if (root.Find("MonitorDeck") is RectTransform deck) { deck.anchoredPosition = new Vector2(0f, 22f); deck.localScale = new Vector3(w / 716f, h / 426f, 1f); }
             if (root.Find("Still") is RectTransform still) { still.anchoredPosition = new Vector2(0f, 22f); still.sizeDelta = new Vector2(w, h); }
             float barY = -(size.y - 80f) * 0.5f + 19f;
@@ -159,9 +161,10 @@ namespace ShotField.SP01
             var card = _host != null ? _host.Monitor : null;
             if (card == null) return false;
             _expanded = !_expanded;
-            Vector2 next = _expanded ? new Vector2(960f, 590f) : new Vector2(760f, 470f);
+            // 两档都锁 16:9：16:9 监视器画面按宽度换高度，缩放后不出现拉长/压扁。
+            Vector2 next = _expanded ? new Vector2(960f, 540f) : new Vector2(800f, 450f);
             card.SetSize(next);
-            LastNote = $"主动改尺寸：{(int)next.x}x{(int)next.y}，内容重排";
+            LastNote = $"主动改尺寸：{(int)next.x}x{(int)next.y}（16:9），内容重排";
             return true;
         }
 

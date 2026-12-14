@@ -89,5 +89,20 @@ namespace ShotField.SP01
             Debug.Log($"[SP01RIG] nudge B dolly={dolly:F3} rise={rise:F3} fovTo={bFovTo:F1} bTo={bTo.ToString("F3")} ok={ok}");
             return ok;
         }
+
+        /// <summary>
+        /// 只改 A 的视场（起点与终点一起收/放），B 完全不动。
+        /// 剪辑台检查器要的是「当前机位的视角加减」：A 是全景固定机位，推拉会把它变成推轨，
+        /// 所以这里只给视场，不动位置。
+        /// </summary>
+        public bool NudgeA(float dFov)
+        {
+            aFov = Mathf.Clamp(aFov + dFov, 12f, 90f);
+            aFovTo = Mathf.Clamp(aFovTo + dFov, 12f, 90f);
+            TrajectoryA = BuildA();
+            bool ok = Cut("A", 0f);
+            Debug.Log($"[SP01RIG] nudge A fov={aFov:F1} fovTo={aFovTo:F1} ok={ok}");
+            return ok;
+        }
     }
 }

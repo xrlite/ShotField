@@ -77,6 +77,8 @@ namespace ShotField.SP01
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0f, 0f, w, h), 0, 0);
                 tex.Apply(false);
+                // 参考帧也是给人看、给模型看的：读回值是线性域，不编码会整体偏暗。
+                PrevisCameraRender.EncodeLinearToSrgb(tex);
                 return tex.EncodeToPNG();
             }
             finally
@@ -88,7 +90,7 @@ namespace ShotField.SP01
             }
         }
 
-        /// <summary>沿某一机位的轨迹等间隔抓一组白模帧，抓完把相机放回原机位。</summary>
+        /// <summary>沿某一机位的轨迹等间隔抓一组白模帧，抓完把相机与演员都放回原位。</summary>
         public List<byte[]> CollectClayFrames(string cam)
         {
             var frames = new List<byte[]>();
@@ -96,17 +98,25 @@ namespace ShotField.SP01
             string restore = rig.ActiveCamera;
             float dur = cam == "B" ? rig.bDuration : 0f;
             int n = Mathf.Clamp(clayFrameCount, 1, 120);
+            // 白模帧是给外部生成用的参考：人物必须跟着走，否则参考里只有镜头在动。
+            var cast = perf != null && perf.lead != null ? perf.lead.parent : null;
+            var saved = CaptureCast(cast);
             try
             {
                 for (int i = 0; i < n; i++)
                 {
                     float u = n == 1 ? 0f : (float)i / (n - 1);
                     if (!rig.Cut(cam, dur * u)) continue;
+                    if (perf != null) perf.ApplyAt(u);
                     var png = GrabClayFrame();
                     if (png != null) frames.Add(png);
                 }
             }
-            finally { rig.Cut(restore, restore == "B" ? rig.bDuration : 0f); }
+            finally
+            {
+                RestoreCast(cast, saved);
+                rig.Cut(restore, restore == "B" ? rig.bDuration : 0f);
+            }
             return frames;
         }
 

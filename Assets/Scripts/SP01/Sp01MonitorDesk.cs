@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01MonitorDesk : MonoBehaviour
+    public sealed partial class Sp01MonitorDesk : MonoBehaviour
     {
         public enum Deck { Live, Quad, Take }
 

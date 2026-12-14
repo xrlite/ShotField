@@ -2,11 +2,10 @@
 // 不做常驻标签（世界是界面），标签只在被选中时出现，且落在对象上方不压住它。
 // 为什么动作只有三个：吸附在对象上的工具要能一眼读完，复杂编辑仍然回到专业工作台。
 // 边界：只看不写权威项目状态；三个动作全部走 Sp01SpatialChannel.HandleActionTap 同一条业务链。
-
 using TMPro;
 using UnityEngine;
 using UnityEngine.XR;
-
+using ShotField.RuntimeUI;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
@@ -15,23 +14,20 @@ namespace ShotField.SP01
         public Sp01Piece Bound { get; private set; }
         public bool Visible { get; private set; }
         public string LastNote { get; private set; } = "idle";
-
         const float kBtnW = 0.075f, kBtnH = 0.032f, kGap = 0.006f;
-
-        // 三类对象三套动作：摄影机给取景，表演者给微调，景物给显隐；换对象只换文案与 pieceId。
+        // 三类对象三套动作：摄影机给取景，表演者给走位端点，景物给显隐；换对象只换文案与 pieceId。
         static readonly string[][] k_SlotIds =
         {
-            new[] { "ACT_CUTA", "ACT_CUTB", "ACT_CTX_CLOSE" },
-            new[] { "ACT_NUDGE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" },
-            new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" }
+            new[] { "ACT_CUTA", "ACT_CUTB", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE" },
+            new[] { "ACT_CAST_PATH_FROM", "ACT_CAST_PATH_TO", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE" },
+            new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE" }
         };
         static readonly string[][] k_SlotText =
         {
-            new[] { "取景A", "取景B", "关闭" },
-            new[] { "微调", "复位", "关闭" },
-            new[] { "只看它", "都显示", "关闭" }
+            new[] { "取景A", "取景B", "不进镜头", "关闭" },
+            new[] { "设为起点", "设为终点", "不进镜头", "关闭" },
+            new[] { "只看它", "都显示", "不进镜头", "关闭" }
         };
-
         Sp01PointerInput m_Pointer;
         Transform m_Root;
         Transform m_Head;
@@ -41,10 +37,8 @@ namespace ShotField.SP01
         Transform m_Link;
         bool m_HandHeld;
         bool m_CycleHeld;
-
         // 自己兜底建一次：这个组件是运行时挂上去的，不能指望调用方一定记得调 Build。
         void Awake() { if (m_Root == null) Build(null, null); }
-
         public void Build(Transform parent, Transform head)
         {
             if (m_Root != null) return;
@@ -52,19 +46,17 @@ namespace ShotField.SP01
             var root = new GameObject("[Sp01ObjectContext]");
             if (parent != null) root.transform.SetParent(parent, false);
             m_Root = root.transform;
-
             // 纵向四行：对象名 + 三个动作。横排在这个尺度下按钮会被板边裁掉，纵排每行都能落进板内。
-            float w = 0.300f;
-            float rowH = 0.034f;
+            // 尺寸按「贴脸 0.85 m」定：卡片离眼睛的距离由 LateUpdate 固定，不随沙盘尺度缩放。
+            float w = 0.280f;
+            float rowH = 0.036f;
             float gap = 0.007f;
-            float h = rowH * 4f + gap * 3f + 0.018f;
-            Sp01RailGfx.Quad("Plate", m_Root, new Vector2(w, h),
-                new Color(0.055f, 0.060f, 0.068f, 0.94f), 0.002f);
-
+            float h = rowH * 5f + gap * 4f + 0.018f;
+            Sp01RailGfx.Plate("Plate", m_Root, new Vector2(w, h), SpatialUiKit.Window, 0.002f, SpatialUiKit.CornerCard);
             float yTop = h * 0.5f - 0.009f - rowH * 0.5f;
-            m_Btns = new Sp01Piece[3];
-            m_Txt = new TextMeshPro[3];
-            for (int i = 0; i < 4; i++)
+            m_Btns = new Sp01Piece[4];
+            m_Txt = new TextMeshPro[4];
+            for (int i = 0; i < 5; i++)
             {
                 float y = yTop - i * (rowH + gap);
                 if (i == 0)
@@ -72,36 +64,21 @@ namespace ShotField.SP01
                     var titleGo = new GameObject("Title");
                     titleGo.transform.SetParent(m_Root, false);
                     titleGo.transform.localPosition = new Vector3(0f, y, -0.003f);
-                    Sp01RailGfx.Label(titleGo.transform, "", w - 0.024f, 0.085f, 10f);
+                    Sp01RailGfx.Label(titleGo.transform, "", w - 0.024f, 0.100f, 15f, SpatialUiKit.TextSecondary);
                     m_Title = titleGo.GetComponentInChildren<TextMeshPro>();
-                    if (m_Title != null)
-                    {
-                        m_Title.font = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
-                        m_Title.color = new Color(0.788f, 0.663f, 0.380f, 1f);
-                    }
                 }
                 else
                 {
                     int idx = i - 1;
-                    var btn = Sp01RailGfx.Quad("Btn_" + idx, m_Root,
-                        new Vector2(w - 0.018f, rowH), new Color(0.110f, 0.120f, 0.135f, 1f), 0.001f);
-                    btn.localPosition = new Vector3(0f, y, 0f);
-                    var col = btn.gameObject.AddComponent<BoxCollider>();
-                    col.size = new Vector3(1f, 1f, 0.02f / Mathf.Max(1e-4f, rowH));
-                    var piece = btn.gameObject.AddComponent<Sp01Piece>();
-                    piece.pieceId = k_SlotIds[2][idx];
-                    m_Btns[idx] = piece;
-                    // 挂板根不挂按钮：按钮是 Quad，Label 会按父级缩放反除一次，字就没了。
-                    var holder = new GameObject("Txt");
-                    holder.transform.SetParent(m_Root, false);
-                    holder.transform.localPosition = new Vector3(0f, y, -0.002f);
-                    Sp01RailGfx.Label(holder.transform, k_SlotText[2][idx], w - 0.018f, 0.085f, 10f);
-                    m_Txt[idx] = holder.GetComponentInChildren<TextMeshPro>();
+                    var btn = Sp01RailGfx.Chip(m_Root, "Btn_" + idx, new Vector3(0f, y, 0f),
+                        new Vector2(w - 0.018f, rowH), k_SlotText[2][idx], k_SlotIds[2][idx],
+                        Sp01RailGfx.Role.Caption);
+                    m_Btns[idx] = btn.GetComponent<Sp01Piece>();
+                    m_Txt[idx] = btn.GetComponentInChildren<TextMeshPro>(true);
                 }
             }
             root.SetActive(false);
         }
-
         public void Show(Sp01Piece piece)
         {
             if (m_Root == null) return;
@@ -109,7 +86,6 @@ namespace ShotField.SP01
             Visible = piece != null;
             m_Root.gameObject.SetActive(Visible);
             if (piece == null) { LastNote = "ctx:none"; return; }
-
             int kind = KindOf(piece);
             if (m_Title != null) m_Title.text = k_KindName[kind] + " · " + DisplayName(piece);
             if (m_Btns != null)
@@ -122,21 +98,24 @@ namespace ShotField.SP01
             }
             LastNote = "ctx:" + k_KindName[kind] + "/" + piece.pieceId;
         }
-
         static readonly string[] k_KindName = { "摄影机", "表演者", "景物" };
-        // 0 摄影机 / 1 表演者 / 2 景物。只按名字与 pieceId 判定，不碰任何项目状态。
+        // 0 摄影机 / 1 表演者 / 2 景物。只按名字、pieceId 与语义标记判定，不碰任何项目状态。
         static int KindOf(Sp01Piece p)
         {
             var id = p.pieceId ?? "";
             var n = p.gameObject.name;
             if (id.StartsWith("CAM") || n.Contains("Cam") || n.Contains("camera")) return 0;
+            // 演员优先按语义标记判：写实演员叫 LinMo / Zhou / SanitationWorker，名字里没有 actor / Cast，
+            // 2026-12-13 实测它们全落进「景物」，拿不到走位工具。
+            var marker = p.GetComponent<ShotField.Core.SemanticMarker>();
+            if (marker != null &&
+                (marker.kind == ShotField.Core.SemanticMarker.Kind.ActorPrimary ||
+                 marker.kind == ShotField.Core.SemanticMarker.Kind.ActorSecondary)) return 1;
             if (n.Contains("actor") || n.Contains("Actor") || n.Contains("figure")
                 || n.Contains("Cast") || n.Contains("Character")) return 1;
             return 2;
         }
-
         public void Close() { Show(null); }
-
         /// <summary>巡回选中：没有手追时用键位/手柄逐个体检对象，选中即出上下文工具。</summary>
         public void Cycle()
         {
@@ -152,15 +131,16 @@ namespace ShotField.SP01
                 return;
             }
         }
-
         static string DisplayName(Sp01Piece p)
         {
             var n = p.gameObject.name;
             return string.IsNullOrEmpty(p.pieceId) ? n : p.pieceId;
         }
-
         void Update()
         {
+            if (Sp01ToolRail.Recording) { if (m_Root) m_Root.gameObject.SetActive(false); return; }
+            if (Visible && !Bound) Show(null);
+            if (Visible && m_Root && !m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(true);
             // 手柄 primaryButton 换腕位档，无手追踪时这就是「手柄替代入口」（施工令 05A）。
             var rail = GetComponent<Sp01ToolRail>();
             bool down = false;
@@ -175,21 +155,26 @@ namespace ShotField.SP01
             m_CycleHeld = cycle;
             var pointer = m_Pointer != null ? m_Pointer : (m_Pointer = FindAnyObjectByType<Sp01PointerInput>());
             var cur = pointer != null ? pointer.Current : null;
-            if (cur != null && cur != Bound) Show(cur);
+            if (cur != null && cur != Bound && cur.pieceId?.StartsWith("ACT_") != true) Show(cur);
         }
         void LateUpdate()
         {
             if (!Visible || m_Root == null || Bound == null) return;
             var cam = m_Head != null ? m_Head : (Camera.main != null ? Camera.main.transform : null);
             if (cam == null) return;
-            // 贴在对象头顶，气泡下缘离物体顶留 3cm：指得清归属，又不压住对象本身。
-            var anchor = Bound.transform.position + Vector3.up * (Lift(Bound) + 0.26f);
-            var back = cam.position - anchor;
-            if (back.sqrMagnitude < 1e-5f) return;
-            m_Root.position = Vector3.Lerp(m_Root.position, anchor, 0.35f);
+            // 锚点仍在对象头顶，但卡片放在离眼睛固定的距离上。
+            // 2026-12-13 实测：卡片按世界尺寸贴在沙盘演员（0.18 m 高）头上时，字只有约 0.28°，
+            // 远低于 0.92° 的可读下限，整张卡在暗场景里根本读不出来。贴脸固定距离后字号回到 1.0°。
+            var anchor = Bound.transform.position + Vector3.up * (Lift(Bound) + 0.06f);
+            var dir = anchor - cam.position;
+            if (dir.sqrMagnitude < 1e-5f) return;
+            // 卡片中心比锚点再抬高半个卡高，下缘正好落在对象头顶，不压住对象本身。
+            var want = cam.position + dir.normalized * 0.85f + Vector3.up * 0.11f;
+            m_Root.position = Vector3.Lerp(m_Root.position, want, 0.35f);
+            // 图元与文字都画在 -Z 面：+Z 必须背对相机，否则整张卡的字是镜像的。
             m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
-                Quaternion.LookRotation(-back.normalized, Vector3.up), 0.35f);
-            m_Root.localScale = Vector3.Lerp(m_Root.localScale, Vector3.one * 1.25f, 0.25f);
+                Quaternion.LookRotation(dir.normalized, Vector3.up), 0.35f);
+            m_Root.localScale = Vector3.Lerp(m_Root.localScale, Vector3.one, 0.25f);
         }
         static float Lift(Sp01Piece p)
         {

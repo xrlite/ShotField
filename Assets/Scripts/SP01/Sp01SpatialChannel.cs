@@ -32,8 +32,11 @@ namespace ShotField.SP01
         public event System.Action<bool> ToggleScaleRequested;
         public string LastFeedback;
         GameObject m_TapTarget;
+        Sp01StatusLine m_StatusLine;
         [UnityEngine.SerializeField] ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterNativeText m_Feedback;
-        public string FeedbackText { set { LastFeedback = value; if (m_Feedback != null) m_Feedback.Text = value; Debug.Log("[SP01] feedback " + value); } }
+        // 回执双写：空间原生文本（要 SpatialAdapter 注册）+ 世界空间 TMP 兜底行（URP 直接画）。
+        // 编辑器里 native text 一直报 not registered，设备端是否注册未验证，所以兜底这一路不能省。
+        public string FeedbackText { set { LastFeedback = value; if (m_Feedback != null) m_Feedback.Text = value; if (m_StatusLine != null) m_StatusLine.SetText(value); Debug.Log("[SP01] feedback " + value); } }
         SpatialInputDevice m_Dev;
         bool m_Ready;
         int m_Interaction = int.MinValue;
@@ -46,6 +49,16 @@ namespace ShotField.SP01
         void Awake()
         {
             if (target == null) target = GetComponent<Sp01PointerInput>();
+            EnsureStatusLine();
+        }
+
+        /// <summary>取或建回执行。挂在场景根、不随 Stage 缩放，缩到 1:1 也不会被放大成一面墙。</summary>
+        void EnsureStatusLine()
+        {
+            m_StatusLine = FindAnyObjectByType<Sp01StatusLine>();
+            if (m_StatusLine != null) return;
+            var go = new GameObject("Sp01StatusLine");
+            m_StatusLine = go.AddComponent<Sp01StatusLine>();
         }
 
         void Start()
@@ -138,7 +151,20 @@ namespace ShotField.SP01
                 case TouchPhase.Moved:
                 case TouchPhase.Stationary:
                     if (id != m_Interaction) break;
-                    if (m_TapTarget != null) { TrySeek(m_TapTarget, TouchPhase.Moved, pos); break; }
+                    if (m_TapTarget != null)
+                    {
+                        // 素材库条目：移动超过阈值就转成「拖出」——在指针处生成预览件，交给输入层拖动。
+                        var lp = m_TapTarget.GetComponentInParent<Sp01Piece>();
+                        if (lp != null && lp.pieceId.StartsWith("ACT_ASSET_") && Vector3.Distance(pos, m_StartPos) > dragThreshold)
+                        {
+                            var panel = FindAnyObjectByType<Sp01AssetPanel>();
+                            var item = panel != null ? panel.SpawnForDragAtWorld(lp.pieceId, pos) : null;
+                            m_TapTarget = null;
+                            if (item != null) { target.BeginAt(item.gameObject); m_Moved = true; }
+                        }
+                        else TrySeek(m_TapTarget, TouchPhase.Moved, pos);
+                        break;
+                    }
                     if (!m_Moved && Vector3.Distance(pos, m_StartPos) > dragThreshold) m_Moved = true;
                     if (m_Moved) target.MoveToWorld(pos);
                     break;

@@ -1,0 +1,129 @@
+using System.Collections;
+using ShotField.Core;
+using ShotField.RuntimeUI;
+using UnityEngine;
+
+namespace ShotField.SP01
+{
+    [DisallowMultipleComponent]
+    public sealed partial class Sp01GuideCard : MonoBehaviour
+    {
+        static Sp01GuideCard instance;
+        Transform panel, menu, browser, ideaView, settingsView;
+        string[] ids = System.Array.Empty<string>();
+        int selected;
+        TMPro.TextMeshPro browserCaption, settingsCaption, lessonCaption;
+        Sp01Piece openPiece;
+        bool lesson;
+        int lessonStep;
+
+        public static void NotifyCommand(string commandId = null)
+        {
+            if (instance && !Sp01Projects.Home) instance.TrackTutorialCommand(commandId);
+        }
+
+        public static string Choose(string action)
+        {
+            if (!instance) return "工作台尚未就绪";
+            if (action == "back") { instance.ShowView("home"); return "首页"; }
+            if (action == "list") { instance.RefreshProjects(); instance.ShowView("list"); return "我的作品"; }
+            if (action == "idea") { instance.ShowView("idea"); return "从想法开始"; }
+            if (action == "settings") { instance.RefreshSettings(); instance.ShowView("settings"); return "AI 与凭据设置"; }
+            if (action == "next" || action == "prev") { instance.SelectProject(action == "next" ? 1 : -1); return "选择作品"; }
+            if (action == "rename") return instance.RenameSelected();
+            if (action == "archive") return instance.ArchiveSelected();
+            if (action.StartsWith("idea")) return Sp01Projects.OpenIdea(action.Substring(4));
+            if (action == "keyllm" || action == "keytripo" || action == "clearkeys" || action == "offline")
+                return instance.HandleSettingsAction(action);
+            if (action == "stepnext") { instance.AdvanceStep(); return "下一步教学"; }
+            if (action == "skip")
+            {
+                instance.lesson = false;
+                if (instance.lessonCaption) instance.lessonCaption.text = "已跳过引导，可随时回首页重开";
+                return "已结束引导";
+            }
+            return Sp01Projects.Open(action);
+        }
+
+        IEnumerator Start()
+        {
+            instance = this;
+            if (!Sp01Projects.Example && GetComponent<Sp01ProjectStage>() == null)
+                gameObject.AddComponent<Sp01ProjectStage>();
+            while (!Camera.main || !Sp01Root.Instance) yield return null;
+            if (Sp01Projects.Home)
+            {
+                var rail = GetComponent<Sp01ToolRail>();
+                if (rail != null) rail.SetVisible(false);
+            }
+            panel = Child(transform, "ProjectPanel", 0f);
+            if (Sp01Projects.Home) BuildHome();
+            else BuildHeader();
+            Position();
+        }
+
+        void LateUpdate()
+        {
+            if (!panel || !Sp01Root.Instance) return;
+            bool visible = !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne;
+            if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
+            if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();
+        }
+
+        void Position()
+        {
+            var cam = Camera.main;
+            var volume = Sp01Root.Instance.Volume;
+            if (Application.isMobilePlatform && volume)
+            {
+                if (Sp01Projects.Home)
+                {
+                    panel.localScale = Vector3.one * 1.72f;
+                    panel.SetPositionAndRotation(volume.transform.position + new Vector3(0f, 0.44f, -0.72f), Quaternion.identity);
+                }
+                else
+                {
+                    // Header sits cleanly near top of the 2.4m SpatialCamera box (max y = +1.45m) without clipping.
+                    panel.localScale = Vector3.one * 1.32f;
+                    panel.SetPositionAndRotation(volume.transform.position + new Vector3(0f, 0.88f, -0.76f), Quaternion.identity);
+                }
+                return;
+            }
+            float depth = volume ? cam.WorldToViewportPoint(volume.transform.position).z - 0.72f : 0.85f;
+            var center = new Vector3(0.5f, Sp01Projects.Home ? 0.64f : 0.87f, Mathf.Max(0.85f, depth));
+            panel.localScale = Vector3.one * (Sp01Projects.Home ? 1.25f : 0.85f);
+            panel.SetPositionAndRotation(cam.ViewportToWorldPoint(center), cam.transform.rotation);
+        }
+
+        void ShowView(string view)
+        {
+            if (menu) menu.gameObject.SetActive(view == "home");
+            if (browser) browser.gameObject.SetActive(view == "list");
+            if (ideaView) ideaView.gameObject.SetActive(view == "idea");
+            if (settingsView) settingsView.gameObject.SetActive(view == "settings");
+        }
+
+        static Transform Child(Transform parent, string title, float y)
+        {
+            var t = new GameObject(title).transform;
+            t.SetParent(parent, false);
+            t.localPosition = new Vector3(0f, y, -0.006f);
+            return t;
+        }
+
+        static TMPro.TextMeshPro Text(Transform parent, string value, float y, float width = 0.82f, Sp01RailGfx.Role role = Sp01RailGfx.Role.Section)
+        {
+            var line = Child(parent, "Heading", y);
+            Sp01RailGfx.Label(line, value, width, 0.068f, role);
+            return line.GetComponentInChildren<TMPro.TextMeshPro>(true);
+        }
+
+        static Sp01Piece Button(Transform parent, string action, string label, float x, float y, float width, bool primary = false)
+        {
+            var t = Sp01RailGfx.Chip(parent, action, new Vector3(x, y, -0.009f), new Vector2(width, 0.062f),
+                label, "ACT_PROJECT_" + action, Sp01RailGfx.Role.Control,
+                primary ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary);
+            return t.GetComponent<Sp01Piece>();
+        }
+    }
+}

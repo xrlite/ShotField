@@ -21,10 +21,10 @@ namespace ShotField.SP01
         static readonly Dictionary<Sp01CommandCategory, string[]> k_Commands =
             new Dictionary<Sp01CommandCategory, string[]>
             {
-                { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW" } },
+                { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO" } },
                 { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE" } },
                 { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" } },
-                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境" } },
+                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL" } },
                 { Sp01CommandCategory.Resource, new[] { "ACT_PANEL" } },
                 { Sp01CommandCategory.LowFrequency, new string[0] },
                 { Sp01CommandCategory.Feedback, new[] { "ACT_SAVE" } },
@@ -73,12 +73,13 @@ namespace ShotField.SP01
         public static string Route(string commandId)
         {
             if (string.IsNullOrEmpty(commandId)) return "未识别：空命令";
+            if (commandId.StartsWith("ACT_PROJECT_")) return Sp01GuideCard.Choose(commandId.Substring(12));
             if (commandId.StartsWith("WIN_"))
             {
                 var win = UnityEngine.Object.FindAnyObjectByType<Sp01WindowOps>();
                 if (win == null) return "窗口：未挂载 Sp01WindowOps";
                 win.Handle(commandId);
-                return win.LastNote + "｜§09/" + CategoryOf(commandId);
+                return win.LastNote;
             }
             if (commandId.StartsWith("TRK_"))
             {
@@ -89,14 +90,45 @@ namespace ShotField.SP01
                 // 选中片段就把工作区切到专业态：参数卡在右侧，时间轴在左下，中央留给监视器。
                 if (host != null && host.Current != Sp01WorkspaceHost.Mode.Professional)
                     host.SetMode(Sp01WorkspaceHost.Mode.Professional);
-                return ins.LastNote + "｜§09/" + CategoryOf(commandId);
+                return ins.LastNote;
+            }
+            if (commandId.StartsWith("ACT_WORLD_"))
+            {
+                var tools = UnityEngine.Object.FindAnyObjectByType<Sp01WorldTools>();
+                return tools ? tools.Run(commandId.Substring(10)) : "工具正在准备";
+            }
+            // 剪辑台：工具条「工作台」键直接开关四张卡；卡上的页签与传输键走 ACT_DESK_*。
+            if (commandId == "ACT_DESK" || commandId.StartsWith("ACT_DESK_"))
+            {
+                var desk = UnityEngine.Object.FindAnyObjectByType<Sp01EditDesk>();
+                if (desk == null) return "剪辑台：未挂载";
+                return commandId == "ACT_DESK" ? desk.Toggle() : desk.Handle(commandId);
+            }
+            if (commandId == "ACT_PUSH_B" || commandId == "ACT_RENDER_B")
+            {
+                var director = UnityEngine.Object.FindAnyObjectByType<Sp01TakeDirector>();
+                return director ? director.PushFromView(commandId == "ACT_RENDER_B") : "导演工具尚未就绪";
+            }
+#if UNITY_EDITOR_WIN
+            if (commandId == "ACT_FILM_REVIEW")
+            {
+                var ex = UnityEngine.Object.FindAnyObjectByType<Sp01ExportBridge>();
+                if (!ex || string.IsNullOrEmpty(ex.LastVideoPath)) return "尚未出片";
+                ex.ReviewLastVideo();
+                return "回放成片";
+            }
+#endif
+            if (commandId == "ACT_STUDIO")
+            {
+                var rig = UnityEngine.Object.FindAnyObjectByType<ScaleRig>();
+                return rig ? rig.ToggleStudio() : "空间窗口尚未就绪";
             }
             if (commandId == "ACT_ONSITE")
             {
                 var site = UnityEngine.Object.FindAnyObjectByType<Sp01OnSite>();
                 if (site == null) return "片场：未挂载 Sp01OnSite";
                 site.Toggle();
-                return site.LastNote + "｜§09/" + CategoryOf(commandId);
+                return site.LastNote;
             }
             // Slice 2 两条新入口：监视器三态与演员近场气泡。都只转给组件，不在这里写业务。
             if (commandId.StartsWith("ACT_MON"))
@@ -104,17 +136,56 @@ namespace ShotField.SP01
                 var desk = UnityEngine.Object.FindAnyObjectByType<Sp01MonitorDesk>();
                 if (desk == null) return "监视器：未挂载画面调度";
                 string view = commandId.StartsWith("ACT_MON_") ? commandId.Substring(8) : "";
-                return desk.Show(view) + "｜§07/Feedback";
+                return desk.Show(view);
+            }
+            // 演员走位路径：把当前站位记成起点 / 终点。必须排在 ACT_CAST_ 之前，否则会被气泡吞掉。
+            if (commandId == "ACT_CAST_PATH_FROM" || commandId == "ACT_CAST_PATH_TO")
+            {
+                var path = UnityEngine.Object.FindAnyObjectByType<Sp01CastPath>();
+                return path != null ? path.SetEnd(commandId == "ACT_CAST_PATH_TO") : "路径：未挂载";
             }
             if (commandId.StartsWith("ACT_CAST_"))
             {
                 var bubble = UnityEngine.Object.FindAnyObjectByType<Sp01CastBubble>();
                 if (bubble == null) return "演员：未挂载近场气泡";
                 bubble.Act(commandId.Substring(9));
-                return bubble.LastNote + "｜§07/Object";
+                return bubble.LastNote;
             }
-            var cat = CategoryOf(commandId);
-            return cat.HasValue ? "已登记未接处理：" + commandId + "｜§09/" + cat.Value : "未识别：" + commandId;
+            // 交付条三键：导出全部交付物 / 沿当前机位录一段成片 / 请求 AI 提案（无 Key 自动离线降级）。
+            if (commandId == "ACT_EXPORT")
+            {
+                var ex = UnityEngine.Object.FindAnyObjectByType<Sp01ExportBridge>();
+                if (ex == null) return "导出：未挂载 Sp01ExportBridge";
+                ex.ExportAllDeliverables();
+                return ex.LastReport.Count > 0 ? ex.LastReport[ex.LastReport.Count - 1] : "导出：已执行";
+            }
+            if (commandId == "ACT_EXPORT_VIDEO")
+            {
+                var ex = UnityEngine.Object.FindAnyObjectByType<Sp01ExportBridge>();
+                if (ex == null) return "成片：未挂载 Sp01ExportBridge";
+                ex.ExportTimelineVideo(3f);
+                return "成片：录制中，完成后写回状态行";
+            }
+            if (commandId == "ACT_AI_PROPOSAL")
+            {
+                var ai = UnityEngine.Object.FindAnyObjectByType<Sp01AiBridge>();
+                if (ai == null) return "AI：未挂载 Sp01AiBridge";
+                ai.RequestProposal();
+                return "AI：提案已请求";
+            }
+            // 相机上下文胶囊：焦距 / 光圈 / ISO / 握持形态。录制键复用 ACT_START / ACT_STOP，不走这里。
+            if (commandId.StartsWith("ACT_CAM_"))
+            {
+                var bubble = UnityEngine.Object.FindAnyObjectByType<Sp01CameraBubble>();
+                return bubble != null ? bubble.Handle(commandId) : "相机：未挂载";
+            }
+            // 素材库面板：风格 / 类目 / 选中 / 放入场景 / AI 生成，全部转给面板自己分派。
+            if (commandId.StartsWith("ACT_ASSET") || commandId.StartsWith("ACT_AIGEN"))
+            {
+                var panel = UnityEngine.Object.FindAnyObjectByType<Sp01AssetPanel>();
+                return panel != null ? panel.Handle(commandId) : "素材库：未挂载";
+            }
+            return "此操作暂不可用，请返回后重试";
         }
 
         /// <summary>布局切换只允许增删与摆位；一旦走统一缩放就是假响应式。</summary>

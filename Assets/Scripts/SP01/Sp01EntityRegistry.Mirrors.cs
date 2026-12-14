@@ -21,6 +21,7 @@ namespace ShotField.SP01
         /// <summary>为「有真身但没沙盘身体」的实体补代理。返回新建数量。只在启动时调一次。</summary>
         public static int SpawnMissingMirrors()
         {
+            if (!Sp01Projects.Example) return 0;
             Rebuild();
             var stage = Stage;
             if (stage == null) return 0;

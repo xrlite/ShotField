@@ -19,6 +19,11 @@ namespace ShotField.SP01
         [Tooltip("成片时长（秒）；0 表示按当前机位轨迹全长")]
         public float videoSeconds = 3f;
 
+        static Sp01ExportBridge busy;
+        public static bool Exporting => busy != null;
+        static VideoComparisonPlayer playing;
+        public static bool Reviewing => playing && playing.IsPlaying;
+        public static bool FilmBusy => Exporting || Reviewing;
         public string LastVideoPath { get; private set; }
 
         /// <summary>Core 录制接口的唯一实现入口；缺组件时按需补挂，不改录制器本身。</summary>
@@ -38,9 +43,18 @@ namespace ShotField.SP01
             return comparison;
         }
 
-        /// <summary>沿当前机位轨迹录一段成片；每帧由 seek 把相机摆到轨迹对应时刻。</summary>
+        /// <summary>
+        /// 沿当前机位轨迹录一段成片；每帧由 seek 把相机摆到轨迹对应时刻。
+        ///
+        /// 表演也必须一起推进：录制器只管相机，而演员走位只在「开拍录制」期间由
+        /// Sp01Performance 自己推进——成片导出不是那种录制，演员会纹丝不动，
+        /// 导出来的片子只有镜头在动、人物站着不动（2026-12-13 实测发现）。
+        /// 这里在 seek 里按同一时间轴驱动表演，导完把演员放回导出前的摆位，
+        /// 不抹掉用户在沙盘里的安排。
+        /// </summary>
         public void ExportTimelineVideo(float seconds)
         {
+            if (Exporting) return;
             ResolveRefs();
             var cam = FilmCamera;
             var rec = EnsurePrevisRecorder();
@@ -53,9 +67,49 @@ namespace ShotField.SP01
             var traj = rig.TrajectoryOf(active);
             float dur = traj != null ? traj.totalDuration : 0f;
             float total = seconds > 0f ? seconds : Mathf.Max(0.5f, dur);
-            rec.ExportTimeline(cam, total,
-                t => rig.Cut(active, Mathf.Clamp(t, 0f, dur)),
-                ReportVideo);
+
+            var cast = perf != null && perf.lead != null ? perf.lead.parent : null;
+            var saved = CaptureCast(cast);
+            float cursor = rig.Playhead;
+            isolation = Sp01CaptureIsolation.Hide(cam);
+            busy = this;
+            try { rec.ExportTimeline(cam, total,
+                t =>
+                {
+                    if (perf != null) perf.ApplyAt(Mathf.Clamp01(t / Mathf.Max(0.01f, total)));
+                    rig.Cut(active, Mathf.Clamp(t, 0f, dur));
+                },
+                (ok, message) =>
+                {
+                    EndIsolation();
+                    RestoreCast(cast, saved);
+                    if (rig) rig.Cut(active, cursor);
+                    ReportVideo(ok, message);
+                    var channel = FindAnyObjectByType<Sp01SpatialChannel>();
+                    if (channel) channel.FeedbackText = ok ? "成片已保存" : "出片失败，请重试";
+                }); }
+            catch { EndIsolation(); RestoreCast(cast, saved); if (rig) rig.Cut(active, cursor); throw; }
+        }
+
+        System.IDisposable isolation;
+        void EndIsolation()
+        {
+            if (busy == this) busy = null;
+            isolation?.Dispose();
+            isolation = null;
+        }
+        static (Transform node, Pose pose)[] CaptureCast(Transform cast)
+        {
+            var nodes = cast ? cast.GetComponentsInChildren<Transform>(true) : System.Array.Empty<Transform>();
+            return System.Array.ConvertAll(nodes, t => (t, new Pose(t.localPosition, t.localRotation)));
+        }
+
+        static void RestoreCast(Transform cast, (Transform node, Pose pose)[] saved)
+        {
+            if (!cast) return;
+            foreach (var item in saved)
+                if (item.node && item.node.IsChildOf(cast))
+                    item.node.SetLocalPositionAndRotation(item.pose.position, item.pose.rotation);
         }
 
         void ReportVideo(bool ok, string message)
@@ -71,7 +125,33 @@ namespace ShotField.SP01
                  " frames=" + result.FrameCount + " durationMs=" + result.DurationMs);
         }
 
-        /// <summary>把刚导出的成片交给对照播放器回看。</summary>
+#if UNITY_EDITOR_WIN
+        GameObject screen;
+        Material reviewMaterial;
+        void HideReview(UnityEngine.Video.VideoPlayer p) { if (screen) screen.SetActive(false); }
+        void ReviewError(UnityEngine.Video.VideoPlayer p, string reason)
+        {
+            HideReview(p);
+            Debug.LogWarning("[SP01EXP] " + reason);
+        }
+        void LateUpdate()
+        {
+            if (!screen || !comparison) return;
+            bool show = comparison.IsPlaying && !Exporting && !Sp01ToolRail.Recording;
+            if (screen.activeSelf != show) screen.SetActive(show);
+        }
+#endif
+        void OnDestroy()
+        {
+            EndIsolation();
+#if UNITY_EDITOR_WIN
+            if (playing == comparison) playing = null;
+            if (reviewMaterial) Destroy(reviewMaterial);
+            if (!comparison || !comparison.videoPlayer) return;
+            comparison.videoPlayer.loopPointReached -= HideReview;
+            comparison.videoPlayer.errorReceived -= ReviewError;
+#endif
+        }
         public void ReviewLastVideo()
         {
             if (string.IsNullOrEmpty(LastVideoPath))
@@ -80,6 +160,29 @@ namespace ShotField.SP01
                 return;
             }
             var player = EnsureComparison();
+#if UNITY_EDITOR_WIN
+            if (!screen)
+            {
+                screen = new GameObject("ShotReviewScreen");
+                screen.transform.SetParent(transform, false);
+                screen.layer = 5;
+                screen.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                reviewMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                reviewMaterial.mainTexture = player.comparisonOutput;
+                var face = screen.AddComponent<MeshRenderer>();
+                face.sharedMaterial = reviewMaterial;
+                face.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                player.videoPlayer.loopPointReached += HideReview;
+                player.videoPlayer.errorReceived += ReviewError;
+            }
+            screen.SetActive(false);
+            playing = player;
+            player.Stop();
+            player.videoPlayer.isLooping = false;
+            var eye = Camera.main.transform;
+            screen.transform.SetPositionAndRotation(eye.position + eye.forward*.48f, eye.rotation);
+            screen.transform.localScale = new Vector3(.55f,.309375f,1f) / Mathf.Max(.001f, transform.lossyScale.x);
+#endif
             player.LoadVideo(LastVideoPath);
             player.Play();
             Note("[SP01EXP] 审片：已载入 " + LastVideoPath);

@@ -24,6 +24,9 @@ namespace ShotField.SP01
         public float safeMin = 0.05f;
         public float safeMax = 0.95f;
 
+        [Tooltip("true = 冷启动用护照 take 覆盖机位参数；false = 以 Sp01ShotRig 上的场景参数为准，护照仅走 Recall 显式召回")]
+        public bool restoreTakesOnStart = true;
+
         public string Active => rig != null ? rig.ActiveCamera : "A";
         public int UndoDepth => library != null ? library.UndoStack.UndoCount : 0;
         public int RedoDepth => library != null ? library.UndoStack.RedoCount : 0;
@@ -101,6 +104,28 @@ namespace ShotField.SP01
             library.UpsertSilent(Snapshot("B"));
             LastVerdict = FrameVerdict();
             Debug.Log($"[SP01DIR] nudge ok undo={UndoDepth} verdict={LastVerdict}");
+            return true;
+        }
+
+        /// <summary>
+        /// 改「当前正在看的那一机」的视场：剪辑台检查器上的视角加减走这里。
+        /// 工具条的「改镜头」仍走 Nudge（固定推近 B），两者口径不同：那个是导演的一键动作，
+        /// 这个是看着画面微调，画面里是哪一机就改哪一机。
+        /// </summary>
+        public bool NudgeActive(float dFov)
+        {
+            if (rig == null || library == null) return false;
+            string cam = rig.ActiveCamera;
+            var before = Snapshot(cam);
+            if (before == null) return false;
+
+            library.RecordUndo(before);
+            bool ok = cam == "B" ? rig.NudgeB(0f, dFov) : rig.NudgeA(dFov);
+            if (!ok) return false;
+
+            library.UpsertSilent(Snapshot(cam));
+            LastVerdict = FrameVerdict();
+            Debug.Log($"[SP01DIR] nudgeActive cam={cam} dFov={dFov:F1} undo={UndoDepth} verdict={LastVerdict}");
             return true;
         }
 

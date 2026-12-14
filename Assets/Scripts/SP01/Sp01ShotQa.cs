@@ -105,12 +105,13 @@ namespace ShotField.SP01
             Results.Add(m_Axis.Evaluate(shot, m_Previous));
             Results.Add(m_Framing.Evaluate(shot, m_Previous));
 
-            // 既有判据也并进来：只对已存档镜头（savedRevision>0）有效，未存档一律待判，不伪造结论。
-            Results.Add(shot.savedRevision <= 0
-                ? ConstraintResult.Pending("主体出画", "镜头未存档，入画判据不适用", "")
-                : ShotSubjectInFrame.Evaluate(shot)
-                    ? ConstraintResult.Pass("主体出画", "主体落在安全区内", "")
-                    : ConstraintResult.Violation("主体出画", "主体出画或贴边，需要重构图", ""));
+            // 走导演的实时取景判定：旧版按 savedRevision 拦成「待判」，可演示中改完机位没人存档，
+            // 「出画→调整→通过」就永远停在待判上。
+            string verdict = director != null ? director.FrameVerdict() : "";
+            if (string.IsNullOrEmpty(verdict)) Results.Add(ConstraintResult.Pending("主体出画", "无导演或影视相机，暂不能判定", ""));
+            else if (verdict.StartsWith("在画")) Results.Add(ConstraintResult.Pass("主体出画", verdict, ""));
+            else if (verdict.StartsWith("出画")) Results.Add(ConstraintResult.Violation("主体出画", verdict, ""));
+            else Results.Add(ConstraintResult.Pending("主体出画", verdict, ""));
 
             PassCount = 0;
             FailCount = 0;
@@ -168,15 +169,14 @@ namespace ShotField.SP01
             }
             if (!string.IsNullOrEmpty(active)) return active;
 
+            // 只有道具才谈得上「关键面不能露」：旧逻辑退到「任意活动标记」会指到演员，
+            // 规则名与判据对不上，演员正面朝机位时必然误报——宁可不给目标，也不指错人。
             for (int i = 0; i < all.Length; i++)
-                if (all[i].gameObject.activeInHierarchy) return all[i].markerId;
+                if (all[i].kind == SemanticMarker.Kind.KeyProp || all[i].kind == SemanticMarker.Kind.Prop) return all[i].markerId;
             return "";
         }
 
-        /// <summary>
-        /// 越轴双人：A 取主角，B 取离 A 最远的其他演员——基线越长，侧别判定越稳
-        /// （相邻两人挨太近时叉积符号会被几厘米抖动掀翻，报出来的越轴没有意义）。
-        /// </summary>
+        /// <summary>越轴双人：B 取离 A 最远的其他演员——基线越长侧别判定越稳（挨太近时几厘米抖动就能掀翻叉积符号）。</summary>
         static string WidestPartner(string actorAId)
         {
             var a = SemanticMarker.Find(actorAId);

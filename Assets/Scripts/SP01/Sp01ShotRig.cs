@@ -33,15 +33,18 @@ namespace ShotField.SP01
         public float aimHeight = 1.2f;
 
         [Header("A · 全景固定机位")]
-        public Vector3 aEye = new Vector3(0f, 1.18f, -1.08f);
-        public Vector3 aLookAt = new Vector3(0f, 0.04f, 0.02f);
+        public Vector3 aEye = new Vector3(0.30f, 0.34f, -1.70f);
+        [Tooltip("A 机终点：与 aEye 不同即为慢推特写；相同则退回固定机位")]
+        public Vector3 aTo = new Vector3(0.30f, 0.28f, -0.78f);
+        public Vector3 aLookAt = new Vector3(0.10f, 0.22f, 0.20f);
         public float aFov = 52f;
+        public float aFovTo = 38f;
 
         [Header("B · 低机位近景，A 位置推到 B 位置")]
-        public Vector3 bFrom = new Vector3(0f, 1.18f, -1.08f);
-        public Vector3 bTo = new Vector3(0.30f, 0.36f, -0.62f);
+        public Vector3 bFrom = new Vector3(0.10f, 0.34f, -1.60f);
+        public Vector3 bTo = new Vector3(0.40f, 0.24f, -0.66f);
         public float bFovFrom = 52f;
-        public float bFovTo = 28f;
+        public float bFovTo = 34f;
         public float bDuration = 3f;
 
         /// <summary>沙盘态 Stage 缩放，轨迹坐标的基准。改这个值等于整体改机位口径。</summary>
@@ -78,12 +81,23 @@ namespace ShotField.SP01
             }
         }
 
-        /// <summary>A：单点轨迹 —— 任意时刻求值都落在同一机位，即固定机位。</summary>
+        /// <summary>A：缓慢推近（引擎 A 机）。起点 aEye → 终点 aTo，fov aFov → aFovTo；
+        /// 两点重合时自动退化为单点固定机位（旧行为保留）。</summary>
         public CameraTrajectory BuildA()
         {
             var traj = new CameraTrajectory();
             var rot = Quaternion.LookRotation((aLookAt - aEye).normalized, Vector3.up);
-            traj.AddPoint(0f, aEye, rot, aFov);
+            if ((aTo - aEye).sqrMagnitude < 0.0001f)
+            {
+                traj.AddPoint(0f, aEye, rot, aFov);
+                return traj;
+            }
+            int n = 30;
+            for (int i = 0; i <= n; i++)
+            {
+                float k = (float)i / n;
+                traj.AddPoint(bDuration * k, Vector3.Lerp(aEye, aTo, k), rot, Mathf.Lerp(aFov, aFovTo, k));
+            }
             return traj;
         }
 
@@ -97,7 +111,8 @@ namespace ShotField.SP01
             for (int i = 0; i <= n; i++)
             {
                 float k = (float)i / n;
-                traj.AddPoint(bDuration * k, Vector3.Lerp(bFrom, bTo, k), rot, Mathf.Lerp(bFovFrom, bFovTo, k));
+                float s = Mathf.SmoothStep(0f, 1f, k);
+                traj.AddPoint(bDuration * k, Vector3.Lerp(bFrom, bTo, s), rot, Mathf.Lerp(bFovFrom, bFovTo, s));
             }
             return traj;
         }

@@ -16,17 +16,31 @@ namespace ShotField.SP01
         /// <summary>按注册表抓一份项目文档快照（每个实体一条，基准坐标 + 水平朝向）。</summary>
         public static ProjectDocumentDto Capture()
         {
-            var doc = new ProjectDocumentDto
-            {
-                projectId = UnifiedProjectState.Current.ProjectId ?? "sp01",
-                sceneRevision = UnifiedProjectState.Current.SceneRevision
-            };
+            var doc = ProjectDocumentStore.LoadOrCreate();
+            var previous = doc.entities;
+            doc.entities = new System.Collections.Generic.List<ProjectEntityDto>();
+            doc.sceneRevision = Mathf.Max(doc.sceneRevision + 1, UnifiedProjectState.Current.SceneRevision);
             var all = Sp01EntityRegistry.All;
             for (int i = 0; i < all.Count; i++)
             {
                 var e = all[i];
                 var t = e.Anchor;
                 if (t == null) continue;
+                if (e.id.StartsWith("user.", System.StringComparison.Ordinal))
+                {
+                    var live = t.GetComponent<Sp01WorldItem>();
+                    if (!live || string.IsNullOrEmpty(live.Source)) continue;
+                    var item = new ProjectEntityDto { id=e.id, kind=live.Actor ? "actor" : "prop", assetRef=live.Source };
+                    item.displayName = t.name;
+                    item.stageLocal = t.localPosition;
+                    item.localRotation = t.localRotation;
+                    item.localScale = t.localScale;
+                    item.position = Sp01EntityRegistry.ToBase(t.position);
+                    item.yaw = Sp01EntityRegistry.BaseRotation(t).eulerAngles.y;
+                    item.active = t.gameObject.activeSelf;
+                    doc.entities.Add(item);
+                    continue;
+                }
                 var yaw = Sp01EntityRegistry.BaseRotation(t).eulerAngles.y;
                 doc.entities.Add(new ProjectEntityDto
                 {
@@ -37,6 +51,10 @@ namespace ShotField.SP01
                     active = t.gameObject.activeSelf
                 });
             }
+            // Preserve unavailable imports rather than losing them when saving an unrelated move.
+            foreach (var old in previous)
+                if (old != null && !string.IsNullOrEmpty(old.assetRef) && !doc.entities.Exists(x => x.id == old.id))
+                    doc.entities.Add(old);
             return doc;
         }
 
@@ -44,7 +62,7 @@ namespace ShotField.SP01
         public static string SaveFromScene()
         {
             var doc = Capture();
-            if (doc.entities.Count == 0) return string.Empty;
+            if (doc.entities.Count == 0 && Sp01Projects.Home) return string.Empty;
             var path = ProjectDocumentStore.Save(doc);
             Sp01EntityRegistry.Publish(UnifiedProjectState.Current, "project-doc-save");
             Debug.Log($"[PROJDOC] saved entities={doc.entities.Count} rev={doc.sceneRevision} -> {path}");
@@ -60,6 +78,23 @@ namespace ShotField.SP01
             {
                 var e = doc.entities[i];
                 if (e == null || string.IsNullOrEmpty(e.id)) continue;
+                if (!string.IsNullOrEmpty(e.assetRef) && e.id.StartsWith("user.", System.StringComparison.Ordinal))
+                {
+                    var t = Sp01EntityRegistry.Resolve(e.id)?.Anchor;
+                    if (!t)
+                    {
+                        var live = Sp01WorldItem.Spawn(e.assetRef, e.id, e.displayName ?? "场景对象");
+                        if (live) t = live.transform;
+                    }
+                    if (!t || t.parent != Sp01EntityRegistry.Stage) continue;
+                    if (!t.TryGetComponent<Sp01WorldItem>(out var item) || !item.Use(e.assetRef)) continue;
+                    t.name = e.displayName ?? t.name;
+                    t.SetLocalPositionAndRotation(e.stageLocal, e.localRotation);
+                    t.localScale = e.localScale;
+                    t.gameObject.SetActive(e.active);
+                    n++;
+                    continue;
+                }
                 if (Sp01EntityRegistry.ApplyBasePose(e.id, e.position, e.yaw)) n++;
             }
             Debug.Log($"[PROJDOC] applied entities={n}/{doc.entities.Count} rev={doc.sceneRevision}");
@@ -70,6 +105,7 @@ namespace ShotField.SP01
         public static int LoadAndApply()
         {
             if (ProjectDocumentStore.TryLoad(out var doc)) return Apply(doc);
+            if (SceneEditStateStore.ProjectFolderOverride != null) return 0;
             int n = ImportLegacyLayout();
             if (n > 0) SaveFromScene();
             return n;

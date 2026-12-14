@@ -163,7 +163,11 @@ namespace ShotField.SP01
             var unified = root != null ? root.Find("Set_FiveMao/Cast/LinMo") : GameObject.Find("Stage/Set_FiveMao/Cast/LinMo")?.transform;
             if (unified != null && unified.gameObject.activeInHierarchy) return unified;
             var legacy = root != null ? root.Find("SP01Cast/Cast_Red_Protagonist") : GameObject.Find("Stage/SP01Cast/Cast_Red_Protagonist")?.transform;
-            return legacy != null && legacy.gameObject.activeInHierarchy ? legacy : unified;
+            // 老副本一律要求「在场」才算数：1:1 里 Set_FiveMao 整棵是关的，
+            // 旧版会把停用的 Cast_Red_Protagonist 当主演返回，机位就按一个看不见的幽灵算，
+            // 实测 1:1 画面钉在空墙 + 三根黑框上（不是取景问题，是锚点指错了人）。
+            if (legacy != null && legacy.gameObject.activeInHierarchy) return legacy;
+            return unified != null && unified.gameObject.activeInHierarchy ? unified : null;
         }
     }
 }

@@ -176,8 +176,20 @@ namespace ShotField.SP01
 
         void Cite(string line)
         {
+            // 脱敏兜底：密钥本身从不进日志，但网络异常偶尔会把请求头回显在 ex.Message 里，
+            // 而 Cite 是本组件唯一的出站口（既进 Console，也进落盘的提案报告）。
+            line = Redact(line);
             LastReport.Add(line);
             Debug.Log(line);
+        }
+
+        /// <summary>把 sk- 开头与 Bearer 后面的凭据替换成掩码；不改变其它内容。</summary>
+        static string Redact(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(sk-[A-Za-z0-9_\-]{3})[A-Za-z0-9_\-]+", "$1***");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(tsk_[A-Za-z0-9_\-]{3})[A-Za-z0-9_\-]+", "$1***");
+            return System.Text.RegularExpressions.Regex.Replace(s, @"(?i)(Bearer\s+)[A-Za-z0-9_\-\.]{8,}", "$1***");
         }
     }
 }

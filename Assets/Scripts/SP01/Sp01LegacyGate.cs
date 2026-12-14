@@ -70,10 +70,28 @@ namespace ShotField.SP01
                 }
             }
             m_Muted += muted;
+            MuteBoardPieces();
             if (!m_Swept || muted > 0)
             {
                 Debug.Log($"[SP01GATE] phase={phase} scanned={all.Length} mutedNow={muted} mutedTotal={m_Muted} scene={gameObject.scene.name}");
                 m_Swept = true;
+            }
+        }
+
+        /// <summary>
+        /// ActionBoard 的 8 个热区与工具条命令重复，且实测下半排 5 个被路面挡住（射线打到 Wet road），
+        /// 上半排 3 个可点中——属于「重复功能入口」，正式版收起来；板面本身（NativeText）保留不动。
+        /// </summary>
+        void MuteBoardPieces()
+        {
+            var board = GameObject.Find("Stage/Sp01ActionBoard");
+            if (board == null) return;
+            for (int i = 0; i < board.transform.childCount; i++)
+            {
+                var c = board.transform.GetChild(i);
+                if (!c.gameObject.activeSelf) continue;
+                c.gameObject.SetActive(false);
+                m_Muted++;
             }
         }
 

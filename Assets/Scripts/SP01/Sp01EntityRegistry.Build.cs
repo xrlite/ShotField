@@ -49,6 +49,14 @@ namespace ShotField.SP01
                 var p = pieces[i];
                 if (p == null || string.IsNullOrEmpty(p.pieceId)) continue;
                 if (p.pieceId.StartsWith("ACT_") || p.pieceId.StartsWith("TRK_")) continue;
+                if (p.pieceId.StartsWith("WIN_")) continue;
+                if (p.pieceId.StartsWith("user.", StringComparison.Ordinal))
+                {
+                    var kind = p.pieceId.StartsWith("user.actor.", StringComparison.Ordinal)
+                        ? Sp01EntityKind.Actor : Sp01EntityKind.Prop;
+                    AddView(Ensure(p.pieceId, kind), p.transform, authority: true);
+                    continue;
+                }
                 if (p.pieceId.StartsWith("CAM_SP01")) continue;
                 if (p.pieceId.StartsWith("LIGHT_")) continue; // 工作台给灯补的命中体，不是道具实体
                 var e = Ensure("prop." + Suffix(p.pieceId), Sp01EntityKind.Prop);

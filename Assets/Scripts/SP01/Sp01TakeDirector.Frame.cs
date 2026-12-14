@@ -15,6 +15,16 @@ namespace ShotField.SP01
         {
             if (rig == null) return 0;
             int n = 0;
+            // 冷启动用护照 take 盖掉 Sp01ShotRig 上的机位参数，会让导演在 Inspector/场景里改的
+            // 起点终点一夜回到旧数据（实测 B 终点被回灌成 (0.34,0.60,-0.57)，画面顶进雨棚）。
+            // 需要旧 take 时走 Recall("A"/"B") 显式召回，不再在开机时静默覆盖。
+            if (!restoreTakesOnStart)
+            {
+                rig.Cut("A", 0f);
+                LastVerdict = FrameVerdict();
+                Debug.Log($"[SP01DIR] restore skipped (restoreTakesOnStart=false) verdict={LastVerdict}");
+                return 0;
+            }
             var a = rig.LoadShot("A");
             var b = rig.LoadShot("B");
 

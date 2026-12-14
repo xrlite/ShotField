@@ -23,7 +23,9 @@ namespace ShotField.SP01
         {
             "Stage/Sp01ActionBoard",
             "Stage/SpatialPanel",
-            "Stage/SP01Monitor"
+            "Stage/SP01Monitor",
+            // 动作回执行挂在场景根（不随 Stage 缩放），出片时同样不能入镜。
+            "Sp01Daylight", "Sp01DeliverBar", "Sp01ToolRail", "OnSite_Return", "Sp01StatusLine"
         };
 
         sealed class Scope : IDisposable

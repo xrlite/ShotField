@@ -30,6 +30,7 @@ namespace ShotField.SP01
         void Awake()
         {
             if (buildOnAwake) Build();
+            if (GetComponent<Sp01AmbientPolicy>() == null) gameObject.AddComponent<Sp01AmbientPolicy>();
         }
 
         void Start()

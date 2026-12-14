@@ -1,0 +1,242 @@
+// 剪辑台三块界面的构建（partial）：主窗口（素材 / 监视器 / 时间轴）+ 右侧独立检查器 + 底部悬浮操作栏。
+//
+// 版式照 Vibe Lab 分享会的视频编辑界面参考图拆解后重做（借鉴布局与视觉逻辑，不复制其品牌与素材）：
+//   · 中央优先呈现真实导演监视器；左侧管素材；右侧按选中对象显示参数；下方是绑定真实业务的时间轴；
+//   · 底部一条悬浮胶囊集中高频操作；大面积留白、清楚层级、细腻圆角、真实缩略图、选中态不铺金。
+//   · 中性浅色材质 + 暖米白品牌底，深石墨字，香槟金只给「播放」这一个主操作。
+//
+// 运行时（跟随相机 / 播放 / 抓帧 / 命令）在 Sp01EditDesk.cs。
+
+using TMPro;
+using UnityEngine;
+using ShotField.RuntimeUI;
+
+namespace ShotField.SP01
+{
+    public sealed partial class Sp01EditDesk
+    {
+        static readonly Color kSlot = new Color(0.16f, 0.17f, 0.19f, 1f);
+        static readonly Color kLane = new Color(0.105f, 0.112f, 0.128f, 0.95f);
+
+        /// <summary>空槽与轨道底色随主题走：亮色主题下不能用深色槽位。</summary>
+        static Color SlotColor => SpatialUiKit.IsDark ? kSlot : new Color(0.86f, 0.87f, 0.88f, 1f);
+        static Color LaneColor => SpatialUiKit.IsDark ? kLane : SpatialUiKit.Card;
+
+        // 主窗口 / 检查器 / 底部操作栏（米，根节点本地坐标）。
+        static readonly Vector3 kMain = new Vector3(-0.090f, 0.035f, 0f);
+        static readonly Vector2 kMainSize = new Vector2(0.860f, 0.560f);
+        static readonly Vector3 kInsp = new Vector3(0.535f, 0.035f, 0f);
+        static readonly Vector2 kInspSize = new Vector2(0.270f, 0.560f);
+        static readonly Vector3 kBar = new Vector3(-0.090f, -0.325f, 0f);
+        static readonly Vector2 kBarSize = new Vector2(0.430f, 0.058f);
+
+        const float kLaneX0 = -0.335f, kLaneW = 0.735f;
+        static readonly float[] kRowY = { -0.128f, -0.160f, -0.192f, -0.224f, -0.256f };
+        const float kFillX0 = -0.125f, kFillW = 0.340f, kFillY = 0.008f, kFillH = 0.006f;
+
+        void Build()
+        {
+            m_Built = true;
+            var go = new GameObject("Sp01EditDesk");
+            m_Root = go.transform;
+            m_Root.gameObject.SetActive(false);
+            var content = new GameObject("Content");
+            content.transform.SetParent(m_Root, false);
+            m_Content = content.transform;
+            BuildMainWindow();
+            BuildInspector();
+            BuildToolbar();
+            if (!Application.isMobilePlatform) SetLayer(m_Root, kUiLayer);
+        }
+
+        void BuildMainWindow()
+        {
+            var w = Child(m_Content, "Main", kMain);
+            Sp01RailGfx.Plate("Plate", w, kMainSize, SpatialUiKit.Window, 0.004f, SpatialUiKit.CornerWindow);
+
+            // 标题栏：返回 + 项目名 + 状态，右侧一枚收起。
+            Sp01RailGfx.Chip(w, "Back", new Vector3(-0.395f, 0.245f, 0f), new Vector2(0.030f, 0.030f),
+                             "<", "ACT_DESK_CLOSE", Sp01RailGfx.Role.Control, Sp01RailGfx.Emphasis.Ghost);
+            m_Title = Text(w, "Title", new Vector3(-0.225f, 0.246f, 0f), Sp01Session.Shot, 0.300f, 0.030f,
+                           Sp01RailGfx.Role.Section, SpatialUiKit.TextPrimary, true);
+            m_State = Text(w, "State", new Vector3(-0.225f, 0.208f, 0f), "已暂停", 0.300f, 0.026f,
+                           Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary, true);
+
+            // 左：素材库（页签 + 2×2 真实缩略图 + 一句提示）。
+            var lib = Child(w, "Library", new Vector3(-0.290f, 0f, 0f));
+            Text(lib, "Head", new Vector3(0f, 0.175f, 0f), "素材", 0.220f, 0.028f,
+                 Sp01RailGfx.Role.Subtitle, SpatialUiKit.TextPrimary, true);
+            string[] tabs = { "镜头", "场景", "资产", "声音" };
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                Sp01RailGfx.Chip(lib, "Tab" + i, new Vector3(-0.082f + i * 0.058f, 0.132f, 0f), new Vector2(0.054f, 0.028f),
+                                 tabs[i], "ACT_DESK_TAB_" + i, Sp01RailGfx.Role.Caption,
+                                 Sp01RailGfx.Emphasis.Secondary, i == m_Tab);
+                m_TabChip[i] = lib.Find("Tab" + i);
+            }
+            m_TabBody[0] = Child(lib, "TabShots", Vector3.zero);
+            for (int i = 0; i < 4; i++)
+            {
+                var q = Sp01RailGfx.Quad("Key" + i, m_TabBody[0], new Vector2(0.104f, 0.058f), SlotColor, -0.001f);
+                q.localPosition = new Vector3(i % 2 == 0 ? -0.056f : 0.056f, i < 2 ? 0.060f : -0.002f, -0.001f);
+                m_KeyQuad[i] = q;
+            }
+            m_TabBody[1] = Child(lib, "TabScene", Vector3.zero);
+            m_SceneTxt = Text(m_TabBody[1], "SceneTxt", new Vector3(0f, 0.030f, 0f), SceneText(), 0.220f, 0.130f,
+                              Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary);
+            m_TabBody[2] = Child(lib, "TabAsset", Vector3.zero);
+            m_AssetTxt = Text(m_TabBody[2], "AssetTxt", new Vector3(0f, 0.030f, 0f), AssetText(), 0.220f, 0.130f,
+                              Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary);
+            m_TabBody[3] = Child(lib, "TabSound", Vector3.zero);
+            Text(m_TabBody[3], "SoundTxt", new Vector3(0f, 0.030f, 0f), "未接入音频\n当前版本没有声音轨", 0.220f, 0.130f,
+                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+            for (int k = 1; k < m_TabBody.Length; k++) m_TabBody[k].gameObject.SetActive(false);
+            Text(lib, "Hint", new Vector3(0f, -0.048f, 0f), "点选素材加入时间轴", 0.220f, 0.026f,
+                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+
+            // 中：导演监视器（真实取景）+ 进度细线 + 时间码。
+            m_Preview = Sp01RailGfx.Quad("Feed", w, new Vector2(kFillW, 0.191f), SlotColor, -0.001f);
+            m_Preview.localPosition = new Vector3(0.045f, 0.115f, -0.001f);
+            Sp01RailGfx.Quad("Track", w, new Vector2(kFillW, kFillH), LaneColor, 0f).localPosition = new Vector3(0.045f, kFillY, 0f);
+            m_Fill = Sp01RailGfx.Quad("Fill", w, new Vector2(kFillW, kFillH), SpatialUiKit.Gold, -0.002f);
+            m_Fill.localPosition = new Vector3(kFillX0, kFillY, -0.002f);
+            m_Time = Text(w, "Time", new Vector3(0.045f, -0.018f, 0f), "0.0s / 3.0s", 0.340f, 0.026f,
+                          Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+
+            // 下：时间轴（刻度 + 五条真实业务轨道 + 播放头）。
+            Text(w, "TlHead", new Vector3(-0.375f, -0.078f, 0f), "时间轴", 0.090f, 0.026f,
+                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary, true);
+            for (int i = 0; i < 5; i++)
+                m_Ruler[i] = Text(w, "Ruler" + i, new Vector3(kLaneX0 + i * kLaneW / 4f, -0.100f, 0f), "0.0s", 0.080f, 0.022f,
+                                  Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+            string[] lanes = { "摄影机", "演员", "道具", "声音", "灯光" };
+            int actors = 0, props = 0, lights = 0;
+            var all = Sp01EntityRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i].kind == Sp01EntityKind.Actor) actors++;
+                else if (all[i].kind == Sp01EntityKind.Prop) props++;
+            }
+            foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l != null && l.enabled) lights++;
+            for (int i = 0; i < lanes.Length; i++)
+            {
+                Text(w, "Lane" + i, new Vector3(-0.385f, kRowY[i], 0f), lanes[i], 0.085f, 0.026f,
+                     Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+                Sp01RailGfx.Quad("LaneBg" + i, w, new Vector2(kLaneW, 0.026f), LaneColor, 0f)
+                    .localPosition = new Vector3(kLaneX0 + kLaneW * 0.5f, kRowY[i], 0f);
+                if (i == 3)
+                {
+                    Text(w, "NoAudio", new Vector3(kLaneX0 + kLaneW * 0.5f, kRowY[i], 0f), "未接入音频", 0.300f, 0.026f,
+                         Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+                    continue;
+                }
+                bool has = i == 0 || (i == 1 && actors > 0) || (i == 2 && props > 0) || (i == 4 && lights > 0);
+                if (!has) continue;
+                Sp01RailGfx.Quad("Clip" + i, w, new Vector2(kLaneW - 0.016f, 0.018f),
+                                 i == 0 ? SpatialUiKit.Gold : SpatialUiKit.SelectedFill, -0.001f)
+                    .localPosition = new Vector3(kLaneX0 + kLaneW * 0.5f, kRowY[i], -0.001f);
+            }
+            m_Playhead = Sp01RailGfx.Quad("Playhead", w, new Vector2(0.004f, 0.165f), SpatialUiKit.Recording, -0.003f);
+            m_Playhead.localPosition = new Vector3(kLaneX0, -0.190f, -0.003f);
+        }
+
+        void BuildInspector()
+        {
+            var d = Child(m_Content, "Inspector", kInsp);
+            Sp01RailGfx.Plate("Plate", d, kInspSize, SpatialUiKit.Window, 0.004f, SpatialUiKit.CornerWindow);
+            Text(d, "Head", new Vector3(-0.070f, 0.250f, 0f), "检查器", 0.110f, 0.028f,
+                 Sp01RailGfx.Role.Subtitle, SpatialUiKit.TextPrimary, true);
+            Sp01RailGfx.Chip(d, "Close", new Vector3(0.095f, 0.250f, 0f), new Vector2(0.060f, 0.028f),
+                             "收起", "ACT_DESK_CLOSE", Sp01RailGfx.Role.Caption);
+            m_ClipQuad = Sp01RailGfx.Quad("Clip", d, new Vector2(0.210f, 0.118f), SlotColor, -0.001f);
+            m_ClipQuad.localPosition = new Vector3(0f, 0.155f, -0.001f);
+            m_ClipName = Text(d, "ClipName", new Vector3(0f, 0.062f, 0f), Sp01Session.Shot, 0.230f, 0.032f,
+                              Sp01RailGfx.Role.Body, SpatialUiKit.TextPrimary);
+            m_Cam = Text(d, "Cam", new Vector3(0f, 0.026f, 0f), Sp01Session.Cam, 0.230f, 0.026f,
+                         Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+            m_Fov = Row(d, 0, -0.035f, "视角", "ACT_DESK_FOV_DEC", "ACT_DESK_FOV_INC");
+            m_Focal = Row(d, 1, -0.105f, "等效焦距", null, null);
+            m_Dur = Row(d, 2, -0.175f, "时长", "ACT_DESK_DUR_DEC", "ACT_DESK_DUR_INC");
+            Text(d, "Note", new Vector3(0f, -0.245f, 0f), "视角与时长可调 · 光圈 / ISO 在相机胶囊里调", 0.230f, 0.050f,
+                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+        }
+
+        void BuildToolbar()
+        {
+            var b = Child(m_Content, "Toolbar", kBar);
+            Sp01RailGfx.Plate("Plate", b, kBarSize, SpatialUiKit.Window, 0.004f, kBarSize.y * 500f);
+            string[] ids = { "ACT_DESK_START", "ACT_DESK_PLAY", "ACT_DESK_END", "ACT_UNDO", "ACT_ONSITE" };
+            string[] labels = { "起点", "播放", "终点", "撤销", "片场" };
+            for (int i = 0; i < ids.Length; i++)
+                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(-0.168f + i * 0.084f, 0f, 0f), new Vector2(0.074f, 0.040f),
+                                 labels[i], ids[i], Sp01RailGfx.Role.Caption,
+                                 i == 1 ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary);
+        }
+
+        /// <summary>一行「标签 + 值」，可调的行右侧再挂一对减 / 加键（施工令 05：进时间轴后要能修改片段）。</summary>
+        TextMeshPro Row(Transform parent, int index, float y, string label, string decId, string incId)
+        {
+            bool editable = !string.IsNullOrEmpty(decId) && !string.IsNullOrEmpty(incId);
+            Text(parent, "L" + index, new Vector3(-0.078f, y, 0f), label, 0.080f, 0.028f,
+                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary, true);
+            var value = Text(parent, "V" + index, new Vector3(editable ? -0.012f : 0.065f, y, 0f), "—",
+                             editable ? 0.070f : 0.100f, 0.028f, Sp01RailGfx.Role.Body, SpatialUiKit.TextPrimary);
+            Sp01RailGfx.Quad("Bar" + index, parent, new Vector2(0.210f, 0.006f), kLane, 0f).localPosition = new Vector3(0f, y - 0.026f, 0f);
+            if (!editable) return value;
+            Sp01RailGfx.Chip(parent, "Dec" + index, new Vector3(0.052f, y, 0f), new Vector2(0.032f, 0.030f),
+                             "-", decId, Sp01RailGfx.Role.Caption);
+            Sp01RailGfx.Chip(parent, "Inc" + index, new Vector3(0.090f, y, 0f), new Vector2(0.032f, 0.030f),
+                             "+", incId, Sp01RailGfx.Role.Caption);
+            return value;
+        }
+
+        static string SceneText()
+        {
+            int actors = 0, props = 0;
+            var all = Sp01EntityRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i].kind == Sp01EntityKind.Actor) actors++;
+                else if (all[i].kind == Sp01EntityKind.Prop) props++;
+            }
+            int lights = 0;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l != null && l.enabled) lights++;
+            return "演员 " + actors + " · 道具 " + props + "\n灯光 " + lights + " 盏\n\n" +
+                   (Sp01EntityRegistry.FindLeadActor() != null ? "主演在场" : "暂无主演");
+        }
+
+        static string AssetText()
+        {
+            int gen = 0;
+            var all = Sp01AssetCatalog.All;
+            for (int i = 0; i < all.Count; i++) if (all[i].sourceKind == "glb") gen++;
+            return "目录 " + all.Count + " 条\n其中 AI 生成 " + gen + " 件\n\n素材库面板里可拖出";
+        }
+
+        static Transform Child(Transform parent, string name, Vector3 pos)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            return go.transform;
+        }
+
+        static TextMeshPro Text(Transform parent, string name, Vector3 pos, string text, float w, float h,
+                                Sp01RailGfx.Role role, Color color, bool left = false)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            Sp01RailGfx.Label(go.transform, text, w, h, role, color);
+            var tmp = go.GetComponentInChildren<TextMeshPro>();
+            if (left && tmp != null) tmp.alignment = TextAlignmentOptions.MidlineLeft;
+            return tmp;
+        }
+
+        static void SetLayer(Transform t, int layer)
+        {
+            t.gameObject.layer = layer;
+            for (int i = 0; i < t.childCount; i++) SetLayer(t.GetChild(i), layer);
+        }
+    }
+}

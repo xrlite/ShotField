@@ -23,10 +23,12 @@ namespace ShotField.SP01
         Sp01PointerInput _pointer;
         Sp01Piece _selected;
         Transform _head;
-        TMP_Text _stateLabel, _camLabel;
+        TMP_Text _stateLabel, _camLabel, _shotTitle, _drawerShot, _drawerCam;
         void Start()
         {
-            _head = Camera.main != null ? Camera.main.transform : transform;
+            // 按「窗口内代理头」摆卡：真实头常在 2.4m 窗口立方体之外，直接用头位会把整套
+            // 工作台 UI 摆到窗口外，被空间窗口裁掉（用户侧表现为「UI 不见了」）。
+            _head = Sp01UiAnchor.Of(Camera.main) ?? (Camera.main != null ? Camera.main.transform : transform);
             Build();
         }
         void Build()
@@ -105,6 +107,7 @@ namespace ShotField.SP01
             Sp01Session.Tick(Time.deltaTime);
             if (_camLabel != null) _camLabel.text = Sp01Session.Cam;
             if (_stateLabel != null) _stateLabel.text = Sp01Session.StateLine();
+            if (_shotTitle && _drawerShot && _drawerCam) { _shotTitle.text = _drawerShot.text = Sp01Session.Shot; _drawerCam.text = Sp01Session.Cam; }
             FollowSelection();
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
@@ -112,7 +115,7 @@ namespace ShotField.SP01
             else if (kb.digit2Key.wasPressedThisFrame) SetMode(Mode.Professional);
             else if (kb.digit3Key.wasPressedThisFrame) SetMode(Mode.Review);
             else if (kb.digit0Key.wasPressedThisFrame) SetMode(Mode.Scene);
-            else if (kb.digit5Key.wasPressedThisFrame) ToggleTimeline();
+            else if (kb.digit5Key.wasPressedThisFrame) { if (GetComponent<Sp01OnSite>() is { Inside: true } site) site.Exit(); else ToggleTimeline(); }
             else if (kb.digit6Key.wasPressedThisFrame && _drawer != null) _drawer.SetOpen(!_drawer.IsOpen);
         }
         void FollowSelection()
@@ -147,10 +150,10 @@ namespace ShotField.SP01
             if (_monitor == null || _monitor.ContentRoot == null) return;
             Panel("Bed", _monitor.ContentRoot, new Color(0.043f, 0.047f, 0.055f, 1f), Vector2.zero, new Vector2(760f, 420f));
             Panel("Scrim", _monitor.ContentRoot, new Color(0.02f, 0.022f, 0.026f, 0.86f), new Vector2(0f, -150f), new Vector2(760f, 112f));
-            Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -92f);
+            _shotTitle = Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -92f);
             _camLabel = Label("Cam", _monitor.ContentRoot, Sp01Session.Cam, 18, new Color(0.72f, 0.75f, 0.79f, 1f), -122f);
             _stateLabel = Label("State", _monitor.ContentRoot, Sp01Session.StateLine(), 18, new Color(0.79f, 0.66f, 0.38f, 1f), -148f);
-            Label("Hint", _monitor.ContentRoot, "导演监视器 · 真实机位取景", 15, new Color(0.62f, 0.65f, 0.69f, 1f), 176f);
+            Label("Hint", _monitor.ContentRoot, "导演监视器 · 真实机位取景", 17, new Color(0.62f, 0.65f, 0.69f, 1f), 176f);
         }
         void FillDrawer()
         {
@@ -165,14 +168,15 @@ namespace ShotField.SP01
             int lights = 0;
             foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l != null && l.enabled) lights++;
             string lead = Sp01EntityRegistry.FindLeadActor()?.name ?? "主演";
-            string[] heads = { "SET", "CAST", "PROPS", "CAMERAS", "LIGHTS", "ASSETS" };
-            string[] rows = { "SC01 便利店 · 夜", actors + " 人 · " + lead, props + " 件 · 统一语义 ID", "A 全景 / B 近景 · 双真相机", lights + " 盏 · 3 区布光", "资产 / AI 生成 · 剧本导入" };
+            string[] heads = { "当前镜头", "演员", "道具", "当前机位", "启用的灯光" };
+            string[] rows = { Sp01Session.Shot, actors > 0 ? actors + " 人 · " + lead : "暂无演员", props + " 件", Sp01Session.Cam, lights + " 盏" };
             for (int i = 0; i < heads.Length; i++)
             {
-                float y = 218f - i * 84f;
-                Label("Head" + i, _drawer.ContentRoot, heads[i], 13, new Color(0.72f, 0.60f, 0.36f, 1f), y + 26f, TextAlignmentOptions.Left);
+                float y = 190f - i * 96f;
+                Label("Head" + i, _drawer.ContentRoot, heads[i], 17, new Color(0.72f, 0.60f, 0.36f, 1f), y + 32f, TextAlignmentOptions.Left);
                 var row = Panel("Row" + i, _drawer.ContentRoot, new Color(0.115f, 0.124f, 0.142f, 1f), new Vector2(0f, y - 4f), new Vector2(372f, 40f));
-                Label("T" + i, row, rows[i], 17, new Color(0.90f, 0.89f, 0.86f, 1f), 0f, TextAlignmentOptions.Left);
+                var text = Label("T" + i, row, rows[i], 20, new Color(0.90f, 0.89f, 0.86f, 1f), 0f, TextAlignmentOptions.Left);
+                if (i == 0) _drawerShot = text; else if (i == 3) _drawerCam = text;
             }
         }
         static RectTransform Panel(string name, RectTransform parent, Color color, Vector2 pos, Vector2 size)
@@ -189,9 +193,9 @@ namespace ShotField.SP01
         {
             var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(parent.rect.width > 1f ? parent.rect.width : 420f, size * 2.2f); rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(parent.rect.width > 32f ? parent.rect.width - 32f : 388f, size * 2.2f); rt.anchoredPosition = new Vector2(x, y);
             var tmp = go.AddComponent<TextMeshProUGUI>(); tmp.text = text; tmp.fontSize = size; tmp.color = color;
-            tmp.alignment = align; tmp.raycastTarget = false; tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.alignment = align; tmp.raycastTarget = false; tmp.overflowMode = TextOverflowModes.Ellipsis; tmp.textWrappingMode = TextWrappingModes.NoWrap;
             return tmp;
         }
     }

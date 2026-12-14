@@ -1,19 +1,14 @@
 // SP01 双尺度控制器：沙盘（1:20 语义，窗口里看） ⇄ 1:1 片场（真人尺度，站在柜前）。
-//
-// 与老主线 TabletopDirector 的关系：
-//   - 语义对齐：同样是「沙盘微缩 ⇄ 沉浸 1:1」两态，同样在切换时调 AudioDirector.SetEnvironmentScale，
-//     同样记录 LastModeNote 供排查。
-//   - 实现不同：TabletopDirector 依赖 XROrigin + 沙盘代理根 + EditableCaseStage，属于真机 VR 路径；
-//     SP01 目前是无 XR 的编辑器/模拟器预览相机，所以这里直接动相机与 Stage 缩放，
-//     等 XR rig 接进 SP01 后再把入口换成 TabletopDirector，本类只保留"预览相机"分支。
-//
+// 与老主线 TabletopDirector 语义对齐（同样调 AudioDirector.SetEnvironmentScale、同样记 LastModeNote），
+// 实现不同：那套依赖 XROrigin + 沙盘代理根（真机 VR 路径），SP01 目前直接动相机与 Stage 缩放；
+// 取景细节见 ScaleRig.Framing.cs（partial）。
 // 外部（Spatial 指针 / 胶囊按钮 / 脚本）可调用 SwitchMode / Toggle / ApplyInstant。
 using ByteDance.PICO.SpatialAdapter;
 using UnityEngine;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class ScaleRig : MonoBehaviour
+    public sealed partial class ScaleRig : MonoBehaviour
     {
         [Header("引用")]
         public Transform stage;
@@ -69,7 +64,10 @@ namespace ShotField.SP01
             if (m_Blend < k_BlendEnd)
             {
                 m_Blend = Mathf.Min(k_BlendEnd, m_Blend + Time.unscaledDeltaTime / Mathf.Max(0.01f, blendDuration));
-                Apply(Mathf.SmoothStep(0f, 1f, m_Blend));
+                // m_Blend 是「本次切换走了多远」，不是「离 1:1 多远」：
+                // 退场（m_OneToOne=false）时必须从 1 倒回 0，否则 Apply(1) 会把舞台永远锁在 1:1 尺度。
+                float t = Mathf.SmoothStep(0f, 1f, m_Blend);
+                Apply(m_OneToOne ? t : 1f - t);
             }
         }
         // 工程已切到 Input System 包：直接读 UnityEngine.Input 会每帧抛 InvalidOperationException，
@@ -101,7 +99,7 @@ namespace ShotField.SP01
         /// <summary>切换目标态：走插值。语义与 TabletopDirector.SwitchMode 对齐。</summary>
         public void SwitchMode(bool immersive)
         {
-            if (m_OneToOne == immersive && m_Blend >= k_BlendEnd) return;
+            if (Sp01ExportBridge.Exporting || (m_OneToOne == immersive && m_Blend >= k_BlendEnd)) return;
             m_OneToOne = immersive;
             m_Blend = 0f;
             LastModeNote = immersive ? "切向 1:1 片场" : "切向沙盘";
@@ -121,7 +119,7 @@ namespace ShotField.SP01
         {
             var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
             if (vol == null) return;
-            var cfg = immersive
+            var cfg = immersive || studio
                 ? (fullSpaceConfig != null ? fullSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Unconstrained Spatial Camera Configuration"))
                 : (sharedSpaceConfig != null ? sharedSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Spatial Camera Configuration"));
             if (cfg == null || vol.OutputConfiguration == cfg) return;
@@ -138,7 +136,7 @@ namespace ShotField.SP01
         void Apply(float k)
         {
             // 1:1 与沙盘两态的界面chorme只认这一次判定：Tab、工具条、Sp01OnSite 三条入口最终都过这里。
-            bool one = k > 0.5f;
+            bool one = k > 0.5f; ShowStudio(one);
             if (one != m_ChromeOneToOne)
             {
                 m_ChromeOneToOne = one;
@@ -151,17 +149,11 @@ namespace ShotField.SP01
                 stage.localScale = new Vector3(s, s, s);
                 float ratio = s / Mathf.Max(0.01f, sandboxStageScale);
                 SetLightingRig(k > 0.5f);
-                ScaleLights(ratio);
+                SyncBrokenRenderers(k > 0.5f);
+                ScaleLights(ratio); ApplyLightCaps();
                 SetSandboxOnlyVisible(k <= 0.5f);
             }
-            if (targetCamera != null)
-            {
-                var pos = Vector3.Lerp(sandboxCameraPosition, oneToOneCameraPosition, k);
-                var sandboxRot = Quaternion.Euler(sandboxCameraEuler);
-                var toLook = oneToOneLookAt - oneToOneCameraPosition;
-                var oneRot = toLook.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toLook, Vector3.up) : sandboxRot;
-                targetCamera.transform.SetPositionAndRotation(pos, Quaternion.Slerp(sandboxRot, oneRot, k));
-            }
+            if (targetCamera != null) ApplyCamera(k);
         }
         void CaptureLights()
         {
@@ -172,16 +164,24 @@ namespace ShotField.SP01
         }
         void ScaleLights(float ratio)
         {
-            if (m_Lights == null) return; float f = ratio * ratio;
+            // 反平方补光在 3.8 倍尺度下会把点光推到 9 倍，实测直接过曝；
+            // 这里不做增益（≤1），只随尺度扩范围，亮度保持沙盘口径。
+            if (m_Lights == null) return; float f = Mathf.Clamp(ratio * ratio, 0.85f, 1f);
             for (int i = 0; i < m_Lights.Length; i++)
                 if (m_Lights[i] != null) { m_Lights[i].intensity = m_LightInt[i] * f; m_Lights[i].range = m_LightRange[i] * ratio; }
         }
         void SetLightingRig(bool full)
         {
             var root = stage != null ? stage : transform;
-            var sandbox = root.Find("Set_FiveMao/Lighting");
-            var fullScale = root.Find("EnvStore/FullScale");
-            if (sandbox != null && sandbox.gameObject.activeSelf == full) sandbox.gameObject.SetActive(!full);
+            // 整棵换：只开 EnvStore/FullScale 而 EnvStore 仍是关的，子物体照样不渲染。场景里只有
+            // EnvSet（空房间）没有 EnvStore 时没有替身实景，此时若关掉 Set_FiveMao，1:1 就是空场。
+            var env = root.Find("EnvStore");
+            var sandboxSet = root.Find("Set_FiveMao");
+            bool hasFull = env != null;
+            if (env != null && env.gameObject.activeSelf != full) env.gameObject.SetActive(full);
+            if (sandboxSet != null && sandboxSet.gameObject.activeSelf == full) sandboxSet.gameObject.SetActive(!full || !hasFull);
+            var sandbox = root.Find("Set_FiveMao/Lighting"); var fullScale = root.Find("EnvStore/FullScale");
+            if (sandbox != null && sandbox.gameObject.activeSelf == full) sandbox.gameObject.SetActive(!full || !hasFull);
             if (fullScale != null && fullScale.gameObject.activeSelf != full) fullScale.gameObject.SetActive(full);
         }        // 每次按名字现查，不缓存：这些件会被外部（含我们自己排障时）单独 SetActive，
         // 缓存指针一过期就再也收不起来——这是上一版"1:1 收面板不生效"的根因。

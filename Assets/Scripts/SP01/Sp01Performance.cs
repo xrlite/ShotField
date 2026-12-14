@@ -8,13 +8,14 @@
 // 为什么先这样做：现有链路只存演员起止关键帧（Sp01Root.StartTake 就是 0 与 end 两帧），
 //   在拿到真实姿态录制通道之前，用一个确定性短动作把 A/B 对照闭环跑通，风险最低。
 
+using System.Collections.Generic;
 using ShotField.Core;
 using UnityEngine;
 
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01Performance : MonoBehaviour
+    public sealed partial class Sp01Performance : MonoBehaviour
     {
         [Tooltip("这段表演的时长（秒）；A/B 两条镜头共用它")]
         public float duration = 3f;
@@ -36,7 +37,6 @@ namespace ShotField.SP01
         Vector3[] m_HomePos;
         Quaternion[] m_HomeRot;
         bool m_HomeCaptured;
-        Sp01CastGait m_Gait;
 
         public bool IsReady => lead != null;
 
@@ -46,6 +46,9 @@ namespace ShotField.SP01
             if (lead != null) m_CastRoot = lead.parent;
             CaptureHome();
         }
+
+        static bool IsCastMember(Transform root, Transform t) =>
+            t != null && (root.name == "Cast" || root.name == "SP01Cast" || (t.TryGetComponent<Sp01WorldItem>(out var w) && w.Actor));
 
         void CaptureHome()
         {
@@ -89,12 +92,26 @@ namespace ShotField.SP01
             var gait = Gait();
             if (gait != null) gait.Sample(Stride(u));
 
+            // 其他演员：排了走位的按自己的路走，没排的只转头看主演。
+            for (int i = 0; i < routes.Count; i++)
+            {
+                var r = routes[i];
+                if (r == null || r.actor == null || r.actor == lead) continue;
+                var p = Vector3.Lerp(r.from, r.to, u);
+                r.actor.localPosition = p;
+                var walk = r.to - r.from;
+                if (walk.sqrMagnitude > 0.0001f)
+                    r.actor.localRotation = Quaternion.LookRotation(walk.normalized, Vector3.up);
+                // 排了走位的演员也要有步态：只平移就是滑步（成片里一眼可见）。
+                SampleGait(r.actor, walk.magnitude * u);
+            }
+
             if (m_CastRoot != null)
             {
                 for (int i = 0; i < m_CastRoot.childCount; i++)
                 {
                     var t = m_CastRoot.GetChild(i);
-                    if (t == lead) continue;
+                    if (t == lead || HasRoute(t) || !IsCastMember(m_CastRoot, t)) continue;
                     var dir = pos - t.localPosition;
                     if (dir.sqrMagnitude > 0.0001f)
                         t.localRotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
@@ -102,6 +119,96 @@ namespace ShotField.SP01
             }
             return true;
         }
+
+        /// <summary>一位演员的一条走位（Cast 本地坐标）。主演用 leadFrom / leadTo，其余演员进这张表。</summary>
+        [System.Serializable]
+        public sealed class CastRoute
+        {
+            public Transform actor;
+            public Vector3 from;
+            public Vector3 to;
+        }
+
+        /// <summary>除主演外其他演员的走位。施工令 06 要求「至少两条运动路径」，一次只能走一个主演不够。</summary>
+        public List<CastRoute> routes = new List<CastRoute>();
+
+        bool HasRoute(Transform t)
+        {
+            for (int i = 0; i < routes.Count; i++) if (routes[i] != null && routes[i].actor == t) return true;
+            return false;
+        }
+
+        /// <summary>给指定演员排走位端点：主演写 leadFrom / leadTo，其余演员进 routes。</summary>
+        public bool SetRouteEnd(Transform actor, bool toEnd)
+        {
+            if (actor == null) return false;
+            var p = actor.localPosition;
+            var v = new Vector3(p.x, 0f, p.z);
+            if (actor == lead) { if (toEnd) leadTo = v; else leadFrom = v; leadRouteSet = true; return true; }
+            var r = routes.Find(x => x != null && x.actor == actor);
+            if (r == null) { r = new CastRoute { actor = actor }; routes.Add(r); }
+            if (toEnd) r.to = v; else r.from = v;
+            return true;
+        }
+
+        /// <summary>直接写一位演员的整条走位（读档用，不依赖演员当前站位）。</summary>
+        public bool SetRoute(Transform actor, Vector3 from, Vector3 to)
+        {
+            if (actor == null) return false;
+            if (actor == lead) { leadFrom = from; leadTo = to; leadRouteSet = true; return true; }
+            var r = routes.Find(x => x != null && x.actor == actor);
+            if (r == null) { r = new CastRoute { actor = actor }; routes.Add(r); }
+            r.from = from;
+            r.to = to;
+            return true;
+        }
+
+        /// <summary>主演走位是否由用户明确排过。默认 Inspector 值不算——否则换主演时会被当成用户路径交接出去。</summary>
+        public bool leadRouteSet;
+
+        /// <summary>指定演员走位的长度（米，Cast 本地）。</summary>
+        public float RouteLength(Transform actor)
+        {
+            if (actor == null) return 0f;
+            if (actor == lead) return PathLength;
+            var r = routes.Find(x => x != null && x.actor == actor);
+            return r == null ? 0f : Vector3.Distance(r.from, r.to);
+        }
+
+        /// <summary>换主演：走位与步态都跟着换人，原位姿与步态采样器要重新抓一遍。两位演员的路径都不丢。</summary>
+        public void SetLead(Transform actor)
+        {
+            if (actor == null) { lead = null; m_CastRoot = null; m_HomeCaptured = false; DisposeGaits(); return; }
+            if (actor == lead) return;
+            // 旧主演**用户排过**走位才交接给 routes；新主演若已在 routes 里，把它的路径提上来。
+            if (lead != null && leadRouteSet && !HasRoute(lead))
+                routes.Add(new CastRoute { actor = lead, from = leadFrom, to = leadTo });
+            leadRouteSet = false;
+            var existing = routes.Find(x => x != null && x.actor == actor);
+            if (existing != null) { leadFrom = existing.from; leadTo = existing.to; routes.Remove(existing); }
+
+            lead = actor;
+            m_CastRoot = actor.parent;
+            m_HomeCaptured = false;
+            m_HomePos = null;
+            m_HomeRot = null;
+            DisposeGaits();
+            CaptureHome();
+        }
+
+        /// <summary>把主演当前站位记成走位的起点或终点（Cast 本地坐标）。用户把演员拖到位后点一下即可。</summary>
+        public bool SetPathEnd(bool toEnd)
+        {
+            if (lead == null) return false;
+            var p = lead.localPosition;
+            var v = new Vector3(p.x, 0f, p.z);
+            if (toEnd) leadTo = v; else leadFrom = v;
+            return true;
+        }
+
+        /// <summary>走位长度（米，Cast 本地）。起点终点重合时为 0，表演会原地不动。</summary>
+        public float PathLength =>
+            Vector3.Distance(new Vector3(leadFrom.x, 0f, leadFrom.z), new Vector3(leadTo.x, 0f, leadTo.z));
 
         /// <summary>已走距离（米）：步态相位靠它推进，而不是靠时间，所以停住脚就不滑。</summary>
         float Stride(float u)
@@ -112,14 +219,7 @@ namespace ShotField.SP01
         }
 
         /// <summary>懒建/自愈步态采样器：图失效就重建，否则播放会静默停摆（人物变木偶）。</summary>
-        Sp01CastGait Gait()
-        {
-            if (m_Gait != null && m_Gait.IsValid) return m_Gait;
-            var anim = lead != null ? lead.GetComponentInChildren<Animator>(true) : null;
-            if (anim == null || gaitClip == null) return null;
-            m_Gait = new Sp01CastGait(anim, gaitClip);
-            return m_Gait;
-        }
+        Sp01CastGait Gait() => GaitOf(lead);
 
         /// <summary>恢复全员原位：演出结束必须调用，否则布局会被表演污染。</summary>
         public void Restore()
@@ -128,11 +228,11 @@ namespace ShotField.SP01
             for (int i = 0; i < m_CastRoot.childCount && i < m_HomePos.Length; i++)
             {
                 var t = m_CastRoot.GetChild(i);
+                if (!IsCastMember(m_CastRoot, t)) continue;
                 t.localPosition = m_HomePos[i];
                 t.localRotation = m_HomeRot[i];
             }
-            var g = Gait();
-            if (g != null) g.Sample(0f);
+            ResetGaits();
         }
 
         /// <summary>产出一份可进镜头护照的表演记录：起点 / 中点 / 终点三帧 + 时长。</summary>

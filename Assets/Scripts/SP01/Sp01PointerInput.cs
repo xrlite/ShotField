@@ -35,8 +35,15 @@ namespace ShotField.SP01
         Vector3 m_GrabOffset;
         Plane m_Plane;
         int m_ActiveFinger = -1;
+        // 按下后是否真的移动过。纯点选（按下→抬起不动）只算选中，不写盘、不报「已放置」。
+        bool m_HasMoved;
 
         public Sp01Piece Current => m_Dragging;
+
+        /// <summary>当前指针悬停的热区 id（按钮三态用）。设备端空间指针暂无悬停概念，真机前记 pending-真机。</summary>
+        public string HoveredId { get; private set; }
+        /// <summary>指针是否按着；只有悬停在热区上时按钮才进按下态。</summary>
+        public bool PointerDown { get; private set; }
 
         void OnEnable()
         {
@@ -75,9 +82,9 @@ namespace ShotField.SP01
         {
 #if ENABLE_INPUT_SYSTEM
             // 设备端由 Sp01SpatialChannel 走官方 SpatialInputSupport，本通道让位，避免双触发。
+            UpdateHover();
             if (spatialDriven) return;
-            if (Touch.activeTouches.Count > 0) HandleTouch();
-            else HandleMouse();
+            if (Touch.activeTouches.Count > 0) HandleTouch(); else HandleMouse();
 #endif
         }
 
@@ -111,6 +118,21 @@ namespace ShotField.SP01
         }
 #endif
 
+        void UpdateHover()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (spatialDriven) { HoveredId = null; PointerDown = false; return; }
+            var m = Mouse.current;
+            if (m == null || m_Dragging != null) { HoveredId = null; PointerDown = false; return; }
+            PointerDown = m.leftButton.isPressed;
+            var cam = Cam();
+            if (cam == null) { HoveredId = null; return; }
+            var ray = cam.ScreenPointToRay(m.position.ReadValue());
+            var piece = PickThroughGlass(ray, maxRayDistance);
+            HoveredId = piece != null ? piece.pieceId : null;
+#endif
+        }
+
         Camera Cam()
         {
             if (rayCamera != null) return rayCamera;
@@ -123,19 +145,19 @@ namespace ShotField.SP01
             if (cam == null) return false;
 
             var ray = cam.ScreenPointToRay(screen);
-            if (!Physics.Raycast(ray, out var hit, maxRayDistance, ~0, QueryTriggerInteraction.Ignore)) return false;
-
-            var piece = hit.collider.GetComponentInParent<Sp01Piece>();
+            var piece = PickThroughGlass(ray, maxRayDistance);
             if (piece == null) return false;
 
             // ACT_* / TRK_* / WIN_* 控制热区：点是「执行/选中」不是拖动，桌面必须与设备同链。
             if (IsCommandId(piece.pieceId))
             {
+                if (piece.pieceId.StartsWith("ACT_ASSET_")) { BeginLibraryPending(piece, screen); return true; }
                 FindAnyObjectByType<Sp01SpatialChannel>()?.HandleActionTap(piece.pieceId);
                 return false;
             }
 
             m_Dragging = piece;
+            m_HasMoved = false;
             piece.SetSelected(true);
             CaptureDragStart(piece);
             // 水平面过物件当前高度：拖动只改水平位置，高度先由生成器/存档决定。
@@ -153,6 +175,7 @@ namespace ShotField.SP01
 
         void Drag(Vector2 screen)
         {
+            if (m_PendingLibrary != null && LibraryDrag(screen)) return;
             if (m_Dragging == null) return;
             var cam = Cam();
             if (cam == null) return;
@@ -161,18 +184,28 @@ namespace ShotField.SP01
             if (!m_Plane.Raycast(ray, out float d)) return;
 
             Vector3 world = ray.GetPoint(d) + m_GrabOffset;
+            NoteMove(world);
             // 统一走桌面边界夹持并写本地坐标，与空间通道保持一致，避免双尺度错位或拖出台面。
             ApplyClampedWorld(world);
         }
 
         void Drop()
         {
+            if (m_PendingLibrary != null) { LibraryDrop(); return; }
             if (m_Dragging == null) return;
 
             var placed = m_Dragging;
-            placed.SetSelected(false);
             m_Dragging = null;
             m_ActiveFinger = -1;
+            if (!m_HasMoved)
+            {
+                // 纯点选：保持选中，不落盘、不发「已放置」，也不进撤销流水。
+                placed.SetSelected(true);
+                Debug.Log($"[SP01] select-only id={placed.pieceId}");
+                return;
+            }
+            m_HasMoved = false;
+            placed.SetSelected(false);
 
             // 单一契约：写 project_doc.json（read-only 迁移 sp01_layout.json 已停写），并记入统一撤销流水。
             RecordDragUndo(placed);

@@ -69,13 +69,21 @@ namespace ShotField.SP01
             return b;
         }
 
-        /// <summary>切换当前渲染机；另一台保持原位（这就是「真多机位」的可验证点）。</summary>
+        /// <summary>切换当前机；另一台保持原位（这就是「真多机位」的可验证点）。</summary>
+        /// <remarks>
+        /// 两台机都不常开。静帧卡（Sp01MonitorStill）、监视器抓帧（Sp01MonitorDesk.Render）、
+        /// 白模帧与成片录制（PrevisCameraRender / VideoRecorderController.ReadRgba）全部是
+        /// 「点亮 → Render → 还原」的按需渲染，没有一个依赖相机常开。
+        /// 常开的代价是每帧把整场景再渲染一遍：实测关掉后沙盘 Draw Calls 406 → 206、
+        /// 三角面 209,522 → 104,769、SetPass 40 → 23（2026-12-12，1280×720，Profiler）。
+        /// </remarks>
         public void SetActiveCamera(UnityEngine.Camera cam)
         {
             if (cam == null) return;
             filmCamera = cam;
-            if (cameraA != null) cameraA.enabled = cam == cameraA;
-            if (cameraB != null) cameraB.enabled = cam == cameraB;
+            // 只切「哪台是当前机」，不点亮任何一台：需要画面的人自己点亮并还原。
+            if (cameraA != null) cameraA.enabled = false;
+            if (cameraB != null) cameraB.enabled = false;
         }
 
         /// <summary>落位到指定机（位置按沙盘基准 ÷ BaseScale 写本地，朝向按主体世界位置重算）。</summary>
@@ -99,18 +107,13 @@ namespace ShotField.SP01
             cam.fieldOfView = fov;
         }
 
-        /// <summary>按主体实际可见高度折算瞄准高度（微缩约 0.11m 高，不能硬加真人 1.2m 去瞄天花板）。</summary>
+        /// <summary>按主体稳定根坐标与缩放射算瞄准高度（不读动态 Renderer.bounds，避免步态骨骼起伏导致镜头上下抖动）。</summary>
         public static Vector3 AimPointOf(Transform target, float nominalHeight)
         {
             if (target == null) return Vector3.zero;
             if (nominalHeight <= 0.001f) return target.position;
-            var r = target.GetComponentInChildren<Renderer>();
-            if (r != null && r.bounds.size.y > 0.01f)
-            {
-                float ratio = Mathf.Clamp(nominalHeight / 1.75f, 0.1f, 0.9f);
-                return new Vector3(target.position.x, r.bounds.min.y + r.bounds.size.y * ratio, target.position.z);
-            }
-            return target.position + Vector3.up * (nominalHeight * Mathf.Clamp(target.lossyScale.y, 0.04f, 1.5f));
+            float scaleY = Mathf.Clamp(target.lossyScale.y, 0.04f, 1.5f);
+            return target.position + Vector3.up * (nominalHeight * scaleY);
         }
     }
 }

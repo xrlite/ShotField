@@ -109,6 +109,19 @@ namespace ShotField.SP01
 
             Cite("[SP01AI] GLB 导入开始｜" + glbPath + " bytes=" + new System.IO.FileInfo(glbPath).Length);
             var anchor = transform.position + transform.forward * 0.30f;
+
+            // 缺贴图 GLB 在 GltfUtility 异步解析里会挂死（无成功也无失败回调，实测 30s+ 无响应）。
+            // 所以贴图闸门提到导入之前：先读 GLB 头判定 textures/images，缺就直接拦下并落占位件。
+            if (!GlbHasTexture(glbPath))
+            {
+                Cite("[SP01AI] 材质闸门拦截｜GLB 无 textures/images：" + System.IO.Path.GetFileName(glbPath));
+                var blocked = BuildPlaceholder(glbPath, anchor, height);
+                if (normalizeOnImport) NormalizeAiMaterials(blocked);
+                AuditAiMaterials(blocked);
+                Cite("[SP01AI] 已降级为占位件｜" + blocked.name + " 位置=" + anchor.ToString("F2"));
+                return;
+            }
+
             RuntimeGltfImporter.ImportAsync(glbPath, transform, anchor,
                 model =>
                 {
@@ -123,8 +136,70 @@ namespace ShotField.SP01
                         Cite("[SP01AI] GLB 导入后处理失败：" + ex.GetType().Name + " " + ex.Message);
                     }
                 },
-                ex => Cite("[SP01AI] GLB 导入失败：" + ex.GetType().Name + " " + ex.Message),
+                ex =>
+                {
+                    // 导入层直接崩（缺贴图 GLB 走 GltfUtility 会 NRE）时不留空洞：落一枚占位件，
+                    // 明确标注“缺贴图/导入失败”，让导演仍能摆位走流程，材质闸门照常对账。
+                    Cite("[SP01AI] GLB 导入失败：" + ex.GetType().Name + " " + ex.Message);
+                    var ph = BuildPlaceholder(glbPath, anchor, height);
+                    if (normalizeOnImport) NormalizeAiMaterials(ph);
+                    AuditAiMaterials(ph);
+                    Cite("[SP01AI] 已降级为占位件｜" + ph.name + " 位置=" + anchor.ToString("F2"));
+                },
                 height, "sp01_ai");
+        }
+
+        /// <summary>导入失败兜底：灰色方块占位，命名与文案都写清“缺贴图”，不进业务资产区。</summary>
+        GameObject BuildPlaceholder(string glbPath, Vector3 anchor, float height)
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(glbPath ?? "ai");
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "AI缺失贴图占位_" + name;
+            go.transform.SetParent(transform, false);
+            go.transform.position = anchor;
+            float h = Mathf.Max(0.2f, height);
+            go.transform.localScale = new Vector3(h * 0.45f, h, h * 0.45f);
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.Destroy(col);
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture");
+            if (unlit != null)
+            {
+                var mat = new Material(unlit) { name = "ai_missing_texture_warn" };
+                var c = new Color(0.62f, 0.30f, 0.28f, 1f);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+                if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
+                go.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+            return go;
+        }
+
+        /// <summary>读 GLB 头判贴图：JSON chunk 里出现 textures / images 才算带贴图，读不出就放行交给导入层。</summary>
+        static bool GlbHasTexture(string path)
+        {
+            try
+            {
+                using (var fs = System.IO.File.OpenRead(path))
+                {
+                    var head = new byte[12];
+                    if (fs.Read(head, 0, 12) != 12) return true;
+                    if (head[0] != (byte)'g' || head[1] != (byte)'l' || head[2] != (byte)'T') return true;
+                    var lenBuf = new byte[4];
+                    if (fs.Read(lenBuf, 0, 4) != 4) return true;
+                    int jsonLen = System.BitConverter.ToInt32(lenBuf, 0);
+                    if (jsonLen <= 0 || jsonLen > 8 * 1024 * 1024) return true;
+                    var json = new byte[jsonLen];
+                    int read = 0;
+                    while (read < jsonLen)
+                    {
+                        int n = fs.Read(json, read, jsonLen - read);
+                        if (n <= 0) break;
+                        read += n;
+                    }
+                    var text = System.Text.Encoding.UTF8.GetString(json, 0, read);
+                    return text.Contains("\"textures\"") || text.Contains("\"images\"");
+                }
+            }
+            catch { return true; }
         }
 
         static Material ConvertToUnlit(Material source, Shader unlit)

@@ -1,0 +1,154 @@
+using ShotField.Core;
+using ShotField.RuntimeUI;
+using UnityEngine;
+
+namespace ShotField.SP01
+{
+    public sealed partial class Sp01GuideCard
+    {
+        void BuildHome()
+        {
+            Sp01RailGfx.Plate("Surface", panel, new Vector2(0.94f, 0.64f), SpatialUiKit.Window, 0.015f, SpatialUiKit.CornerWindow);
+            BuildMainMenu();
+            BuildIdeaView();
+            BuildProjectsBrowser();
+            BuildSettingsView();
+            ShowView("home");
+        }
+
+        void BuildMainMenu()
+        {
+            menu = Child(panel, "Home", 0f);
+            Text(menu, "镜场 · ShotField", 0.235f, 0.84f, Sp01RailGfx.Role.Title);
+            Text(menu, "让创作者走进自己想拍的故事 — 今天创作什么？", 0.165f, 0.84f, Sp01RailGfx.Role.Caption);
+            Button(menu, "idea", "从想法开始（AI 建景）", 0f, 0.075f, 0.78f, true);
+            Button(menu, "blank", "+ 新建空白作品", -0.20f, -0.005f, 0.38f);
+            Button(menu, "demo", "示例 · 五毛便利店", 0.20f, -0.005f, 0.38f);
+            Button(menu, "learn", "新手教程 · 拍第一镜", -0.20f, -0.085f, 0.38f);
+            Button(menu, "settings", "AI 与凭据设置", 0.20f, -0.085f, 0.38f);
+            ids = Sp01Projects.List();
+            if (ids.Length > 0) Button(menu, "list", "继续创作 · 我的作品", 0f, -0.170f, 0.78f);
+            else Text(menu, "创作会自动保存至本机 · 无网无 Key 均可使用", -0.170f, 0.82f, Sp01RailGfx.Role.Caption);
+        }
+
+        void BuildIdeaView()
+        {
+            ideaView = Child(panel, "Idea", 0f);
+            Text(ideaView, "从一句想法开始 · 选择故事开拍", 0.22f, 0.84f, Sp01RailGfx.Role.Section);
+            Text(ideaView, "自动脱离便利店示例，构建独立沙盘（无 Key 自动走离线规划）", 0.155f, 0.84f, Sp01RailGfx.Role.Caption);
+            Button(ideaView, "ideabus", "雨夜末班车（公交站 · 双人交接）", 0f, 0.065f, 0.78f, true);
+            Button(ideaView, "ideatemple", "山寺清晨 · 提灯", -0.20f, -0.015f, 0.38f);
+            Button(ideaView, "ideabridge", "廊桥微光 · 水岸", 0.20f, -0.015f, 0.38f);
+            Button(ideaView, "ideaclip", "使用剪贴板中的剧本", 0f, -0.095f, 0.78f);
+            Button(ideaView, "back", "返回首页", 0f, -0.175f, 0.36f);
+        }
+
+        void BuildProjectsBrowser()
+        {
+            browser = Child(panel, "Projects", 0f);
+            Text(browser, "继续创作 · 我的作品", 0.225f, 0.84f, Sp01RailGfx.Role.Section);
+            browserCaption = Text(browser, "暂无作品", 0.125f, 0.84f, Sp01RailGfx.Role.Body);
+            openPiece = Button(browser, "open", "打开选中作品", 0f, 0.010f, 0.78f, true);
+            Button(browser, "prev", "上一个", -0.285f, -0.075f, 0.17f);
+            Button(browser, "rename", "换名", -0.095f, -0.075f, 0.17f);
+            Button(browser, "archive", "移出列表", 0.095f, -0.075f, 0.17f);
+            Button(browser, "next", "下一个", 0.285f, -0.075f, 0.17f);
+            Button(browser, "back", "返回首页", 0f, -0.165f, 0.36f);
+            RefreshProjects();
+        }
+
+        void BuildSettingsView()
+        {
+            settingsView = Child(panel, "Settings", 0f);
+            Text(settingsView, "AI 与凭据设置（仅存本机，不打进安装包）", 0.225f, 0.84f, Sp01RailGfx.Role.Section);
+            settingsCaption = Text(settingsView, "", 0.120f, 0.84f, Sp01RailGfx.Role.Caption);
+            Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.005f, 0.38f);
+            Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.005f, 0.38f);
+            Button(settingsView, "offline", "切换 离线/联网", -0.20f, -0.080f, 0.38f);
+            Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.080f, 0.38f);
+            Button(settingsView, "back", "返回首页", 0f, -0.165f, 0.36f);
+            RefreshSettings();
+        }
+
+        void RefreshProjects()
+        {
+            ids = Sp01Projects.List();
+            if (ids.Length == 0)
+            {
+                if (browserCaption) browserCaption.text = "当前暂无已保存作品，请返回新建";
+                if (openPiece) openPiece.pieceId = "ACT_PROJECT_blank";
+                return;
+            }
+            selected = Mathf.Clamp(selected, 0, ids.Length - 1);
+            SelectProject(0);
+        }
+
+        void SelectProject(int step)
+        {
+            if (ids == null || ids.Length == 0) { RefreshProjects(); return; }
+            selected = (selected + step + ids.Length) % ids.Length;
+            if (browserCaption) browserCaption.text = $"{Sp01Projects.Detail(ids[selected])}  ({selected + 1}/{ids.Length})";
+            if (openPiece) openPiece.pieceId = "ACT_PROJECT_" + ids[selected];
+        }
+
+        string RenameSelected()
+        {
+            if (ids == null || ids.Length == 0) return "暂无可改名作品";
+            string msg = Sp01Projects.Rename(ids[selected]);
+            SelectProject(0);
+            return msg;
+        }
+
+        string ArchiveSelected()
+        {
+            if (ids == null || ids.Length == 0) return "暂无可移出作品";
+            string msg = Sp01Projects.Archive(ids[selected]);
+            RefreshProjects();
+            return msg;
+        }
+
+        void RefreshSettings()
+        {
+            if (!settingsCaption) return;
+            var llm = DeepSeekConfig.Load();
+            var tripo = TripoConfig.Load();
+            var ai = FindAnyObjectByType<Sp01AiBridge>();
+            bool off = ai != null && ai.forceOffline;
+            settingsCaption.text = $"DeepSeek：{LocalAiConfig.Mask(llm?.ApiKey)} ｜ Tripo：{LocalAiConfig.Mask(tripo?.ApiKey)}\n模式：{(off ? "强制离线规则" : "优先在线（无网自动离线）")}";
+        }
+
+        string HandleSettingsAction(string action)
+        {
+            if (action == "offline")
+            {
+                var ai = FindAnyObjectByType<Sp01AiBridge>();
+                if (ai != null) ai.forceOffline = !ai.forceOffline;
+                RefreshSettings();
+                return ai != null && ai.forceOffline ? "已切为强制离线规则" : "已切为优先在线模式";
+            }
+            if (action == "clearkeys")
+            {
+                LocalAiConfig.SaveApiKey("deepseek", "");
+                LocalAiConfig.SaveApiKey("tripo", "");
+                FindAnyObjectByType<Sp01AiBridge>()?.SnapshotConfig();
+                RefreshSettings();
+                return "已清除本机保存的测试密钥";
+            }
+            string raw = (GUIUtility.systemCopyBuffer ?? "").Trim();
+            if (string.IsNullOrEmpty(raw)) return "剪贴板为空，请先复制 Key";
+            if (action == "keyllm")
+            {
+                if (!raw.StartsWith("sk-")) return "DeepSeek Key 格式不匹配（应为 sk- 开头）";
+                LocalAiConfig.SaveApiKey("deepseek", raw);
+                FindAnyObjectByType<Sp01AiBridge>()?.SnapshotConfig();
+                RefreshSettings();
+                return "DeepSeek Key 已存入本机隔离区";
+            }
+            if (!raw.StartsWith("tsk_")) return "Tripo Key 格式不匹配（应为 tsk_ 开头）";
+            LocalAiConfig.SaveApiKey("tripo", raw);
+            FindAnyObjectByType<Sp01AiBridge>()?.SnapshotConfig();
+            RefreshSettings();
+            return "Tripo Key 已存入本机隔离区";
+        }
+    }
+}
