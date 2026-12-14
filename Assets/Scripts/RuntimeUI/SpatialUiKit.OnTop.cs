@@ -23,16 +23,16 @@ namespace ShotField.RuntimeUI
             foreach (var g in root.GetComponentsInChildren<Graphic>(true))
             {
                 if (g == null) continue;
+                // TMP 必须保留字体资产自带的材质（含 _MainTex 图集），不能用无贴图的 Overlay 覆盖，
+                // 否则设备端会报 Expected unlit material 并丢字。
+                // TMP 的子网格（TMP_SubMeshUI）同样不换：读它的 material 会触发 CreateMaterialInstance，
+                // 卡片收起再打开后源材质已销毁 → MissingReferenceException 把 SetMode 打断在半路
+                // （2026-12-14 实测：收起监视器后再点回看，审片条不出现、播放头卡在 0 秒）。
+                if (g is TMP_Text || g is TMP_SubMeshUI) continue;
                 string current = g.material != null && g.material.shader != null
                     ? g.material.shader.name : string.Empty;
 
-                // 注意：TMP 在 SpatialAdapter 下必须保留字体资产自带的材质（含 _MainTex 图集），
-                // 不能用无贴图的 new Material(TMP_SDF Overlay) 覆盖，否则设备端会报 Expected unlit material 并丢字。
-                if (g is TMP_Text)
-                {
-                    continue;
-                }
-                else if (g is Text)
+                if (g is Text)
                 {
                     if (_onTopText != null && (IsDefaultLike(current) || current == "GUI/Text Shader"))
                         g.material = _onTopText;
