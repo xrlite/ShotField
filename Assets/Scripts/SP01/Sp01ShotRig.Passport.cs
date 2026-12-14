@@ -35,6 +35,9 @@ namespace ShotField.SP01
                 intent = id == "B" ? "B 低机位近景，沿路径推行，锁主演" : "A 全景固定，交代人物与空间"
             };
             shot.camera = ShotCameraState.FromCamera(filmCamera);
+            // 护照要能回答「这条拍的是哪个项目」：缺了它，导出提示词会回退到旧场景预设名。
+            shot.stage = new StageReference(string.IsNullOrEmpty(Sp01Projects.CurrentId) ? "SP01" : Sp01Projects.CurrentId, 1);
+            shot.updatedBy = "SP01";
 
             // 场次口径固定 SC01：SP01 是空间版场景，拍的是同一场次的两个镜头。
             // 护照 ID 由 mapper 按 sceneId 拼，因此这里必须是 SC01，否则会拼出 SP01-xx 这种非法 ID。

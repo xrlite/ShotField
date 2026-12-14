@@ -40,7 +40,9 @@ namespace ShotField.SP01
 
             sb.AppendLine("## 三、共用与差异");
             sb.AppendLine("- 共用：同一 `SP01_MVP` 场景、同一段表演、同一套轨迹求值器（位置/朝向分开求值）。");
-            sb.AppendLine("- 差异：A 从 0s 到 3s 缓慢推近（位移 0.92 m、FOV 50°→38°）；B 从街面推到橱窗前（位移 1.20 m、FOV 46°→38°），全程锁主演。");
+            // 差异必须从两条已落盘的轨迹现算：这里原先写死「A 推近 0.92 m、FOV 50°→38°；B 从街面推到橱窗前」，
+            // 那是旧便利店的数字，换成车站项目后与实际轨迹对不上（2026-12-14 实测）。
+            sb.Append("- 差异：").Append(DescribeMove("A", a)).Append("；").Append(DescribeMove("B", b)).AppendLine("。");
             sb.Append("- 物理上只有一台影视相机，A/B 是两套机位数据，切换机位不新增 RenderTexture。");
             sb.AppendLine();
 
@@ -57,8 +59,28 @@ namespace ShotField.SP01
             sb.Append("- A ").Append(ShotIdOf(a, Sp01ShotRig.ShotIdA)).Append(" 当前 rev").Append(ca).Append("；");
             sb.Append("B ").Append(ShotIdOf(b, Sp01ShotRig.ShotIdB)).Append(" 当前 rev").Append(cb).AppendLine("。");
             if (cb > 1)
-                sb.Append("B 当前为 rev").Append(cb).Append("，早期版本仍在同目录可回溯（自 rev001 起）。现行构图：主演约占画面高度四成，树与塔在左侧前景。").AppendLine();
+                sb.Append("B 当前为 rev").Append(cb).Append("，早期版本仍在同目录可回溯（自 rev001 起）。").AppendLine();
             return sb.ToString();
+        }
+
+        /// <summary>从已落盘轨迹现算一条镜头的时长、起止位移与视场范围；没有轨迹就直说没有。</summary>
+        static string DescribeMove(string tag, ShotPassportDto d)
+        {
+            var s = d != null && d.cameraTrajectory != null ? d.cameraTrajectory.samples : null;
+            if (s == null || s.Count == 0) return tag + " 无轨迹数据";
+            var first = s[0];
+            var last = s[s.Count - 1];
+            float dist = Vector3.Distance(new Vector3(first.px, first.py, first.pz), new Vector3(last.px, last.py, last.pz));
+            float fovMin = first.fov, fovMax = first.fov;
+            for (int i = 1; i < s.Count; i++)
+            {
+                fovMin = Mathf.Min(fovMin, s[i].fov);
+                fovMax = Mathf.Max(fovMax, s[i].fov);
+            }
+            string fov = Mathf.Abs(fovMax - fovMin) > 0.1f
+                ? "FOV " + fovMin.ToString("F0") + "°→" + fovMax.ToString("F0") + "°"
+                : "FOV " + fovMin.ToString("F0") + "° 恒定";
+            return tag + " 时长 " + d.cameraTrajectory.duration.ToString("F1") + "s、起止位移 " + dist.ToString("F2") + " m、" + fov;
         }
 
         static string ShotIdOf(ShotPassportDto d, string fallback) =>
@@ -69,6 +91,19 @@ namespace ShotField.SP01
         {
             int samples = d != null && d.cameraTrajectory != null ? d.cameraTrajectory.samples.Count : 0;
             int frames = d != null && d.actorTake != null ? d.actorTake.keyframes.Count : 0;
+            // 已落盘的轨迹优先：机位、视场与时长必须来自这一条实拍，
+            // 否则 A 报的是 rig 的默认摆位（2026-12-14 实测：A 是静止条，文字却写了起止两个机位）。
+            if (samples > 0)
+            {
+                var s = d.cameraTrajectory.samples;
+                var first = s[0];
+                var last = s[s.Count - 1];
+                from = new Vector3(first.px, first.py, first.pz);
+                to = new Vector3(last.px, last.py, last.pz);
+                fovFrom = first.fov;
+                fovTo = last.fov;
+                dur = d.cameraTrajectory.duration;
+            }
             sb.Append("**").Append(tag).Append(" 机 · ").Append(ShotIdOf(d, tag == "B" ? Sp01ShotRig.ShotIdB : Sp01ShotRig.ShotIdA))
               .Append(" · rev").Append(d != null ? d.revision : 0).AppendLine("**");
             sb.Append("- 机位：").Append(from.ToString("F2")).Append(" → ").Append(to.ToString("F2"));

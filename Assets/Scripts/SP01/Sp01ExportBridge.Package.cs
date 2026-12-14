@@ -52,6 +52,16 @@ namespace ShotField.SP01
             rig.ApplyPlacement(point.position, point.rotation, point.fieldOfView);
         }
 
+        /// <summary>
+        /// 导出的镜头必须带着当前项目的舞台引用：没有它，Core 的提示词会回退到旧场景预设，
+        /// 把车站镜头告诉成「室内客厅 IndoorLiving」（2026-12-14 实测动态参考包提示词）。
+        /// </summary>
+        static void EnsureStage(ShotData shot)
+        {
+            if (shot == null || (shot.stage != null && shot.stage.IsValid)) return;
+            shot.stage = new StageReference(string.IsNullOrEmpty(Sp01Projects.CurrentId) ? "SP01" : Sp01Projects.CurrentId, 1);
+        }
+
         void ExportOneReferenceZip(string cam)
         {
             var shot = rig ? rig.LoadShot(cam)?.ToShot() : null;
@@ -60,6 +70,7 @@ namespace ShotField.SP01
                 Note("[SP01EXP] 静态参考包 " + cam + "：无镜头数据，跳过。");
                 return;
             }
+            EnsureStage(shot);
 
             string path = Path.Combine(ExportRoot, "SP01_" + cam + "_ref.zip");
             try
@@ -84,6 +95,7 @@ namespace ShotField.SP01
                 Note("[SP01EXP] 动态参考包 " + cam + "：无镜头数据，跳过。");
                 return;
             }
+            EnsureStage(shot);
 
             var frames = CollectClayFrames(cam);
             string path = Path.Combine(ExportRoot, "SP01_" + cam + "_dynamic.zip");

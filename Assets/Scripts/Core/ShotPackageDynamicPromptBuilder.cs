@@ -47,12 +47,19 @@ namespace ShotField.Core
         private static string ResolveStageLabel(ShotData shot)
         {
             var current = StagePresetCatalog.Current;
-            string presetLabel = current != null
+            bool hasStage = shot.stage != null && shot.stage.IsValid;
+            // 预设名只在它就是这条镜头的舞台时才能报：SP01 的镜头舞台是用户项目，
+            // 报成「室内客厅 (IndoorLiving)」会把车站镜头告诉成客厅（2026-12-14 实测动态参考包提示词）。
+            bool presetMatches = current != null && hasStage &&
+                string.Equals(current.presetId.ToString(), shot.stage.Id, System.StringComparison.OrdinalIgnoreCase);
+            string presetLabel = current != null && (!hasStage || presetMatches)
                 ? $"{current.displayName} ({current.presetId}, {current.environmentMode})"
-                : "IndoorLiving";
-            if (shot.stage != null && shot.stage.IsValid)
-                return $"{presetLabel} | Ref={shot.stage.Id}_v{shot.stage.Version}";
-            return presetLabel;
+                : null;
+            if (hasStage)
+                return presetLabel != null
+                    ? $"{presetLabel} | Ref={shot.stage.Id}_v{shot.stage.Version}"
+                    : $"Ref={shot.stage.Id}_v{shot.stage.Version}";
+            return presetLabel ?? "unspecified stage";
         }
 
         private static string DescribeCameraMotion(ShotCameraState cam, CameraTrajectory traj)
