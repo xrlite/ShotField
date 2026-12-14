@@ -50,6 +50,38 @@ namespace ShotField.SP01
             CaptureHome();
         }
 
+        /// <summary>重开后把表演时长从已存的镜头记录读回来：否则回到 Inspector 默认 3 秒，
+        /// 演员走位与成片导出会按 3 秒走完（2026-12-14 实测重开后 duration=3.00）。
+        /// 取各镜头目录最新一条里最长的轨迹时长，A/B 共用同一段表演。</summary>
+        void Start()
+        {
+            try
+            {
+                string folder = Sp01Root.SaveDirOverride;
+                if (string.IsNullOrEmpty(folder) || !System.IO.Directory.Exists(folder)) return;
+                float best = 0f;
+                foreach (var dir in new System.IO.DirectoryInfo(folder).EnumerateDirectories("SC01-S*"))
+                {
+                    System.IO.FileInfo latest = null;
+                    foreach (var f in dir.EnumerateFiles("rev*.json"))
+                        if (latest == null || f.LastWriteTimeUtc > latest.LastWriteTimeUtc) latest = f;
+                    if (latest == null) continue;
+                    var dto = ShotField.Core.ShotPassportStore.Load(latest.FullName);
+                    float dur = dto != null && dto.cameraTrajectory != null ? dto.cameraTrajectory.duration : 0f;
+                    if (dur > best) best = dur;
+                }
+                if (best > 0.5f)
+                {
+                    duration = Mathf.Clamp(best, 3f, 120f);
+                    Debug.Log($"[SP01] 恢复表演时长 {duration:F2}s");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[SP01] 恢复表演时长失败 " + e.GetType().Name);
+            }
+        }
+
         static bool IsCastMember(Transform root, Transform t) =>
             t != null && (root.name == "Cast" || root.name == "SP01Cast" || (t.TryGetComponent<Sp01WorldItem>(out var w) && w.Actor));
 

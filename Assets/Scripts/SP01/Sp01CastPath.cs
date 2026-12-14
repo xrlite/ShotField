@@ -21,6 +21,7 @@ namespace ShotField.SP01
         public string LastNote { get; private set; } = "路径：未设置";
 
         Sp01Performance m_Perf;
+        Sp01ShotRig m_Rig;
         readonly List<LineRenderer> m_Lines = new List<LineRenderer>();
         Material m_Mat;
 
@@ -44,6 +45,10 @@ namespace ShotField.SP01
             if (actor.GetComponentInChildren<Animator>(true) == null) return LastNote = "路径：这个对象不是演员";
             // 走位是「当前这一位」的：选中谁就排谁，不写死主演。
             m_Perf.SetLead(actor);
+            // 相机锁定的拍摄主体要跟着走位的人走：否则排了朋友的走位，
+            // 相机却还对着另一位演员，走位的人全程在画外（2026-12-14 实测偏轴 41.8°→53.8°）。
+            var rig = FindAnyObjectByType<Sp01ShotRig>();
+            if (rig != null && rig.lookTarget != actor) rig.lookTarget = actor;
             if (!m_Perf.SetRouteEnd(actor, toEnd)) return LastNote = "路径：设置失败";
             Save();
             LastNote = (toEnd ? "路径：终点已设" : "路径：起点已设") + " · " + actor.name
@@ -110,6 +115,14 @@ namespace ShotField.SP01
             if (m_Perf == null) m_Perf = FindAnyObjectByType<Sp01Performance>();
             if (m_Perf == null || m_Perf.lead == null) return;
             if (!m_Loaded) { m_Loaded = true; Load(); }
+            // 排了走位的那位就是拍摄主体：相机锁定必须跟着他。
+            // 否则重开项目后 BindActor 会把相机锁回「第一个演员」，走位的人全程在画外
+            // （2026-12-14 实测：走位的是朋友，相机锁的是年轻人，偏轴 41.8°→53.8°）。
+            if (m_Perf.leadRouteSet || m_Perf.routes.Count > 0)
+            {
+                if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                if (m_Rig != null && m_Rig.lookTarget != m_Perf.lead) m_Rig.lookTarget = m_Perf.lead;
+            }
             Draw();
         }
 
