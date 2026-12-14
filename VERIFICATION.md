@@ -57,6 +57,32 @@
 
 ---
 
+## R1–R6 / Sprint1 判决索引（基线 `34ebbf1`，2026-11-28）
+
+> **范围**：只覆盖 `34ebbf1 feat(vr): R1-R6 …` 的六项自述与 `Sprint1UiVerifier`；上方 0.9.0 历史索引与下方门禁表沿用原文，本轮未逐条重审。
+> **证据规则**：提交信息里的「验证：…」是作者自述，不构成证据。仓库内没有同轮日志、截图、回执的，一律判 `未验证`；不得用后续提交里「代码存在」反推当时通过。
+> **代码基线**：`origin/art/w1-hero` @ `bd6d145`（2026-12-14 云端 fetch）。主线后续提交已多次改动相关文件，自述常量与当前代码不一致的，按当前代码标注并降级。
+
+| 项 | 自述 / 当前代码落点 | 可复现命令或证据路径 | 状态 |
+| :--- | :--- | :--- | :--- |
+| R1 默认入场视角（自述：模拟器眼高 3.25→1.65 m） | `34ebbf1` 自述；当前 `Assets/Scripts/RuntimeUI/DirectorStageBootstrap.cs` 只纠正越界 XZ 与 TrackingOrigin，**没有眼高常量**；`Assets/Scripts/RuntimeUI/Calibration/ViewHeightCalibration.cs:42,64` 仅保留 `1.65` 默认值与 `3.25` 注释 | 复现：`git grep -n -E "1\.65|3\.25|1\.60" -- Assets/Scripts/RuntimeUI/DirectorStageBootstrap.cs Assets/Scripts/RuntimeUI/Calibration/ViewHeightCalibration.cs`。判 `模拟器已验证` 需 `05_验证记录/**` 同轮 `[WelcomeHub.Diag]` 的 `rigWorld.y` / `camWorldY` 日志 + 截图 | **未验证** |
+| R2 右手柄射线（自述：线宽 1.8 mm、起段渐隐、三态） | `Assets/Scripts/Editor/XriRigPrefabBuilder.Hands.cs:30` 为 `0.004f`、`:68` 为 `0.0015f`；**射线线宽未命中 `0.0018`**（`SpatialCanvasRepair.cs:26` / `SpatialWorkbenchBuilder.cs:43` 的 `0.0018` 是画布缩放，不是射线），与自述 1.8 mm 不一致 | 复现：`git grep -n "lineWidth" -- Assets/Scripts/Editor/XriRigPrefabBuilder.Hands.cs`、`git grep -n "0\.0018" -- Assets/Scripts`。真机三态截图/录屏为唯一有效证据；模拟器输入已是已知死路（见 `Docs/STATE.md` 第 4 节） | **未验证** |
+| R3 暗金调色 / 主灯 / 台面反光（自述：主灯 115、`#C9A861`、台面 Unlit→URP/Lit） | 金色 `WarmHallVisualBuilder.cs:23` = `(0.788, 0.659, 0.380)` 即 `#C9A861`，台面注释见 `:64`；但主灯当前 `WarmHallVisualLighting.cs:21` 为 `360f`，**不是 115** | 复现：`git grep -n "intensity" -- Assets/Scripts/Editor/WarmHallVisualLighting.cs`、`git grep -n "0\.788f, 0\.659f, 0\.380f" -- Assets/Scripts/Editor/WarmHallVisualBuilder.cs`。判据需同机位前后对比截图，仓库内没有 | **未验证** |
+| R4 片场 1:1 入场朝向（自述：避开 `EntryWallRight` 暗墙） | `Assets/Scripts/RuntimeUI/TabletopDirector.cs:143-157` 有 1:1 默认机位落位逻辑；`Assets/Scripts/Editor/WarmHallVisualBuilder.Anchors.cs:40` 提示「会覆盖 R1 眼高修复」 | 复现：`git grep -n "immersiveDefault" -- Assets/Scripts/RuntimeUI/TabletopDirector.cs`。现有 `Gate2Verifier` 只切尺度，不校验朝向；需真机/模拟器截图 | **未验证** |
+| R5 导演工作台平视布局 | `Assets/Scripts/RuntimeUI/DirectorDockPanel.Placement.cs`（`ReadDistance` / `PlaceForEye`）、`DirectorDockGrab.cs`；代码存在，无对应验证器 | 复现：`git grep -n "ReadDistance\\|PlaceForEye" -- Assets/Scripts/RuntimeUI/DirectorDockPanel.Placement.cs`。需截图或录屏，仓库内没有 | **未验证** |
+| R6 礼堂空气感 / 1:1 粒子归零关雾（自述：63 微尘、上限 72） | `HallAtmosphere.cs:9` `ParticleLimit=72`、`:36` 生命 11–16 s、`:44` 4.5/s（稳态约 50–72，**无 `63` 常量**）；1:1 关雾与粒子停放在 `WarmHallVisualController.cs:100-131`（`visible=false` → 大厅停用、`RenderSettings.fog=false`） | 复现：`git grep -n "ParticleLimit\\|rateOverTime\\|startLifetime" -- Assets/Scripts/RuntimeUI/HallAtmosphere.cs`、`git grep -n "_useHallFog\\|RenderSettings.fog" -- Assets/Scripts/RuntimeUI/WarmHallVisualController.cs`。需礼堂/1:1 同机位两张截图 | **未验证** |
+| Sprint1 工作台 UI 六项 | `Assets/Scripts/Editor/Sprint1UiVerifier.cs`，`Expected=6`，tag `SPRINT1-UI-RESULT`；**未登记** `Tools/gates/verifiers.map.json`，`verify_all.ps1` 不覆盖 | 本机 batchmode：`Unity.exe -batchmode -quit -projectPath <repo> -executeMethod ShotField.EditorTools.Sprint1UiVerifier.Run -logFile -`，预期末行 `SPRINT1-UI-RESULT=PASS (6/6)` 且退出码 0；或菜单 `ShotField/Verifiers/Run Sprint 1 UI Verifier` | **未验证** |
+
+### 关联门禁自述核对
+
+| 自述 | 代码 / 入口 | 复现方式 | 状态 |
+| :--- | :--- | :--- | :--- |
+| Gate2 11/11 PASS | `Assets/Scripts/Editor/Gate2Verifier.cs` 确为 11 项检查，tag `GATE2-RESULT` | 菜单 `ShotField/Verifiers/Gate2 Scene Orbs`；**未登记 `verifiers.map.json`**，`verify_all.ps1` 不跑它；类为 `internal`，`-executeMethod` 未实测 | **未验证** |
+| E2E 6/6 SUCCESS | `Assets/Scripts/Editor/E2EPipelineVerifier.cs`，tag `E2E-PIPELINE-RESULT` | `powershell -NoProfile -ExecutionPolicy Bypass -File 04_Project/巡检/verify_all.ps1 -Only e2e_pipeline`，预期 `E2E-PIPELINE-RESULT=PASS (6/6)`；第②步是离线契约、第⑥步不含真编码 | **未验证** |
+| IL2CPP + ARM64 构建成功、APK v2 签名通过 | 仅提交自述 | 无构建日志、APK 文件名与 SHA-256 入仓；需本机 `BuildAndroid.BuildIl2Cpp` 与 `apksigner verify` 回执 | **未验证** |
+
+---
+
 ## 门禁（33 项）
 
 运行入口：`ShotField > Verifiers`，或工作区脚本 `04_Project/巡检/verify_all.ps1`（走 live-bridge 直调）。
@@ -105,6 +131,34 @@
 >
 > **诚实备注（未加白名单）**：域重载时 `com.unity.xr.management` 在本会话未初始化子系统的情况下会打一条 `Call to StopSubsystems without an initialized manager` 警告；属包生命周期噪音、非我方代码，Play 初始化过子系统后退出不再复现，测量前已清掉。验证器未对该条加任何白名单豁免。
 
+### console_clean 审计（2026-12-14，云端静态；不加白名单）
+
+**判据源码**：`Assets/Scripts/Editor/ConsoleCleanVerifier.cs` 用反射读 `UnityEditor.LogEntries.GetCountsByType`，`pass = errors == 0 && warnings == 0`；`residual` 只打印前 30 条，**没有任何白名单豁免**。
+
+**仓库内可核对的真实读数（均为历史记录，原始日志不在仓库）**
+
+| 时间 | 读数与来源 | 原始证据路径 | 本次状态 |
+| :--- | :--- | :--- | :--- |
+| 2026-11-25 17:54:33 | `console_clean` `Errors=0 Warnings=0`；全量 36 run / 0 failed / 36/36 PASS（来源：本文「当前可复跑基线」段） | `05_验证记录/2026-11/gate_logs/verify_all_20261125_175433.log`（未入仓） | 未验证 |
+| 2026-11-25 08:47:27 | `console_clean` **FAIL**、`Warnings=9`，来源 `PXRLog [Build Check]RegisterBuildPlayerHandler`；全量 34 run / 33 PASS / 1 FAIL（来源：`Tools/gates/README.md`「已知第三方污染」第 2 条） | `05_验证记录/2026-11/gate_logs/verify_all_20261125_084727.log`（未入仓） | 未验证 |
+| 2026-11-24 | `Errors=1`：`[KitWright MCP Server] Failed to start HTTP transport`（开发期 MCP 与 8765 端口争用，该包不进 APK）；2026-11-25 复跑未再出现（来源：本文「已知第三方污染」段、`Tools/gates/README.md` 第 1 条） | 无同轮日志入仓 | 未验证 |
+
+**本次云端复跑**：不可执行（无 Unity、无 `05_验证记录`）→ **未验证**。不得把上表任一行改写成「本轮 0 error / 0 warning」。
+
+### 门禁漏洞：console_clean 空读数假绿（未建 issue，云端无 GitHub 写权限）
+
+`console_clean` 在 `entries=0` 时同样判 PASS，属「空读数假绿」，与 `secret_scan.ps1` 对空目标的处理（`scannedFiles=0` → `SECRET-SCAN=ERROR nothing was read; a PASS here would be false`，退出码 2）相反。
+
+复现步骤：
+
+1. 关闭编辑器 live bridge，走 headless batchmode；
+2. 不清 Console、不进 Play、不产生任何业务日志，直接执行 `Unity.exe -batchmode -quit -projectPath <repo> -executeMethod ShotField.EditorTools.ConsoleCleanVerifier.Run -logFile -`；
+3. 输出为 `[ConsoleClean] errors=0 warnings=0 logs=0 entries=0` 与 `CONSOLE-CLEAN-RESULT=PASS Errors=0 Warnings=0`，退出码 0。
+
+期望：`entries==0` 时输出 `CONSOLE-CLEAN-RESULT=INCONCLUSIVE` 并以非 0 退出；或由 `verify_all.ps1` 记录 cursor 前后 entry 增量，增量为 0 判 `NO-VERDICT`。
+
+同类问题（一并登记）：`Sprint1UiVerifier` 的 `Check` 失败时直接抛异常，不打印 `SPRINT1-UI-RESULT=FAIL`；`Gate2Verifier` 与 `Sprint1UiVerifier` 均未登记进 `Tools/gates/verifiers.map.json`，`verify_all.ps1` 不覆盖。
+
 ### 本轮警告清零判据备注（全程未加白名单）
 
 - **`FindObjectsByType` 废弃重载 6 处** → 单参 `FindObjectsInactive.Exclude` 重载；旧 SortMode 重载在 XRI3 本身已废弃，排序参数一并去掉。
@@ -114,6 +168,50 @@
 > **裁定 19 已结案（乙：`SC01_Main` 唯一主场景）**：`scene_single_entry` 门禁断言构建场景表仅一个启用条目且路径一致。「== 录屏场景」这一条**只作文档约定，不伪造断言**。
 
 **地面基准取地板碰撞体顶面 y=0**，不取 NavMesh 采样面（烘焙上浮 5cm，属未修缺陷）。
+
+---
+
+## E2E 证据落盘规范（2026-12-14）
+
+适用范围：`Tools/tests/e2e/` 四层用例、`verify_all.ps1` 门禁、手工模拟器/真机取证。证据不进版本库（二进制红线），落工作区 `05_验证记录/`。
+
+### 目录与命名
+
+| 类型 | 路径 / 命名 | 必填内容 |
+| :--- | :--- | :--- |
+| 单轮目录 | `05_验证记录/<YYYY-MM>/e2e_<轮次或case>_<YYYYMMDD_HHMMSS>/` | `manifest.json`：commit、APK 文件名与 SHA-256、设备序列号、包名、`bundleVersion` / versionCode |
+| 截图 | `<YYYYMMDD_HHMMSS>_<emu\|editor\|device>_<场景>_<状态>.png`，例 `20261214_153000_emu_SC01_首帧.png` | 同一用例至少 3 张：操作前 / 操作后 / 判定点；文件名带 case id（如 `T1.A1.01`） |
+| 视频 | `<YYYYMMDD_HHMMSS>_<emu\|device>_<场景>_<秒数>s.mp4` | 禁用 `final`（`validate_video()` 会直接拒绝）；必须能与同轮 `manifest.json` 对应 |
+| 原始日志 | `run_<YYYYMMDD_HHMMSS>.log` | 全量，不裁剪 |
+| 截取日志 | `excerpt_<TAG>_<YYYYMMDD_HHMMSS>.log` | 首行写 `CASE=… COMMIT=… APK_SHA256=… cursor_before=… cursor_after=…` |
+| 机器报告 | `e2e_report_<YYYYMMDD_HHMMSS>.json` | `run_e2e.py` 默认产物，`summary.total` 必须非 0 |
+
+### 日志截取区间
+
+- **live bridge**：动作前用 `Get-GateCursor` 取 `latest_seq`，动作后读到判定 tag；截取范围 = `cursor_before` 前 20 行到 `cursor_after` 后 20 行，两端 seq 写进 `excerpt` 首行。
+- **batchmode**：以 `-logFile` 全量日志为底，截取范围 = 首个 `[TAG]` 前 20 行到 `*-RESULT=` 判定行后 20 行。
+- **ADB**：`adb -s <serial> logcat -T '<YYYY-MM-DD HH:MM:SS.mmm>'` 起抓、`-d` 结束；必须含包名、PID、前台 Activity。
+- 任何截取日志都要保留原始日志文件名，禁止只交摘录。
+
+### 判定阈值（引用既有来源，不新增宽松值）
+
+| 判据 | 阈值 | 来源 |
+| :--- | :--- | :--- |
+| `console_clean` | `Errors==0 && Warnings==0`；并要求 `entries>0`（后者为本规范补充，见上一节「门禁漏洞」） | `ConsoleCleanVerifier.cs` |
+| E2E runner | `exit_code==0`；`total>0`；`failed==0`；`errors==0`；`skipped==0`（除非显式 `--allow-skips` 且在报告里标注） | `Tools/tests/e2e/run_e2e.py` |
+| 资产 PNG（2.5D） | 宽高 ≥512；四角 RGB≥220 且 Alpha≥240 视为白/透明，任一角不满足即失败 | `Tools/tests/e2e/e2e_common.py` `validate_25d_png()` |
+| 验收视频 | h264；≥1280×720；fps≥24；时长 30–90s；`median_full>1.5`；`loop_diff>2.0`；`last_mean>1.0`；`cut_spikes≥2` | `Tools/tests/e2e/e2e_common.py` `validate_video()` |
+| 产品导出片 | 1920×1080 / 30fps / 15s / ≥8Mbps / ≥3 真实切镜 | 本文「已定死的规格口径」 |
+| 实跑截图 | 分辨率与 `adb shell wm size` 一致、可解码、非纯黑；同轮日志能指到判定行。不设主观「好看」阈值 | 本规范新增，无既有门禁来源 |
+
+> 实跑截图与资产 PNG 是两套判据：`validate_25d_png()` 的「四角必须白」只服务 2.5D 资产图，不得拿来判实跑截图。
+> 模拟器读数不能替代真机读数；真机帧率、立体显示、手柄/手势手感仍为 `pending-真机`。
+
+### 三栏映射
+
+- 同轮 APK/commit + 原始日志 + 模拟器实跑截图 → `模拟器已验证`
+- 只有编辑器 Play/EditMode 证据 → `pending-真机`
+- 只有代码、设计或提交自述 → `未验证`
 
 ---
 
