@@ -127,22 +127,25 @@ namespace ShotField.SP01
                 return;
             }
             var seq = Sp01Sequence.Load();
-            if (seq.shots == null || seq.shots.Count == 0)
+            if (seq.segments == null || seq.segments.Count == 0)
             {
                 Note("[SP01EXP] 序列出片：序列为空。");
                 var empty = FindAnyObjectByType<Sp01SpatialChannel>();
                 if (empty) empty.FeedbackText = "序列出片：先在剪辑台「序列」页排镜头";
                 return;
             }
-            var segs = new System.Collections.Generic.List<(string cam, float dur)>();
+            var segs = new System.Collections.Generic.List<(string cam, float from, float to)>();
             float total = 0f;
-            for (int i = 0; i < seq.shots.Count; i++)
+            for (int i = 0; i < seq.segments.Count; i++)
             {
-                var dto = rig.LoadShot(seq.shots[i]);
-                float dur = dto != null && dto.cameraTrajectory != null ? dto.cameraTrajectory.duration : 0f;
-                if (dur < 0.1f) { Note("[SP01EXP] 序列出片：跳过没有轨迹的 " + seq.shots[i] + " 机"); continue; }
-                segs.Add((seq.shots[i], dur));
-                total += dur;
+                var s = seq.segments[i];
+                var dto = rig.LoadShot(s.cam);
+                float full = dto != null && dto.cameraTrajectory != null ? dto.cameraTrajectory.duration : 0f;
+                if (full < 0.1f) { Note("[SP01EXP] 序列出片：跳过没有轨迹的 " + s.cam + " 机"); continue; }
+                float from = Mathf.Clamp(s.start, 0f, Mathf.Max(0f, full - 0.1f));
+                float to = s.end > 0f ? Mathf.Clamp(s.end, from + 0.1f, full) : full;
+                segs.Add((s.cam, from, to));
+                total += to - from;
             }
             if (segs.Count == 0) { Note("[SP01EXP] 序列出片：序列里的镜头都没有轨迹。"); return; }
 
@@ -159,13 +162,15 @@ namespace ShotField.SP01
                     {
                         float acc = 0f;
                         int idx = segs.Count - 1;
-                        float local = segs[idx].dur;
+                        float local = segs[idx].to;
                         for (int i = 0; i < segs.Count; i++)
                         {
-                            if (t < acc + segs[i].dur) { idx = i; local = Mathf.Clamp(t - acc, 0f, segs[i].dur); break; }
-                            acc += segs[i].dur;
+                            float len = segs[i].to - segs[i].from;
+                            if (t < acc + len) { idx = i; local = segs[i].from + Mathf.Clamp(t - acc, 0f, len); break; }
+                            acc += len;
                         }
-                        if (perf != null) perf.ApplyAt(Mathf.Clamp01(local / Mathf.Max(0.01f, segs[idx].dur)));
+                        float span = Mathf.Max(0.01f, segs[idx].to - segs[idx].from);
+                        if (perf != null) perf.ApplyAt(Mathf.Clamp01((local - segs[idx].from) / span));
                         rig.Cut(segs[idx].cam, local);
                     },
                     (ok, message) =>

@@ -121,13 +121,33 @@ namespace ShotField.SP01
             // 镜头序列：排顺序、清空、整条出片。顺序落进项目文档，导出时按段硬切。
             if (commandId == "ACT_DESK_SEQ_ADD_A" || commandId == "ACT_DESK_SEQ_ADD_B")
             {
-                string note = Sp01Sequence.Add(commandId.EndsWith("_A") ? "A" : "B");
+                string cam = commandId.EndsWith("_A") ? "A" : "B";
+                float full = 0f;
+                if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                if (m_Rig != null)
+                {
+                    var dto = m_Rig.LoadShot(cam);
+                    full = dto != null && dto.cameraTrajectory != null ? dto.cameraTrajectory.duration : 0f;
+                }
+                string note = Sp01Sequence.Add(cam, full);
                 if (m_SeqTxt != null) m_SeqTxt.text = note;
                 return "剪辑台：" + note;
             }
             if (commandId == "ACT_DESK_SEQ_CLEAR")
             {
                 string note = Sp01Sequence.Clear();
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_DEL")
+            {
+                string note = Sp01Sequence.RemoveLast();
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_TRIM")
+            {
+                string note = Sp01Sequence.TrimLast();
                 if (m_SeqTxt != null) m_SeqTxt.text = note;
                 return "剪辑台：" + note;
             }

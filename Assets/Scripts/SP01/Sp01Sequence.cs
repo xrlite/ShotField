@@ -1,6 +1,7 @@
-// 镜头序列：剪辑台里「A→B→A」的多镜头顺序，落进项目文档，导出时按它拼成一条成片。
+// 镜头序列：剪辑台里「A→B→A」的多镜头顺序与每段的起止裁剪，落进项目文档，
+// 导出时按它拼成一条成片。
 //
-// 边界：只管顺序，不改任何镜头记录、不动相机与演员；每段仍用该机位自己已存的轨迹。
+// 边界：只管顺序与裁剪，不改任何镜头记录、不动相机与演员；每段仍用该机位自己已存的轨迹。
 // 段数上限 8，避免一条序列把导出时间拖到不可接受。
 
 using System;
@@ -11,22 +12,47 @@ using UnityEngine;
 namespace ShotField.SP01
 {
     [Serializable]
+    public sealed class Sp01SequenceSegment
+    {
+        public string cam = "A";
+        /// <summary>段内起点（秒）；0 = 从该镜头轨迹开头。</summary>
+        public float start = 0f;
+        /// <summary>段内终点（秒）；<=0 = 一直到轨迹结尾。</summary>
+        public float end = 0f;
+    }
+
+    [Serializable]
     public sealed class Sp01SequenceDto
     {
+        public List<Sp01SequenceSegment> segments = new List<Sp01SequenceSegment>();
+        /// <summary>旧格式（只有机位、没有裁剪）；segments 为空时按它重建，保证旧档能读。</summary>
         public List<string> shots = new List<string>();
     }
 
     public static class Sp01Sequence
     {
         public const int MaxShots = 8;
+        public const float TrimStep = 2f;
 
         /// <summary>读当前项目的序列；没有就返回空序列（不写盘）。</summary>
         public static Sp01SequenceDto Load()
         {
-            if (!ProjectDocumentStore.TryLoad(out var doc) || string.IsNullOrEmpty(doc.sequenceJson))
-                return new Sp01SequenceDto();
-            try { return JsonUtility.FromJson<Sp01SequenceDto>(doc.sequenceJson) ?? new Sp01SequenceDto(); }
-            catch { return new Sp01SequenceDto(); }
+            Sp01SequenceDto seq = null;
+            if (ProjectDocumentStore.TryLoad(out var doc) && !string.IsNullOrEmpty(doc.sequenceJson))
+            {
+                try { seq = JsonUtility.FromJson<Sp01SequenceDto>(doc.sequenceJson); }
+                catch { seq = null; }
+            }
+            if (seq == null) seq = new Sp01SequenceDto();
+            if (seq.segments == null) seq.segments = new List<Sp01SequenceSegment>();
+            if (seq.shots == null) seq.shots = new List<string>();
+            if (seq.segments.Count == 0 && seq.shots.Count > 0)
+            {
+                for (int i = 0; i < seq.shots.Count; i++)
+                    seq.segments.Add(new Sp01SequenceSegment { cam = seq.shots[i], start = 0f, end = 0f });
+                seq.shots.Clear();
+            }
+            return seq;
         }
 
         static void Save(Sp01SequenceDto seq)
@@ -37,11 +63,12 @@ namespace ShotField.SP01
             ProjectDocumentStore.Save(doc);
         }
 
-        public static string Add(string cam)
+        /// <summary>加一段。full 是该机位轨迹全长（秒），写进 end 之后「裁末段」才有东西可裁。</summary>
+        public static string Add(string cam, float full)
         {
             var seq = Load();
-            if (seq.shots.Count >= MaxShots) return "序列已满 " + MaxShots + " 段，先清空再排";
-            seq.shots.Add(cam);
+            if (seq.segments.Count >= MaxShots) return "序列已满 " + MaxShots + " 段，先删掉一段再排";
+            seq.segments.Add(new Sp01SequenceSegment { cam = cam, start = 0f, end = full > 0.1f ? full : 0f });
             Save(seq);
             return Describe(seq);
         }
@@ -49,8 +76,28 @@ namespace ShotField.SP01
         public static string RemoveLast()
         {
             var seq = Load();
-            if (seq.shots.Count == 0) return "序列为空";
-            seq.shots.RemoveAt(seq.shots.Count - 1);
+            if (seq.segments.Count == 0) return "序列为空";
+            seq.segments.RemoveAt(seq.segments.Count - 1);
+            Save(seq);
+            return Describe(seq);
+        }
+
+        /// <summary>把最后一段的终点往回裁 TrimStep 秒；已经很短就停在 1 秒。</summary>
+        public static string TrimLast()
+        {
+            var seq = Load();
+            if (seq.segments.Count == 0) return "序列为空";
+            var seg = seq.segments[seq.segments.Count - 1];
+            if (seg.end <= 0f) return "序列：末段是整条（旧格式），删掉重加才能裁";
+            float next = seg.end - TrimStep;
+            if (next < 1f)
+            {
+                if (seg.end <= 1f) return "序列：末段已是最短 1.0 秒";
+                seg.end = 1f;
+                Save(seq);
+                return "序列：末段已裁到最短 1.0 秒";
+            }
+            seg.end = next;
             Save(seq);
             return Describe(seq);
         }
@@ -58,6 +105,7 @@ namespace ShotField.SP01
         public static string Clear()
         {
             var seq = Load();
+            seq.segments.Clear();
             seq.shots.Clear();
             Save(seq);
             return Describe(seq);
@@ -67,8 +115,20 @@ namespace ShotField.SP01
 
         static string Describe(Sp01SequenceDto seq)
         {
-            if (seq == null || seq.shots == null || seq.shots.Count == 0) return "序列为空 · 点「＋A 机 / ＋B 机」排镜头";
-            return "序列：" + string.Join(" → ", seq.shots) + " · " + seq.shots.Count + " 段";
+            if (seq == null || seq.segments == null || seq.segments.Count == 0)
+                return "序列为空 · 点「＋A 机 / ＋B 机」排镜头";
+            var sb = new System.Text.StringBuilder("序列：");
+            for (int i = 0; i < seq.segments.Count; i++)
+            {
+                if (i > 0) sb.Append(" → ");
+                var s = seq.segments[i];
+                sb.Append(s.cam);
+                if (s.start > 0f || s.end > 0f)
+                    sb.Append('(').Append(s.start.ToString("F0")).Append('-')
+                      .Append(s.end > 0f ? s.end.ToString("F0") : "尾").Append(')');
+            }
+            sb.Append(" · ").Append(seq.segments.Count).Append(" 段");
+            return sb.ToString();
         }
     }
 }
