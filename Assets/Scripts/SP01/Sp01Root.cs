@@ -185,6 +185,7 @@ namespace ShotField.SP01
             m_Recorder.ApplyToShot(m_ActiveShot);
             NormalizeAndSyncRig();
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
+            FillPassportContext(m_ActiveShot);
             float end = m_ActiveShot.trajectory != null ? m_ActiveShot.trajectory.totalDuration : 0f;
             if (m_Actor != null && m_ActiveTake != null)
                 SampleActor(end, "take_end");
@@ -198,9 +199,45 @@ namespace ShotField.SP01
             if (string.IsNullOrEmpty(folder)) folder = System.Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR");
             if (string.IsNullOrEmpty(folder)) folder = ShotPassportStore.ProjectFolder;
             var dto = ShotPassportMapper.FromShot(m_ActiveShot, "SC01", null, m_ActiveShot.cameraId);
+            FillPassportObjects(dto);
             string path = ShotPassportStore.SaveNextRevision(dto, folder);
-            Debug.Log($"[SP01ROOT] StopTake ok shot={dto.shot_id} rev={dto.revision} takeFrames={(dto.actorTake != null ? dto.actorTake.keyframes.Count : 0)} trajSamples={(dto.cameraTrajectory != null ? dto.cameraTrajectory.samples.Count : 0)} path={path}");
+            Debug.Log($"[SP01ROOT] StopTake ok shot={dto.shot_id} rev={dto.revision} takeFrames={(dto.actorTake != null ? dto.actorTake.keyframes.Count : 0)} trajSamples={(dto.cameraTrajectory != null ? dto.cameraTrajectory.samples.Count : 0)} actors={(dto.actors != null ? dto.actors.Count : 0)} path={path}");
             return true;
+        }
+
+        /// <summary>护照要能回答「这条拍的是哪个项目、谁改的」：原先 stage 恒为 IndoorLiving、updated_by=unknown。</summary>
+        void FillPassportContext(ShotData shot)
+        {
+            if (shot == null) return;
+            string projectId = Sp01Projects.CurrentId;
+            shot.stage = new StageReference(string.IsNullOrEmpty(projectId) ? "SP01" : projectId, 1);
+            shot.updatedBy = "SP01";
+        }
+
+        /// <summary>
+        /// 演员、道具与所用资产在落盘前直接写进 DTO。
+        /// 不能走 shot.snapshot.actors：SP01 实体只有 Sp01Piece 的 user.* ID，没有 SemanticMarker，
+        /// ShotPassportMapper.MapObjects 会抛「找不到语义标记」，结果是录制器已停、这条 take 却没落盘
+        /// （2026-12-14 实测：点停止后无 StopTake ok，护照仍是上一条 rev003）。
+        /// </summary>
+        void FillPassportObjects(ShotPassportDto dto)
+        {
+            if (dto == null) return;
+            var assets = new System.Collections.Generic.List<ShotStageAsset>();
+            foreach (var item in FindObjectsByType<Sp01WorldItem>(FindObjectsInactive.Include))
+            {
+                if (item == null) continue;
+                string id = item.Id;
+                if (string.IsNullOrEmpty(id)) continue;
+                var t = item.transform;
+                if (item.Actor)
+                    dto.actors.Add(new ShotPassportDto.ActorFields { id = id, pos = ShotPassportMapper.Pack(t.localPosition), rot = t.localRotation.eulerAngles.y });
+                else if (id.StartsWith("user.prop.", System.StringComparison.Ordinal))
+                    dto.props.Add(new ShotPassportDto.PropFields { id = id, pos = ShotPassportMapper.Pack(t.localPosition), state = t.gameObject.activeSelf ? "visible" : "hidden" });
+                var entry = Sp01AssetCatalog.FindBySource(item.Source);
+                if (entry != null) assets.Add(new ShotStageAsset { assetId = entry.id, entityId = id });
+            }
+            if (assets.Count > 0) dto.stageAssets = assets.ToArray();
         }
     }
 }
