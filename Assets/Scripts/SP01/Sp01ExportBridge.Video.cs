@@ -251,12 +251,15 @@ namespace ShotField.SP01
                  " frames=" + result.FrameCount + " durationMs=" + result.DurationMs);
         }
 
+        static bool reviewing;
+        /// <summary>成片回放屏是否正开着（播放中或定格）。剪辑台据此让路，别压住画面上缘。
+        /// 这个属性必须在所有平台可见：剪辑台无条件读它，藏在 #if UNITY_EDITOR_WIN 里会把 Android 打包编译打断
+        /// （2026-12-14 实测：BuildPipeline 报 CS0117 'Sp01ExportBridge' does not contain a definition for 'ReviewActive'）。</summary>
+        public static bool ReviewActive => reviewing;
+
 #if UNITY_EDITOR_WIN
         GameObject screen;
         Material reviewMaterial;
-        static bool reviewing;
-        /// <summary>成片回放屏是否正开着（播放中或定格）。剪辑台据此让路，别压住画面上缘。</summary>
-        public static bool ReviewActive => reviewing;
         void HideReview(UnityEngine.Video.VideoPlayer p) { reviewing = false; if (screen) screen.SetActive(false); }
         void ReviewError(UnityEngine.Video.VideoPlayer p, string reason)
         {

@@ -95,7 +95,10 @@ namespace ShotField.SP01
             // （实测 ACT_START 落在 1003,513，正压着演员），因为真实头与窗口代理头在 1:1 差得很远。
             if (_onSite || _focused)
             {
-                var head = cam.transform;
+                // 只有 1:1 才用真实头。沙盘里录制必须用窗口内代理头：设备上真实头站在 2.6m 外，
+                // 这枚键会落到 SpatialCamera 立方体外被裁掉——2026-12-14 模拟器实测，录制中状态行写着
+                // 「点停止键结束」，整个画面里却找不到停止键，用户没法结束拍摄。
+                var head = _onSite ? cam.transform : Sp01UiAnchor.Of(cam);
                 var low = head.position
                         + head.forward * (distance * 0.9f)
                         + head.up * -(distance * 0.23f);
