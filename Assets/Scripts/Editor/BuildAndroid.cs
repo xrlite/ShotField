@@ -16,8 +16,9 @@ public static partial class BuildAndroid
 {
     // 主场景唯一入口。以前这里指向白模底稿场景，打出来的包里既没有六色演员也没有轨迹，
     // 属于「装上去第一分钟就穿帮」那类缺陷（全库问题清单 A1）。
-    // 改名成 SC01_Main 时只改这一行 + EditorBuildSettings，别再往下面几处补字面量。
-    public const string ScenePath = "Assets/Scenes/SC01_Main.unity";
+    // 2026-12-14：这里还停在 SC01_Main（旧 VR 场景），而工程已经在跑的、EditorBuildSettings 里勾着的
+    // 都是 SP01_Studio——按这个入口打出来的包根本不是本轮验收的空间应用。改回与 EditorBuildSettings 同源。
+    public const string ScenePath = "Assets/Scenes/SP01_Studio.unity";
     const string PackageId = "com.haoyunlai.shotfield";
     const string ProductName = "镜场 ShotField";
     // 默认输出到工程内 Build/。需要指定位置时，用环境变量 SHOTFIELD_OUT_APK 覆盖。
