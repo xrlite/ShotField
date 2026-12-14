@@ -189,6 +189,11 @@ namespace ShotField.SP01
             if (m_Actor != null && m_ActiveTake != null)
                 SampleActor(end, "take_end");
 
+            // 表演时长跟随这条实拍：演员走位、B 机推镜与成片导出都以「拍了几秒」为准。
+            // 固定 3 秒会把成片压成一段（2026-12-14 实测：录了 28.6 秒，成片只有 3.0 秒）。
+            var perf = GetComponent<Sp01Performance>();
+            if (perf != null && end > 0.5f) perf.duration = Mathf.Clamp(end, 3f, 120f);
+
             string folder = SaveDirOverride;
             if (string.IsNullOrEmpty(folder)) folder = System.Environment.GetEnvironmentVariable("SHOTFIELD_SAVE_DIR");
             if (string.IsNullOrEmpty(folder)) folder = ShotPassportStore.ProjectFolder;
