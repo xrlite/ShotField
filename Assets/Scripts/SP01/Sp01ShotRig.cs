@@ -81,6 +81,31 @@ namespace ShotField.SP01
             }
         }
 
+        /// <summary>项目绑定（Sp01Root.Awake → Sp01Projects.Bind）之后才读得到正确的存档目录，
+        /// 所以 B 轨恢复放在 Start 而不是 Awake。</summary>
+        void Start() => RestoreBFromPassport();
+
+        /// <summary>重开后把 B 机推镜轨从存档读回来：否则 bFrom/bTo/bDuration 停在 Inspector 默认值，
+        /// 剪辑台与回看播的是默认轨而不是实拍轨（2026-12-14 实测 bDuration 回落到 3 秒）。
+        /// 只恢复 B：A 可能是从护照读回的多点轨迹，重建会把用户的 A 压成单点。</summary>
+        void RestoreBFromPassport()
+        {
+            try
+            {
+                var saved = LoadShot("B");
+                if (saved == null || saved.cameraTrajectory == null) return;
+                var traj = CameraTrajectory.FromDto(saved.cameraTrajectory);
+                if (traj == null || traj.Count == 0) return;
+                SyncParamsB(traj);
+                TrajectoryB = BuildB();
+                Debug.Log($"[SP01RIG] 恢复 B 轨 dur={bDuration:F2}s samples={traj.Count}");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[SP01RIG] 恢复 B 轨失败 " + e.GetType().Name);
+            }
+        }
+
         /// <summary>A：缓慢推近（引擎 A 机）。起点 aEye → 终点 aTo，fov aFov → aFovTo；
         /// 两点重合时自动退化为单点固定机位（旧行为保留）。</summary>
         public CameraTrajectory BuildA()
