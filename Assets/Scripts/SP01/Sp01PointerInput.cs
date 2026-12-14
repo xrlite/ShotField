@@ -145,14 +145,15 @@ namespace ShotField.SP01
             if (cam == null) return false;
 
             var ray = cam.ScreenPointToRay(screen);
-            var piece = PickThroughGlass(ray, maxRayDistance);
+            var piece = PickThroughGlass(ray, maxRayDistance, out var tapPoint);
             if (piece == null) return false;
 
             // ACT_* / TRK_* / WIN_* 控制热区：点是「执行/选中」不是拖动，桌面必须与设备同链。
             if (IsCommandId(piece.pieceId))
             {
                 if (piece.pieceId.StartsWith("ACT_ASSET_")) { BeginLibraryPending(piece, screen); return true; }
-                FindAnyObjectByType<Sp01SpatialChannel>()?.HandleActionTap(piece.pieceId);
+                var ch = FindAnyObjectByType<Sp01SpatialChannel>();
+                if (ch != null) { ch.LastTapPoint = tapPoint; ch.HandleActionTap(piece.pieceId); }
                 return false;
             }
 

@@ -29,8 +29,12 @@ namespace ShotField.SP01
             {
                 var library = FindAnyObjectByType<Sp01AssetPanel>();
                 if (!library) return "素材库尚未就绪";
-                library.Requested = !library.Requested;
-                return library.Requested ? "已打开素材库，再点一次关闭" : "已收起素材库";
+                if (library.Requested) { library.Requested = false; return "已收起素材库"; }
+                // 打开前先确认它真的显示得出来：被挡住就说明原因，不给「已打开」的假回执。
+                string blocked = library.Unblock();
+                if (!string.IsNullOrEmpty(blocked)) return "素材库打不开：" + blocked;
+                library.Requested = true;
+                return "已打开素材库，再点一次关闭";
             }
             if (action.StartsWith("plan")) return instance.PlanAction(action);
             if (action == "back") { instance.ShowView("home"); return "首页"; }

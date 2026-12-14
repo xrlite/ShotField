@@ -28,6 +28,7 @@ namespace ShotField.SP01
         private Transform m_Head;
         private Transform m_Play;
         private Transform m_Pause;
+        private Transform m_Track;
         private Transform m_Fill;
         private float m_FillMax;
 
@@ -56,10 +57,13 @@ namespace ShotField.SP01
             m_Pause = pause.transform;
             Bind(pause, "ACT_PAUSE", new Vector2(0.034f, 0.034f));
 
-            // 进度轨：点一下向后跳 2 秒；金色填充随 Time/Duration 生长。
+            // 进度轨：点一下定位到点的那一处；金色填充随 Time/Duration 生长。
+            // 填充必须比轨道更靠近观众（本地 -z）：原来放在 +0.002，被轨道本体挡住，进度条一直是空的
+            // （2026-12-14 实测：播到一半也看不到任何金色）。
             var track = Sp01RailGfx.Quad("Track", m_Root, new Vector2(kTrackW, 0.0055f), kDim, 0f);
             track.localPosition = new Vector3(-0.004f, 0f, 0f);
-            m_Fill = Sp01RailGfx.Quad("Fill", track, new Vector2(1f, 2.2f), kGold, 0.002f);
+            m_Track = track;
+            m_Fill = Sp01RailGfx.Quad("Fill", track, new Vector2(1f, 2.2f), kGold, -0.002f);
             m_FillMax = 1f;
             Bind(track.gameObject, "ACT_SEEK", new Vector2(kTrackW, 0.016f));
 
@@ -71,6 +75,16 @@ namespace ShotField.SP01
             var b = Sp01RailGfx.Quad("B", exit.transform, new Vector2(0.0055f, 0.028f), kIvory, 0f);
             b.localRotation = Quaternion.Euler(0f, 0f, -45f);
             Bind(exit, "ACT_EXITREVIEW", new Vector2(0.034f, 0.034f));
+
+            // 监视器开关：审片时监视器是唯一的画面，卡片上的「收起」按掉之后原来没有任何办法再叫回来
+            // （2026-12-14 实测只能退出审片再进）。这里补一枚屏形图标，与三角/双竖/叉同一套几何语言——
+            // 世界空间 TMP 的字在这个尺度会被压成一条横线，所以不用文字。
+            var mon = new GameObject("ACT_MON_TOGGLE");
+            mon.transform.SetParent(m_Root, false);
+            mon.transform.localPosition = new Vector3(0.117f, 0f, 0f);
+            Sp01RailGfx.Quad("Frame", mon.transform, new Vector2(0.030f, 0.022f), kIvory, 0f);
+            Sp01RailGfx.Quad("Screen", mon.transform, new Vector2(0.022f, 0.014f), kDim, -0.001f);
+            Bind(mon, "ACT_MON_TOGGLE", new Vector2(0.036f, 0.034f));
 
             if (!Application.isMobilePlatform)
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 5;
@@ -99,9 +113,28 @@ namespace ShotField.SP01
             Refresh();
         }
 
-        public void Play() { Sp01Session.Playing = true; LastAction = "play"; Refresh(); }
+        public void Play()
+        {
+            // 播完停在末帧时再按播放要从头再来：原来只把 Playing 置 true，Tick 立刻又判到头停住，
+            // 回执写「播放中」画面却一动不动（2026-12-14 实测）。
+            if (Sp01Session.Playhead >= Sp01Session.Duration - 0.01f) Sp01Session.Playhead = 0f;
+            Sp01Session.Playing = true; LastAction = "play"; Refresh();
+        }
         public void Pause() { Sp01Session.Playing = false; LastAction = "pause"; Refresh(); }
         public void Seek(float delta) { Sp01Session.Seek(delta); LastAction = "seek"; Refresh(); }
+
+        /// <summary>按命中点把播放头定位到进度轨对应位置（点哪到哪）。轨道不可用时返回 false。</summary>
+        public bool SeekAt(Vector3 worldPoint)
+        {
+            var box = m_Track != null ? m_Track.GetComponent<BoxCollider>() : null;
+            if (box == null) return false;
+            float half = box.size.x * 0.5f;
+            if (half <= 1e-5f) return false;
+            float u = Mathf.Clamp01(m_Track.InverseTransformPoint(worldPoint).x / half * 0.5f + 0.5f);
+            Sp01Session.Playhead = u * Sp01Session.Duration;
+            LastAction = "seek"; Refresh();
+            return true;
+        }
 
         /// <summary>只停播，不动播放头：切布局要保留播放位置（施工令 §06）。</summary>
         public void Reset() { Sp01Session.Playing = false; Refresh(); }
@@ -132,7 +165,7 @@ namespace ShotField.SP01
                 float p = Mathf.Clamp01(dur <= 0f ? 0f : Sp01Session.Playhead / dur);
                 p = Mathf.Max(p, 0.004f);
                 m_Fill.localScale = new Vector3(m_FillMax * p, m_Fill.localScale.y, 1f);
-                m_Fill.localPosition = new Vector3(-(1f - p) * 0.5f, 0f, 0.002f);
+                m_Fill.localPosition = new Vector3(-(1f - p) * 0.5f, 0f, -0.002f);
             }
         }
     }

@@ -38,12 +38,19 @@ namespace ShotField.SP01
         /// </summary>
         public static Sp01Piece PickThroughGlass(Ray ray, float maxDistance)
         {
+            return PickThroughGlass(ray, maxDistance, out _);
+        }
+
+        /// <summary>同上，并带回命中点：进度轨这类「点哪到哪」的热区要靠它算位置。</summary>
+        public static Sp01Piece PickThroughGlass(Ray ray, float maxDistance, out Vector3 point)
+        {
+            point = Vector3.zero;
             var hits = Physics.RaycastAll(ray, maxDistance, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             for (int i = 0; i < hits.Length; i++)
             {
                 var piece = hits[i].collider.GetComponentInParent<Sp01Piece>();
-                if (piece != null) return piece;
+                if (piece != null) { point = hits[i].point; return piece; }
                 if (!IsSeeThrough(hits[i].collider)) return null;
             }
             return null;

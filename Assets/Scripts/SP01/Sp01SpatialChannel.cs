@@ -31,6 +31,8 @@ namespace ShotField.SP01
 
         public event System.Action<bool> ToggleScaleRequested;
         public string LastFeedback;
+        /// <summary>最近一次点中热区的命中点（世界坐标）：进度轨靠它「点哪到哪」。</summary>
+        public Vector3 LastTapPoint { get; set; }
         GameObject m_TapTarget;
         Sp01StatusLine m_StatusLine;
         [UnityEngine.SerializeField] ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterNativeText m_Feedback;
@@ -176,7 +178,7 @@ namespace ShotField.SP01
                         if (!TrySeek(m_TapTarget, phase, pos) && phase == TouchPhase.Ended)
                         {
                             var ap = m_TapTarget.GetComponentInParent<Sp01Piece>();
-                            if (ap != null) HandleActionTap(ap.pieceId);
+                            if (ap != null) { LastTapPoint = pos; HandleActionTap(ap.pieceId); }
                         }
                         m_TapTarget = null; m_Interaction = int.MinValue; break;
                     }

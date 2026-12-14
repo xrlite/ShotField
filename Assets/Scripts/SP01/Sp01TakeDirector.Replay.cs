@@ -124,6 +124,9 @@ namespace ShotField.SP01
             // 否则被 SyncFromRig 按 rig.bDuration 盖掉，长镜头会被提前截断。
             Sp01Session.Duration = m_ReplayDuration;
             bool atEnd = Sp01Session.Playhead >= m_ReplayDuration - 0.01f;
+            // 播完后再按播放、或点进度轨定位到别处：把「完毕」标志清掉，否则监视器不再刷新、
+            // 回执也不再更新（2026-12-14 实测：定位后演员已经动了，监视器还停在末帧）。
+            if (m_ReplayDone && !atEnd) m_ReplayDone = false;
 
             ApplyFrame(Sp01Session.Playhead);
 

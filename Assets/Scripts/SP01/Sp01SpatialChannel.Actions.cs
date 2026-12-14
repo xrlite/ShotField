@@ -118,8 +118,10 @@ namespace ShotField.SP01
                 case "ACT_SEEK":
                     var barSeek = FindAnyObjectByType<Sp01ReviewBar>();
                     if (barSeek == null) { FeedbackText = "审片：未挂载"; break; }
-                    barSeek.Seek(2f);
-                    FeedbackText = "审片：跳转 " + barSeek.Time.ToString("F1") + "s";
+                    // 点进度轨 = 定位到点的那一处；拿不到命中点时退回「向后跳 2 秒」。
+                    bool located = barSeek.SeekAt(LastTapPoint);
+                    if (!located) barSeek.Seek(2f);
+                    FeedbackText = (located ? "审片：定位 " : "审片：跳转 ") + barSeek.Time.ToString("F1") + "s";
                     break;
                 case "ACT_EXITREVIEW":
                     var host = FindAnyObjectByType<Sp01WorkspaceHost>();
@@ -128,6 +130,15 @@ namespace ShotField.SP01
                     if (dir != null && dir.IsReplaying) dir.StopPlayback();
                     host.ExitReview();
                     FeedbackText = "审片：已退出，回到" + host.LastNote;
+                    break;
+                case "ACT_MON_TOGGLE":
+                    // 审片条上的监视器开关：卡上的「收起」按掉之后，审片时原来没有任何办法再叫回来。
+                    var hostMon = FindAnyObjectByType<Sp01WorkspaceHost>();
+                    if (hostMon == null || hostMon.Monitor == null) { FeedbackText = "监视器：未挂载"; break; }
+                    bool monOpen = !hostMon.Monitor.IsOpen;
+                    hostMon.Monitor.SetOpen(monOpen);
+                    if (monOpen) Sp01MonitorStill.Apply(hostMon.Monitor.ContentRoot);
+                    FeedbackText = monOpen ? "监视器：已打开" : "监视器：已收起";
                     break;
                 // 对象上下文层三项：只呈现可见性，不动位置，也不构成第二条运动控制链。
                 case "ACT_CTX_ISOLATE":

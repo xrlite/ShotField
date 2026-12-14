@@ -51,8 +51,10 @@ namespace ShotField.SP01
         public static string StateLine()
         {
             // 回看与录制是两件事：回看时写着「录制中」会让人以为机器还在拍。
-            string badge = Replaying ? (Playing ? "▶ 回看中" : "■ 回看完毕")
-                                      : (Playing ? "● 播放中" : "○ 待录制");
+            // 停在半路（点进度轨定位）要写「暂停」：原来一律写「回看完毕」，定位到 0.2s 也显示完毕。
+            string badge = Replaying
+                ? (Playing ? "▶ 回看中" : (Playhead >= Duration - 0.01f ? "■ 回看完毕" : "回看暂停"))
+                : (Playing ? "● 播放中" : "○ 待录制");
             return badge + "     " + Timecode();
         }
 

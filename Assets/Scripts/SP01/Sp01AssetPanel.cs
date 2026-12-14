@@ -96,6 +96,24 @@ namespace ShotField.SP01
                 Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(-20f, 0f, 0f), 0.35f);
         }
 
+        /// <summary>打开前把挡住面板的状态清掉；清不掉就返回原因——绝不出现「已打开」却看不见。
+        /// 2026-12-14 实测：工具条收起时点「素材库」，回执写「已打开」，面板却因为 show 条件
+        /// 要求工具条展开而不显示，用户以为按钮坏了。</summary>
+        public string Unblock()
+        {
+            if (Sp01Projects.Home) return "还在首页，先进入一个作品";
+            if (Sp01ToolRail.Recording) return "正在拍摄，先点「停止」";
+            if (Sp01Session.Replaying) return "正在回看，先点叉回到沙盘";
+            if (Sp01CaptureIsolation.Suppressed || Sp01ExportBridge.FilmBusy) return "成片导出或回放中，先退出";
+            var site = FindAnyObjectByType<Sp01OnSite>();
+            if (site != null && site.Inside) return "1:1 片场里不显示素材库，先回沙盘";
+            var desk = FindAnyObjectByType<Sp01EditDesk>();
+            if (desk != null && desk.IsOpen) return "剪辑台打开时不显示素材库，先收起剪辑台";
+            var rail = FindAnyObjectByType<Sp01ToolRail>();
+            if (rail != null) { rail.SetVisible(true); if (rail.Collapsed) rail.SetCollapsed(false); }
+            return "";
+        }
+
         /// <summary>命令入口：风格 / 类目 / 选中 / 放入场景 / 上传共建。</summary>
         public string Handle(string commandId)
         {
