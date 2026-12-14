@@ -46,6 +46,8 @@ namespace ShotField.Core
         // 现在作为「项目文档内的段落」存放，各自仍是独立 DTO，只换承载文件。
         public string sceneEditJson;
         public string timelineJson;
+        // 分镜段落：AI 提案里的镜头表落进项目文档，旧档没有这个字段时为 null，不影响读取。
+        public string storyboardJson;
     }
 
     /// <summary>project_doc.json 的读写。目录与 scene_edit 同源（Saves/ 或 persistentDataPath/Saves）。</summary>

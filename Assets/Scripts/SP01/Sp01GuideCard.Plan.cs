@@ -65,6 +65,8 @@ namespace ShotField.SP01
                 return result;
             }
             planTitle.text=planSource+" · "+(planIndex+1)+"/"+candidates.Count+"  添加"+candidates[planIndex].Split(' ')[1]+"？可撤销";
+            var board=Sp01Storyboard.Load();
+            if (board!=null) planTitle.text+="\n分镜已入项目："+board.Summary;
             return planTitle.text;
         }
         string planSource;

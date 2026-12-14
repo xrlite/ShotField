@@ -68,9 +68,43 @@ namespace ShotField.SP01
             if (FindObjectsByType<Sp01WorldItem>().Length > 0) yield break;
             var meta = Sp01Projects.ReadMeta(Sp01Projects.CurrentId);
             var ai = FindAnyObjectByType<Sp01AiBridge>();
+            ShotField.Core.ProposalContractDto contract = null;
             if (ai != null && meta != null && !string.IsNullOrEmpty(meta.story))
+            {
                 ai.RequestProposal(meta.story);
+                // 提案是在线异步的：等它回来再落位，否则用户看到的仍是写死的模板场景。
+                float deadline = Time.realtimeSinceStartup + 25f;
+                while (ai.lastProposal == null && Time.realtimeSinceStartup < deadline) yield return null;
+                contract = ai.lastProposal;
+            }
 
+            if (contract != null && contract.characters != null && contract.characters.Count > 0)
+                SeedFromProposal(contract);
+            else
+                SeedFallback(meta);
+            Sp01ProjectDocument.SaveFromScene();
+            BindActor();
+        }
+
+        /// <summary>按提案落位：角色用提案里的名字，道具按关键词落到现有 source，匹配不到的用方块占位。</summary>
+        void SeedFromProposal(ShotField.Core.ProposalContractDto c)
+        {
+            SpawnStarter("ground", "地面", new Vector3(0f, 0.018f, 0.02f));
+            int actors = Mathf.Min(c.characters.Count, 4);
+            for (int i = 0; i < actors; i++)
+                SpawnStarter(i == 0 ? "actor" : "extra", Short(c.characters[i]?.name, "角色" + (i + 1)),
+                    new Vector3(-0.16f + i * 0.16f, 0.018f, 0.02f));
+            int props = Mathf.Min(c.props == null ? 0 : c.props.Count, 5);
+            for (int i = 0; i < props; i++)
+            {
+                string name = Short(c.props[i]?.name, "道具" + (i + 1));
+                SpawnStarter(SourceForProp(name), name, new Vector3(-0.20f + i * 0.12f, 0.018f, 0.12f));
+            }
+        }
+
+        /// <summary>没有提案（无 Key / 断网 / 解析失败）时的兜底：保持原有最小可编辑场景。</summary>
+        void SeedFallback(Sp01Projects.ProjectMeta meta)
+        {
             SpawnStarter("ground", "地面·主街", new Vector3(0f, 0.018f, 0.02f));
             SpawnStarter("actor", "主演·角色甲", new Vector3(-0.14f, 0.018f, 0.02f));
             bool bus = (meta?.story ?? "").Contains("站") || (meta?.title ?? "").Contains("雨夜");
@@ -84,8 +118,27 @@ namespace ShotField.SP01
             {
                 SpawnStarter("phone", "道具·手机", new Vector3(0.10f, 0.018f, 0.06f));
             }
-            Sp01ProjectDocument.SaveFromScene();
-            BindActor();
+        }
+
+        /// <summary>提案里的长名字（常带括号说明）压到可读长度。</summary>
+        static string Short(string text, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return fallback;
+            text = text.Trim();
+            int cut = text.IndexOf('（');
+            if (cut > 0) text = text.Substring(0, cut).Trim();
+            if (text.Length > 10) text = text.Substring(0, 10) + "…";
+            return text.Length == 0 ? fallback : text;
+        }
+
+        static string SourceForProp(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "block";
+            if (name.Contains("伞")) return "umbrella";
+            if (name.Contains("手机")) return "phone";
+            if (name.Contains("袋") || name.Contains("包")) return "bag";
+            if (name.Contains("店") || name.Contains("铺") || name.Contains("房")) return "shop";
+            return "block";
         }
 
         void BuildIdeaSet(Sp01Projects.ProjectMeta meta)

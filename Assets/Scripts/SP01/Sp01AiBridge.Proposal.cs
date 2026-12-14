@@ -61,6 +61,14 @@ namespace ShotField.SP01
 
             string path = PersistProposal(contract, route);
             if (!string.IsNullOrEmpty(path)) Cite("[SP01AI] 提案落盘 " + path + " bytes=" + new FileInfo(path).Length);
+
+            // 创意必须真正进入项目：镜头表写进 project_doc.json 的分镜段落，建景按提案角色与道具落位。
+            var board = Sp01Storyboard.FromProposal(contract);
+            if (board != null)
+            {
+                Sp01Storyboard.Save(board);
+                Cite("[SP01AI] 分镜入项目｜镜头=" + board.shots.Count + " 场次=" + board.sceneTitle);
+            }
         }
 
         /// <summary>提案落盘：JSON 机器可读，MD 导演可读，两份都落在 SaveDirOverride/Ai 下。</summary>
