@@ -42,7 +42,7 @@
 | :--- | :--- |
 | 文件体量 | 200 行是**参考线不是红线**。当前 16 个文件在 200 行以上（最大 `Assets/Scripts/SP01/Sp01AssetPanel.Build.cs` 293 行），属正常分布；拆分的目的是职责清晰，不是凑行数，CI 只提示不阻断 |
 | README 自述数据 | 徽章仍写「354 scripts / 0 oversize」，实际 **725 脚本 / 85,378 行 / 16 超限** |
-| 门禁条目数 | 对外口径 36/36，云端审计报 34 vs 36 漂移，待冻结口径 |
+| 门禁条目数 | **已冻结 34 项**（2026-12-14）：`Tools/gates/verifiers.map.json` 实有 34 个唯一 `id`，`verify_all.ps1` 按该 map 计数即 34，逐条清单见 README「门禁条目口径」小节；对外旧口径 36/36 无仓库内可复现证据（在库唯一基线 `34 run / 33 PASS / 1 FAIL`，红项 `console_clean`），权威源 `04_Project/巡检/` 是否另有 2 项**待本地确认** |
 | `art/w2-sandbox` | 本地有分支、远端不存在 |
 | 4 个工作副本 | `Armature_*_Normal.tif` 显示被删除，疑 LFS / 稀疏检出异常 |
 

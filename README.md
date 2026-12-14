@@ -7,7 +7,9 @@
 
 [快速开始](#快速开始) · [核心能力与实测门禁](#核心能力与实测门禁) · [二次开发与扩展指南](#二次开发与扩展指南) · [六阶段端到端流程](#六阶段端到端全链路) · [Android 构建](#android-构建) · [许可证](#许可证与来源)
 
-![Gates](https://img.shields.io/badge/gates-36%2F36%20PASS-brightgreen) ![License](https://img.shields.io/badge/license-AGPL--3.0-blue) ![Unity](https://img.shields.io/badge/Unity-6000.6.5f1-blue) ![Platform](https://img.shields.io/badge/target-PICO%20Android%20ARM64-orange) ![OpenSource](https://img.shields.io/badge/PICO%20Space%20Program-2026%20Open%20Source-brightgreen) ![Entropy](https://img.shields.io/badge/entropy-725%20scripts-blue)
+![Gates](https://img.shields.io/badge/gates-34%20verifiers%20%C2%B7%20run%20pending-yellow) ![License](https://img.shields.io/badge/license-AGPL--3.0-blue) ![Unity](https://img.shields.io/badge/Unity-6000.6.5f1-blue) ![Platform](https://img.shields.io/badge/target-PICO%20Android%20ARM64-orange) ![OpenSource](https://img.shields.io/badge/PICO%20Space%20Program-2026%20Open%20Source-brightgreen) ![Entropy](https://img.shields.io/badge/entropy-725%20scripts-blue)
+
+> **门禁条目口径（2026-12-14 冻结）**：`Tools/gates/verifiers.map.json` 内实有 **34** 项验证器（`verifiers` 数组 34 个唯一 `id`，且 34 项都带判据 `tag`），`Tools/gates/verify_all.ps1` 直接遍历该 map 执行并在汇总行打 `$map.Count`，因此**仓库内可复现的门禁条目数 = 34**。`secret_scan.ps1`、`entropy_check.ps1` 是两项辅助检查，不进 `verify_all` 的 34 项汇总。旧对外口径 **36/36 PASS** 在仓库内没有可复现证据：在库唯一基线是 `34 run / 33 PASS / 1 FAIL`（唯一红项 `console_clean`，PXRLog 第三方警告，见 [Tools/gates/README.md](Tools/gates/README.md)），而「36/36」所引的 `verify_all_20261125_175433.log` 落在 `05_验证记录/`，不在版本控制内。**当前通过数：待本地确认**（需本机复跑 `verify_all.ps1`；云端不跑 Unity、不出包）。
 
 > **工程透明承诺**：本项目严格区分「编辑器无头实测通过」「有接口待真机」「尚未实现」。代码存在不等于功能可用；所有测试结论均附可复现门禁脚本与日志，详见 **[VERIFICATION.md](VERIFICATION.md)**。
 
@@ -25,6 +27,57 @@
 | **斯坦尼康防抖与 5 轨空间探针** | `VirtualCameraStabilizer` 提供 Handheld / Steadicam / Dolly 三档增稳（One Euro 滤波 + 零横滚锁）；`DirectorTimeline` 同步调度 Camera / Actor / Prop / Audio / Light 五轨与零 GC 空间视锥探针。 | `STEADICAM-SYNC-RESULT=PASS (5/5)`<br>`DIRECTOR-TIMELINE-RESULT=PASS (5/5)` |
 | **Tripo 运行时 GLB 加载** | `RuntimeGltfImporter` 跨线程解析 GLB 并回主线程挂载骨骼/碰撞体与 NavMeshObstacle Carving。 | `TRIPO-RUNTIME-IMPORT=PASS (5/5)` |
 | **代码熵与安全守卫** | **354 个 C# 脚本 / 37,143 行**，严格 4 层单向依赖（`Core` 零反向引用），**0 个超 200 行文件**，**0 缺失 `.meta`**；`secret_scan` 实测 git 与 APK 均 0 真实密钥泄露；`console_clean` 如实记录 `Errors=0, Warnings=0`。 | `entropy_check`: **0 oversize**<br>`credential_path`: **PASS (9/9)** |
+
+<details>
+<summary>34 项验证器清单（逐条核自 <code>Tools/gates/verifiers.map.json</code>，行号即该文件行号）</summary>
+
+| # | id | 判据 tag | map 行号 |
+| :--- | :--- | :--- | :--- |
+| 1 | `palette` | `PALETTE-VERIFIER` | L6 |
+| 2 | `actor_navigator` | `ACTOR-NAVIGATOR` | L19 |
+| 3 | `actor_grounding` | `ACTOR-GROUNDING` | L32 |
+| 4 | `actor_placement` | `ACTOR-PLACEMENT` | L46 |
+| 5 | `constraint_pair` | `CONSTRAINT-PAIR-RESULT` | L59 |
+| 6 | `scene_command_gates` | `SCENE-COMMAND-GATE-RESULT` | L73 |
+| 7 | `console_clean` | `CONSOLE-CLEAN-RESULT` | L90 |
+| 8 | `locomotion` | `LOCOMOTION=` | L102 |
+| 9 | `navmesh` | `NAVMESH-CHALLENGER-AUDIT=` | L115 |
+| 10 | `m3_assembly` | `M3-ASSEMBLY-VERIFY-RESULT=` | L128 |
+| 11 | `timeline` | `DIRECTOR-TIMELINE-RESULT` | L140 |
+| 12 | `steadicam_sync` | `STEADICAM-SYNC-RESULT` | L152 |
+| 13 | `b5_dual_track` | `B5-DUAL-TRACK-RESULT` | L167 |
+| 14 | `layout` | `SC01-LAYOUT-RESULT` | L180 |
+| 15 | `camera_preset` | `CAMERA-PRESET-RESULT` | L191 |
+| 16 | `props` | `PROP-LIBRARY-RESULT` | L202 |
+| 17 | `architecture` | `ARCH-REFACTOR-RESULT` | L213 |
+| 18 | `m1_edit` | `M1-EDIT-RESULT=` | L227 |
+| 19 | `workflow_assembly` | `WORKFLOW-ASSEMBLY-RESULT` | L242 |
+| 20 | `scene_single_entry` | `SCENE-SINGLE-ENTRY-RESULT` | L254 |
+| 21 | `tripo_runtime_import` | `TRIPO-RUNTIME-IMPORT` | L266 |
+| 22 | `asset_reconciliation` | `ASSET-RECONCILIATION-RESULT` | L279 |
+| 23 | `stage_preset` | `STAGE-PRESET-RESULT` | L292 |
+| 24 | `three_card_workspace` | `THREE-CARD-RESULT` | L306 |
+| 25 | `credential_path` | `CREDENTIAL-PATH-RESULT` | L324 |
+| 26 | `mr_tabletop_config` | `MR-TABLETOP-CONFIG` | L339 |
+| 27 | `network_entry` | `NETWORK-ENTRY-RESULT` | L352 |
+| 28 | `network_session` | `NET-VERIFY-RESULT` | L366 |
+| 29 | `network_runtime_binding` | `NET-RUNTIME-BINDING-RESULT` | L379 |
+| 30 | `palm_menu_vr` | `PALM-MENU-VR-RESULT=` | L394 |
+| 31 | `block_layout` | `BLOCK-LAYOUT-RESULT=` | L405 |
+| 32 | `tabletop_scale` | `TABLETOP-SCALE-RESULT=` | L416 |
+| 33 | `studio_fade` | `STUDIO-FADE-RESULT=` | L427 |
+| 34 | `e2e_pipeline` | `E2E-PIPELINE-RESULT=` | L439 |
+
+复核命令（仓库根执行，无需 Unity）：
+
+```bash
+# 计数：应输出 34
+python3 -c "import json;d=json.load(open('Tools/gates/verifiers.map.json'));print(len(d['verifiers']))"
+grep -c '"id":' Tools/gates/verifiers.map.json
+# 逐项执行入口（需本机 Unity）：verify_all.ps1 的汇总行就是 34 run
+```
+
+</details>
 
 ---
 
