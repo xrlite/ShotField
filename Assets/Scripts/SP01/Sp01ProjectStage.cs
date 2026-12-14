@@ -134,6 +134,27 @@ namespace ShotField.SP01
         static string SourceForProp(string name)
         {
             if (string.IsNullOrEmpty(name)) return "block";
+            // 素材库里已有同名资产就直接用它：AI 提案的道具应当落到真实资产上，
+            // 而不是不管库里有没有都塞一个方块（2026-12-14 实测「窗」提案被塞成了方块）。
+            // 取最长匹配，避免「雨棚柱」被「雨棚」抢走；单字资产名（窗/门/树）也要能命中。
+            var all = Sp01AssetCatalog.All;
+            string best = null;
+            int bestLen = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var e = all[i];
+                if (e == null || e.sourceKind != "glb" || string.IsNullOrEmpty(e.displayName)) continue;
+                if (e.displayName == name) return e.sourceKey;
+                // 包含匹配只在「提案名比资产名多不了几个字」时才算数：
+                // 「站台环境」命中「站台」是合理的，「窗边坐处」命中「窗」只会摆错东西。
+                if (e.displayName.Length < 2 || name.Length > e.displayName.Length + 2) continue;
+                if (name.Contains(e.displayName) && e.displayName.Length > bestLen)
+                {
+                    best = e.sourceKey;
+                    bestLen = e.displayName.Length;
+                }
+            }
+            if (best != null) return best;
             if (name.Contains("伞")) return "umbrella";
             if (name.Contains("手机")) return "phone";
             if (name.Contains("袋") || name.Contains("包")) return "bag";
