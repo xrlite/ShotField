@@ -57,6 +57,19 @@
 <!-- AUTO:BEGIN -->
 > 本节由 Tools/sync/Sync-State.ps1 自动生成，来源 05_验证记录/activeContext.md 最近 3 条，勿手改。
 
+### 2026-12-14 门禁收口：guard 设为合并必过、缺失 .tif 已恢复、STATE 同步脚本落地
+
+**一句话**：`art/w1-hero` 的合并现在必须过 `guard` 检查（管理员可豁免直推）；4 个工作副本缺失的 3 个 `Armature_*_Normal.tif` 已恢复；新增 `Tools/sync/Sync-State.ps1` 把本地 activeContext 自动同步进 `Docs/STATE.md`。
+
+- **分支保护完整口径**：要求 PR、`guard` 必过、0 审批可自合、禁强推、禁删除；`enforce_admins=false` 所以管理员仍可直推（实测推送时 GitHub 回显 `Bypassed rule violations`）。
+- **`.tif` 异常定性**：不是 LFS（无 `.gitattributes`，`check-attr filter` = unspecified）。主工作副本 `ShotField` 三个文件在；`ShotField_art` / `_review` / `_tooling` / `_ui` 四个副本磁盘上确实没有。已用 `git checkout --` 全部恢复，四副本 `dirty=0`。
+- **`art/w2-sandbox`**：无 upstream，且相对 `origin/art/w1-hero` **没有独有提交**（ahead=0），内容已包含在主线，无需推送。
+- **`w1-base` tag**：仅本地存在，远端没有；`v0.1-previs` 与 `v0.2.0` 远端都在。
+- **同步脚本**：`Tools/sync/Sync-State.ps1` 从 `05_验证记录/activeContext.md` 取最近 N 条（默认 3，每条截 24 行），只覆盖 `Docs/STATE.md` 的 `AUTO:BEGIN/END` 区块，不碰手写部分；`-Push` 会建 `docs/state-sync-时间戳` 分支、提交、推送并打印 PR 链接。文件以 UTF-8 BOM 保存，规避 PowerShell 5.1 的 ANSI 解析乱码。
+- **仍未验证**：脚本的 `-Push` 分支链路当时尚未实测（下一段即为实测记录）。
+
+---
+
 ### 2026-12-14 云端同步链路打通：仓库内有了云端可读的上下文 + CI 门禁 + 三把安全锁
 
 **一句话**：查清云端口径漂移的根因是「仓库内 activeContext.md 停在 11-30，本地权威版在仓库外」，已补 `Docs/STATE.md` / `Docs/CLOUD_BRIEF.md` / `.github/workflows/guard.yml`，并开启 secret scanning、push protection 与 art/w1-hero 分支保护。
@@ -83,20 +96,4 @@
 - **文档落后于代码**：本文件顶部此前停在 12-13 18:50 的 v62，而实际已出到 v80。以 Git 提交与 APK 构建号为准，本条目作为新锚点。
 - **版本口径**：App 内 `bundleVersion` 仍为 `0.0.1-sp01.80`，Git Release 用 `v0.2.0`——两者尚未对齐，下一轮若要求一致，需改 PlayerSettings 后重新出包复验。
 - **下一步**：①首屏 UI 可见性（透明队列 / 空间 UI 通道，需查 SpatialAdapter 官方 UI 挂载方式）→ ②1:1 过曝 → ③真机走主验收路径。**下一步动作请以用户指令为准，不要自行开新构建。**
-
----
-
-### 2026-12-13 18:50 v62 已出包并模拟器验证：白屏不回归 + TMP 出字修复生效（残余 INVALID_OBJECT 待查）
-
-**一句话**：v62 出包（`ShotField_SP01_b0_v61.apk`→复制为 `v62.apk`，80,847,298 B，18:43:30）落地两项永久修复——设备安全剖视 + TMP unlit 材质。模拟器实测：**白屏不回归、TMP 刷屏根除**。
-
-- **改动（3 文件，已磁盘回读）**：①新建 `Sp01TmpCompat.cs`——设备端 `RuntimeInitializeOnLoadMethod(AfterSceneLoad)` 起隐藏扫描器，每 0.5s×10s 把 `TMP_Text.fontSharedMaterial` 换成 `ShotField/UIAtlasText`（unlit）并拷贝字体图集 `_MainTex`，幂等、Editor 不跑；②`Sp01Cutaway.cs` 设备端走 `LateUpdateDevice()`——观察者隐藏墙面改 `Renderer.enabled` 显隐（保留碰撞/物理），**绝不覆写 `Camera.main.cullingMask`**，1:1 全显示，Editor 路径保留原 cullingMask；③`Sp01RailGfx.Label` 末尾挂 `Sp01TmpCompat.Fix(tmp)` 覆盖动态新建标签。
-- **【模拟器已验证】白屏不回归**：v62 空间截图 **2620.1 KB**（＝v61diag 内容基线 2620.2 KB，白屏为 2534 KB），与 v61diag 截图逐像素一致（同卧室 dollhouse 视角）→ 渲染正常、剖视改动未引入差异。
-- **【模拟器已验证】TMP 出字修复生效**：`Expected unlit material` 从 v57–v61diag 的**持续刷屏**降为 **11 条**，且全部时间戳集中在 **18:44:58–59（启动后 7–8s）**，之后**零新增**——正是扫描器启动后换材质所致。启动瞬态残留，运行期根除。
-- **【模拟器已验证】EntryPointNotFound=0**：本窗口未见 SF-AUDIT-001 的 `UpdateSpotLightComponent` 缺符号错误（Batch A 的 Spot→Point 已规避）。
-- **init 正常**：`[SP01ROOT] ready`、`tool rail built items=9`、`[SP01RIG] cut A`。
-- **残余（非致命、v62 之前就有）**：`SPC-shot23-Resource: Error[INVALID_OBJECT]` 持续刷屏（本窗口 1354 条；与 TMP 无关，自 Batch A 起存在）。场景照常渲染，但刷爆日志、可能对应某资源未显示。下一轮定位源头。
-- **白色面板**：截图中央白色面板两版一致、纯白无字——很可能是**导演监视器里过曝发白的机位画面**（对应已知「1:1 过曝发白」），非 TMP 文字面板，待与过曝问题并查。
-- **证据**：`20261213_v62_模拟器_空间截图_冷启动_v01.png`、`20261213_v62_logcat_early_v01.log`、`20261213_v62_logcat_full_v01.log`、`20261213_v62_build_log_v01.log`。
-- **下一步**：定位 `SPC-shot23-Resource INVALID_OBJECT` 源头 → 查 1:1 过曝/白面板 → 设备端主验收路径仍 `pending-真机`（模拟器输入死路，只能验渲染+日志+截图）。
 <!-- AUTO:END -->
