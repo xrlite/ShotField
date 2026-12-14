@@ -65,6 +65,12 @@ namespace ShotField.SP01
                 if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
                 return;
             }
+            // 成片回放期间也让路：回放屏就在眼前 0.48m，剪辑台卡面会压住画面上缘（2026-12-14 实测）。
+            if (Sp01ExportBridge.ReviewActive)
+            {
+                if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
+                return;
+            }
             if (m_Root.gameObject.activeSelf != m_Open) m_Root.gameObject.SetActive(m_Open);
             if (!m_Open) return;
             Follow();

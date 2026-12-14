@@ -24,7 +24,18 @@ namespace ShotField.SP01
         static VideoComparisonPlayer playing;
         public static bool Reviewing => playing && playing.IsPlaying;
         public static bool FilmBusy => Exporting || Reviewing;
-        public string LastVideoPath { get; private set; }
+        string m_LastVideoPath;
+        /// <summary>上一条成片的路径。重开应用后内存里是空的，从本机记住的路径读回来（文件还在才算）。</summary>
+        public string LastVideoPath
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(m_LastVideoPath)) return m_LastVideoPath;
+                string saved = UnityEngine.PlayerPrefs.GetString(kLastVideoKey, "");
+                return !string.IsNullOrEmpty(saved) && System.IO.File.Exists(saved) ? saved : "";
+            }
+            private set => m_LastVideoPath = value;
+        }
 
         /// <summary>Core 录制接口的唯一实现入口；缺组件时按需补挂，不改录制器本身。</summary>
         public IPrevisVideoRecorder PrevisRecorder => EnsurePrevisRecorder();
@@ -235,6 +246,7 @@ namespace ShotField.SP01
                 return;
             }
             LastVideoPath = result.AbsolutePath;
+            UnityEngine.PlayerPrefs.SetString(kLastVideoKey, result.AbsolutePath);
             Note("[SP01EXP] 成片 path=" + result.AbsolutePath + " bytes=" + result.ByteSize +
                  " frames=" + result.FrameCount + " durationMs=" + result.DurationMs);
         }
@@ -242,7 +254,10 @@ namespace ShotField.SP01
 #if UNITY_EDITOR_WIN
         GameObject screen;
         Material reviewMaterial;
-        void HideReview(UnityEngine.Video.VideoPlayer p) { if (screen) screen.SetActive(false); }
+        static bool reviewing;
+        /// <summary>成片回放屏是否正开着（播放中或定格）。剪辑台据此让路，别压住画面上缘。</summary>
+        public static bool ReviewActive => reviewing;
+        void HideReview(UnityEngine.Video.VideoPlayer p) { reviewing = false; if (screen) screen.SetActive(false); }
         void ReviewError(UnityEngine.Video.VideoPlayer p, string reason)
         {
             HideReview(p);
@@ -251,7 +266,9 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (!screen || !comparison) return;
-            bool show = comparison.IsPlaying && !Exporting && !Sp01ToolRail.Recording;
+            // 暂停时也要留着画面：导演要定格看一帧，不能一点暂停屏幕就消失
+            // （2026-12-14 实测：暂停后回放屏立刻隐藏，拖播放头时什么都看不到）。
+            bool show = reviewing && !Exporting && !Sp01ToolRail.Recording;
             if (screen.activeSelf != show) screen.SetActive(show);
         }
 #endif
@@ -266,8 +283,16 @@ namespace ShotField.SP01
             comparison.videoPlayer.errorReceived -= ReviewError;
 #endif
         }
+        const string kLastVideoKey = "sp01_last_video";
+
         public void ReviewLastVideo()
         {
+            if (string.IsNullOrEmpty(LastVideoPath))
+            {
+                // 重开应用后 LastVideoPath 是空的，但上一条成片还在盘上：记住路径，别让导演重出一遍。
+                string saved = UnityEngine.PlayerPrefs.GetString(kLastVideoKey, "");
+                if (!string.IsNullOrEmpty(saved) && System.IO.File.Exists(saved)) LastVideoPath = saved;
+            }
             if (string.IsNullOrEmpty(LastVideoPath))
             {
                 Note("[SP01EXP] 审片：还没有成片。");
@@ -290,6 +315,7 @@ namespace ShotField.SP01
                 player.videoPlayer.errorReceived += ReviewError;
             }
             screen.SetActive(false);
+            reviewing = true;
             playing = player;
             player.Stop();
             player.videoPlayer.isLooping = false;
