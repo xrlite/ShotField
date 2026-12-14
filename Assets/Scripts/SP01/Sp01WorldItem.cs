@@ -78,6 +78,8 @@ namespace ShotField.SP01
                     // 重新接地到物件原点，再按真实包围盒落回桌面（否则模型会留在舞台中心、悬空 5cm）。
                     ShotField.RuntimeUI.RuntimeGltfImporter.SnapToParentOrigin(model);
                     Sp01WorldPlacement.Land(this, FindObjectsByType<Sp01WorldItem>());
+                    // 导入是异步的：落位时还没有包围盒，尺寸到位后再夹一次，避免大件伸出桌沿。
+                    Sp01WorldPlacement.ClampToTable(this);
                 },
                 ex => { Debug.LogWarning("[SP01] GLB 导入失败：" + ex.GetType().Name + " " + ex.Message); },
                 h, "sp01_lib");

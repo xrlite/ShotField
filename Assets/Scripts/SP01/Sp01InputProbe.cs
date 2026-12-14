@@ -17,6 +17,7 @@ namespace ShotField.SP01
         int m_Frame;
         bool m_Dumped;
         int m_LastTouchCount = -1;
+        int m_LastDeviceCount = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -58,7 +59,12 @@ namespace ShotField.SP01
         void Update()
         {
             m_Frame++;
+            // 只在首帧稳定后打一次，之后仅在设备数变化（热插拔）时重打。
+            // 原来每 5 秒无条件重打，一次长跑能刷出上千行日志，把真实报错淹掉。
+            int count = InputSystem.devices.Count;
             if (!m_Dumped && m_Frame >= 60) Dump();
+            else if (m_Dumped && count != m_LastDeviceCount) Dump();
+            m_LastDeviceCount = count;
 
             int n = Touch.activeTouches.Count;
             if (n != m_LastTouchCount)
@@ -70,9 +76,6 @@ namespace ShotField.SP01
                     Debug.Log("[SP01IP] touch active n=" + n + " phase=" + t.phase + " pos=" + t.screenPosition);
                 }
             }
-
-            // 每 5 秒重打一次设备表，便于捕捉运行期热插拔。
-            if (m_Frame % 300 == 0) { m_Dumped = false; }
         }
     }
 }

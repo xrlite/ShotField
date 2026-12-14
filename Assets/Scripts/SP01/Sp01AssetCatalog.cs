@@ -133,6 +133,8 @@ namespace ShotField.SP01
             public string style;
             public string group;
             public float sandboxHeight = 0.18f;
+            /// <summary>来源说明：AI 生成 / 程序化白模 / 外部导入。没有就按 AI 生成标注。</summary>
+            public string note;
         }
 
         /// <summary>把 persistentDataPath/TripoModels 里已生成的模型收进目录——生成结果跨会话保留。</summary>
@@ -147,7 +149,7 @@ namespace ShotField.SP01
                 {
                     string meta = files[i] + ".json";
                     string name = System.IO.Path.GetFileNameWithoutExtension(files[i]);
-                    string style = "写实", group = "道具";
+                    string style = "写实", group = "道具", note = "AI 生成";
                     float h = 0.18f;
                     if (System.IO.File.Exists(meta))
                     {
@@ -157,6 +159,7 @@ namespace ShotField.SP01
                             if (!string.IsNullOrEmpty(m.displayName)) name = m.displayName;
                             if (!string.IsNullOrEmpty(m.style)) style = m.style;
                             if (!string.IsNullOrEmpty(m.group)) group = m.group;
+                            if (!string.IsNullOrEmpty(m.note)) note = m.note;
                             if (m.sandboxHeight > 0f) h = m.sandboxHeight;
                         }
                     }
@@ -170,7 +173,7 @@ namespace ShotField.SP01
                         semanticKind = SemanticMarker.Kind.Prop,
                         rigged = false,
                         sandboxHeight = h,
-                        note = "AI 生成",
+                        note = note,
                         style = style,
                         group = group
                     });

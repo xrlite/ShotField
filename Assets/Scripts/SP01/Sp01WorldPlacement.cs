@@ -102,9 +102,48 @@ namespace ShotField.SP01
                 if (blocked) continue;
                 t.localPosition=p;
                 Land(item,all);
+                ClampToTable(item);
                 return;
             }
             t.localPosition=new Vector3(-1.6f-all.Length,Ground,0);
+            ClampToTable(item);
+        }
+
+        /// <summary>桌面在 Stage 本地的水平范围；读不到有效包围盒时返回 false（不夹持）。</summary>
+        static bool TryGetTable(out Rect rect)
+        {
+            rect = default;
+            var go = GameObject.Find("Stage/SP01Root/SP01Static/Tabletop");
+            if (go == null || !go.activeInHierarchy) go = GameObject.Find("Stage/ProjectPreview/Deck");
+            var box = go != null ? go.GetComponent<BoxCollider>() : null;
+            if (box == null) return false;
+            var b = box.bounds;
+            if (b.extents.sqrMagnitude < 1e-8f) return false;   // 退化盒不夹持，避免把物件吸到对角
+            var stage = Sp01EntityRegistry.Stage;
+            var lo = stage != null ? stage.InverseTransformPoint(b.min) : b.min;
+            var hi = stage != null ? stage.InverseTransformPoint(b.max) : b.max;
+            float minX = Mathf.Min(lo.x, hi.x), maxX = Mathf.Max(lo.x, hi.x);
+            float minZ = Mathf.Min(lo.z, hi.z), maxZ = Mathf.Max(lo.z, hi.z);
+            rect = new Rect(minX, minZ, maxX - minX, maxZ - minZ);
+            return rect.width > 0.05f && rect.height > 0.05f;
+        }
+
+        /// <summary>把物件整体夹回桌面内。素材库落点原先只排格子不考虑尺寸，大件会整块伸出桌沿。</summary>
+        public static void ClampToTable(Sp01WorldItem item)
+        {
+            if (item == null || item.Source == "ground" || item.Source == "shop") return;
+            if (!TryGetTable(out var table)) return;
+            var t = item.transform;
+            var pos = t.localPosition;
+            var b = Local(item);
+            const float Margin = .03f;
+            float hx = b.size.x * .5f, hz = b.size.z * .5f;
+            float minX = table.xMin + hx + Margin, maxX = table.xMax - hx - Margin;
+            float minZ = table.yMin + hz + Margin, maxZ = table.yMax - hz - Margin;
+            float offX = b.center.x - pos.x, offZ = b.center.z - pos.z;
+            if (maxX > minX) pos.x = Mathf.Clamp(b.center.x, minX, maxX) - offX;
+            if (maxZ > minZ) pos.z = Mathf.Clamp(b.center.z, minZ, maxZ) - offZ;
+            t.localPosition = pos;
         }
     }
 }
