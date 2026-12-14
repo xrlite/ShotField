@@ -68,6 +68,16 @@ namespace ShotField.SP01
             RefreshProjects();
         }
 
+        Sp01Piece clearKeyButton, offlineButton;
+        bool clearPending;
+
+        void ShowClearPrompt(bool pending)
+        {
+            clearPending = pending;
+            offlineButton.GetComponentInChildren<TMPro.TextMeshPro>(true).text = pending ? "确认清除两项" : "本次离线 / 联网";
+            clearKeyButton.GetComponentInChildren<TMPro.TextMeshPro>(true).text = pending ? "取消" : "清除本机 Key";
+        }
+
         void BuildSettingsView()
         {
             settingsView = Child(panel, "Settings", 0f);
@@ -75,8 +85,8 @@ namespace ShotField.SP01
             settingsCaption = Text(settingsView, "", 0.120f, 0.84f, Sp01RailGfx.Role.Caption);
             Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.005f, 0.38f);
             Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.005f, 0.38f);
-            Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.080f, 0.38f);
-            Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.080f, 0.38f);
+            offlineButton = Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.080f, 0.38f);
+            clearKeyButton = Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.080f, 0.38f);
             Button(settingsView, "back", "返回首页", 0f, -0.165f, 0.36f);
             RefreshSettings();
         }
@@ -121,6 +131,7 @@ namespace ShotField.SP01
         void RefreshSettings()
         {
             if (!settingsCaption) return;
+            ShowClearPrompt(false);
             var llm = DeepSeekConfig.Load();
             var tripo = TripoConfig.Load();
             var ai = FindAnyObjectByType<Sp01AiBridge>();
@@ -130,6 +141,12 @@ namespace ShotField.SP01
 
         string HandleSettingsAction(string action)
         {
+            if (clearPending)
+            {
+                RefreshSettings();
+                if (action != "offline") return "已取消清除";
+                action = "confirmClear";
+            }
             if (action == "offline")
             {
                 var ai = FindAnyObjectByType<Sp01AiBridge>();
@@ -138,6 +155,17 @@ namespace ShotField.SP01
                 return ai != null && ai.forceOffline ? "已切为强制离线规则" : "已切为优先在线模式";
             }
             if (action == "clearkeys")
+            {
+                if (string.IsNullOrEmpty(DeepSeekConfig.Load()?.ApiKey) && string.IsNullOrEmpty(TripoConfig.Load()?.ApiKey))
+                {
+                    settingsCaption.text = "未配置密钥，无需清除";
+                    return settingsCaption.text;
+                }
+                ShowClearPrompt(true);
+                settingsCaption.text = "清除本机 DeepSeek 与 Tripo 密钥？清除后需重新配置";
+                return settingsCaption.text;
+            }
+            if (action == "confirmClear")
             {
                 LocalAiConfig.SaveApiKey("deepseek", "");
                 LocalAiConfig.SaveApiKey("tripo", "");

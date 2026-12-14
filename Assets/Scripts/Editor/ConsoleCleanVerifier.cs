@@ -62,6 +62,13 @@ namespace ShotField.EditorTools
             foreach (var row in residual) report.AppendLine("  RESIDUAL " + row);
             Debug.Log(report.ToString());
 
+            // Empty or filtered output is not proof of a clean run. Never clear or seed the console here.
+            if (errors == 0 && warnings == 0 && (total <= 0 || logs <= 0 || residual.Count == 0))
+            {
+                Debug.Log($"{Tag}=INCONCLUSIVE Errors={errors} Warnings={warnings} Entries={total} Readable={residual.Count}");
+                if (Application.isBatchMode) EditorApplication.Exit(2);
+                return;
+            }
             bool pass = errors == 0 && warnings == 0;
             string verdict = pass ? "PASS" : "FAIL";
             Debug.Log($"{Tag}={verdict} Errors={errors} Warnings={warnings}");
