@@ -27,6 +27,7 @@ namespace ShotField.SP01
 
         RectTransform _root;
         Sp01Performance _perf;
+        Sp01WorldTools _tools;
         Transform _head;
         Transform _actor;
         float _u = 0.15f;
@@ -105,6 +106,7 @@ namespace ShotField.SP01
                 default: return LastNote = "气泡：未识别 " + verb;
             }
             Bill();
+            _hoverAt = Time.time;
             return LastNote;
         }
 
@@ -124,7 +126,11 @@ namespace ShotField.SP01
             if (_perf != null && _perf.lead != null && _perf.lead != _actor) { _actor = _perf.lead; EnsureHit(_actor); }
             bool hover = Hover();
             if (hover) _hoverAt = Time.time;
-            bool want = Pinned || hover || Time.time - _hoverAt < 0.45f;
+            // 选中这位演员时气泡常驻：原先只靠悬停，点一下「走位」演员就走出指针下方，
+            // 气泡 0.45 秒后自动收起，另外两枚键再也点不到（2026-12-14 实测）。
+            if (_tools == null) _tools = FindAnyObjectByType<Sp01WorldTools>();
+            bool selected = _actor != null && _tools != null && _tools.Current != null && _tools.Current.transform == _actor;
+            bool want = Pinned || selected || hover || Time.time - _hoverAt < 0.45f;
             if (_root.gameObject.activeSelf != want) _root.gameObject.SetActive(want);
             if (want) Bill();
         }
