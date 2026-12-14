@@ -105,6 +105,12 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (!panel || !Sp01Root.Instance) return;
+            // 出片/抓帧期间必须让路：否则每帧把自己设回可见，成片里会拍进引导卡。
+            if (Sp01CaptureIsolation.Suppressed)
+            {
+                if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
+                return;
+            }
             bool visible = !Sp01Session.Replaying && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne;
             if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
             if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();

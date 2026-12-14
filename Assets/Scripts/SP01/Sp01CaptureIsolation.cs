@@ -18,6 +18,11 @@ namespace ShotField.SP01
 {
     public static class Sp01CaptureIsolation
     {
+        /// <summary>出片/抓帧期间为 true。自管显隐的面板（剪辑台、素材库、引导卡）每帧会把
+        /// 自己的根节点设回可见，光靠 SetActive(false) 会被立刻抵消（2026-12-14 实测成片里
+        /// 拍进了剪辑台卡面），所以它们必须认这个标志。</summary>
+        public static bool Suppressed { get; private set; }
+
         // 明确引用，不按名字猜：改名的物件照样藏得住，名单外的物件也不会被误伤。
         static readonly string[] Helpers =
         {
@@ -25,7 +30,10 @@ namespace ShotField.SP01
             "Stage/SpatialPanel",
             "Stage/SP01Monitor",
             // 动作回执行挂在场景根（不随 Stage 缩放），出片时同样不能入镜。
-            "Sp01Daylight", "Sp01DeliverBar", "Sp01ToolRail", "OnSite_Return", "Sp01StatusLine"
+            "Sp01Daylight", "Sp01DeliverBar", "Sp01ToolRail", "OnSite_Return", "Sp01StatusLine",
+            // 剪辑台与素材库是用户出片时正开着的面板：它们的世界空间卡面会直接进镜头
+            // （2026-12-14 实测：剪辑台开着出序列成片，白色卡面占掉右半画面）。
+            "Sp01EditDesk", "Sp01AssetPanel", "Sp01CameraBubble", "Sp01StatusLinePlate", "ShotReviewScreen"
         };
 
         sealed class Scope : IDisposable
@@ -38,6 +46,7 @@ namespace ShotField.SP01
             public Scope(IDisposable guard)
             {
                 m_Guard = guard;
+                Suppressed = true;
                 for (int i = 0; i < Helpers.Length; i++)
                 {
                     var go = GameObject.Find(Helpers[i]);
@@ -54,6 +63,7 @@ namespace ShotField.SP01
             {
                 if (m_Disposed) return;
                 m_Disposed = true;
+                Suppressed = false;
 
                 // 先恢复自己的工作区物件，再交还 guard 的 Canvas / 线 / marker。
                 for (int i = 0; i < m_Objects.Count; i++)

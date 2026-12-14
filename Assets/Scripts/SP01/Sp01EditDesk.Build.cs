@@ -66,7 +66,7 @@ namespace ShotField.SP01
             var lib = Child(w, "Library", new Vector3(-0.290f, 0f, 0f));
             Text(lib, "Head", new Vector3(0f, 0.175f, 0f), "素材", 0.220f, 0.028f,
                  Sp01RailGfx.Role.Subtitle, SpatialUiKit.TextPrimary, true);
-            string[] tabs = { "镜头", "场景", "资产", "声音" };
+            string[] tabs = { "镜头", "场景", "资产", "序列" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 Sp01RailGfx.Chip(lib, "Tab" + i, new Vector3(-0.082f + i * 0.058f, 0.132f, 0f), new Vector2(0.054f, 0.028f),
@@ -91,9 +91,17 @@ namespace ShotField.SP01
             m_TabBody[2] = Child(lib, "TabAsset", Vector3.zero);
             m_AssetTxt = Text(m_TabBody[2], "AssetTxt", new Vector3(0f, 0.030f, 0f), AssetText(), 0.220f, 0.130f,
                               Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary);
-            m_TabBody[3] = Child(lib, "TabSound", Vector3.zero);
-            Text(m_TabBody[3], "SoundTxt", new Vector3(0f, 0.030f, 0f), "未接入音频\n当前版本没有声音轨", 0.220f, 0.130f,
-                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+            m_TabBody[3] = Child(lib, "TabSequence", Vector3.zero);
+            Sp01RailGfx.Chip(m_TabBody[3], "AddA", new Vector3(-0.056f, 0.066f, -0.001f), new Vector2(0.104f, 0.032f),
+                             "＋A 机镜头", "ACT_DESK_SEQ_ADD_A", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "AddB", new Vector3(0.056f, 0.066f, -0.001f), new Vector2(0.104f, 0.032f),
+                             "＋B 机镜头", "ACT_DESK_SEQ_ADD_B", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqExport", new Vector3(-0.056f, 0.026f, -0.001f), new Vector2(0.104f, 0.032f),
+                             "序列出片", "ACT_DESK_SEQ_EXPORT", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Primary);
+            Sp01RailGfx.Chip(m_TabBody[3], "SeqClear", new Vector3(0.056f, 0.026f, -0.001f), new Vector2(0.104f, 0.032f),
+                             "清空", "ACT_DESK_SEQ_CLEAR", Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary);
+            m_SeqTxt = Text(m_TabBody[3], "SeqTxt", new Vector3(0f, -0.022f, 0f), Sp01Sequence.Describe(), 0.220f, 0.050f,
+                            Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary);
             for (int k = 1; k < m_TabBody.Length; k++) m_TabBody[k].gameObject.SetActive(false);
             Text(lib, "Hint", new Vector3(0f, -0.048f, 0f), "点选素材加入时间轴", 0.220f, 0.026f,
                  Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);

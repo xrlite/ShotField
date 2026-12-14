@@ -30,7 +30,7 @@ namespace ShotField.SP01
         const int kUiLayer = 5;
 
         Transform m_Root, m_Content, m_Preview, m_Playhead, m_Fill, m_ClipQuad;
-        TextMeshPro m_Title, m_Time, m_State, m_Cam, m_Fov, m_Focal, m_Dur, m_ClipName, m_SceneTxt, m_AssetTxt;
+        TextMeshPro m_Title, m_Time, m_State, m_Cam, m_Fov, m_Focal, m_Dur, m_ClipName, m_SceneTxt, m_AssetTxt, m_SeqTxt;
         readonly TextMeshPro[] m_Ruler = new TextMeshPro[5];
         readonly Transform[] m_KeyQuad = new Transform[4];
         readonly Transform[] m_StripQuad = new Transform[6];
@@ -59,6 +59,12 @@ namespace ShotField.SP01
         {
             if (!m_Built) Build();
             if (m_Root == null) return;
+            // 出片/抓帧期间必须让路：否则每帧把自己设回可见，成片里会拍进剪辑台卡面。
+            if (Sp01CaptureIsolation.Suppressed)
+            {
+                if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
+                return;
+            }
             if (m_Root.gameObject.activeSelf != m_Open) m_Root.gameObject.SetActive(m_Open);
             if (!m_Open) return;
             Follow();
@@ -112,6 +118,26 @@ namespace ShotField.SP01
                 return "剪辑台：素材页签 " + i;
             }
             float dur = Mathf.Max(0.1f, Sp01Session.Duration);
+            // 镜头序列：排顺序、清空、整条出片。顺序落进项目文档，导出时按段硬切。
+            if (commandId == "ACT_DESK_SEQ_ADD_A" || commandId == "ACT_DESK_SEQ_ADD_B")
+            {
+                string note = Sp01Sequence.Add(commandId.EndsWith("_A") ? "A" : "B");
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_CLEAR")
+            {
+                string note = Sp01Sequence.Clear();
+                if (m_SeqTxt != null) m_SeqTxt.text = note;
+                return "剪辑台：" + note;
+            }
+            if (commandId == "ACT_DESK_SEQ_EXPORT")
+            {
+                var ex = FindAnyObjectByType<Sp01ExportBridge>();
+                if (ex == null) return "剪辑台：没有导出组件";
+                ex.ExportSequence();
+                return "剪辑台：序列出片中";
+            }
             // 镜头缩略图：0/1 是 A 机起止，2/3 是 B 机起止。点哪张就切到那台机位并跳到那一端。
             if (commandId.StartsWith("ACT_DESK_KEY_"))
             {
@@ -268,6 +294,7 @@ namespace ShotField.SP01
             string cam = m_Rig != null ? m_Rig.ActiveCamera : "A";
             for (int i = 0; i < 6; i++) Apply(m_StripQuad[i], Grab(cam, i / 5f, 320, 180));
             Apply(m_ClipQuad, Grab(cam, 0f, 320, 180));
+            if (m_SeqTxt != null) m_SeqTxt.text = Sp01Sequence.Describe();
             m_NextPreview = 0f;
         }
 

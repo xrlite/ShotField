@@ -56,6 +56,12 @@ namespace ShotField.SP01
         {
             if (!m_Built) Build();
             if (m_Root == null) return;
+            // 出片/抓帧期间必须让路：否则每帧把自己设回可见，成片里会拍进素材库卡面。
+            if (Sp01CaptureIsolation.Suppressed)
+            {
+                if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
+                return;
+            }
             var rail = FindAnyObjectByType<Sp01ToolRail>();
             var desk = FindAnyObjectByType<Sp01EditDesk>();
             var site = FindAnyObjectByType<Sp01OnSite>();

@@ -112,6 +112,75 @@ namespace ShotField.SP01
         }
 
         System.IDisposable isolation;
+
+        /// <summary>按剪辑台排好的镜头序列出一条成片：每段用该机位自己已存的轨迹，
+        /// 段内演员表演从头走，段与段之间是硬切。</summary>
+        public void ExportSequence()
+        {
+            if (Exporting) return;
+            ResolveRefs();
+            var cam = FilmCamera;
+            var rec = EnsurePrevisRecorder();
+            if (rig == null || cam == null)
+            {
+                Note("[SP01EXP] 序列出片：缺 Sp01ShotRig 或影视相机。");
+                return;
+            }
+            var seq = Sp01Sequence.Load();
+            if (seq.shots == null || seq.shots.Count == 0)
+            {
+                Note("[SP01EXP] 序列出片：序列为空。");
+                var empty = FindAnyObjectByType<Sp01SpatialChannel>();
+                if (empty) empty.FeedbackText = "序列出片：先在剪辑台「序列」页排镜头";
+                return;
+            }
+            var segs = new System.Collections.Generic.List<(string cam, float dur)>();
+            float total = 0f;
+            for (int i = 0; i < seq.shots.Count; i++)
+            {
+                var dto = rig.LoadShot(seq.shots[i]);
+                float dur = dto != null && dto.cameraTrajectory != null ? dto.cameraTrajectory.duration : 0f;
+                if (dur < 0.1f) { Note("[SP01EXP] 序列出片：跳过没有轨迹的 " + seq.shots[i] + " 机"); continue; }
+                segs.Add((seq.shots[i], dur));
+                total += dur;
+            }
+            if (segs.Count == 0) { Note("[SP01EXP] 序列出片：序列里的镜头都没有轨迹。"); return; }
+
+            string active = rig.ActiveCamera;
+            var cast = perf != null && perf.lead != null ? perf.lead.parent : null;
+            var saved = CaptureCast(cast);
+            float cursor = rig.Playhead;
+            isolation = Sp01CaptureIsolation.Hide(cam);
+            busy = this;
+            try
+            {
+                rec.ExportTimeline(cam, total,
+                    t =>
+                    {
+                        float acc = 0f;
+                        int idx = segs.Count - 1;
+                        float local = segs[idx].dur;
+                        for (int i = 0; i < segs.Count; i++)
+                        {
+                            if (t < acc + segs[i].dur) { idx = i; local = Mathf.Clamp(t - acc, 0f, segs[i].dur); break; }
+                            acc += segs[i].dur;
+                        }
+                        if (perf != null) perf.ApplyAt(Mathf.Clamp01(local / Mathf.Max(0.01f, segs[idx].dur)));
+                        rig.Cut(segs[idx].cam, local);
+                    },
+                    (ok, message) =>
+                    {
+                        EndIsolation();
+                        RestoreCast(cast, saved);
+                        if (rig) rig.Cut(active, cursor);
+                        ReportVideo(ok, message);
+                        var channel = FindAnyObjectByType<Sp01SpatialChannel>();
+                        if (channel) channel.FeedbackText = ok ? "序列成片已保存（" + segs.Count + " 段）" : "序列出片失败，请重试";
+                    });
+            }
+            catch { EndIsolation(); RestoreCast(cast, saved); if (rig) rig.Cut(active, cursor); throw; }
+        }
+
         void EndIsolation()
         {
             if (busy == this) busy = null;
