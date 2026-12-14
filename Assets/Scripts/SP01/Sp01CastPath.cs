@@ -141,6 +141,9 @@ namespace ShotField.SP01
 
         void Draw()
         {
+            // 没有主演时直接收线：场景还没建完 / 这个项目没有演员时 lead 为空，
+            // 原先这里每帧抛 NullReferenceException（2026-12-14 日志探针实测：一次进项目 60+ 条）。
+            if (m_Perf == null || m_Perf.lead == null) { HideFrom(0); return; }
             var root = m_Perf.lead.parent;
             if (root == null) { HideFrom(0); return; }
             int need = 1 + m_Perf.routes.Count;
