@@ -112,6 +112,23 @@ namespace ShotField.SP01
                 return "剪辑台：素材页签 " + i;
             }
             float dur = Mathf.Max(0.1f, Sp01Session.Duration);
+            // 镜头缩略图：0/1 是 A 机起止，2/3 是 B 机起止。点哪张就切到那台机位并跳到那一端。
+            if (commandId.StartsWith("ACT_DESK_KEY_"))
+            {
+                int key;
+                if (!int.TryParse(commandId.Substring(13), out key) || key < 0 || key > 3) return "剪辑台：镜头缩略图无效";
+                if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                if (m_Rig == null) return "剪辑台：没有机位";
+                string cam = key < 2 ? "A" : "B";
+                bool atEnd = key % 2 == 1;
+                Sp01Session.Playing = false;
+                if (!m_Rig.Cut(cam, atEnd ? m_Rig.bDuration : 0f)) return "剪辑台：切到 " + cam + " 机失败";
+                Sp01Session.SyncFromRig(m_Rig);
+                Sp01Session.Playhead = atEnd ? Mathf.Max(0.1f, Sp01Session.Duration) : 0f;
+                Seek();
+                Refresh();
+                return "剪辑台：" + cam + " 机 · " + (atEnd ? "终点" : "起点");
+            }
             // 检查器可调：视角与时长。视角走导演链（压撤销栈 + 判主体出画），时长只重建 B 轨。
             if (commandId == "ACT_DESK_FOV_DEC" || commandId == "ACT_DESK_FOV_INC")
             {

@@ -80,6 +80,10 @@ namespace ShotField.SP01
                 var q = Sp01RailGfx.Quad("Key" + i, m_TabBody[0], new Vector2(0.104f, 0.058f), SlotColor, -0.001f);
                 q.localPosition = new Vector3(i % 2 == 0 ? -0.056f : 0.056f, i < 2 ? 0.060f : -0.002f, -0.001f);
                 m_KeyQuad[i] = q;
+                // 缩略图必须能点：点哪张就切到那台机位并跳到那一端。
+                // 原先只是纯展示，剪辑台里没有任何换镜头的入口（2026-12-14 实测）。
+                q.gameObject.AddComponent<Sp01Piece>().pieceId = "ACT_DESK_KEY_" + i;
+                q.gameObject.AddComponent<BoxCollider>().size = new Vector3(1f, 1f, 0.02f);
             }
             m_TabBody[1] = Child(lib, "TabScene", Vector3.zero);
             m_SceneTxt = Text(m_TabBody[1], "SceneTxt", new Vector3(0f, 0.030f, 0f), SceneText(), 0.220f, 0.130f,
