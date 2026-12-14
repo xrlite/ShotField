@@ -162,6 +162,9 @@ namespace ShotField.SP01
             m_ActiveShot.cameraId = !string.IsNullOrEmpty(camPieceId) ? camPieceId
                 : (rig != null ? (rig.ActiveCamera == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA) : camPiece?.pieceId);
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
+            // 先把表演摆到走位起点再记第一帧：否则 take_start 记的是开拍前的站位，
+            // 下一帧表演一开始演员就跳到起点，护照里的表演轨首尾对不上（2026-12-14 实测）。
+            if (performance != null) performance.ApplyAt(0f);
             m_ActiveTake = BeginActorTrack();
             SampleActor(0f, "take_start");
             m_ActiveShot.take = m_ActiveTake;

@@ -57,6 +57,15 @@ namespace ShotField.SP01
 
             // 两行三列：六枚键排成一行会在 0.66 m 处占到 45°，把场景挤掉。
             float w = kChipW + kGap, h = (kChipH + kGap) * 0.5f;
+            // 录制中只留三枚：左转 / 停止 / 右转。手持运镜 = 拖动平移 + 这两枚键转向；
+            // 录制时世界工具被锁，相机必须自己能转（2026-12-14 实测：录制中录到的旋转恒为 0°）。
+            if (Sp01ToolRail.Recording)
+            {
+                Chip("TurnL", new Vector3(-w, 0f, 0f), "左转", "ACT_CAM_TURN_L", false);
+                Chip("Rec", new Vector3(0f, 0f, 0f), "停止", "ACT_STOP", true, SpatialUiKit.Recording);
+                Chip("TurnR", new Vector3(w, 0f, 0f), "右转", "ACT_CAM_TURN_R", false);
+                return;
+            }
             Chip("Focal", new Vector3(-w, h, 0f), "焦距 " + m_Item.focalMm.ToString("F0"), "ACT_CAM_FOCAL", false);
             Chip("Aperture", new Vector3(0f, h, 0f), "光圈 f/" + m_Item.aperture.ToString("F1"), "ACT_CAM_APERTURE", false);
             Chip("Iso", new Vector3(w, h, 0f), "ISO " + m_Item.iso.ToString("F0"), "ACT_CAM_ISO", false);
@@ -99,6 +108,8 @@ namespace ShotField.SP01
                 case "ACT_CAM_APERTURE": m_Item.CycleAperture(1); break;
                 case "ACT_CAM_ISO": m_Item.CycleIso(1); break;
                 case "ACT_CAM_FORM": m_Item.ToggleForm(); break;
+                case "ACT_CAM_TURN_L": m_Item.Turn(-15f); return "相机：左转 15°";
+                case "ACT_CAM_TURN_R": m_Item.Turn(15f); return "相机：右转 15°";
                 case "ACT_CAM_FOLLOW":
                 {
                     // 跟随对象取当前主演：走位排给谁、相机就跟谁。

@@ -219,5 +219,14 @@ namespace ShotField.SP01
             for (int i = view.childCount - 1; i >= 0; i--) Destroy(view.GetChild(i).gameObject);
             BuildBody(view, form);
         }
+
+        /// <summary>
+        /// 水平转一格（度）。手持运镜用：录制中世界工具被锁（Run 直接返回），只有相机自己能转。
+        /// 2026-12-14 实测：没有这条入口时，录制中拖相机只能平移，录到的旋转恒为 0°。
+        /// </summary>
+        public void Turn(float degrees)
+        {
+            transform.Rotate(Vector3.up, degrees);
+        }
     }
 }

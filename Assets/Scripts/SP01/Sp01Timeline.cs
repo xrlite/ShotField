@@ -15,8 +15,10 @@ namespace ShotField.SP01
         const float kRowW = 740f, kRowH = 52f, kTrackLeft = -228f, kTrackW = 545f;
 
         static readonly string[] kNames = { "演员", "摄影机", "道具", "灯光", "环境" };
-        // 与 Sp01ShotRig / Sp01Performance 的真实 3s 口径对齐，按归一化区间 0..1 渲染片段条。
-        static readonly float[,] kSpans = { { 0f, 1f }, { 0f, 1f }, { 0.12f, 0.72f }, { 0f, 0.45f }, { 0f, 1f } };
+        // 只有演员轨与摄影机轨有真实业务绑定：这两条轨的片段就是当前这一条实拍的全长。
+        // 道具 / 灯光 / 环境三条轨没有任何绑定，画一条写死的片段等于骗用户「这里可以调」
+        // （2026-12-14 巡检：原 kSpans 是常量 {0.12,0.72} / {0,0.45} / {0,1}，与场景数据无关）。
+        static readonly bool[] kBound = { true, true, false, false, false };
 
         private RectTransform _radio;
         private Transform _cursor;
@@ -40,10 +42,14 @@ namespace ShotField.SP01
                 box.size = new Vector3(kRowW, kRowH, 8f);
                 row.gameObject.AddComponent<Sp01Piece>().pieceId = "TRK_" + kNames[i];
                 Label("Name", row, kNames[i], 16, new Color(0.72f, 0.75f, 0.79f, 1f), 0f, -320f);
-                float a = kSpans[i, 0], b = kSpans[i, 1];
-                float w = Mathf.Max(36f, (b - a) * kTrackW);
-                float cx = kTrackLeft + (a + b) * 0.5f * kTrackW;
-                Panel("Clip", row, gold, new Vector2(cx, 0f), new Vector2(w, kRowH - 16f));
+                if (kBound[i])
+                {
+                    Panel("Clip", row, gold, new Vector2(kTrackLeft + 0.5f * kTrackW, 0f), new Vector2(kTrackW, kRowH - 16f));
+                }
+                else
+                {
+                    Label("Unbound", row, "未绑定", 15, new Color(0.45f, 0.47f, 0.50f, 1f), 0f, 0f);
+                }
             }
             _cursor = Panel("Cursor", content, new Color(0.949f, 0.937f, 0.914f, 0.95f), Vector2.zero, new Vector2(3f, 330f));
             _code = Label("Code", content, "00:00   ● 播放头", 16, new Color(0.788f, 0.663f, 0.380f, 1f), -205f, 0f);

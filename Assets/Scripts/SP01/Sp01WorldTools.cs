@@ -47,7 +47,8 @@ namespace ShotField.SP01
         }
         void Update()
         {
-            if (page < 0) return;
+            // 选中谁就跟谁走，不能只在建景/编辑页才跟：主页面点选一台相机，相机气泡就该出来。
+            // 2026-12-14 实测：点相机后气泡不出现（current 停在上一台被销毁的物件上），编辑页也会改错对象。
             if (!pointer) pointer = FindAnyObjectByType<Sp01PointerInput>();
             if (pointer && pointer.Current && pointer.Current.TryGetComponent<Sp01WorldItem>(out var item)) current = item;
         }

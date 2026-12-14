@@ -238,6 +238,9 @@ namespace ShotField.SP01
                 if (!item.Actor) continue;
                 lead = item;
                 var perf = FindAnyObjectByType<Sp01Performance>();
+                // 存档里已经排过走位：谁是主演、相机锁谁由 cast_routes.json 决定，
+                // 不能再按「第一个演员」覆盖（2026-12-14 实测：重开后相机锁定的主体从朋友变成年轻人）。
+                if (perf && (perf.leadRouteSet || perf.routes.Count > 0)) break;
                 if (perf) perf.SetLead(item.transform);
                 var rig = FindAnyObjectByType<Sp01ShotRig>();
                 if (rig) rig.lookTarget = item.transform;
