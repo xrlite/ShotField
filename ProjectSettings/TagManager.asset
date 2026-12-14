@@ -27,13 +27,14 @@ TagManager:
   - 
   - 
   - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - SP01Wall_Front
+  - SP01Wall_Back
+  - SP01Wall_Left
+  - SP01Wall_Right
+  - SP01Wall_Ceiling
+  - SP01Wall_Awning
+  - SP01Wall_Other
+  - SP01ShotHidden
   - 
   - 
   - 
