@@ -26,6 +26,27 @@ namespace ShotField.SP01.Harness
         readonly HashSet<string> m_LockedEntities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly HashSet<string> m_LockedCameras = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly HashSet<string> m_LockedFollowCameras = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 宿主锁（人类导演在 UI 上亲手锁的）：与实例无关，任何执行器都要认。
+        // 为什么单独一份：执行器是 new 出来的普通对象，UI 拿不到 AI 那一次调用的实例；
+        // 而「导演确认过的东西 AI 不许动」这条不能因为换了个执行器就失效。模型无权解锁。
+        static readonly HashSet<string> s_HostLockedEntities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_HostLockedCameras = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        public static void SetHostEntityLock(string id, bool locked)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            if (locked) s_HostLockedEntities.Add(id); else s_HostLockedEntities.Remove(id);
+        }
+
+        public static void SetHostCameraLock(string cam, bool locked)
+        {
+            if (string.IsNullOrEmpty(cam)) return;
+            if (locked) s_HostLockedCameras.Add(cam); else s_HostLockedCameras.Remove(cam);
+        }
+
+        public static bool IsHostEntityLocked(string id) => !string.IsNullOrEmpty(id) && s_HostLockedEntities.Contains(id);
+        public static bool IsHostCameraLocked(string cam) => !string.IsNullOrEmpty(cam) && s_HostLockedCameras.Contains(cam);
         readonly Dictionary<string, (string digest, HarnessReceipt receipt)> m_Journal =
             new Dictionary<string, (string, HarnessReceipt)>(StringComparer.Ordinal);
         readonly List<ApprovalGrant> m_Approvals = new List<ApprovalGrant>();
@@ -38,8 +59,10 @@ namespace ShotField.SP01.Harness
         public void SetEntityLock(string id, bool locked) { if (locked) m_LockedEntities.Add(id); else m_LockedEntities.Remove(id); }
         public void SetCameraLock(string cam, bool locked) { if (locked) m_LockedCameras.Add(cam); else m_LockedCameras.Remove(cam); }
         public void SetFollowLock(string cam, bool locked) { if (locked) m_LockedFollowCameras.Add(cam); else m_LockedFollowCameras.Remove(cam); }
-        public bool IsEntityLocked(string id) => !string.IsNullOrEmpty(id) && m_LockedEntities.Contains(id);
-        public bool IsCameraLocked(string cam) => !string.IsNullOrEmpty(cam) && m_LockedCameras.Contains(cam);
+        public bool IsEntityLocked(string id) => !string.IsNullOrEmpty(id) &&
+            (m_LockedEntities.Contains(id) || s_HostLockedEntities.Contains(id));
+        public bool IsCameraLocked(string cam) => !string.IsNullOrEmpty(cam) &&
+            (m_LockedCameras.Contains(cam) || s_HostLockedCameras.Contains(cam));
         public bool IsFollowLocked(string cam) => !string.IsNullOrEmpty(cam) && m_LockedFollowCameras.Contains(cam);
 
         public void InvalidateApprovals() => m_Approvals.Clear();

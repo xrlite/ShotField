@@ -168,6 +168,33 @@ namespace ShotField.SP01
                     ctxClose.Close();
                     FeedbackText = "对象：已关闭";
                     break;
+                // 人类创作权保护：把选中的对象/机位锁给导演自己，AI 的写入一律被拦。
+                // 锁写在 HarnessState 的宿主锁里（静态），任何执行器实例都要认，模型无权解锁。
+                case "ACT_CTX_LOCK":
+                    var ctxLock = FindAnyObjectByType<Sp01ObjectContext>();
+                    if (ctxLock == null || ctxLock.Bound == null) { FeedbackText = "锁定：先选中一个对象"; break; }
+                    string lockId = ctxLock.Bound.pieceId;
+                    if (string.IsNullOrEmpty(lockId)) { FeedbackText = "锁定：对象没有 id"; break; }
+                    bool isCam = ctxLock.Bound.GetComponent<Sp01CameraItem>() != null || lockId.StartsWith("CAM");
+                    bool nowLocked;
+                    if (isCam)
+                    {
+                        nowLocked = !Harness.HarnessState.IsHostCameraLocked(lockId);
+                        Harness.HarnessState.SetHostCameraLock(lockId, nowLocked);
+                        // AI 的 camera.set_trajectory 用的是 "A"/"B" 口径，不是 pieceId，两边都要盖住。
+                        var rigLock = FindAnyObjectByType<Sp01ShotRig>();
+                        var camOfBound = ctxLock.Bound.GetComponentInChildren<UnityEngine.Camera>(true);
+                        string ab = rigLock == null || camOfBound == null ? null
+                            : (rigLock.cameraB == camOfBound ? "B" : (rigLock.cameraA == camOfBound ? "A" : null));
+                        if (ab != null) Harness.HarnessState.SetHostCameraLock(ab, nowLocked);
+                    }
+                    else
+                    {
+                        nowLocked = !Harness.HarnessState.IsHostEntityLocked(lockId);
+                        Harness.HarnessState.SetHostEntityLock(lockId, nowLocked);
+                    }
+                    FeedbackText = nowLocked ? "锁定：已锁，AI 不可改" : "锁定：已解锁";
+                    break;
                 // 镜头级可见性：把选中对象标成「不进这个镜头」。只改正式摄影机的渲染归属，
                 // 观察相机照常可见、碰撞与导航一律不动（Physical 可见性不变）。
                 case "ACT_SHOT_HIDE":

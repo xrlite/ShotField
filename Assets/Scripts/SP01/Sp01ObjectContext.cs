@@ -18,15 +18,15 @@ namespace ShotField.SP01
         // 三类对象三套动作：摄影机给取景，表演者给走位端点，景物给显隐；换对象只换文案与 pieceId。
         static readonly string[][] k_SlotIds =
         {
-            new[] { "ACT_CUTA", "ACT_CUTB", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE" },
-            new[] { "ACT_CAST_PATH_FROM", "ACT_CAST_PATH_TO", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE" },
-            new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE" }
+            new[] { "ACT_CUTA", "ACT_CUTB", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" },
+            new[] { "ACT_CAST_PATH_FROM", "ACT_CAST_PATH_TO", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" },
+            new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_SHOT_HIDE", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" }
         };
         static readonly string[][] k_SlotText =
         {
-            new[] { "取景A", "取景B", "不进镜头", "关闭" },
-            new[] { "设为起点", "设为终点", "不进镜头", "关闭" },
-            new[] { "只看它", "都显示", "不进镜头", "关闭" }
+            new[] { "取景A", "取景B", "不进镜头", "关闭", "锁定" },
+            new[] { "设为起点", "设为终点", "不进镜头", "关闭", "锁定" },
+            new[] { "只看它", "都显示", "不进镜头", "关闭", "锁定" }
         };
         Sp01PointerInput m_Pointer;
         Transform m_Root;
@@ -51,12 +51,13 @@ namespace ShotField.SP01
             float w = 0.280f;
             float rowH = 0.036f;
             float gap = 0.007f;
-            float h = rowH * 5f + gap * 4f + 0.018f;
+            // 标题 + 五个动作（第五个是「锁定」：导演确认过的东西 AI 不许动）。
+            float h = rowH * 6f + gap * 5f + 0.018f;
             Sp01RailGfx.Plate("Plate", m_Root, new Vector2(w, h), SpatialUiKit.Window, 0.002f, SpatialUiKit.CornerCard);
             float yTop = h * 0.5f - 0.009f - rowH * 0.5f;
-            m_Btns = new Sp01Piece[4];
-            m_Txt = new TextMeshPro[4];
-            for (int i = 0; i < 5; i++)
+            m_Btns = new Sp01Piece[5];
+            m_Txt = new TextMeshPro[5];
+            for (int i = 0; i < 6; i++)
             {
                 float y = yTop - i * (rowH + gap);
                 if (i == 0)
@@ -159,6 +160,14 @@ namespace ShotField.SP01
             // 这张卡按「贴脸 0.95 m + 右移」摆，选中靠边的机身时会被屏幕边裁掉一半。
             if (Visible && Bound != null && Bound.GetComponent<Sp01CamBody>() != null) Show(null);
             if (Visible && m_Root && !m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(true);
+            // 锁定键的文案跟着宿主锁状态走：锁住写「已锁」，AI 改不动它。
+            if (Visible && Bound != null && m_Txt != null && m_Txt.Length > 4 && m_Txt[4] != null)
+            {
+                bool locked = Harness.HarnessState.IsHostEntityLocked(Bound.pieceId) ||
+                              Harness.HarnessState.IsHostCameraLocked(Bound.pieceId);
+                string want = locked ? "已锁·AI不可改" : "锁定";
+                if (m_Txt[4].text != want) m_Txt[4].text = want;
+            }
             // 手柄 primaryButton 换腕位档，无手追踪时这就是「手柄替代入口」（施工令 05A）。
             var rail = GetComponent<Sp01ToolRail>();
             bool down = false;

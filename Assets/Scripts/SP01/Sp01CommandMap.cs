@@ -23,7 +23,7 @@ namespace ShotField.SP01
             {
                 { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO" } },
                 { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE" } },
-                { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" } },
+                { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" } },
                 { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL" } },
                 { Sp01CommandCategory.Resource, new[] { "ACT_PANEL" } },
                 { Sp01CommandCategory.LowFrequency, new string[0] },
