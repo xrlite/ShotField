@@ -17,8 +17,8 @@ namespace ShotField.SP01
     public sealed class Sp01DeliverBar : MonoBehaviour
     {
         const float kBtnW = 0.110f, kBtnH = 0.044f, kGapX = 0.008f;
-        static readonly string[] k_Ids = { "ACT_STUDIO", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL" };
-        static readonly string[] k_Labels = { "入工作室", "导出", "成片", "AI提案" };
+        static readonly string[] k_Ids = { "ACT_STUDIO", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE" };
+        static readonly string[] k_Labels = { "入工作室", "导出", "成片", "AI提案", "暂停AI" };
 
         [Tooltip("离眼睛的距离（米），与工具条同层")]
         public float distance = 0.66f;
@@ -66,6 +66,8 @@ namespace ShotField.SP01
         }
         ScaleRig scaleRig;
         TMPro.TextMeshPro studioLabel;
+        Sp01AiBridge aiBridge;
+        TMPro.TextMeshPro aiLabel;
 
         /// <summary>自挂载：不改任何既有文件的 Awake。</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -89,6 +91,10 @@ namespace ShotField.SP01
             if (!scaleRig) scaleRig = FindAnyObjectByType<ScaleRig>();
             if (!studioLabel) studioLabel = m_Root.Find("Btn_ACT_STUDIO").GetComponentInChildren<TMPro.TextMeshPro>(true);
             if (studioLabel && scaleRig) studioLabel.text = scaleRig.StudioSelected ? "回透视" : "入工作室";
+            // 暂停键的文案跟着 AI 状态走：暂停后写「恢复AI」，让导演一眼看出 AI 现在不会动东西。
+            if (!aiBridge) aiBridge = FindAnyObjectByType<Sp01AiBridge>();
+            if (!aiLabel) { var pauseBtn = m_Root.Find("Btn_ACT_AI_PAUSE"); if (pauseBtn) aiLabel = pauseBtn.GetComponentInChildren<TMPro.TextMeshPro>(true); }
+            if (aiLabel && aiBridge) aiLabel.text = aiBridge.Paused ? "恢复AI" : "暂停AI";
             Follow();
         }
 

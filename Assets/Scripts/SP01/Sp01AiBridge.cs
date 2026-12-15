@@ -130,6 +130,11 @@ namespace ShotField.SP01
             LastReport.Clear();
             BindOwners();
             SnapshotConfig();
+            if (Paused)
+            {
+                Cite("[SP01AI] 已暂停：本次提案请求未发起（点「恢复AI」可继续）。");
+                return;
+            }
             m_ProposalGen++;
             string text = EffectiveScript(script);
             Cite("[SP01AI] 提案请求｜LLM=" + (llmConfigured ? llmProvider + " 已配置" : "未配置")
@@ -149,6 +154,17 @@ namespace ShotField.SP01
 
         int m_ProposalGen;
 
+        /// <summary>人类创作权保护：暂停后不再发起 AI 请求，在途与迟到的提案一律作废。</summary>
+        public bool Paused { get; private set; }
+
+        public string TogglePaused()
+        {
+            Paused = !Paused;
+            m_ProposalGen++;   // 代次 +1：在途提案立刻过期，恢复后也不会被它覆盖
+            Cite("[SP01AI] " + (Paused ? "已暂停：在途提案作废，新请求不再发起。" : "已恢复：可以再次请求提案。"));
+            return Paused ? "AI：已暂停" : "AI：已恢复";
+        }
+
         async void RequestProposalLive(string text, int gen, string expectedProjectId)
         {
             try
@@ -158,6 +174,11 @@ namespace ShotField.SP01
                 if (gen != m_ProposalGen || !string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
                 {
                     Cite("[SP01AI] STALE 异步提案已过期，已隔离不覆盖当前作品。");
+                    return;
+                }
+                if (Paused)
+                {
+                    Cite("[SP01AI] 已暂停：迟到的在线提案已丢弃，不写入当前作品。");
                     return;
                 }
                 AdoptContract(contract, text, "在线(" + llmProvider + ")");

@@ -24,7 +24,7 @@ namespace ShotField.SP01
                 { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO" } },
                 { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE" } },
                 { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" } },
-                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL" } },
+                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE" } },
                 { Sp01CommandCategory.Resource, new[] { "ACT_PANEL" } },
                 { Sp01CommandCategory.LowFrequency, new string[0] },
                 { Sp01CommandCategory.Feedback, new[] { "ACT_SAVE" } },
@@ -174,10 +174,17 @@ namespace ShotField.SP01
                 ex.ExportTimelineVideo(0f);
                 return "成片：录制中，完成后写回状态行";
             }
+            if (commandId == "ACT_AI_PAUSE")
+            {
+                var aiPause = UnityEngine.Object.FindAnyObjectByType<Sp01AiBridge>();
+                return aiPause != null ? aiPause.TogglePaused() : "AI：未挂载";
+            }
             if (commandId == "ACT_AI_PROPOSAL")
             {
                 var ai = UnityEngine.Object.FindAnyObjectByType<Sp01AiBridge>();
                 if (ai == null) return "AI：未挂载 Sp01AiBridge";
+                // 暂停时回执必须说实话：不能写「已请求」而实际什么都没发。
+                if (ai.Paused) return "AI：已暂停，未发起（点「恢复AI」继续）";
                 ai.RequestProposal();
                 return "AI：提案已请求";
             }
