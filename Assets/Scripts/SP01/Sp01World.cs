@@ -9,6 +9,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering;
 
 namespace ShotField.SP01
 {
@@ -173,5 +174,33 @@ namespace ShotField.SP01
 
         void AddSphere(string name, string id, Vector3 pos, float diameter, Material mat)
             => AddPiece(name, id, pos, Vector3.one * diameter, mat, PrimitiveType.Sphere);
+
+        // ---- 灯光：一盏主光 + 一盏补光，暖米白台面靠这两盏立住层次 ----
+        void SetupLighting()
+        {
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.60f, 0.59f, 0.56f);
+            RenderSettings.ambientIntensity = 1f;
+
+            var keyGo = new GameObject("Sp01KeyLight");
+            keyGo.transform.SetParent(m_Root, false);
+            keyGo.transform.rotation = Quaternion.Euler(52f, -34f, 0f);
+            var key = keyGo.AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.color = new Color(1f, 0.97f, 0.92f);
+            key.intensity = 0.95f;
+            key.shadows = LightShadows.Soft;
+            key.shadowStrength = 0.5f;
+
+            var fillGo = new GameObject("Sp01FillLight");
+            fillGo.transform.SetParent(m_Root, false);
+            fillGo.transform.localPosition = new Vector3(0f, 0.85f, -0.15f);
+            var fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Point;
+            fill.color = new Color(0.92f, 0.95f, 1f);
+            fill.intensity = 0.9f;
+            fill.range = 2.2f;
+            fill.shadows = LightShadows.None;
+        }
     }
 }
