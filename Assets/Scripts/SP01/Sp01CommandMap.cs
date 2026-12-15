@@ -24,7 +24,7 @@ namespace ShotField.SP01
                 { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO" } },
                 { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE" } },
                 { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" } },
-                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO" } },
+                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO", "ACT_AI_CONFIRM_MODE", "ACT_AI_APPLY", "ACT_AI_REJECT" } },
                 { Sp01CommandCategory.Resource, new[] { "ACT_PANEL" } },
                 { Sp01CommandCategory.LowFrequency, new string[0] },
                 { Sp01CommandCategory.Feedback, new[] { "ACT_SAVE" } },
@@ -178,6 +178,14 @@ namespace ShotField.SP01
             {
                 var aiPause = UnityEngine.Object.FindAnyObjectByType<Sp01AiBridge>();
                 return aiPause != null ? aiPause.TogglePaused() : "AI：未挂载";
+            }
+            // 预览差异确认：提案先挂起，导演点「采纳」才写进项目，点「拒绝」直接丢弃。
+            if (commandId == "ACT_AI_CONFIRM_MODE" || commandId == "ACT_AI_APPLY" || commandId == "ACT_AI_REJECT")
+            {
+                var aiConfirm = UnityEngine.Object.FindAnyObjectByType<Sp01AiBridge>();
+                if (aiConfirm == null) return "AI：未挂载";
+                if (commandId == "ACT_AI_CONFIRM_MODE") return aiConfirm.ToggleConfirmMode();
+                return commandId == "ACT_AI_APPLY" ? aiConfirm.ConfirmPending() : aiConfirm.RejectPending();
             }
             // 撤销最后一笔 AI 修改：走与 AI 写入同一个执行器实例（Shared），否则撤的是别人的空栈。
             if (commandId == "ACT_AI_UNDO")

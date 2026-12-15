@@ -16,9 +16,9 @@ namespace ShotField.SP01
     [DisallowMultipleComponent]
     public sealed class Sp01DeliverBar : MonoBehaviour
     {
-        const float kBtnW = 0.092f, kBtnH = 0.044f, kGapX = 0.006f;
-        static readonly string[] k_Ids = { "ACT_STUDIO", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO" };
-        static readonly string[] k_Labels = { "入工作室", "导出", "成片", "AI提案", "暂停AI", "撤销AI" };
+        const float kBtnW = 0.082f, kBtnH = 0.044f, kGapX = 0.006f;
+        static readonly string[] k_Ids = { "ACT_STUDIO", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO", "ACT_AI_CONFIRM_MODE" };
+        static readonly string[] k_Labels = { "入工作室", "导出", "成片", "AI提案", "暂停AI", "撤销AI", "需确认" };
 
         [Tooltip("离眼睛的距离（米），与工具条同层")]
         public float distance = 0.66f;
@@ -68,6 +68,8 @@ namespace ShotField.SP01
         TMPro.TextMeshPro studioLabel;
         Sp01AiBridge aiBridge;
         TMPro.TextMeshPro aiLabel;
+        TMPro.TextMeshPro confirmLabel;
+        Transform m_PendingRow;
 
         /// <summary>自挂载：不改任何既有文件的 Awake。</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -95,6 +97,9 @@ namespace ShotField.SP01
             if (!aiBridge) aiBridge = FindAnyObjectByType<Sp01AiBridge>();
             if (!aiLabel) { var pauseBtn = m_Root.Find("Btn_ACT_AI_PAUSE"); if (pauseBtn) aiLabel = pauseBtn.GetComponentInChildren<TMPro.TextMeshPro>(true); }
             if (aiLabel && aiBridge) aiLabel.text = aiBridge.Paused ? "恢复AI" : "暂停AI";
+            if (!confirmLabel) { var cm = m_Root.Find("Btn_ACT_AI_CONFIRM_MODE"); if (cm) confirmLabel = cm.GetComponentInChildren<TMPro.TextMeshPro>(true); }
+            if (confirmLabel && aiBridge) confirmLabel.text = aiBridge.ConfirmMode ? "直接采纳" : "需确认";
+            if (m_PendingRow) m_PendingRow.gameObject.SetActive(aiBridge != null && aiBridge.HasPending);
             Follow();
         }
 
@@ -115,6 +120,18 @@ namespace ShotField.SP01
                                  k_Labels[i], k_Ids[i], Sp01RailGfx.Role.Control,
                                  i == 1 ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary);
             }
+            // 待确认行：只有 AI 提案被挂起时才出现（采纳 = 写进项目，拒绝 = 丢弃）。
+            var row = new GameObject("PendingRow").transform;
+            row.SetParent(m_Root, false);
+            row.localPosition = new Vector3(0f, kBtnH + 0.014f, 0f);
+            Sp01RailGfx.Plate("PendingPlate", row, new Vector2(2f * kBtnW + kGapX + 0.024f, kBtnH + 0.020f),
+                              SpatialUiKit.Window, 0.004f, SpatialUiKit.CornerWindow);
+            Sp01RailGfx.Chip(row, "Btn_ACT_AI_APPLY", new Vector3(-(kBtnW + kGapX) * 0.5f, 0f, 0f), new Vector2(kBtnW, kBtnH),
+                             "采纳", "ACT_AI_APPLY", Sp01RailGfx.Role.Control, Sp01RailGfx.Emphasis.Primary);
+            Sp01RailGfx.Chip(row, "Btn_ACT_AI_REJECT", new Vector3((kBtnW + kGapX) * 0.5f, 0f, 0f), new Vector2(kBtnW, kBtnH),
+                             "拒绝", "ACT_AI_REJECT", Sp01RailGfx.Role.Control, Sp01RailGfx.Emphasis.Secondary);
+            row.gameObject.SetActive(false);
+            m_PendingRow = row;
         }
 
         void Follow()

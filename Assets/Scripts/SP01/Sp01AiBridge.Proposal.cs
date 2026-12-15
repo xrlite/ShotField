@@ -21,6 +21,18 @@ namespace ShotField.SP01
                 return;
             }
 
+            // 预览差异确认：开启后提案先挂起，导演点「采纳」才真正写进项目（落盘 + 分镜入项目）。
+            // AI 只能提建议，不能替导演拍板——这是指令第九节「不允许 AI 擅自覆盖导演确认的创作决定」。
+            if (ConfirmMode && !m_ApplyingPending)
+            {
+                m_Pending = contract;
+                m_PendingScript = script;
+                m_PendingRoute = route;
+                lastRoute = "待确认";
+                Cite("[SP01AI] 提案待确认｜" + PendingSummary + "（点「采纳」写入项目，点「拒绝」丢弃）");
+                return;
+            }
+
             lastProposal = contract;
             lastRoute = route;
 
@@ -112,6 +124,48 @@ namespace ShotField.SP01
         }
 
         static int CountOf<T>(System.Collections.Generic.List<T> list) => list == null ? 0 : list.Count;
+
+        // —— 预览差异确认（人类创作权保护）——
+        /// <summary>开启后提案不再直接写进项目，先挂起等导演点「采纳」。默认关：保持既有「点一次就落地」的行为。</summary>
+        public bool ConfirmMode { get; private set; }
+
+        ProposalContractDto m_Pending;
+        string m_PendingScript = "";
+        string m_PendingRoute = "";
+        bool m_ApplyingPending;
+
+        public bool HasPending => m_Pending != null;
+
+        public string PendingSummary => m_Pending == null ? "" :
+            $"标题={m_Pending.projectTitle} 镜头={CountOf(m_Pending.shots)} 角色={CountOf(m_Pending.characters)} 道具={CountOf(m_Pending.props)}";
+
+        public string ToggleConfirmMode()
+        {
+            ConfirmMode = !ConfirmMode;
+            if (!ConfirmMode) m_Pending = null;
+            Cite("[SP01AI] " + (ConfirmMode ? "需确认：提案先挂起，等导演点「采纳」才写入项目。" : "已回到直接采纳。"));
+            return ConfirmMode ? "AI：需确认（提案先挂起）" : "AI：直接采纳";
+        }
+
+        public string ConfirmPending()
+        {
+            if (m_Pending == null) return "AI：没有待确认的提案";
+            var contract = m_Pending;
+            string script = m_PendingScript, route = m_PendingRoute;
+            m_Pending = null;
+            m_ApplyingPending = true;
+            try { AdoptContract(contract, script, route); }
+            finally { m_ApplyingPending = false; }
+            return "AI：已采纳并写入项目";
+        }
+
+        public string RejectPending()
+        {
+            if (m_Pending == null) return "AI：没有待确认的提案";
+            m_Pending = null;
+            Cite("[SP01AI] 提案被导演拒绝，未写入项目。");
+            return "AI：已拒绝，未写入项目";
+        }
 
         static string Trim(string text, int max)
         {
