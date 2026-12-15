@@ -46,6 +46,8 @@ namespace ShotField.SP01
         public float bFovFrom = 52f;
         public float bFovTo = 34f;
         public float bDuration = 3f;
+        [Tooltip("B 机朝向相对「行进方向」的偏转：用户亲手转过 B 之后，重建 B 轨（改时长）也认这个偏转")]
+        public Quaternion bTurn = Quaternion.identity;
 
         /// <summary>沙盘态 Stage 缩放，轨迹坐标的基准。改这个值等于整体改机位口径。</summary>
         public const float BaseScale = 1.25f;
@@ -63,8 +65,19 @@ namespace ShotField.SP01
         /// <summary>相机停在哪一拍（Cut / PlayTo 写入）。撤销按它回位，否则一律回轨迹起点。</summary>
         public float Playhead { get; private set; }
 
+        // 每台机各自停在哪一拍：Playhead 只记当前机。拖另一台机的机身时不能拿当前机的播放头去落它，
+        // 否则 A 会被摆到 B 留下的时间点上（2026-12-15 实测：撤销后 A 停在推近终点而不是起点）。
+        float m_TimeA, m_TimeB;
+        public float TimeOf(string id) => id == "B" ? m_TimeB : m_TimeA;
+        void RememberTime(string id, float t) { if (id == "B") m_TimeB = t; else m_TimeA = t; }
+
         public CameraTrajectory TrajectoryA { get; private set; }
         public CameraTrajectory TrajectoryB { get; private set; }
+
+        /// <summary>设计机位（Awake 时按 Inspector 参数建出的那两条）：「复位」回到这里。
+        /// 必须在任何护照回读之前留底，否则复位会把用户上一版当成默认值。</summary>
+        public CameraTrajectory DefaultA { get; private set; }
+        public CameraTrajectory DefaultB { get; private set; }
 
         void Awake()
         {
@@ -73,6 +86,8 @@ namespace ShotField.SP01
 
             TrajectoryA = BuildA();
             TrajectoryB = BuildB();
+            DefaultA = TrajectoryA.Clone();
+            DefaultB = TrajectoryB.Clone();
 
             if (filmCamera == null)
             {
@@ -126,13 +141,14 @@ namespace ShotField.SP01
             return traj;
         }
 
-        /// <summary>B：低机位近景从起点推到终点，朝向交给 lookTarget，所以这里只写占位朝向。</summary>
+        /// <summary>B：低机位近景从起点推到终点，朝向交给 lookTarget，所以这里只写占位朝向。
+        /// 用户亲手转过 B 之后占位朝向要带上 bTurn，否则改一次时长就把用户的转向抹掉。</summary>
         public CameraTrajectory BuildB()
         {
             var traj = new CameraTrajectory();
             int n = 30;
             var dir = (bTo - bFrom).normalized;
-            var rot = dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir, Vector3.up) : Quaternion.identity;
+            var rot = dir.sqrMagnitude > 0.0001f ? bTurn * Quaternion.LookRotation(dir, Vector3.up) : Quaternion.identity;
             for (int i = 0; i <= n; i++)
             {
                 float k = (float)i / n;
@@ -179,6 +195,7 @@ namespace ShotField.SP01
             ApplyPlacementTo(cam, pos, rot, fov);
             m_Active = id == "B" ? "B" : "A";
             Playhead = t;
+            RememberTime(m_Active, t);
             Debug.Log($"[SP01RIG] cut {m_Active} t={t:F2} cam={cam.name} local={cam.transform.localPosition.ToString("F3")} fov={fov:F1}");
             return true;
         }
@@ -188,10 +205,14 @@ namespace ShotField.SP01
         {
             var traj = TrajectoryOf(m_Active);
             if (traj == null || traj.Count == 0) return false;
+            // 当前机是素材库拖出来的相机时，A/B 的轨迹不属于它：不能拿别人的轨去推它
+            // （2026-12-15 盘点：剪辑台一播放，自建相机就被 A 的轨迹劫持）。
+            if (filmCamera == null || filmCamera != CameraOf(m_Active)) return false;
             float t = Mathf.Clamp01(u) * traj.totalDuration;
             EvaluateAt(traj, t, out var pos, out var rot, out var fov);
             ApplyPlacement(pos, rot, fov);
             Playhead = t;
+            RememberTime(m_Active, t);
             return true;
         }
     }

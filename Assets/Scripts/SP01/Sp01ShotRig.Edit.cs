@@ -63,6 +63,11 @@ namespace ShotField.SP01
             bFovFrom = p0.fieldOfView;
             bFovTo = p1.fieldOfView;
             bDuration = Mathf.Max(0.1f, dur);
+            // 首点朝向相对「行进方向」的偏转要留成参数：之后改时长重建 B 轨时用户的转向才不丢。
+            var dir = (bTo - bFrom).normalized;
+            bTurn = dir.sqrMagnitude > 0.0001f
+                ? p0.rotation * Quaternion.Inverse(Quaternion.LookRotation(dir, Vector3.up))
+                : Quaternion.identity;
         }
 
         /// <summary>
@@ -120,6 +125,7 @@ namespace ShotField.SP01
             ApplyPlacementTo(cam, pos, rot, fov);
             m_Active = id == "B" ? "B" : "A";
             Playhead = t;
+            RememberTime(m_Active, t);
             return true;
         }
     }

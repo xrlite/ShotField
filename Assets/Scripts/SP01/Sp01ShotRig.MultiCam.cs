@@ -19,6 +19,15 @@ namespace ShotField.SP01
         [Tooltip("B 机；留空则运行时自动建一台 SP01ShotCamB")]
         public UnityEngine.Camera cameraB;
 
+        [Tooltip("A 机自由朝向：用户亲手转过之后置 true，落位时不再自动瞄主体")]
+        public bool freeLookA;
+        [Tooltip("B 机自由朝向：同上")]
+        public bool freeLookB;
+
+        public bool IsFreeLook(string id) => id == "B" ? freeLookB : freeLookA;
+        public void SetFreeLook(string id, bool free) { if (id == "B") freeLookB = free; else freeLookA = free; }
+        public bool ToggleFreeLook(string id) { bool v = !IsFreeLook(id); SetFreeLook(id, v); return v; }
+
         public UnityEngine.Camera CameraOf(string id) => id == "B" && cameraB != null ? cameraB : cameraA;
         public int CameraCount => (cameraA != null ? 1 : 0) + (cameraB != null ? 1 : 0);
 
@@ -57,6 +66,9 @@ namespace ShotField.SP01
             if (cameraB == null) cameraB = FindSecondCamera(cameraA);
             if (cameraB == null) cameraB = BuildSecondCamera(cameraA);
             SetActiveCamera(cameraA);
+            // 两台机都要有看得见、点得到的机身，否则「调整机位」在设备上没有入口。
+            Sp01CamBody.Ensure(cameraA, "A");
+            Sp01CamBody.Ensure(cameraB, "B");
         }
 
         static UnityEngine.Camera FindSecondCamera(UnityEngine.Camera a)
@@ -120,7 +132,8 @@ namespace ShotField.SP01
             Vector3 world = stage != null ? stage.TransformPoint(local) : local;
 
             Quaternion rot = rotBase;
-            if (lookTarget != null)
+            // 锁主体是默认口径；用户亲手转过的那台机（自由朝向）不再被主体拉回去。
+            if (lookTarget != null && !IsFreeLook(cam == cameraB ? "B" : "A"))
             {
                 var aim = AimPointOf(lookTarget, aimHeight);
                 var d = aim - world;

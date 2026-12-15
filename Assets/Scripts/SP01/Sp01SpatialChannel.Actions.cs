@@ -76,11 +76,12 @@ namespace ShotField.SP01
                     FeedbackText = dir != null ? dir.SaveBoth() : (RetrySave() ? "保存：已保存" : "保存：失败");
                     break;
                 // 监视器切 A/B：换的是同一台影视相机的机位轨迹，不新增渲染目标。
+                // 切完直接进调机位页 —— 用户点机位键的下一个动作一定是调它（2026-12-15 实测：切完没有下一步可走）。
                 case "ACT_CUTA":
-                    FeedbackText = CutTo("A") ? "机位：A 全景" : "机位：A 失败";
+                    FeedbackText = CutTo("A") ? Tune("A") : "机位：A 失败";
                     break;
                 case "ACT_CUTB":
-                    FeedbackText = CutTo("B") ? "机位：B 近景" : "机位：B 失败";
+                    FeedbackText = CutTo("B") ? Tune("B") : "机位：B 失败";
                     break;
                 // 改一次镜头：B 沿视线推近 0.06m、收 2° 视场（约一档），A 不动。
                 case "ACT_NUDGE":
@@ -244,6 +245,13 @@ namespace ShotField.SP01
             // B 的轨迹起点就是 A 的位置，切 B 必须落到轨迹终点才看得出「近景」。
             float t = id == "B" ? rig.bDuration : 0f;
             return rig.Cut(id, t);
+        }
+        /// <summary>切到某台机之后进调机位页；进不去（手腕收起等）就只报切机位成功。</summary>
+        static string Tune(string id)
+        {
+            var tools = FindAnyObjectByType<Sp01WorldTools>();
+            if (tools == null || !tools.OpenCameraPage()) return "机位：" + id;
+            return "机位" + id + " · 下方九键调机位，监视器显示它的画面";
         }
     }
 }

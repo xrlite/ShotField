@@ -85,8 +85,9 @@ namespace ShotField.SP01
             // 撤销/重做要回到「改之前停的那一拍」，不是回到轨迹起点：
             // 起点是另一个构图，画面上就是「撤销反而更远」（D-01）。
             // 先取播放头再装轨道——ApplyTrajectory(place:true) 会把播放头重置成 0。
+            // 取的是这台机自己停着的那一拍：撤销的不是当前机时，不能拿当前机的播放头去落它。
             string cam = CamOf(s);
-            float t = rig.Playhead;
+            float t = rig.TimeOf(cam);
             return rig.ApplyTrajectory(cam, s.trajectory, false) && rig.Cut(cam, t);
         }
 
@@ -180,7 +181,7 @@ namespace ShotField.SP01
             float prevTime = rig.Playhead;
             if (!rig.ApplyTrajectory(cam, traj, false)) return false;
             if (before != null && library != null) library.RecordUndo(before);
-            if (!preserveView || prevCam == cam) rig.PlaceAt(cam, prevCam == cam ? prevTime : 0f);
+            if (!preserveView || prevCam == cam) rig.PlaceAt(cam, prevCam == cam ? prevTime : rig.TimeOf(cam));
             else rig.PlaceAt(prevCam, prevTime);
             MarkDirty(cam);
             if (library != null) library.UpsertSilent(Snapshot(cam));

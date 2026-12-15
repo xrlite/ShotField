@@ -4,13 +4,17 @@ using TMPro;
 using UnityEngine;
 namespace ShotField.SP01
 {
-    public sealed class Sp01WorldTools : MonoBehaviour
+    public sealed partial class Sp01WorldTools : MonoBehaviour
     {
         static readonly string[][] Pages = {
             new[]{"ground 地面","model 建模","bag 提袋","phone 手机","umbrella 雨伞","actor 演员","extra 群演","edit 编辑","back 返回"},
             new[]{"larger 放大","smaller 缩小","turn 旋转","copy 复制","swap 替换","snap 落地","undo 撤销","redo 重做","more 更多"},
             new[]{"next 下一件","hide 移除","save 保存场景","left 向左","right 向右","forward 向前","shot 改镜头","edit 编辑","back 返回"},
-            new[]{"block 方块","shop 店铺","bevel 倒角","width 加宽","height 加高","depth 加深","smaller 缩小","edit 编辑","menu 返回"}
+            new[]{"block 方块","shop 店铺","bevel 倒角","width 加宽","height 加高","depth 加深","smaller 缩小","edit 编辑","menu 返回"},
+            // 4 调机位：位置与朝向分开给键；「更多」进 5。
+            new[]{"camin 推近","camout 拉远","camyawl 左转","camyawr 右转","camleft 左移","camright 右移","camup 升高","camdown 降低","cammore 更多"},
+            // 5 调机位·更多：俯仰、视场、锁主体、复位、换机位。「回机位」回 4，「返回」回导演工具。
+            new[]{"campitchd 俯视","campitchu 仰视","camwide 广角","camtele 长焦","camlock 锁主体","camreset 复位","camswap 换机位","camback 回机位","back 返回"}
         };
         readonly List<System.Action> undo = new(), redo = new();
         readonly List<Transform> keys = new();
@@ -49,8 +53,11 @@ namespace ShotField.SP01
         {
             // 选中谁就跟谁走，不能只在建景/编辑页才跟：主页面点选一台相机，相机气泡就该出来。
             // 2026-12-14 实测：点相机后气泡不出现（current 停在上一台被销毁的物件上），编辑页也会改错对象。
+            // 点的是机位机身这类「非自建物件」时清空：编辑页不该拿上一件自建物件顶包。
             if (!pointer) pointer = FindAnyObjectByType<Sp01PointerInput>();
-            if (pointer && pointer.Current && pointer.Current.TryGetComponent<Sp01WorldItem>(out var item)) current = item;
+            if (pointer && pointer.Current) current = pointer.Current.TryGetComponent<Sp01WorldItem>(out var item) ? item : null;
+            // 开拍后工具条只剩「停止」：机位页必须跟着收起，否则停拍后停在机位页、找不到开拍键。
+            if (page >= 4 && Sp01ToolRail.Recording) SetPage(-1);
         }
         bool Step(List<System.Action> from, List<System.Action> to)
         {
@@ -65,11 +72,12 @@ namespace ShotField.SP01
         {
             if (keys.Count == 0) keys.AddRange(buttons);
             previousCompact = compact;
-            if (compact) page = -1;
+            if (compact && page >= 0) { page = -1; SyncMode(); }
             Draw();
         }
         void Draw()
         {
+            var rig = FindAnyObjectByType<Sp01ShotRig>();
             for (int i=0;i<9;i++)
             {
                 string cmd, text;
@@ -81,8 +89,11 @@ namespace ShotField.SP01
                 else
                 {
                     var parts = Pages[page][i].Split(' ');
-                    cmd = parts[0] == "undo" ? "ACT_UNDO" : parts[0] == "shot" ? "ACT_NUDGE" : "ACT_WORLD_"+parts[0];
+                    cmd = parts[0] == "undo" ? "ACT_UNDO" : parts[0] == "shot" ? "ACT_NUDGE" : "ACT_WORLD_" + parts[0];
                     text = parts[1];
+                    // 锁主体键显示的是「现在点它会发生什么」：自由朝向时点它锁回去，锁着时点它放开。
+                    if (parts[0] == "camlock" && rig != null)
+                        text = rig.IsFreeLook(rig.ActiveCamera) ? "锁主体" : "自由朝向";
                 }
                 keys[i].GetComponent<Sp01Piece>().pieceId = cmd;
                 keys[i].GetComponentInChildren<TextMeshPro>(true).text = text;
@@ -93,10 +104,11 @@ namespace ShotField.SP01
             if (Sp01ToolRail.Recording || previousCompact) return "请在沙盘展开工具";
             if (op=="model" || op=="menu" || op=="edit" || op=="more" || op=="back")
             {
-                page = op=="model"?3:op=="menu"?0:op=="edit"?1:op=="more"?2:-1;
-                Draw();
+                SetPage(op=="model"?3:op=="menu"?0:op=="edit"?1:op=="more"?2:-1);
                 return page<0?"导演工具":page==0?"添加到沙盘":current ? "编辑 · "+current.name : "选中场景中的自建对象";
             }
+            // 调机位：每按一次改当前机位一格，写回同一条轨迹（可撤销）。两页之间只换页，不动业务。
+            if (op.StartsWith("cam")) return CameraOp(op);
             if (op=="redo") return EditRouter.Redo()?"已重做":"没有可重做的操作";
             if (op=="save") return Save()?"场景已保存":"保存失败，请重试";
             var all = FindObjectsByType<Sp01WorldItem>();
