@@ -121,13 +121,20 @@ namespace ShotField.EditorTools
 
             if (workspaceRoot != null)
             {
+                // 必须优先取名字完全对的那一个：工作区里出现过编码错乱的孪生目录（05_楠岃瘉璁板綍），
+                // 旧实现「第一个 05_ 开头就用」会把门禁日志写进孪生目录，正牌目录从此再没有新日志。
+                // 目录名用 Unicode 转义写，避免本文件以后再被存成别的编码时把字面量弄坏。
+                const string exact = "\u0030\u0035\u005F\u9A8C\u8BC1\u8BB0\u5F55"; // 05_验证记录
+                DirectoryInfo exactDir = null, fallback = null;
                 foreach (var sub in workspaceRoot.GetDirectories())
                 {
-                    if (sub.Name.StartsWith("05_", StringComparison.Ordinal))
-                    {
-                        return Path.Combine(sub.FullName, DateTime.Now.ToString("yyyy-MM"), "gate_logs");
-                    }
+                    if (!sub.Name.StartsWith("05_", StringComparison.Ordinal)) continue;
+                    if (sub.Name == exact) { exactDir = sub; break; }
+                    if (fallback == null) fallback = sub;
                 }
+                var target = exactDir ?? fallback;
+                if (target != null)
+                    return Path.Combine(target.FullName, DateTime.Now.ToString("yyyy-MM"), "gate_logs");
             }
 
             Debug.LogWarning("[CredentialBuildGuard] 未找到 05_* 证据目录，gate 日志退化到 persistentDataPath。");
