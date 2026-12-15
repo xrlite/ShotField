@@ -117,7 +117,8 @@ namespace ShotField.SP01
                 if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
                 return;
             }
-            bool visible = !Sp01Session.Replaying && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne;
+            bool visible = !Sp01Session.Replaying && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne
+                            && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Camera;   // 调机位时页眉让位给监视器
             if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
             if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();
         }

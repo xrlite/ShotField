@@ -25,6 +25,8 @@ namespace ShotField.SP01
 
             var card = _host.Monitor;
             if (!card.gameObject.activeInHierarchy) return;
+            // 回看时由导演链按播放头抓帧（每 0.2 秒一次），这里不重复读回。
+            if (Sp01Session.Replaying) return;
             if (Sp01MonitorStill.Apply(card.ContentRoot))
             {
                 Captured = 1;

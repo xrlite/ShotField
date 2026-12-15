@@ -97,10 +97,14 @@ namespace ShotField.SP01
                 var t = m_Root;
                 if (_onSite || _focused)
                 {
-                    var head = _onSite ? cam.transform : Sp01UiAnchor.Of(cam);
+                    // 1:1 片场在设备上仍是窗口：按真实相机位姿摆会被窗口裁掉（2026-12-15 实测界面消失）。
+                    // 统一走窗口内代理头，再把落点夹进立方体。
+                    var head = Sp01UiAnchor.Of(cam);
+                    if (head == null) head = cam.transform;
                     var low = head.position
                             + head.forward * (distance * 0.9f)
                             + head.up * -(distance * 0.23f);
+                    low = Sp01UiAnchor.Clamp(low, 0.08f);
                     var toKey = low - head.position;
                     var wantRot = toKey.sqrMagnitude > 0.0001f
                         ? Quaternion.LookRotation(toKey.normalized, head.up) : t.rotation;
@@ -147,19 +151,45 @@ namespace ShotField.SP01
             key.GetComponent<Sp01Piece>().pieceId = _focused ? "ACT_STOP" : "ACT_START";
             key.GetComponentInChildren<TextMeshPro>(true).text = _focused ? "停止" : "开拍";
             // 语义色：录制中是 Recording 红，其余时候开拍是全条唯一的金色主操作。
-            var state = key.GetComponent<Sp01ChipState>();
-            if (state != null) state.tint = _focused ? SpatialUiKit.Recording : (Color?)null;
+            // 录制红只属于当前这一支：上一次录制停在槽位 1，松开后它会一直红着
+            // （2026-12-15 模拟器实测：停止后「工作台」残留红色，用户会误以为还在录）。
+            for (int i = 0; i < m_Slots.Count; i++)
+            {
+                var st = m_Slots[i].GetComponent<Sp01ChipState>();
+                if (st != null) st.tint = null;
+            }
+            if (_focused)
+            {
+                var state = key.GetComponent<Sp01ChipState>();
+                if (state != null) state.tint = SpatialUiKit.Recording;
+            }
             m_Plate.gameObject.SetActive(!_focused && !_onSite);
             for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].localScale = Vector3.one;
             if (_focused || _onSite)
             {
                 int idx = _focused ? 1 : 0;
-                for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].gameObject.SetActive(i == idx);
+                // 设备端 1:1 需要一个能点的退出口：独立按钮的碰撞体不跟着移动（2026-12-15 实测点不到），
+                // 所以直接复用工具条自己的「片场」槽位，并排摆在开拍键右侧。
+                bool exit = Application.isMobilePlatform && _onSite;
+                for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].gameObject.SetActive(i == idx || (exit && i == 8));
                 m_Slots[idx].localScale = Vector3.one * 1.35f;
                 m_SlotsPos[idx] = Vector3.zero;
+                if (exit)
+                {
+                    m_Slots[8].localScale = Vector3.one * 1.35f;
+                    // 深度往观众方向提（本地 -z）：开拍键在代理头前方 0.59m，窗口里的道具会挡在退出口前面
+                    // （2026-12-15 实测射线先命中道具）。提到代理头同层后，窗口内更深处的道具挡不住它。
+                    m_SlotsPos[8] = new Vector3(0.25f, 0f, -0.35f);
+                    var bp = m_Slots[8].localPosition; bp.z = -0.35f; m_Slots[8].localPosition = bp;
+                    var back = m_Slots[8].GetComponentInChildren<TextMeshPro>(true);
+                    if (back != null) back.text = "回沙盘";
+                }
                 return;
             }
             m_Collapsed = collapsed;
+            var site = m_Slots[8].GetComponentInChildren<TextMeshPro>(true);
+            if (site != null) site.text = "片场";
+            var sp = m_Slots[8].localPosition; sp.z = 0f; m_Slots[8].localPosition = sp;
             bool wrist = distance <= 0.55f;
             for (int i = 0; i < k_Ids.Length; i++)
             {

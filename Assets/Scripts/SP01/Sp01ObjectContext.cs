@@ -155,6 +155,9 @@ namespace ShotField.SP01
                       || (m_Assets != null && m_Assets.Requested);
             if (block) { if (m_Root) m_Root.gameObject.SetActive(false); return; }
             if (Visible && !Bound) Show(null);
+            // 机位机身不弹这张卡：它的工具是头顶气泡（调机位 / 左转 / 右转）与机位页，
+            // 这张卡按「贴脸 0.95 m + 右移」摆，选中靠边的机身时会被屏幕边裁掉一半。
+            if (Visible && Bound != null && Bound.GetComponent<Sp01CamBody>() != null) Show(null);
             if (Visible && m_Root && !m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(true);
             // 手柄 primaryButton 换腕位档，无手追踪时这就是「手柄替代入口」（施工令 05A）。
             var rail = GetComponent<Sp01ToolRail>();
@@ -170,7 +173,8 @@ namespace ShotField.SP01
             m_CycleHeld = cycle;
             var pointer = m_Pointer != null ? m_Pointer : (m_Pointer = FindAnyObjectByType<Sp01PointerInput>());
             var cur = pointer != null ? pointer.Current : null;
-            if (cur != null && cur != Bound && cur.pieceId?.StartsWith("ACT_") != true) Show(cur);
+            if (cur != null && cur != Bound && cur.pieceId?.StartsWith("ACT_") != true
+                && cur.GetComponent<Sp01CamBody>() == null) Show(cur);
         }
         void LateUpdate()
         {

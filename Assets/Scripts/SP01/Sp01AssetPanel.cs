@@ -68,7 +68,8 @@ namespace ShotField.SP01
             // 1:1 片场里不出现素材库：片场要突出人物、摄影机与监看。
             // 2026-12-13 实测：进 1:1 后面板仍占住上半屏，场景被完全挡住。
             bool show = Requested && !Sp01ToolRail.Recording && !Sp01Session.Replaying && !Sp01Projects.Home && rail != null && rail.Visible && !rail.Collapsed
-                        && (desk == null || !desk.IsOpen) && (site == null || !site.Inside);
+                        && (desk == null || !desk.IsOpen) && (site == null || !site.Inside)
+                        && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Camera;   // 调机位时把上半屏让给监视器
             if (m_Root.gameObject.activeSelf != show) m_Root.gameObject.SetActive(show);
             if (!show) return;
             if (Sp01AssetCatalog.Count != m_LastCount) { m_LastCount = Sp01AssetCatalog.Count; Rebuild(); }

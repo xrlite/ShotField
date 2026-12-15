@@ -160,6 +160,7 @@ namespace ShotField.SP01
             m_Dragging = piece;
             m_HasMoved = false;
             piece.SetSelected(true);
+            piece.GetComponent<Sp01CamBody>()?.NoteDragStart();
             CaptureDragStart(piece);
             // 水平面过物件当前高度：拖动只改水平位置，高度先由生成器/存档决定。
             m_Plane = new Plane(Vector3.up, piece.transform.position);
@@ -207,6 +208,9 @@ namespace ShotField.SP01
             }
             m_HasMoved = false;
             placed.SetSelected(false);
+
+            // 机位机身拖的是机位、不是道具：拍摄中算手持运镜，非拍摄时把位移写回轨迹（走导演链，可撤销）。
+            if (placed.TryGetComponent<Sp01CamBody>(out var body) && body.CommitDrag()) return;
 
             // 单一契约：写 project_doc.json（read-only 迁移 sp01_layout.json 已停写），并记入统一撤销流水。
             RecordDragUndo(placed);

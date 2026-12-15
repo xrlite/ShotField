@@ -7,7 +7,7 @@ namespace ShotField.SP01
     [DefaultExecutionOrder(-20)]
     public sealed class Sp01WorkspaceHost : MonoBehaviour
     {
-        public enum Mode { Scene, Overview, Professional, Review }
+        public enum Mode { Scene, Overview, Professional, Review, Camera }
         public Mode Current { get; private set; } = Mode.Scene;
         public string LastNote { get; private set; } = "片场";
         public bool Ready { get; private set; }
@@ -73,6 +73,8 @@ namespace ShotField.SP01
                     LastNote = "专业工作区"; break;
                 case Mode.Review:
                     Open(true, false, false); Place(_monitor, 1.55f, -0.07f, 0f, 0.00128f); LastNote = "沉浸审片"; break;
+                case Mode.Camera:
+                    Open(true, false, false); PlaceCameraMonitor(); LastNote = "调机位"; break;
             }
             if (_rail != null) _rail.SetVisible(mode != Mode.Review);
             if (_reviewBar != null) _reviewBar.Show(mode == Mode.Review);
@@ -142,6 +144,25 @@ namespace ShotField.SP01
             card.transform.localScale = Vector3.one * scale;
             card.Slot.sizeMeters = card.PixelSize * scale;
             card.Slot.preferredDistance = distance;
+        }
+        /// <summary>调机位时的监视器摆位：摆在沙盘右侧、与沙盘同高，不压沙盘、不压工具条。
+        /// 为什么不用「代理头 + 前向 × 距离 + 上移」：头是俯视沙盘的，沿视线往前摆会落到屏幕顶边被裁
+        /// （2026-12-15 Editor 实测：监视器只露出下半截）。改成按沙盘锚点横移，编辑器与设备窗口口径一致，
+        /// 再夹进窗口立方体，设备端（窗口模式）才不会被裁掉。</summary>
+        void PlaceCameraMonitor()
+        {
+            var main = Camera.main;
+            if (main == null || _monitor == null) return;
+            var eye = Sp01UiAnchor.Of(main) ?? main.transform;
+            Vector3 fwd = Vector3.ProjectOnPlane(eye.forward, Vector3.up);
+            fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            var stage = Sp01Root.Instance != null ? Sp01Root.Instance.Stage : null;
+            Vector3 anchor = stage != null ? stage.position : eye.position + fwd * 1.04f;
+            Vector3 pos = Sp01UiAnchor.Clamp(anchor + right * 0.72f + Vector3.up * 0.42f, 0.12f);
+            _monitor.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye.position, eye.up));
+            _monitor.transform.localScale = Vector3.one * 0.0008f;
+            if (_monitor.Slot != null) { _monitor.Slot.sizeMeters = _monitor.PixelSize * 0.0008f; _monitor.Slot.preferredDistance = 1.5f; }
         }
         void FillMonitor()
         {

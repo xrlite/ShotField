@@ -63,7 +63,8 @@ namespace ShotField.SP01
             LastText = string.IsNullOrEmpty(text) ? "就绪" : text;
             if (!m_Built) Build();
             if (LastText == "工具条：已展开") PlayerPrefs.SetInt("SP01.ToolIntro.v1", 1);
-            _until = Time.unscaledTime + (LastText.Contains("失败") ? 6f : 3f);
+            // 成片路径要留久一点：用户得有时间照着去文件管理里找。
+            _until = Time.unscaledTime + (LastText.Contains("失败") ? 6f : LastText.Contains("成片已保存") ? 10f : 3f);
             m_Root.gameObject.SetActive(true);
             if (m_Label != null)
             {

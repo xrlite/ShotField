@@ -5,6 +5,8 @@
 //
 // 这个代理头做的事只有一件：位置按立方体内缩 0.18m 夹紧，朝向仍用真实头。
 // 于是所有沿用「头位偏移」口径的 UI 自动落回可见体积里，组件摆放逻辑一行都不用重写。
+// 2026-12-15 补充：1:1 片场在设备上仍然是窗口（空间视口里能看到窗口的回退/关闭/最小化控件），
+// 按真实相机位姿摆的片场控件同样会被裁掉，所以 1:1 也走这个代理头；只有 Full Space 才用真实头。
 // 只读相机与窗口参数，不改窗口、不改业务状态。
 
 using ByteDance.PICO.SpatialAdapter;
@@ -35,14 +37,39 @@ namespace ShotField.SP01
             return s_Instance.transform;
         }
 
+        /// <summary>把一个世界坐标夹进窗口立方体；Full Space 或拿不到窗口时原样返回。</summary>
+        public static Vector3 Clamp(Vector3 world, float margin = 0.05f)
+        {
+            var vol = Volume();
+            if (vol == null || !Clamps(vol)) return world;
+            Vector3 half = vol.Dimensions * 0.5f - Vector3.one * margin;
+            var c = vol.transform;
+            Vector3 local = c.InverseTransformPoint(world);
+            local.x = Mathf.Clamp(local.x, -half.x, half.x);
+            local.y = Mathf.Clamp(local.y, -half.y, half.y);
+            local.z = Mathf.Clamp(local.z, -half.z, half.z);
+            return c.TransformPoint(local);
+        }
+
+        static SpatialCamera Volume()
+            => Sp01Root.Instance != null && Sp01Root.Instance.Volume != null
+                ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
+
+        // 只有窗口模式（Shared Space）才裁剪；Full Space 整场可见，夹紧反而会把 UI 推离用户。
+        static bool Clamps(SpatialCamera vol)
+        {
+            var cfg = vol.CurrentConfiguration;
+            return cfg == null || cfg.mode != SpatialCamera.CameraMode.Unconstrained;
+        }
+
         void LateUpdate() => Tick();
 
         void Tick()
         {
             if (m_Cam == null) return;
-            var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
+            var vol = Volume();
             var head = m_Cam.transform;
-            if (vol == null)
+            if (vol == null || !Clamps(vol))
             {
                 transform.SetPositionAndRotation(head.position, head.rotation);
                 return;

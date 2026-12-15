@@ -135,6 +135,8 @@ namespace ShotField.SP01
             m_Dragging = piece;
             m_HasMoved = false;
             piece.SetSelected(true);
+            // 机位机身：记下拖动起点，松手时按它把位移写回轨迹。
+            piece.GetComponent<Sp01CamBody>()?.NoteDragStart();
             m_Plane = new Plane(Vector3.up, piece.transform.position);
             m_GrabOffset = Vector3.zero;
             m_SpatialY = piece.transform.position.y;
