@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Exporter.Editor::ByteDance.PICO.SpatialAdapter.Exporter.Editor.SpatialAdapterP2DSettings
   m_serverIPAddress: 127.0.0.1
   m_enableRendering: 1
-  m_enableLoadingFromScene: 0
+  m_enableLoadingFromScene: 1
