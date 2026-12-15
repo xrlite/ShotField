@@ -14,6 +14,7 @@ namespace ShotField.Export
         private const string JavaClassName = "com.haoyunlai.shotfield.ShotFieldVideoEncoder";
         private AndroidJavaObject _encoder;
         private byte[] _androidPcm16;
+        private byte[] _androidFrameBuffer;
         private int _androidPcmFrameCursor;
         private int _androidFps;
         private TimelineAudioCue[] _androidAudioCues;
@@ -79,7 +80,13 @@ namespace ShotField.Export
 #else
             int targetAudioFrames = (int)((long)(_frameCount + 1) * TimelineAudioRenderer.SampleRate / _androidFps);
             PushAndroidAudioUpToFrame(targetAudioFrames);
-            _encoder.Call("pushFrame", frame.GetRawTextureData<byte>().ToArray(), timestampUs);
+            // 每帧一次 8MB 的 ToArray() 会在设备上疯狂触发 GC（实测模拟器编码只有 ~2fps）。
+            // 改成复用一块缓冲：GetRawTextureData 是零拷贝视图，CopyTo 直接落进复用的数组。
+            var raw = frame.GetRawTextureData<byte>();
+            if (_androidFrameBuffer == null || _androidFrameBuffer.Length != raw.Length)
+                _androidFrameBuffer = new byte[raw.Length];
+            raw.CopyTo(_androidFrameBuffer);
+            _encoder.Call("pushFrame", _androidFrameBuffer, timestampUs);
 #endif
             _frameCount++;
         }
@@ -153,6 +160,7 @@ namespace ShotField.Export
                 _encoder = null;
             }
             _androidPcm16 = null;
+            _androidFrameBuffer = null;
             _androidAudioCues = null;
 #endif
             _configured = false;
