@@ -19,7 +19,6 @@ from e2e_common import (
     GATES_MIRROR_DIR,
     PATROL_DIR,
     REPO_ROOT,
-    check_cs_line_budgets,
     check_gate_mirror_parity,
     check_missing_metas,
     check_non_ascii_paths,
@@ -76,7 +75,6 @@ class Tier3PairwiseTests(unittest.TestCase):
         self.assertTrue(assets_r2.is_dir(), f"Missing {assets_r2}")
         self.assertEqual(check_non_ascii_paths(assets_r2), [])
         self.assertEqual(check_missing_metas(assets_r2), [])
-        self.assertEqual(check_cs_line_budgets(REPO_ROOT / "Assets" / "Scripts", max_lines=200), [])
 
     @e2e_case("T3.03", 3, "A1xA4", "F1,F2,F10,F11", "M3")
     def test_t3_03_a1xa4_sc02_and_story_scripts_compliance_and_secret_free(self):
@@ -85,7 +83,6 @@ class Tier3PairwiseTests(unittest.TestCase):
         self.assertTrue(all(ord(c) < 128 for c in sc02.name))
         self.assertTrue(Path(str(sc02) + ".meta").is_file())
         self.assertEqual(scan_text_for_secrets(sc02.read_text(encoding="utf-8", errors="replace")), [])
-        self.assertEqual(check_cs_line_budgets(REPO_ROOT / "Assets" / "Scripts" / "RuntimeUI", max_lines=200), [])
 
     @e2e_case("T3.04", 3, "A1xA5", "F1,F2,F12,F13", "M4")
     def test_t3_04_a1xa5_r4_logs_secret_free_utf8_and_07_empty(self):

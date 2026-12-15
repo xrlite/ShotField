@@ -11,7 +11,7 @@
 | `unity_gate.ps1` | 公共函数：live bridge 调用、超时、判据判定 |
 | `verifiers.map.json` | 验证器 → 菜单/方法/代码/判据 tag/监控文件的映射（**判据定义在此**） |
 | `secret_scan.ps1` | 凭据扫描，`-Strict` 时任何命中即失败 |
-| `entropy_check.ps1` | 单文件 ≤200 行、孤儿 .meta 等熵巡检 |
+| `entropy_check.ps1` | 单文件 200 行参考线（只观察不阻断）、孤儿 .meta 等熵巡检 |
 
 ## 完整运行方式
 

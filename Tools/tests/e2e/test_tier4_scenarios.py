@@ -20,7 +20,6 @@ from e2e_common import (
     GATES_MIRROR_DIR,
     PATROL_DIR,
     REPO_ROOT,
-    check_cs_line_budgets,
     check_gate_mirror_parity,
     check_missing_metas,
     check_non_ascii_paths,
@@ -156,7 +155,6 @@ class Tier4ScenarioTests(unittest.TestCase):
         self.assertIsNotNone(DIR_05)
         self.assertIsNotNone(DIR_07)
         self.assertEqual(list(DIR_07.rglob("*")), [], "07_提交包 must remain empty")
-        self.assertEqual(check_cs_line_budgets(REPO_ROOT / "Assets", max_lines=200), [])
         self.assertEqual(check_non_ascii_paths(REPO_ROOT / "Assets"), [])
         self.assertEqual(check_missing_metas(REPO_ROOT / "Assets"), [])
         proc = run_secret_scan(["tracked", "resources"], strict=True)

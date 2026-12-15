@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     报五类指标：
-      1. 超预算文件（>200 行）
+      1. 超预算文件（>200 行，参考线：只观察、不判腐烂）
       2. 重复方法名（跨文件同名定义，是"复制粘贴"的信号）
       3. 模块隔离（有无 asmdef，依赖方向是否能被编译期约束）
       4. 孤儿资产（.cs 缺 .meta，Unity 无法正确引用）
@@ -54,8 +54,8 @@ Add-Line (" 工程：" + $ProjectPath)
 Add-Line "=============================================="
 Add-Line ""
 
-# ---------- 1. 超预算文件 ----------
-Add-Line "[1] 超预算文件（单文件上限 $LineBudget 行）"
+# ---------- 1. 超预算文件（参考线，不计入腐烂信号） ----------
+Add-Line "[1] 超预算文件（$LineBudget 行是参考线，不是红线：超了只观察，不为凑行数碎拆）"
 $allScripts = @()
 if (Test-Path -LiteralPath $scriptsRoot) {
     $allScripts = Get-ChildItem -LiteralPath $scriptsRoot -Recurse -Filter *.cs -File
@@ -76,7 +76,7 @@ if ($oversize.Count -eq 0) {
     Add-Line ("  OK  无超预算文件（共 " + $allScripts.Count + " 个文件 / " + $totalLines + " 行）")
 } else {
     foreach ($o in ($oversize | Sort-Object -Property Lines -Descending)) {
-        Add-Line ("  !!  " + $o.Lines + " 行  " + $o.Path + "  (超 " + ($o.Lines - $LineBudget) + " 行)")
+        Add-Line ("  --  " + $o.Lines + " 行  " + $o.Path + "  (超参考线 " + ($o.Lines - $LineBudget) + " 行)")
     }
     Add-Line ("  合计 " + $allScripts.Count + " 个文件 / " + $totalLines + " 行")
 }
@@ -210,7 +210,7 @@ Add-Line ""
 
 # ---------- 汇总 ----------
 Add-Line "=============================================="
-$flags = $oversize.Count + $dups.Count + $noMeta.Count
+$flags = $dups.Count + $noMeta.Count
 if ($asmdefs.Count -eq 0) { $flags++ }
 if ($flags -eq 0) {
     Add-Line "  结论：无腐烂信号"

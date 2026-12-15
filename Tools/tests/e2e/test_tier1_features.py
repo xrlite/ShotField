@@ -139,15 +139,18 @@ class Tier1FeatureTests(unittest.TestCase):
                     self.assertEqual(hits, [], f"Secret hit in StreamingAssets/{f.name}: {hits}")
 
     @e2e_case("T1.A1.03", 1, "A1", "F2", "M1")
-    def test_a1_03_cs_line_budget_le_200(self):
+    def test_a1_03_cs_line_budget_advisory(self):
+        # 200 行是熵增参考线、不是红线（人拍板）：超了只提示，不判失败。
+        # 为凑行数把文件碎拆同样是熵，禁止用"必须 ≤200 行"来驱动拆分。
         oversize = check_cs_line_budgets(REPO_ROOT / "Assets", max_lines=200)
-        self.assertEqual(oversize, [], f"C# files exceed 200 lines: {oversize}")
+        if oversize:
+            print(f"[advisory] {len(oversize)} 个 C# 文件超过 200 行参考线（不阻断）：{oversize[:10]}")
 
         entropy_script = REPO_ROOT / "Tools" / "gates" / "entropy_check.ps1"
         self.assertTrue(entropy_script.is_file(), f"Missing {entropy_script}")
         proc = run_ps1(entropy_script, ["-ProjectPath", str(REPO_ROOT)])
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("无超预算文件", proc.stdout, f"entropy_check reported oversize:\n{proc.stdout}")
+        self.assertIn("超预算文件", proc.stdout, f"entropy_check 未输出体量观察段：\n{proc.stdout}")
 
     @e2e_case("T1.A1.04", 1, "A1", "F2", "M1")
     def test_a1_04_assets_ascii_filenames_and_metas(self):
