@@ -137,12 +137,12 @@ namespace ShotField.SP01
                 {
                     // Header sits cleanly near top of the 2.4m SpatialCamera box (max y = +1.45m) without clipping.
                     panel.localScale = Vector3.one * 1.32f;
-                    panel.SetPositionAndRotation(volume.transform.position + new Vector3(0f, 0.88f, -0.76f), Quaternion.identity);
+                    panel.SetPositionAndRotation(volume.transform.position + new Vector3(0f, 0.94f, -0.76f), Quaternion.identity);
                 }
                 return;
             }
             float depth = volume ? cam.WorldToViewportPoint(volume.transform.position).z - 0.72f : 0.85f;
-            var center = new Vector3(0.5f, Sp01Projects.Home ? 0.64f : 0.87f, Mathf.Max(0.85f, depth));
+            var center = new Vector3(0.5f, Sp01Projects.Home ? 0.64f : 0.915f, Mathf.Max(0.85f, depth));
             panel.localScale = Vector3.one * (Sp01Projects.Home ? 1.25f : 0.85f);
             panel.SetPositionAndRotation(cam.ViewportToWorldPoint(center), cam.transform.rotation);
         }

@@ -27,6 +27,7 @@ namespace ShotField.SP01
         public bool ApplyTrajectory(string id, CameraTrajectory traj, bool place = true)
         {
             if (traj == null || traj.Count == 0) return false;
+            if (id != "A" && id != "B") return false;
 
             if (id == "B")
             {
@@ -38,7 +39,7 @@ namespace ShotField.SP01
                 TrajectoryA = traj.Clone();
                 SyncParamsA(traj);
             }
-            return place ? Cut(id == "B" ? "B" : "A", 0f) : true;
+            return place ? Cut(id, 0f) : true;
         }
 
         /// <summary>A 是单点轨迹：首点即机位，朝向取轨迹朝向前方 1m。</summary>

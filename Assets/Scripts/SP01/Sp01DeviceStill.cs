@@ -21,8 +21,9 @@ namespace ShotField.SP01
         Material m_Mat;
         int m_WaitFrames = 90;
         bool m_Pushed;
+        bool m_MirrorX;
 
-        public static Sp01DeviceStill Ensure(RectTransform cardRoot, Vector2 sizePx, Texture2D tex)
+        public static Sp01DeviceStill Ensure(RectTransform cardRoot, Vector2 sizePx, Texture2D tex, bool mirrorX = false)
         {
             if (cardRoot == null || tex == null) return null;
             var still = cardRoot.GetComponentInChildren<Sp01DeviceStill>(true);
@@ -37,8 +38,9 @@ namespace ShotField.SP01
                 go.transform.localPosition = new Vector3(0f, 0f, kFront);
                 go.layer = 5;   // 抓帧时剔掉，避免监视器把自己拍进去
                 still = go.AddComponent<Sp01DeviceStill>();
+                still.m_MirrorX = mirrorX;
                 still.m_Filter = go.GetComponent<MeshFilter>();
-                still.m_Filter.sharedMesh = Quad(sizePx);
+                still.m_Filter.sharedMesh = Quad(sizePx, mirrorX);
                 var mr = go.GetComponent<MeshRenderer>();
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
@@ -48,6 +50,12 @@ namespace ShotField.SP01
                 LiftOverlays(cardRoot);
                 Sp01DeviceDiag.Dump(cardRoot, go.transform);
             }
+            else if (still.m_MirrorX != mirrorX && still.m_Filter != null)
+            {
+                still.m_MirrorX = mirrorX;
+                still.m_Filter.sharedMesh = Quad(sizePx, mirrorX);
+                still.m_WaitFrames = Mathf.Max(still.m_WaitFrames, 2);
+            }
             still.Push(tex);
             return still;
         }
@@ -56,7 +64,8 @@ namespace ShotField.SP01
         void Push(Texture2D tex)
         {
             int id = SpatialAdapterRuntime.RegisterDynamicTexture(tex);
-            bool ok = id >= 0 && SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex");
+            bool ok = id >= 0 && (SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_BaseMap")
+                | SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex"));
             if (!m_Pushed || !ok)
             {
                 m_Pushed = true;
@@ -76,18 +85,18 @@ namespace ShotField.SP01
             m_WaitFrames = 0;
         }
 
-        // 观众看的是卡的 -z 面，局部 +x 在观众右手边；抓回来的帧横向是镜像的（拍摄机父级带非等比缩放），
-        // 所以 u=0 放在 +x 侧，翻回来。三角形绕序朝 -z，法线显式给 -z。
-        static Mesh Quad(Vector2 size)
+        // 观众看的是卡的 -z 面，局部 -x 在观众左手侧、+x 在右手侧；仅当拍摄机带负缩放时镜像翻转 UV。
+        static Mesh Quad(Vector2 size, bool mirrorX = false)
         {
             float w = size.x * 0.5f, h = size.y * 0.5f;
+            float uL = mirrorX ? 1f : 0f, uR = mirrorX ? 0f : 1f;
             var mesh = new Mesh { name = "Sp01StillQuad" };
             mesh.vertices = new[]
             {
                 new Vector3(-w, -h, 0f), new Vector3(w, -h, 0f),
                 new Vector3(-w, h, 0f), new Vector3(w, h, 0f)
             };
-            mesh.uv = new[] { new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            mesh.uv = new[] { new Vector2(uL, 0f), new Vector2(uR, 0f), new Vector2(uL, 1f), new Vector2(uR, 1f) };
             mesh.normals = new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back };
             mesh.triangles = new[] { 0, 2, 1, 2, 3, 1 };
             mesh.RecalculateBounds();

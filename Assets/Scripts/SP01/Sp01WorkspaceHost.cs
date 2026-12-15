@@ -4,6 +4,7 @@ using TMPro;
 using ShotField.RuntimeUI;
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(-20)]
     public sealed class Sp01WorkspaceHost : MonoBehaviour
     {
         public enum Mode { Scene, Overview, Professional, Review }
@@ -146,7 +147,7 @@ namespace ShotField.SP01
         {
             if (_monitor == null || _monitor.ContentRoot == null) return;
             Panel("Bed", _monitor.ContentRoot, new Color(0.043f, 0.047f, 0.055f, 1f), Vector2.zero, new Vector2(756f, 368f));
-            Panel("Scrim", _monitor.ContentRoot, new Color(0.02f, 0.022f, 0.026f, 0.86f), new Vector2(0f, -124f), new Vector2(756f, 118f));
+            Panel("Scrim", _monitor.ContentRoot, new Color(0.02f, 0.022f, 0.026f, 0.72f), new Vector2(0f, -135f), new Vector2(756f, 96f));
             _shotTitle = Label("Shot", _monitor.ContentRoot, Sp01Session.Shot, 22, new Color(0.95f, 0.94f, 0.91f, 1f), -84f);
             _camLabel = Label("Cam", _monitor.ContentRoot, Sp01Session.Cam, 18, new Color(0.72f, 0.75f, 0.79f, 1f), -106f);
             _stateLabel = Label("State", _monitor.ContentRoot, Sp01Session.StateLine(), 18, new Color(0.79f, 0.66f, 0.38f, 1f), -128f);

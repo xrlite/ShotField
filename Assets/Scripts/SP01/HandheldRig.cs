@@ -87,9 +87,17 @@ namespace ShotField.SP01
             Apply(0f);
         }
 
+        /// <summary>清空手持基准：由 Sp01ShotRig / 回看接管相机时调用，防止旧基准每帧回拉。</summary>
+        public void ClearBase()
+        {
+            m_HasBase = false;
+            m_Ready = false;
+        }
+
         void LateUpdate()
         {
             if (!m_HasBase) return;
+            if (level == HandheldLevel.Off && (Sp01Session.Replaying || Sp01ExportBridge.FilmBusy)) return;
 
             float dt = Time.unscaledDeltaTime;
             if (damping > 0.0001f && level != HandheldLevel.Off)

@@ -73,16 +73,22 @@ namespace ShotField.SP01
             light.shadows = LightShadows.None;
             lightGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
 
-            s_Cam.targetTexture = s_Rt;
-            s_Cam.Render();
-
             var prev = RenderTexture.active;
-            RenderTexture.active = s_Rt;
-            var tex = new Texture2D(kSize, kSize, TextureFormat.RGBA32, false);
-            tex.ReadPixels(new Rect(0f, 0f, kSize, kSize), 0, 0);
-            tex.Apply(false);
-            RenderTexture.active = prev;
-            s_Cam.targetTexture = null;
+            Texture2D tex = null;
+            try
+            {
+                s_Cam.targetTexture = s_Rt;
+                s_Cam.Render();
+                RenderTexture.active = s_Rt;
+                tex = new Texture2D(kSize, kSize, TextureFormat.RGBA32, false);
+                tex.ReadPixels(new Rect(0f, 0f, kSize, kSize), 0, 0);
+                tex.Apply(false);
+            }
+            finally
+            {
+                RenderTexture.active = prev == s_Rt ? null : prev;
+                s_Cam.targetTexture = null;
+            }
 
             Object.Destroy(lightGo);
             Object.Destroy(clone);

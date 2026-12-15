@@ -170,6 +170,24 @@ namespace ShotField.SP01
             return true;
         }
 
+        /// <summary>统一轨道写入入口：快照、压撤销栈、写回并保持当前机位/播放头，然后同步护照库。</summary>
+        public bool ApplyDirectorTrajectory(string cam, CameraTrajectory traj, bool preserveView = true)
+        {
+            if (rig == null || traj == null || traj.Count == 0) return false;
+            if (cam != "A" && cam != "B") return false;
+            var before = Snapshot(cam);
+            string prevCam = rig.ActiveCamera;
+            float prevTime = rig.Playhead;
+            if (!rig.ApplyTrajectory(cam, traj, false)) return false;
+            if (before != null && library != null) library.RecordUndo(before);
+            if (!preserveView || prevCam == cam) rig.PlaceAt(cam, prevCam == cam ? prevTime : 0f);
+            else rig.PlaceAt(prevCam, prevTime);
+            MarkDirty(cam);
+            if (library != null) library.UpsertSilent(Snapshot(cam));
+            LastVerdict = FrameVerdict();
+            return true;
+        }
+
         /// <summary>回看某一机：从护照读最新一版，装回轨道并把参数反推回来，再落位。</summary>
         public bool Recall(string cam)
         {

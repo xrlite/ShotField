@@ -85,6 +85,19 @@ namespace ShotField.SP01
             m_Framing.maxViewportX = frameMax;
         }
 
+        /// <summary>独立质检：不推进 m_Previous 历史，供 Harness 只读评估反复调用。</summary>
+        public bool RunIsolatedQa(string cam, out int passed, out int failed, out int pending, out string digest)
+        {
+            var savedPrev = m_Previous;
+            bool ok = RunQa(cam);
+            m_Previous = savedPrev;
+            passed = PassCount;
+            failed = FailCount;
+            pending = PendingCount;
+            digest = QaDigest;
+            return ok;
+        }
+
         /// <summary>对某机位跑一遍质检。返回是否零违规（待判不计失败）。</summary>
         public bool RunQa(string cam = "B")
         {

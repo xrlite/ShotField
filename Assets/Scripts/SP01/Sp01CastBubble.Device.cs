@@ -21,6 +21,7 @@ namespace ShotField.SP01
                 Sp01RailGfx.Chip(_root, "Chip_" + kIds[i], new Vector3((-104f + i * 104f) * kPx, -42f * kPx, 0f),
                     new Vector2(96f * kPx, 56f * kPx), kVerbs[i], kIds[i],
                     Sp01RailGfx.Role.Control, Sp01RailGfx.Emphasis.Secondary);
+            SetUiLayer(go);
             _root.gameObject.SetActive(false);
             Bill();
         }

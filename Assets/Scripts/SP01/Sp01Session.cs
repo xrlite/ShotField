@@ -22,6 +22,19 @@ namespace ShotField.SP01
         public static Sp01WorkspaceHost.Mode Layout = Sp01WorkspaceHost.Mode.Scene;
         public static Sp01WorkspaceHost.Mode PrevLayout = Sp01WorkspaceHost.Mode.Scene;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Shot = "SC01 · 镜头 01 / 01";
+            Cam = "机位 A · FOV 52.0°";
+            Duration = 3f;
+            Playhead = 0f;
+            Playing = false;
+            Replaying = false;
+            Layout = Sp01WorkspaceHost.Mode.Scene;
+            PrevLayout = Sp01WorkspaceHost.Mode.Scene;
+        }
+
         public static void Tick(float dt)
         {
             if (!Playing) return;

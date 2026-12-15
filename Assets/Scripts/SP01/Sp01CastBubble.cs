@@ -28,6 +28,9 @@ namespace ShotField.SP01
         RectTransform _root;
         Sp01Performance _perf;
         Sp01WorldTools _tools;
+        Sp01EditDesk _desk;
+        Sp01OnSite _site;
+        Sp01AssetPanel _assets;
         Transform _head;
         Transform _actor;
         float _u = 0.15f;
@@ -63,8 +66,15 @@ namespace ShotField.SP01
             Label("Sub", (_actor != null ? _actor.name : "主演") + " · 走位 15%", 13f, new Color(0.62f, 0.65f, 0.69f, 1f), new Vector2(-86f, 42f), new Vector2(150f, 20f), TextAnchor.MiddleLeft);
             for (int i = 0; i < 3; i++)
                 Chip(kVerbs[i], kIds[i], new Vector2(-104f + i * 104f, -42f));
+            SetUiLayer(go);
             _root.gameObject.SetActive(false);
             Bill();
+        }
+
+        static void SetUiLayer(GameObject root)
+        {
+            if (!root) return;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 5;
         }
 
         void Chip(string label, string pieceId, Vector2 pos)
@@ -127,6 +137,18 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (_root == null) return;
+            if (_desk == null) _desk = FindAnyObjectByType<Sp01EditDesk>();
+            if (_site == null) _site = FindAnyObjectByType<Sp01OnSite>();
+            if (_assets == null) _assets = FindAnyObjectByType<Sp01AssetPanel>();
+            bool blocked = Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy
+                || Sp01CaptureIsolation.Suppressed
+                || (_desk != null && _desk.IsOpen) || (_site != null && _site.Inside)
+                || (_assets != null && _assets.Requested);
+            if (blocked)
+            {
+                if (_root.gameObject.activeSelf) _root.gameObject.SetActive(false);
+                return;
+            }
             if (_perf != null && _perf.lead != null && _perf.lead != _actor) { _actor = _perf.lead; EnsureHit(_actor); }
             bool hover = Hover();
             if (hover) _hoverAt = Time.time;

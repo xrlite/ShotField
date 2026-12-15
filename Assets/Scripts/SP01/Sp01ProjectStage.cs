@@ -63,7 +63,8 @@ namespace ShotField.SP01
         {
             yield return null;
             if (FindObjectsByType<Sp01WorldItem>().Length > 0) yield break;
-            var meta = Sp01Projects.ReadMeta(Sp01Projects.CurrentId);
+            string startProject = Sp01Projects.CurrentId;
+            var meta = Sp01Projects.ReadMeta(startProject);
             var ai = FindAnyObjectByType<Sp01AiBridge>();
             ShotField.Core.ProposalContractDto contract = null;
             if (ai != null && meta != null && !string.IsNullOrEmpty(meta.story))
@@ -74,6 +75,7 @@ namespace ShotField.SP01
                 while (ai.lastProposal == null && Time.realtimeSinceStartup < deadline) yield return null;
                 contract = ai.lastProposal;
             }
+            if (Sp01Projects.CurrentId != startProject || FindObjectsByType<Sp01WorldItem>().Length > 0) yield break;
 
             if (contract != null && contract.characters != null && contract.characters.Count > 0)
                 SeedFromProposal(contract);
@@ -172,8 +174,8 @@ namespace ShotField.SP01
             if (preview == null || preview.Find("IdeaSet") != null) return;
             var root = new GameObject("IdeaSet").transform;
             root.SetParent(preview, false);
-            string title = meta?.title ?? "";
-            if (title.Contains("山寺"))
+            string setKey = Sp01Projects.ResolveSetKey(meta);
+            if (setKey == "temple")
             {
                 for (int i = 0; i < 4; i++)
                     Box(root, "Step" + i, new Vector3(0f, 0.024f + i * 0.018f, -0.04f + i * 0.06f), new Vector3(0.42f, 0.018f, 0.06f), 3);
@@ -182,7 +184,7 @@ namespace ShotField.SP01
                 Box(root, "Beam", new Vector3(0f, 0.22f, 0.18f), new Vector3(0.42f, 0.024f, 0.032f), 2);
                 Box(root, "Lantern", new Vector3(-0.09f, 0.11f, -0.02f), new Vector3(0.036f, 0.046f, 0.036f), 1);
             }
-            else if (title.Contains("廊桥"))
+            else if (setKey == "bridge")
             {
                 Box(root, "Water", new Vector3(0f, 0.018f, 0.04f), new Vector3(0.95f, 0.005f, 0.26f), 4);
                 Box(root, "BridgeDeck", new Vector3(0f, 0.056f, 0.04f), new Vector3(0.56f, 0.018f, 0.14f), 3);
@@ -223,7 +225,7 @@ namespace ShotField.SP01
         }
 
         static bool IsBusStory(Sp01Projects.ProjectMeta meta)
-            => (meta?.story ?? "").Contains("站") || (meta?.title ?? "").Contains("雨夜");
+            => Sp01Projects.ResolveSetKey(meta) == "bus";
 
         void ConfigureStudioLight(bool busIdea)
         {

@@ -30,7 +30,7 @@ namespace ShotField.Core.Community
         public async Task<IReadOnlyList<CommunityAssetManifest>> ListAsync(CommunityQuery query)
         {
             var results = new List<CommunityAssetManifest>();
-            await ScanOfficialCatalogAsync(results);
+            await ScanOfficialCatalogAsync(results).ConfigureAwait(false);
             ScanUserDirectory(_userCatalogDir, results);
 
             if (query != null)
@@ -48,21 +48,21 @@ namespace ShotField.Core.Community
         public async Task<CommunityAssetManifest> GetManifestAsync(string assetId)
         {
             if (string.IsNullOrEmpty(assetId)) return null;
-            var list = await ListAsync(null);
+            var list = await ListAsync(null).ConfigureAwait(false);
             for (int i = 0; i < list.Count; i++) if (list[i].id == assetId) return list[i];
             return null;
         }
 
         public async Task<string> DownloadPackageAsync(string assetId, string destinationDir)
         {
-            var manifest = await GetManifestAsync(assetId);
+            var manifest = await GetManifestAsync(assetId).ConfigureAwait(false);
             if (manifest == null) throw new FileNotFoundException("找不到资产: " + assetId);
             Directory.CreateDirectory(destinationDir);
             string dest = Path.Combine(destinationDir, Path.GetFileName(manifest.packageRelPath));
 
             if (manifest.isOfficial)
             {
-                byte[] data = await ReadStreamingBytesAsync(manifest.packageRelPath);
+                byte[] data = await ReadStreamingBytesAsync(manifest.packageRelPath).ConfigureAwait(false);
                 if (data != null && data.Length > 0) File.WriteAllBytes(dest, data);
             }
             else if (File.Exists(manifest.packageRelPath))
@@ -96,7 +96,7 @@ namespace ShotField.Core.Community
         private async Task ScanOfficialCatalogAsync(List<CommunityAssetManifest> list)
         {
             string indexPath = Path.Combine(_officialCatalogDir, "catalog_index.json");
-            string indexText = await ReadStreamingTextAsync(indexPath);
+            string indexText = await ReadStreamingTextAsync(indexPath).ConfigureAwait(false);
             if (string.IsNullOrEmpty(indexText)) return;
 
             var index = JsonUtility.FromJson<CommunityCatalogIndex>(indexText);
@@ -106,7 +106,7 @@ namespace ShotField.Core.Community
             {
                 var entry = index.packages[i];
                 string manifestPath = Path.Combine(_officialCatalogDir, entry.manifestFileName);
-                string mText = await ReadStreamingTextAsync(manifestPath);
+                string mText = await ReadStreamingTextAsync(manifestPath).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(mText)) continue;
                 var manifest = JsonUtility.FromJson<CommunityAssetManifest>(mText);
                 if (manifest != null && !string.IsNullOrEmpty(manifest.id))
@@ -150,7 +150,7 @@ namespace ShotField.Core.Community
                 return req.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? req.downloadHandler.text : null;
             }
 #else
-            if (File.Exists(path)) return await File.ReadAllTextAsync(path);
+            if (File.Exists(path)) return await File.ReadAllTextAsync(path).ConfigureAwait(false);
             return null;
 #endif
         }
@@ -165,7 +165,7 @@ namespace ShotField.Core.Community
                 return req.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? req.downloadHandler.data : null;
             }
 #else
-            if (File.Exists(path)) return await File.ReadAllBytesAsync(path);
+            if (File.Exists(path)) return await File.ReadAllBytesAsync(path).ConfigureAwait(false);
             return null;
 #endif
         }

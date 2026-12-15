@@ -77,11 +77,15 @@ namespace ShotField.SP01
                     m_Txt[idx] = btn.GetComponentInChildren<TextMeshPro>(true);
                 }
             }
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 5;
             root.SetActive(false);
         }
         public void Show(Sp01Piece piece)
         {
             if (m_Root == null) return;
+            bool wasVisible = Visible;
+            bool wasActive = m_Root.gameObject.activeSelf;
+            var prev = Bound;
             Bound = piece;
             Visible = piece != null;
             m_Root.gameObject.SetActive(Visible);
@@ -96,6 +100,7 @@ namespace ShotField.SP01
                     if (m_Txt != null && m_Txt[i] != null) m_Txt[i].text = k_SlotText[kind][i];
                 }
             }
+            if (!wasVisible || !wasActive || prev != piece) PlaceContext(true);
             LastNote = "ctx:" + k_KindName[kind] + "/" + piece.pieceId;
         }
         static readonly string[] k_KindName = { "摄影机", "表演者", "景物" };
@@ -170,6 +175,11 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (!Visible || m_Root == null || Bound == null) return;
+            PlaceContext(false);
+        }
+
+        void PlaceContext(bool snap)
+        {
             var cam = m_Head != null ? m_Head : (Camera.main != null ? Camera.main.transform : null);
             if (cam == null) return;
             // 锚点仍在对象头顶，但卡片放在离眼睛固定的距离上。
@@ -184,11 +194,19 @@ namespace ShotField.SP01
             float upProj = Vector3.Dot(offset, cam.up);
             if (upProj > 0.22f) want -= cam.up * (upProj - 0.22f);
             else if (upProj < -0.14f) want -= cam.up * (upProj + 0.14f);
+            var rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            var targetScale = Vector3.one * 0.72f;
+            if (snap)
+            {
+                m_Root.SetPositionAndRotation(want, rot);
+                m_Root.localScale = targetScale;
+                Physics.SyncTransforms();
+                return;
+            }
             m_Root.position = Vector3.Lerp(m_Root.position, want, 0.35f);
             // 图元与文字都画在 -Z 面：+Z 必须背对相机，否则整张卡的字是镜像的。
-            m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
-                Quaternion.LookRotation(dir.normalized, Vector3.up), 0.35f);
-            m_Root.localScale = Vector3.Lerp(m_Root.localScale, Vector3.one * 0.72f, 0.25f);
+            m_Root.rotation = Quaternion.Slerp(m_Root.rotation, rot, 0.35f);
+            m_Root.localScale = Vector3.Lerp(m_Root.localScale, targetScale, 0.25f);
         }
         static float Lift(Sp01Piece p)
         {

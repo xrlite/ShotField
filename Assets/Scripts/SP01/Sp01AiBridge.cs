@@ -130,6 +130,7 @@ namespace ShotField.SP01
             LastReport.Clear();
             BindOwners();
             SnapshotConfig();
+            m_ProposalGen++;
             string text = EffectiveScript(script);
             Cite("[SP01AI] 提案请求｜LLM=" + (llmConfigured ? llmProvider + " 已配置" : "未配置")
                  + (forceOffline ? "｜强制离线" : ""));
@@ -143,24 +144,33 @@ namespace ShotField.SP01
                 DegradeToOffline(text, "无 Key / 未配置端点");
                 return;
             }
-            RequestProposalLive(text);
+            RequestProposalLive(text, m_ProposalGen, Sp01Projects.CurrentId);
         }
 
-        async void RequestProposalLive(string text)
+        int m_ProposalGen;
+
+        async void RequestProposalLive(string text, int gen, string expectedProjectId)
         {
             try
             {
                 var parser = DeepSeekConfig.CreateParser(false);
                 var contract = await parser.BuildProposalAsync(text);
+                if (gen != m_ProposalGen || !string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    Cite("[SP01AI] STALE 异步提案已过期，已隔离不覆盖当前作品。");
+                    return;
+                }
                 AdoptContract(contract, text, "在线(" + llmProvider + ")");
             }
             catch (ScriptParseException ex)
             {
-                DegradeToOffline(text, "在线失败 " + ex.ErrorCode);
+                if (gen == m_ProposalGen && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                    DegradeToOffline(text, "在线失败 " + ex.ErrorCode);
             }
             catch (Exception ex)
             {
-                DegradeToOffline(text, "在线异常 " + ex.GetType().Name);
+                if (gen == m_ProposalGen && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                    DegradeToOffline(text, "在线异常 " + ex.GetType().Name);
             }
         }
 

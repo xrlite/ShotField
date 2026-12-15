@@ -179,7 +179,7 @@ namespace ShotField.SP01
         /// <summary>跟随在 LateUpdate 里做：演员先走完这一帧，相机再贴上去，不差一帧。</summary>
         void LateUpdate()
         {
-            if (followTarget == null) return;
+            if (followTarget == null || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy) return;
             if (!followTarget.gameObject.activeInHierarchy) { followTarget = null; return; }
             transform.position = followTarget.position + m_FollowOffset;
         }

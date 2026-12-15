@@ -26,11 +26,15 @@ namespace ShotField.SP01
         Material m_Mat;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Spawn()
+        static void Spawn() => Ensure();
+
+        public static Sp01CastPath Ensure()
         {
-            if (FindAnyObjectByType<Sp01CastPath>() != null) return;
-            new GameObject("[Sp01CastPath]").AddComponent<Sp01CastPath>();
+            var found = FindAnyObjectByType<Sp01CastPath>();
+            return found != null ? found : new GameObject("[Sp01CastPath]").AddComponent<Sp01CastPath>();
         }
+
+        public void Reload() { m_Loaded = false; m_Attempts = 0; Load(); }
 
         /// <summary>把当前选中演员的站位记成起点（toEnd=false）或终点（toEnd=true）。</summary>
         public string SetEnd(bool toEnd)
@@ -50,10 +54,19 @@ namespace ShotField.SP01
             var rig = FindAnyObjectByType<Sp01ShotRig>();
             if (rig != null && rig.lookTarget != actor) rig.lookTarget = actor;
             if (!m_Perf.SetRouteEnd(actor, toEnd)) return LastNote = "路径：设置失败";
-            Save();
+            SaveRoutes();
             LastNote = (toEnd ? "路径：终点已设" : "路径：起点已设") + " · " + actor.name
                      + " · 全长 " + m_Perf.RouteLength(actor).ToString("F2") + " m";
             return LastNote;
+        }
+
+        public void SaveRoutes() => Save();
+
+        static string EntityIdOf(Transform t)
+        {
+            if (t == null) return "";
+            if (t.TryGetComponent<Sp01Piece>(out var p) && !string.IsNullOrEmpty(p.pieceId)) return p.pieceId;
+            return Sp01EntityRegistry.Resolve(t.name)?.id ?? "";
         }
 
         // ── 存档：走位是导演排的调度，重开必须还在（施工令 04「退出 → 重新打开 → 继续修改」）──
@@ -62,7 +75,7 @@ namespace ShotField.SP01
         const string kFileName = "cast_routes.json";
 
         [System.Serializable]
-        sealed class RouteEntry { public string actor; public Vector3 from; public Vector3 to; }
+        sealed class RouteEntry { public string entityId; public string actor; public Vector3 from; public Vector3 to; }
 
         [System.Serializable]
         sealed class RouteFile { public List<RouteEntry> routes = new List<RouteEntry>(); }
@@ -75,12 +88,12 @@ namespace ShotField.SP01
             if (m_Perf == null) return;
             var f = new RouteFile();
             if (m_Perf.lead != null && m_Perf.leadRouteSet)
-                f.routes.Add(new RouteEntry { actor = m_Perf.lead.name, from = m_Perf.leadFrom, to = m_Perf.leadTo });
+                f.routes.Add(new RouteEntry { entityId = EntityIdOf(m_Perf.lead), actor = m_Perf.lead.name, from = m_Perf.leadFrom, to = m_Perf.leadTo });
             for (int i = 0; i < m_Perf.routes.Count; i++)
             {
                 var r = m_Perf.routes[i];
                 if (r == null || r.actor == null) continue;
-                f.routes.Add(new RouteEntry { actor = r.actor.name, from = r.from, to = r.to });
+                f.routes.Add(new RouteEntry { entityId = EntityIdOf(r.actor), actor = r.actor.name, from = r.from, to = r.to });
             }
             var folder = ShotField.Core.SceneEditStateStore.ResolveFolder();
             System.IO.Directory.CreateDirectory(folder);
@@ -96,19 +109,27 @@ namespace ShotField.SP01
             try { f = JsonUtility.FromJson<RouteFile>(System.IO.File.ReadAllText(FilePath)); }
             catch { m_Loaded = true; return; }
             if (f == null || f.routes == null || f.routes.Count == 0) { m_Loaded = true; return; }
-            // 找演员不能只看「当前主演的父亲」：冷启动时主演可能还是场景里的旧假人，
-            // 那个根下找不到用户演员，走位就被静默丢掉（2026-12-14 实测：朋友那条没恢复）。
+            // 优先按稳定实体 ID 还原（改名不丢路径）；旧档缺失 entityId 时再退回唯一名称匹配。
             var stage = Sp01EntityRegistry.Stage;
+            var worldItems = FindObjectsByType<Sp01WorldItem>(FindObjectsInactive.Include);
             bool leadTaken = false;
             int restored = 0;
             for (int i = 0; i < f.routes.Count; i++)
             {
                 var e = f.routes[i];
-                if (e == null || string.IsNullOrEmpty(e.actor)) continue;
-                Transform actor = stage != null ? stage.Find(e.actor) : null;
-                if (actor == null)
-                    foreach (var w in FindObjectsByType<Sp01WorldItem>(FindObjectsInactive.Include))
-                        if (w != null && w.name == e.actor) { actor = w.transform; break; }
+                if (e == null || (string.IsNullOrEmpty(e.entityId) && string.IsNullOrEmpty(e.actor))) continue;
+                Transform actor = !string.IsNullOrEmpty(e.entityId) ? Sp01EntityRegistry.Resolve(e.entityId)?.Anchor : null;
+                if (actor == null && !string.IsNullOrEmpty(e.actor))
+                {
+                    int matches = 0;
+                    Transform uniqueMatch = null;
+                    for (int j = 0; j < worldItems.Length; j++)
+                    {
+                        if (worldItems[j] != null && worldItems[j].name == e.actor) { uniqueMatch = worldItems[j].transform; matches++; }
+                    }
+                    if (matches == 1) actor = uniqueMatch;
+                    else if (matches == 0 && stage != null) actor = stage.Find(e.actor);
+                }
                 if (actor == null) continue;
                 if (!leadTaken) { m_Perf.SetLead(actor); leadTaken = true; }
                 m_Perf.SetRoute(actor, e.from, e.to);

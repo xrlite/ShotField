@@ -6,6 +6,7 @@ namespace ShotField.SP01
     {
         Sp01WorkspaceHost spatialHost;
         readonly System.Collections.Generic.List<UnityEngine.UI.Graphic> hiddenGraphics = new();
+        bool monitorCanvasWasEnabled;
         const float ScreenScale = .00136f;
 
         void BuildSpatialControls()
@@ -44,6 +45,12 @@ namespace ShotField.SP01
             if (!spatialHost || !spatialHost.Monitor) return;
             if (visible)
             {
+                var canvas = spatialHost.Monitor.Canvas;
+                if (canvas != null && canvas.enabled)
+                {
+                    monitorCanvasWasEnabled = true;
+                    canvas.enabled = false;
+                }
                 // The native texture is a mesh. Canvas graphics behind it produce an
                 // untextured border on device. Keep their original state outside review.
                 foreach (var graphic in spatialHost.Monitor.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
@@ -56,6 +63,9 @@ namespace ShotField.SP01
             }
             else
             {
+                if (monitorCanvasWasEnabled && spatialHost.Monitor.Canvas != null)
+                    spatialHost.Monitor.Canvas.enabled = true;
+                monitorCanvasWasEnabled = false;
                 foreach (var graphic in hiddenGraphics) if (graphic) graphic.enabled = true;
                 hiddenGraphics.Clear();
             }

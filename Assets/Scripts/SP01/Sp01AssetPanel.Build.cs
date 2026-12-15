@@ -26,8 +26,8 @@ namespace ShotField.SP01
         const float kStyleX = -0.455f, kStyleW = 0.094f, kStyleH = 0.056f, kStyleGap = 0.008f;
         const float kSearchX = -0.175f, kSearchY = 0.185f, kSearchW = 0.400f, kSearchH = 0.042f;
         const float kAiX = 0.135f, kAiW = 0.190f;
-        const float kGroupY = 0.128f, kGroupH = 0.040f, kGroupW = 0.083f, kGroupGap = 0.005f;
-        const float kGridX0 = -0.380f, kGridY0 = 0.055f, kCellW = 0.118f, kCellH = 0.096f, kCellGap = 0.006f;
+        const float kGroupY = 0.128f, kGroupH = 0.040f, kGroupW = 0.079f, kGroupGap = 0.004f;
+        const float kGridX0 = -0.372f, kGridY0 = 0.055f, kCellW = 0.118f, kCellH = 0.096f, kCellGap = 0.006f;
         const int kCols = 5, kRows = 3;
         const float kDetailX = 0.385f;
 

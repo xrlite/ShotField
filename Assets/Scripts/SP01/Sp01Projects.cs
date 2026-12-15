@@ -18,8 +18,19 @@ namespace ShotField.SP01
         {
             public string title = "";
             public string kind = "";
+            public string setKey = "";
             public string story = "";
             public string updatedAt = "";
+        }
+
+        public static string ResolveSetKey(ProjectMeta meta)
+        {
+            if (meta != null && !string.IsNullOrEmpty(meta.setKey)) return meta.setKey;
+            string s = (meta?.title ?? "") + "\n" + (meta?.story ?? "");
+            if (s.Contains("山寺") || s.Contains("古寺")) return "temple";
+            if (s.Contains("廊桥")) return "bridge";
+            if (s.Contains("站") || s.Contains("雨夜") || s.Contains("末班车")) return "bus";
+            return "";
         }
 
         public static readonly (string key, string title, string script)[] StoryPresets =
@@ -126,6 +137,7 @@ namespace ShotField.SP01
         {
             if (string.IsNullOrEmpty(id) || id == Legacy) return "历史默认档不支持改名";
             var meta = ReadMeta(id) ?? new ProjectMeta { kind = KindOf(id), title = Title(id) };
+            if (string.IsNullOrEmpty(meta.setKey)) meta.setKey = ResolveSetKey(meta);
             int idx = Array.IndexOf(RenameCycle, meta.title);
             meta.title = RenameCycle[(idx + 1) % RenameCycle.Length];
             WriteMeta(id, meta);
@@ -148,6 +160,7 @@ namespace ShotField.SP01
         {
             string title = "故事新作";
             string script = "";
+            string resolvedKey = presetKey ?? "";
             if (presetKey == "clip")
             {
                 string clip = GUIUtility.systemCopyBuffer;
@@ -161,13 +174,14 @@ namespace ShotField.SP01
                 if (string.IsNullOrEmpty(found.key)) found = StoryPresets[0];
                 title = found.title;
                 script = found.script;
+                resolvedKey = found.key;
             }
-            return OpenWithMeta("idea", title, script);
+            return OpenWithMeta("idea", title, script, resolvedKey);
         }
 
-        public static string Open(string action) => OpenWithMeta(action, null, null);
+        public static string Open(string action) => OpenWithMeta(action, null, null, null);
 
-        static string OpenWithMeta(string action, string customTitle, string storyScript)
+        static string OpenWithMeta(string action, string customTitle, string storyScript, string setKey)
         {
             if (loading || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy) return "请先结束拍摄或回放";
             try
@@ -182,6 +196,7 @@ namespace ShotField.SP01
                     {
                         kind = action,
                         title = customTitle ?? DefaultTitle(action),
+                        setKey = setKey ?? "",
                         story = storyScript ?? ""
                     });
                 }

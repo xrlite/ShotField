@@ -38,14 +38,20 @@ namespace ShotField.SP01
             if (item != m_Item) { m_Item = item; m_BuiltFor = ""; }
 
             bool show = m_Item != null && m_Item.gameObject.activeInHierarchy
-                     && !Sp01Session.Replaying && !Sp01ExportBridge.FilmBusy
+                     && !Sp01Session.Replaying && !Sp01ExportBridge.FilmBusy && !Sp01CaptureIsolation.Suppressed
                      && (m_Desk == null || !m_Desk.IsOpen) && (m_Site == null || !m_Site.Inside);
             if (m_Root != null && m_Root.gameObject.activeSelf != show) m_Root.gameObject.SetActive(show);
             if (!show) return;
 
             string key = m_Item.LensText + "|" + m_Item.form + "|" + m_Item.Following + "|" + Sp01ToolRail.Recording;
-            if (key != m_BuiltFor) Rebuild();
+            if (key != m_BuiltFor) { Rebuild(); SetUiLayer(m_Root); }
             Follow();
+        }
+
+        static void SetUiLayer(Transform root)
+        {
+            if (!root) return;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 5;
         }
 
         void Rebuild()

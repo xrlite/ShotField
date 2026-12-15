@@ -111,6 +111,8 @@ namespace ShotField.SP01
         void ApplyPlacementTo(UnityEngine.Camera cam, Vector3 posBase, Quaternion rotBase, float fov)
         {
             if (cam == null) return;
+            if (cam.TryGetComponent<HandheldRig>(out var hh) && hh.level == ShotField.Core.HandheldLevel.Off)
+                hh.ClearBase();
             var t = cam.transform;
             var stage = t.parent;
             Vector3 local = posBase / BaseScale;

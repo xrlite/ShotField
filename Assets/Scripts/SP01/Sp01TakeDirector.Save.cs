@@ -5,28 +5,56 @@ namespace ShotField.SP01
 {
     public sealed partial class Sp01TakeDirector
     {
-        // Saving a set must not invent a B take or leave the director on another camera.
-        public string SaveBoth()
+        public sealed class SaveReport
         {
-            if (!rig || Sp01Projects.Home) return "请先打开作品";
-            if (Sp01ToolRail.Recording || IsReplaying || Sp01ExportBridge.FilmBusy) return "请先结束拍摄或回看";
+            public bool ok;
+            public bool partialSave;
+            public string snapshotId = "";
+            public readonly System.Collections.Generic.List<string> savedCameras = new System.Collections.Generic.List<string>();
+            public readonly System.Collections.Generic.List<string> failedCameras = new System.Collections.Generic.List<string>();
+            public string message = "";
+        }
+
+        // Saving a set must not invent a B take or leave the director on another camera.
+        public string SaveBoth() => SaveVerified().message;
+
+        public SaveReport SaveVerified()
+        {
+            var r = new SaveReport();
+            bool hasProject = !Sp01Projects.Home || !string.IsNullOrEmpty(SceneEditStateStore.ProjectFolderOverride);
+            if (!rig || !hasProject) { r.message = "请先打开作品"; return r; }
+            if (Sp01ToolRail.Recording || IsReplaying || Sp01ExportBridge.FilmBusy) { r.message = "请先结束拍摄或回看"; return r; }
             string active = rig.ActiveCamera;
             var camera = rig.filmCamera;
             var time = rig.Playhead;
             bool writing = false;
             try
             {
-                if (string.IsNullOrEmpty(Sp01ProjectDocument.SaveFromScene())) return "场景保存失败";
-                if (!m_DirtyA && !m_DirtyB) return "场景已保存，镜头未改动";
+                string docPath = Sp01ProjectDocument.SaveFromScene();
+                if (string.IsNullOrEmpty(docPath)) { r.message = "场景保存失败"; return r; }
+                r.snapshotId = "doc_r" + UnifiedProjectState.Current.SceneRevision + "_" + System.DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+                if (!m_DirtyA && !m_DirtyB) { r.ok = true; r.message = "场景已保存，镜头未改动"; return r; }
                 writing = true;
-                if (m_DirtyA) m_DirtyA = !StoreEdit("A");
-                if (m_DirtyB) m_DirtyB = !StoreEdit("B");
-                return m_DirtyA || m_DirtyB ? "场景已保存，镜头保存失败" : "场景与机位调整已保存";
+                if (m_DirtyA)
+                {
+                    if (StoreEdit("A")) { m_DirtyA = false; r.savedCameras.Add("A"); }
+                    else r.failedCameras.Add("A");
+                }
+                if (m_DirtyB)
+                {
+                    if (StoreEdit("B")) { m_DirtyB = false; r.savedCameras.Add("B"); }
+                    else r.failedCameras.Add("B");
+                }
+                r.partialSave = r.failedCameras.Count > 0;
+                r.ok = !r.partialSave;
+                r.message = r.partialSave ? "场景已保存，镜头保存失败" : "场景与机位调整已保存";
+                return r;
             }
             catch (System.Exception e)
             {
                 Debug.LogWarning($"[SP01DIR] save failed: {e.GetType().Name} {e.Message}");
-                return "保存失败，请重试";
+                r.message = "保存失败，请重试";
+                return r;
             }
             finally
             {
