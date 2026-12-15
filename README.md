@@ -141,7 +141,7 @@ New-Item -ItemType Directory -Path (Join-Path $repo 'Build') -Force | Out-Null
   -logFile (Join-Path $repo 'Build/android.log')
 ```
 
-- 强制 **IL2CPP + ARM64**（PICO SDK 6.2.0 要求）。
+- 强制 **IL2CPP + ARM64**（`Packages/manifest.json` 锁定的 PICO SpatialAdapter **6.3.0** 要求；**6.2.0 是历史归档口径，不再对外引用**）。
 - 凭据配置仅在设备端 `persistentDataPath` 或环境变量录入，安装包内永不携带 API Key。
 
 ---
@@ -155,7 +155,7 @@ New-Item -ItemType Directory -Path (Join-Path $repo 'Build') -Force | Out-Null
 
 ## PICO Space Program 2026 参赛声明
 
-- **参赛方向**：Unity 空间应用创作 / 沉浸内容创作（Unity OpenXR + PICO XR SDK 6.2.0）。
+- **参赛方向**：Unity 空间应用创作 / 沉浸内容创作（Unity OpenXR + PICO SpatialAdapter **6.3.0**）。
 - **核心差异化**：区别于纯二维 AI 视频生成，镜场聚焦让创作者在三维空间中真实**排戏、表演、运镜、协作**，并将导演决策沉淀为可编辑、可社区复用的标准化空间资产包（`.sfpack.zip`）。
 
 ---
