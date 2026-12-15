@@ -152,6 +152,7 @@ namespace ShotField.SP01.Harness
         public List<TrajKeyDto> keys;
     }
 
+    [Serializable]
     public sealed class HarnessRequest
     {
         public string protocol = "sf.draft.1";
