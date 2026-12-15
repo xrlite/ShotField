@@ -29,7 +29,7 @@ namespace ShotField.SP01
         /// <summary>回看是否在进行（含播完后停在末帧）。</summary>
         public bool IsReplaying => m_ReplayTraj != null;
 
-        /// <summary>开始回看某一机：优先护照里的那一条，没有存档就回放内存里的当前轨迹。</summary>
+        /// <summary>回看只读取已保存的镜头。未拍摄的默认机位不充当录像。</summary>
         public bool PlayBack(string cam)
         {
             if (rig == null || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy) return false;
@@ -40,7 +40,6 @@ namespace ShotField.SP01
             var dto = rig.LoadShot(query);
             var traj = dto != null && dto.cameraTrajectory != null
                 ? CameraTrajectory.FromDto(dto.cameraTrajectory) : null;
-            if (traj == null || traj.Count == 0) traj = rig.CaptureTrajectory(cam);
             if (traj == null || traj.Count == 0) return false;
 
             m_ReplayCam = !string.IsNullOrEmpty(customId) ? customId : (cam == "B" ? "B" : "A");
@@ -87,13 +86,7 @@ namespace ShotField.SP01
         void ApplyFrame(float t)
         {
             if (m_ReplayTraj == null) return;
-            if (m_ReplayCam == "A" || m_ReplayCam == "B") rig.PlaceAt(m_ReplayCam, t);
-            else if (rig.filmCamera != null)
-            {
-                var pt = m_ReplayTraj.Evaluate(Mathf.Clamp(t, 0f, m_ReplayDuration));
-                rig.filmCamera.transform.SetPositionAndRotation(pt.position, pt.rotation);
-                rig.filmCamera.fieldOfView = pt.fieldOfView;
-            }
+            // 先把演员摆到 t 时刻的位置，再让机位重瞄主体——否则机位永远慢演员一帧产生微抖。
             if (m_ReplayPerf != null && m_ReplayPerf.IsReady)
             {
                 m_ReplayPerf.ApplyAt(Mathf.Clamp01(t / m_ReplayDuration));
@@ -112,6 +105,13 @@ namespace ShotField.SP01
                         target.SetLocalPositionAndRotation(pose.position, pose.rotation);
                     }
                 }
+            }
+            if (m_ReplayCam == "A" || m_ReplayCam == "B") rig.PlaceAt(m_ReplayCam, t);
+            else if (rig.filmCamera != null)
+            {
+                var pt = m_ReplayTraj.Evaluate(Mathf.Clamp(t, 0f, m_ReplayDuration));
+                rig.filmCamera.transform.SetPositionAndRotation(pt.position, pt.rotation);
+                rig.filmCamera.fieldOfView = pt.fieldOfView;
             }
         }
 

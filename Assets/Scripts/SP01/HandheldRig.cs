@@ -16,6 +16,7 @@ using UnityEngine;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class HandheldRig : MonoBehaviour
     {
@@ -103,7 +104,7 @@ namespace ShotField.SP01
                 m_Rot = m_BaseRot;
             }
 
-            Apply(Time.time);
+            Apply(Time.unscaledTime);
         }
 
         void Apply(float t)

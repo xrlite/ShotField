@@ -14,6 +14,7 @@ using UnityEngine;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(50)]
     [DisallowMultipleComponent]
     public sealed class Sp01CameraItem : MonoBehaviour
     {
@@ -83,6 +84,8 @@ namespace ShotField.SP01
             if (m == null) return;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            Sp01DeviceMaterial.RegisterRuntime(m);
+            Sp01DeviceMesh.Attach(t.gameObject);
         }
 
         void Awake()

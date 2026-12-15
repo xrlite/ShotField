@@ -28,17 +28,14 @@ namespace ShotField.SP01
             var rig0 = FindAnyObjectByType<Sp01ShotRig>();
             if (rig0 != null && rig0.lookTarget != null && !rig0.lookTarget.gameObject.activeInHierarchy) rig0.lookTarget = null;
 
-            var sun = new GameObject("StudioDaylight").AddComponent<Light>();
-            sun.transform.SetParent(transform, false);
-            sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
-            sun.color = new Color(1f, 0.96f, 0.90f);
-            sun.intensity = 2.0f;
+            bool busIdea = Sp01Projects.Idea && IsBusStory(Sp01Projects.ReadMeta(Sp01Projects.CurrentId));
+            ConfigureStudioLight(busIdea);
 
             preview = new GameObject("ProjectPreview").transform;
             preview.SetParent(stage, false);
-            var deck = Box(preview, "Deck", new Vector3(0f, 0.003f, 0f), new Vector3(1.3f, 0.026f, 0.90f), 0, true);
-            Box(preview, "Plinth", new Vector3(0f, -0.045f, 0f), new Vector3(1.18f, 0.07f, 0.78f), 3);
+            var deckColor = busIdea ? new Color(0.14f, 0.16f, 0.20f) : new Color(0.16f, 0.36f, 0.39f);
+            BoxColor(preview, "Deck", new Vector3(0f, 0.003f, 0f), new Vector3(1.3f, 0.026f, 0.90f), deckColor, true);
+            BoxColor(preview, "Plinth", new Vector3(0f, -0.045f, 0f), new Vector3(1.18f, 0.07f, 0.78f), new Color(0.08f, 0.11f, 0.14f));
 
             miniDecor = new GameObject("MiniDecor").transform;
             miniDecor.SetParent(preview, false);
@@ -94,11 +91,19 @@ namespace ShotField.SP01
             for (int i = 0; i < actors; i++)
                 SpawnStarter(i == 0 ? "actor" : "extra", Short(c.characters[i]?.name, "角色" + (i + 1)),
                     new Vector3(-0.16f + i * 0.16f, 0.018f, 0.02f));
+            bool bus = IsBusStory(Sp01Projects.ReadMeta(Sp01Projects.CurrentId));
+            if (bus && actors < 2)
+                SpawnStarter("extra", "角色乙·撑伞人", new Vector3(0.18f, 0.018f, -0.04f));
             int props = Mathf.Min(c.props == null ? 0 : c.props.Count, 5);
             for (int i = 0; i < props; i++)
             {
                 string name = Short(c.props[i]?.name, "道具" + (i + 1));
                 SpawnStarter(SourceForProp(name), name, new Vector3(-0.20f + i * 0.12f, 0.018f, 0.12f));
+            }
+            if (bus && props == 0)
+            {
+                SpawnStarter("umbrella", "道具·雨伞", new Vector3(0.24f, 0.018f, 0.05f));
+                SpawnStarter("bag", "道具·信封包", new Vector3(-0.04f, 0.018f, 0.08f));
             }
         }
 
@@ -186,14 +191,54 @@ namespace ShotField.SP01
             }
             else
             {
-                Box(root, "Road", new Vector3(0f, 0.018f, 0.03f), new Vector3(0.96f, 0.005f, 0.22f), 3);
-                Box(root, "Bench", new Vector3(0.04f, 0.034f, 0.11f), new Vector3(0.24f, 0.022f, 0.055f), 1);
-                Box(root, "PostL", new Vector3(-0.14f, 0.11f, 0.14f), new Vector3(0.016f, 0.17f, 0.016f), 3);
-                Box(root, "PostR", new Vector3(0.20f, 0.11f, 0.14f), new Vector3(0.016f, 0.17f, 0.016f), 3);
-                Box(root, "Canopy", new Vector3(0.03f, 0.195f, 0.12f), new Vector3(0.42f, 0.016f, 0.13f), 0);
-                Box(root, "LampPost", new Vector3(-0.28f, 0.13f, -0.06f), new Vector3(0.016f, 0.22f, 0.016f), 3);
-                Box(root, "LampGlow", new Vector3(-0.26f, 0.235f, -0.06f), new Vector3(0.042f, 0.022f, 0.042f), 1);
+                // 黄昏雨夜公交站：湿润柏油路 + 标线 + 站台路沿 + 候车亭 + 暖木长椅 + 站牌 + 暖色路灯。
+                BoxColor(root, "Road", new Vector3(0f, 0.017f, -0.05f), new Vector3(1.06f, 0.004f, 0.30f), new Color(0.11f, 0.12f, 0.15f));
+                for (int i = -3; i <= 3; i++)
+                    BoxColor(root, "Lane" + i, new Vector3(i * 0.14f, 0.020f, -0.05f), new Vector3(0.065f, 0.002f, 0.014f), new Color(0.76f, 0.73f, 0.65f));
+                BoxColor(root, "Platform", new Vector3(0.02f, 0.022f, 0.17f), new Vector3(0.84f, 0.012f, 0.22f), new Color(0.22f, 0.25f, 0.29f));
+                BoxColor(root, "Curb", new Vector3(0.02f, 0.023f, 0.062f), new Vector3(0.84f, 0.014f, 0.014f), new Color(0.36f, 0.38f, 0.41f));
+                BoxColor(root, "BenchSeat", new Vector3(0.04f, 0.046f, 0.15f), new Vector3(0.24f, 0.012f, 0.052f), new Color(0.68f, 0.38f, 0.20f));
+                BoxColor(root, "BenchBack", new Vector3(0.04f, 0.066f, 0.174f), new Vector3(0.24f, 0.028f, 0.010f), new Color(0.60f, 0.33f, 0.17f));
+                BoxColor(root, "BenchLegL", new Vector3(-0.06f, 0.034f, 0.15f), new Vector3(0.014f, 0.020f, 0.042f), new Color(0.14f, 0.16f, 0.19f));
+                BoxColor(root, "BenchLegR", new Vector3(0.14f, 0.034f, 0.15f), new Vector3(0.014f, 0.020f, 0.042f), new Color(0.14f, 0.16f, 0.19f));
+                BoxColor(root, "PostL", new Vector3(-0.15f, 0.115f, 0.19f), new Vector3(0.016f, 0.17f, 0.016f), new Color(0.14f, 0.17f, 0.20f));
+                BoxColor(root, "PostR", new Vector3(0.21f, 0.115f, 0.19f), new Vector3(0.016f, 0.17f, 0.016f), new Color(0.14f, 0.17f, 0.20f));
+                BoxColor(root, "GlassBack", new Vector3(0.03f, 0.112f, 0.192f), new Vector3(0.34f, 0.13f, 0.008f), new Color(0.34f, 0.50f, 0.55f));
+                BoxColor(root, "Canopy", new Vector3(0.03f, 0.202f, 0.145f), new Vector3(0.44f, 0.016f, 0.14f), new Color(0.16f, 0.37f, 0.40f));
+                BoxColor(root, "SignPole", new Vector3(-0.24f, 0.105f, 0.09f), new Vector3(0.012f, 0.16f, 0.012f), new Color(0.18f, 0.21f, 0.24f));
+                BoxColor(root, "SignBoard", new Vector3(-0.24f, 0.165f, 0.09f), new Vector3(0.042f, 0.056f, 0.014f), new Color(0.86f, 0.76f, 0.54f));
+                BoxColor(root, "LampPost", new Vector3(-0.34f, 0.135f, -0.02f), new Vector3(0.016f, 0.23f, 0.016f), new Color(0.14f, 0.16f, 0.19f));
+                BoxColor(root, "LampArm", new Vector3(-0.30f, 0.244f, -0.02f), new Vector3(0.07f, 0.012f, 0.014f), new Color(0.14f, 0.16f, 0.19f));
+                BoxColor(root, "LampGlow", new Vector3(-0.27f, 0.232f, -0.02f), new Vector3(0.042f, 0.018f, 0.032f), new Color(0.96f, 0.78f, 0.44f));
+                var warmGo = new GameObject("BusStopLamp");
+                warmGo.transform.SetParent(root, false);
+                warmGo.transform.localPosition = new Vector3(-0.20f, 0.21f, 0.04f);
+                var warm = warmGo.AddComponent<Light>();
+                warm.type = LightType.Point;
+                warm.color = new Color(1f, 0.72f, 0.40f);
+                warm.intensity = 0.55f;
+                warm.range = 0.85f;
+                warm.shadows = LightShadows.None;
             }
+        }
+
+        static bool IsBusStory(Sp01Projects.ProjectMeta meta)
+            => (meta?.story ?? "").Contains("站") || (meta?.title ?? "").Contains("雨夜");
+
+        void ConfigureStudioLight(bool busIdea)
+        {
+            Light sun = null;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
+                if (l != null && l.type == LightType.Directional) { sun = l; break; }
+            if (sun == null)
+            {
+                sun = new GameObject("StudioDaylight").AddComponent<Light>();
+                sun.transform.SetParent(transform, false);
+                sun.type = LightType.Directional;
+            }
+            sun.transform.rotation = Quaternion.Euler(busIdea ? 38f : 48f, -32f, 0f);
+            sun.color = busIdea ? new Color(0.62f, 0.74f, 0.94f) : new Color(1f, 0.96f, 0.90f);
+            sun.intensity = busIdea ? 0.48f : 0.70f;
         }
 
         static void SpawnStarter(string src, string title, Vector3 localPos)
@@ -212,10 +257,22 @@ namespace ShotField.SP01
             go.name = label;
             if (!colliderOn) go.layer = 2;
             var col = go.GetComponent<Collider>();
-            if (col != null) col.enabled = colliderOn;
+            if (col != null)
+            {
+                if (colliderOn) col.enabled = true;
+                else Destroy(col);
+            }
             var t = go.transform;
             t.localPosition = pos;
             t.localScale = size;
+            return t;
+        }
+
+        static Transform BoxColor(Transform parent, string label, Vector3 pos, Vector3 size, Color color, bool colliderOn = false)
+        {
+            var t = Box(parent, label, pos, size, 1, colliderOn);
+            var mr = t.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = Sp01RailGfx.BlockMaterial(color);
             return t;
         }
 

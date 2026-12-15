@@ -38,18 +38,28 @@ namespace ShotField.SP01
             if (source.EndsWith(".glb", System.StringComparison.OrdinalIgnoreCase)) return UseGlb(source);
             if (!variants.TryGetValue(source, out var view))
             {
-                var original = SourceRoot(source);
-                if (!original) return false;
-                view = new GameObject("Visual").transform;
-                view.SetParent(transform, false);
-                if (IsRigged(source)) CopyActor(original, view, source == "extra");
-                else CopySurfaces(original, view);
-                if (!Fit(view, source))
+                if (Application.isMobilePlatform && (source == "actor" || source == "extra")
+                    && TrySpawnExportedActor(source, out view))
                 {
-                    view.gameObject.SetActive(false);
-                    return false;
+                    view.SetParent(transform, false);
+                    if (!Fit(view, source)) { view.gameObject.SetActive(false); return false; }
+                    variants.Add(source, view);
                 }
-                variants.Add(source, view);
+                else
+                {
+                    var original = SourceRoot(source);
+                    if (!original) return false;
+                    view = new GameObject("Visual").transform;
+                    view.SetParent(transform, false);
+                    if (IsRigged(source)) CopyActor(original, view, source == "extra");
+                    else CopySurfaces(original, view);
+                    if (!Fit(view, source))
+                    {
+                        view.gameObject.SetActive(false);
+                        return false;
+                    }
+                    variants.Add(source, view);
+                }
             }
             foreach (var pair in variants) pair.Value.gameObject.SetActive(pair.Key == source);
             Source = source;
@@ -113,6 +123,21 @@ namespace ShotField.SP01
             var e = Sp01AssetCatalog.Find(source);
             if (e != null) return e.rigged;
             return source == "actor" || source == "extra";
+        }
+
+        static bool TrySpawnExportedActor(string source, out Transform view)
+        {
+            view = null;
+            var lib = Resources.Load<Sp01LegacyLibrary>("Sp01LegacyLibrary");
+            var prefab = lib != null ? lib.Find(source == "extra" ? "actorBlue" : "actorRed") : null;
+            if (prefab == null) return false;
+            var go = Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            go.name = "Visual";
+            foreach (var sm in go.GetComponentsInChildren<SemanticMarker>(true)) Destroy(sm);
+            foreach (var col in go.GetComponentsInChildren<Collider>(true)) Destroy(col);
+            foreach (var p in go.GetComponentsInChildren<Sp01Piece>(true)) Destroy(p);
+            view = go.transform;
+            return true;
         }
 
         internal static Transform SourceRoot(string source)

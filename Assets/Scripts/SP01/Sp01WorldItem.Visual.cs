@@ -7,6 +7,21 @@ namespace ShotField.SP01
     // Runtime view only. The project document owns saved identity and pose.
     public sealed partial class Sp01WorldItem : MonoBehaviour
     {
+        static readonly string[] SurfaceTemplates =
+            { "UI/ModelBlockF9E6BC", "UI/ModelPrimitive10206", "UI/ModelPrimitive10207" };
+
+        static GameObject SurfaceTemplate(Mesh mesh)
+        {
+            if (!Application.isMobilePlatform) return null;
+            foreach (var path in SurfaceTemplates)
+            {
+                var prefab = Resources.Load<GameObject>(path);
+                if (prefab && prefab.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh == mesh)
+                    return prefab;
+            }
+            return null;
+        }
+
         // Only copy rendering components. Never duplicate scene scripts, lights or semantic IDs.
         static void CopySurfaces(Transform src, Transform dst)
         {
@@ -14,15 +29,27 @@ namespace ShotField.SP01
             {
                 var mr = filter.GetComponent<MeshRenderer>();
                 if (!filter.sharedMesh || !mr || !mr.enabled || !mr.sharedMaterial) continue;
-                var part = new GameObject(filter.name).transform;
-                part.SetParent(dst, false);
+                var template = SurfaceTemplate(filter.sharedMesh);
+                var part = template ? Instantiate(template, dst, false).transform : new GameObject(filter.name).transform;
+                if (!template) part.SetParent(dst, false);
+                else
+                {
+                    part.name = filter.name;
+                    if (part.TryGetComponent<Collider>(out var collider)) Destroy(collider);
+                }
                 var m = src.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 part.localPosition = m.GetColumn(3);
                 part.localRotation = m.rotation;
                 part.localScale = Vector3.Scale(m.lossyScale, src.localScale);
                 part.localPosition = Vector3.Scale(part.localPosition, src.localScale);
-                part.gameObject.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
+                if (template)
+                    part.GetComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
+                else
+                {
+                    part.gameObject.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                    part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
+                    Sp01DeviceMesh.Attach(part.gameObject);
+                }
             }
         }
 

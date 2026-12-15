@@ -24,6 +24,7 @@ namespace ShotField.SP01
             BuildIdeaView();
             BuildProjectsBrowser();
             BuildSettingsView();
+            BuildSoundAndConfirm();
             ShowView("home");
         }
 
@@ -36,7 +37,7 @@ namespace ShotField.SP01
             Button(menu, "blank", "+ 新建空白作品", -0.20f, -0.005f, 0.38f);
             Button(menu, "demo", "示例 · 五毛便利店", 0.20f, -0.005f, 0.38f);
             Button(menu, "learn", "新手教程 · 拍第一镜", -0.20f, -0.085f, 0.38f);
-            Button(menu, "settings", "AI 与凭据设置", 0.20f, -0.085f, 0.38f);
+            Button(menu, "settings", "设置 · AI 与声音", 0.20f, -0.085f, 0.38f);
             ids = Sp01Projects.List();
             if (ids.Length > 0) Button(menu, "list", "继续创作 · 我的作品", 0f, -0.170f, 0.78f);
             else Text(menu, "创作会自动保存至本机 · 无网无 Key 均可使用", -0.170f, 0.82f, Sp01RailGfx.Role.Caption);
@@ -83,11 +84,12 @@ namespace ShotField.SP01
             settingsView = Child(panel, "Settings", 0f);
             Text(settingsView, "AI 与凭据设置（仅存本机，不打进安装包）", 0.225f, 0.84f, Sp01RailGfx.Role.Section);
             settingsCaption = Text(settingsView, "", 0.120f, 0.84f, Sp01RailGfx.Role.Caption);
-            Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.005f, 0.38f);
-            Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.005f, 0.38f);
-            offlineButton = Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.080f, 0.38f);
-            clearKeyButton = Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.080f, 0.38f);
-            Button(settingsView, "back", "返回首页", 0f, -0.165f, 0.36f);
+            Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.015f, 0.38f);
+            Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.015f, 0.38f);
+            offlineButton = Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.070f, 0.38f);
+            clearKeyButton = Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.070f, 0.38f);
+            Button(settingsView, "sound", "音乐与环境声", -.20f, -.175f, .38f, true);
+            Button(settingsView, "back", "返回首页", .20f, -.175f, .38f);
             RefreshSettings();
         }
 

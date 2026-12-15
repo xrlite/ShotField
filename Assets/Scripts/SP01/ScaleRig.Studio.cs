@@ -39,9 +39,9 @@ namespace ShotField.SP01
                 if (!ColorUtility.TryParseHtmlString("#" + r.name.Substring(4), out var tint)) tint = Color.gray;
                 var mat = new Material(shader) { name = r.name };
                 mat.SetColor("_BaseColor", tint);
-                mat.SetFloat("_Smoothness", .22f);
+                mat.SetFloat("_Smoothness", .18f);
                 mat.EnableKeyword("_EMISSION");
-                mat.SetColor("_EmissionColor", tint.linear * .55f);
+                mat.SetColor("_EmissionColor", tint.linear * .18f);
                 r.sharedMaterial = mat;
                 Sp01DeviceMaterial.RegisterRuntime(mat);
                 Sp01DeviceMesh.Attach(r.gameObject);

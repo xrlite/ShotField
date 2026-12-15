@@ -52,6 +52,11 @@ namespace ShotField.Tests.PlayMode
         public IEnumerator P0_FullOnboarding_HomeBlankIdeaTutorialDemo_FlowsAndIsolates()
         {
             var prevIgnore = LogAssert.ignoreFailingMessages;
+            // Keep the onboarding test independent of credentials on the developer's machine.
+            var choice = Sp01Type("Sp01GuideCard").GetField("offlineChoice", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(choice);
+            var priorChoice = choice.GetValue(null);
+            choice.SetValue(null, true);
             LogAssert.ignoreFailingMessages = true;
             try
             {
@@ -71,6 +76,17 @@ namespace ShotField.Tests.PlayMode
 
                 var channel = UnityEngine.Object.FindAnyObjectByType(chanT);
                 Assert.IsNotNull(channel);
+                var bed = GameObject.Find("StudioMusic").GetComponent<AudioSource>();
+                var deadline = Time.realtimeSinceStartup + 8f;
+                while (!bed.clip && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsNotNull(bed.clip, "Home must decode the studio score");
+                Assert.AreEqual(2, bed.clip.channels);
+                Assert.GreaterOrEqual(bed.clip.length, 59f);
+                Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<AudioListener>().Length);
+                Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_settings");
+                Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_sound");
+                Assert.IsNotNull(GameObject.Find("ProjectPanel/Sound/soundtrack"));
+                Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_back");
 
                 // 1. Blank project -> living deck + empty save -> return Home
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_blank");
@@ -83,6 +99,11 @@ namespace ShotField.Tests.PlayMode
                 Assert.IsTrue(deck.GetComponent<BoxCollider>().enabled, "Blank Deck collider should be enabled");
                 string savedPath = (string)Call(docT, null, "SaveFromScene");
                 Assert.IsNotEmpty(savedPath, "Empty blank project must save cleanly");
+                var directorType = Sp01Type("Sp01TakeDirector");
+                var director = UnityEngine.Object.FindAnyObjectByType(directorType);
+                Assert.IsNotNull(director);
+                StringAssert.Contains("镜头未改动", (string)Call(directorType, director, "SaveBoth"));
+                Assert.IsFalse((bool)Call(directorType, director, "PlayBack", "B"), "An empty project must not yield a default take");
 
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_home");
                 yield return WaitFrames(10);
@@ -93,12 +114,23 @@ namespace ShotField.Tests.PlayMode
                 yield return WaitFrames(12);
                 Assert.IsTrue(Prop<bool>(projectsT, null, "Idea"));
                 _created.Add(Prop<string>(projectsT, null, "CurrentId"));
-                var items = UnityEngine.Object.FindObjectsByType(itemT, FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                var bridgeType = Sp01Type("Sp01AiBridge");
+                var bridge = UnityEngine.Object.FindAnyObjectByType(bridgeType);
+                Assert.IsNotNull(bridge);
+                Assert.IsTrue((bool)bridgeType.GetField("forceOffline").GetValue(bridge));
+                var items = UnityEngine.Object.FindObjectsByType(itemT, FindObjectsInactive.Exclude);
                 Assert.GreaterOrEqual(items.Length, 3, "Idea starter should spawn ground/actor/props");
                 Assert.IsNotNull(GameObject.Find("Stage/ProjectPreview/IdeaSet"), "Idea diorama set should be built");
+                var rain = GameObject.Find("CanopyRain").GetComponent<AudioSource>();
+                deadline = Time.realtimeSinceStartup + 8f;
+                while (!rain.clip && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsNotNull(rain.clip);
+                Assert.AreEqual(1, rain.clip.channels);
                 Assert.IsTrue(GameObject.Find("Stage/Set_FiveMao") == null || !GameObject.Find("Stage/Set_FiveMao").activeInHierarchy);
                 Call(chanT, channel, "HandleActionTap", "ACT_START");
                 yield return WaitFrames(4);
+                Assert.Zero(rain.volume);
+                Assert.Zero(GameObject.Find("StudioMusic").GetComponent<AudioSource>().volume);
                 var floor = GameObject.Find("Stage/Floor");
                 if (floor != null) Assert.Greater(Mathf.Abs(Vector3.Dot(floor.transform.forward, Vector3.up)), 0.9f, "Recording must not flip Stage/Floor upright");
                 var previewT = GameObject.Find("Stage/ProjectPreview");
@@ -130,6 +162,7 @@ namespace ShotField.Tests.PlayMode
             }
             finally
             {
+                choice.SetValue(null, priorChoice);
                 LogAssert.ignoreFailingMessages = prevIgnore;
             }
         }

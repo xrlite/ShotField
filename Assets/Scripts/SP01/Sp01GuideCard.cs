@@ -25,6 +25,8 @@ namespace ShotField.SP01
         public static string Choose(string action)
         {
             if (!instance) return "工作台尚未就绪";
+            if (action.StartsWith("sound")) return instance.SoundAction(action);
+            if (action == "confirmEdit" || action == "cancelEdit") return instance.ResolveEdit(action);
             if (action=="assets")
             {
                 var library = FindAnyObjectByType<Sp01AssetPanel>();
@@ -42,8 +44,7 @@ namespace ShotField.SP01
             if (action == "idea") { instance.ShowView("idea"); return "从想法开始"; }
             if (action == "settings") { instance.RefreshSettings(); instance.ShowView("settings"); return "AI 与凭据设置"; }
             if (action == "next" || action == "prev") { instance.SelectProject(action == "next" ? 1 : -1); return "选择作品"; }
-            if (action == "rename") return instance.RenameSelected();
-            if (action == "archive") return instance.ArchiveSelected();
+            if (action == "rename" || action == "archive") return instance.PromptEdit(action);
             if (action == "ideabus" || action == "ideatemple" || action == "ideabridge" || action == "ideaclip") return Sp01Projects.OpenIdea(action.Substring(4));
             if (action == "keyllm" || action == "keytripo" || action == "clearkeys" || action == "offline")
                 return instance.HandleSettingsAction(action);
@@ -60,6 +61,7 @@ namespace ShotField.SP01
         IEnumerator Start()
         {
             instance = this;
+            sound = GetComponent<Sp01Sound>() ?? gameObject.AddComponent<Sp01Sound>();
             ApplySessionChoice();
             if (!Sp01Projects.Example && GetComponent<Sp01ProjectStage>() == null)
                 gameObject.AddComponent<Sp01ProjectStage>();
@@ -147,6 +149,10 @@ namespace ShotField.SP01
 
         void ShowView(string view)
         {
+            if (soundView) soundView.gameObject.SetActive(view == "sound");
+            if (editPrompt) editPrompt.gameObject.SetActive(view == "confirmEdit");
+            if (view != "confirmEdit") pendingId = null;
+            if (view != "settings" && clearPending) ShowClearPrompt(false);
             if (menu) menu.gameObject.SetActive(view == "home");
             if (browser) browser.gameObject.SetActive(view == "list");
             if (ideaView) ideaView.gameObject.SetActive(view == "idea");

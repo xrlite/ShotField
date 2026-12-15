@@ -14,6 +14,7 @@ using UnityEngine;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(-50)]
     [DisallowMultipleComponent]
     public sealed partial class Sp01Performance : MonoBehaviour
     {

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01ReviewBar : MonoBehaviour
+    public sealed partial class Sp01ReviewBar : MonoBehaviour
     {
         public bool Visible { get; private set; }
         /// <summary>审片条根节点（诊断与布局校准用）。</summary>
@@ -41,13 +41,19 @@ namespace ShotField.SP01
             var root = new GameObject("[Sp01ReviewBar]");
             root.transform.SetParent(parent, false);
             m_Root = root.transform;
+            if (Application.isMobilePlatform)
+            {
+                BuildSpatialControls();
+                root.SetActive(false);
+                return;
+            }
 
             Sp01RailGfx.Quad("Plate", m_Root, new Vector2(kPlateW, kPlateH),
                 new Color(0.055f, 0.060f, 0.068f, 0.94f), 0.002f);
 
             m_Play = Sp01RailGfx.Triangle("ACT_PLAY", m_Root, 0.026f, 0.028f, kGold, 0f);
             m_Play.localPosition = new Vector3(-0.183f, 0f, 0f);
-            Bind(m_Play.gameObject, "ACT_PLAY", new Vector2(0.034f, 0.034f));
+            Bind(m_Play.gameObject, "ACT_PLAY", new Vector2(0.040f, 0.042f));
 
             var pause = new GameObject("ACT_PAUSE");
             pause.transform.SetParent(m_Root, false);
@@ -57,7 +63,7 @@ namespace ShotField.SP01
             var br = Sp01RailGfx.Quad("R", pause.transform, new Vector2(0.006f, 0.028f), kGold, 0f);
             br.localPosition = new Vector3(0.0055f, 0f, 0f);
             m_Pause = pause.transform;
-            Bind(pause, "ACT_PAUSE", new Vector2(0.034f, 0.034f));
+            Bind(pause, "ACT_PAUSE", new Vector2(0.040f, 0.042f));
 
             // 进度轨：点一下定位到点的那一处；金色填充随 Time/Duration 生长。
             // 填充必须比轨道更靠近观众（本地 -z）：原来放在 +0.002，被轨道本体挡住，进度条一直是空的
@@ -67,7 +73,7 @@ namespace ShotField.SP01
             m_Track = track;
             m_Fill = Sp01RailGfx.Quad("Fill", track, new Vector2(1f, 2.2f), kGold, -0.002f);
             m_FillMax = 1f;
-            Bind(track.gameObject, "ACT_SEEK", new Vector2(kTrackW, 0.016f));
+            Bind(track.gameObject, "ACT_SEEK", new Vector2(kTrackW, 0.024f));
 
             var exit = new GameObject("ACT_EXITREVIEW");
             exit.transform.SetParent(m_Root, false);
@@ -76,7 +82,7 @@ namespace ShotField.SP01
             a.localRotation = Quaternion.Euler(0f, 0f, 45f);
             var b = Sp01RailGfx.Quad("B", exit.transform, new Vector2(0.0055f, 0.028f), kIvory, 0f);
             b.localRotation = Quaternion.Euler(0f, 0f, -45f);
-            Bind(exit, "ACT_EXITREVIEW", new Vector2(0.034f, 0.034f));
+            Bind(exit, "ACT_EXITREVIEW", new Vector2(0.040f, 0.042f));
 
             // 监视器开关：审片时监视器是唯一的画面，卡片上的「收起」按掉之后原来没有任何办法再叫回来
             // （2026-12-14 实测只能退出审片再进）。这里补一枚屏形图标，与三角/双竖/叉同一套几何语言——
@@ -86,7 +92,7 @@ namespace ShotField.SP01
             mon.transform.localPosition = new Vector3(0.117f, 0f, 0f);
             Sp01RailGfx.Quad("Frame", mon.transform, new Vector2(0.030f, 0.022f), kIvory, 0f);
             Sp01RailGfx.Quad("Screen", mon.transform, new Vector2(0.022f, 0.014f), kDim, -0.001f);
-            Bind(mon, "ACT_MON_TOGGLE", new Vector2(0.036f, 0.034f));
+            Bind(mon, "ACT_MON_TOGGLE", new Vector2(0.040f, 0.042f));
 
             if (!Application.isMobilePlatform)
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 5;
@@ -111,6 +117,7 @@ namespace ShotField.SP01
             if (m_Root == null) return;
             m_Root.gameObject.SetActive(show);
             Visible = show;
+            if (Application.isMobilePlatform) SetSpatialFrame(show);
             if (!show) Sp01Session.Playing = false;
             Refresh();
         }
@@ -128,6 +135,12 @@ namespace ShotField.SP01
         /// <summary>按命中点把播放头定位到进度轨对应位置（点哪到哪）。轨道不可用时返回 false。</summary>
         public bool SeekAt(Vector3 worldPoint)
         {
+            if (Application.isMobilePlatform && m_Track)
+            {
+                float progress = Mathf.Clamp01(m_Track.InverseTransformPoint(worldPoint).x / .32f + .5f);
+                Sp01Session.Playhead = progress * Sp01Session.Duration;
+                LastAction = "seek"; Refresh(); return true;
+            }
             var box = m_Track != null ? m_Track.GetComponent<BoxCollider>() : null;
             if (box == null) return false;
             float half = box.size.x * 0.5f;
@@ -146,14 +159,21 @@ namespace ShotField.SP01
             if (Visible) Refresh();
         }
 
+        Sp01SpatialChannel m_Channel;
         private void LateUpdate()
         {
             if (!Visible || m_Root == null) return;
+            if (m_Channel == null) m_Channel = FindAnyObjectByType<Sp01SpatialChannel>();
+            if (m_Channel != null && m_Channel.IsPointerActive) return;
+            if (Application.isMobilePlatform) { PlaceSpatialReview(); return; }
             var cam = m_Head != null ? m_Head : (Camera.main != null ? Camera.main.transform : null);
             if (cam == null) return;
             var want = cam.position + cam.forward * 0.62f + Vector3.down * 0.20f;
-            m_Root.position = Vector3.Lerp(m_Root.position, want, 0.25f);
-            m_Root.rotation = Quaternion.Slerp(m_Root.rotation, cam.rotation, 0.25f);
+            if ((m_Root.position - want).sqrMagnitude > 0.00015f || Quaternion.Angle(m_Root.rotation, cam.rotation) > 0.8f)
+            {
+                m_Root.position = Vector3.Lerp(m_Root.position, want, 0.25f);
+                m_Root.rotation = Quaternion.Slerp(m_Root.rotation, cam.rotation, 0.25f);
+            }
         }
 
         private void Refresh()
@@ -166,8 +186,9 @@ namespace ShotField.SP01
                 float dur = Sp01Session.Duration;
                 float p = Mathf.Clamp01(dur <= 0f ? 0f : Sp01Session.Playhead / dur);
                 p = Mathf.Max(p, 0.004f);
-                m_Fill.localScale = new Vector3(m_FillMax * p, m_Fill.localScale.y, 1f);
-                m_Fill.localPosition = new Vector3(-(1f - p) * 0.5f, 0f, -0.002f);
+                m_Fill.localScale = new Vector3(m_FillMax * p, m_Fill.localScale.y, m_Fill.localScale.z);
+                m_Fill.localPosition = new Vector3(-(1f - p) * m_FillMax * .5f,
+                    Application.isMobilePlatform ? -.032f : 0f, -.002f);
             }
         }
     }

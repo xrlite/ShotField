@@ -21,11 +21,12 @@ namespace ShotField.SP01
             "机位A", "机位B", "改镜头", "撤销", "片场"
         };
         const float k_BtnW = 0.150f;
-        const float k_BtnH = 0.048f;
-        const float k_GapX = 0.012f;
-        const float k_GapY = 0.008f;
+        const float k_BtnH = 0.052f;
+        const float k_GapX = 0.018f;
+        const float k_GapY = 0.014f;
         const float k_HandleW = 0.076f;
         const float k_HandleH = 0.038f;
+        Sp01SpatialChannel m_Channel;
         Transform m_Root;
         Transform m_Plate;
         Transform m_Handle;
@@ -87,44 +88,46 @@ namespace ShotField.SP01
             if (!m_Built || !m_Visible) return;
             if (m_Root.gameObject.activeSelf == Sp01ExportBridge.FilmBusy)
                 m_Root.gameObject.SetActive(!Sp01ExportBridge.FilmBusy);
-            var cam = faceCamera != null ? faceCamera : Camera.main;
-            if (cam == null) return;
-            var t = m_Root;
-            // 1:1 片场 / 录制中只剩一枚键（开拍或停止）。这时导演已经站在布景里，
-            // 这枚键必须待在视线下缘：沙盘那套「代理头前下方」在 1:1 会把键摆到画面正中
-            // （实测 ACT_START 落在 1003,513，正压着演员），因为真实头与窗口代理头在 1:1 差得很远。
-            if (_onSite || _focused)
+            if (m_Channel == null) m_Channel = FindAnyObjectByType<Sp01SpatialChannel>();
+            bool freeze = m_Channel != null && m_Channel.IsPointerActive;
+            if (!freeze)
             {
-                // 只有 1:1 才用真实头。沙盘里录制必须用窗口内代理头：设备上真实头站在 2.6m 外，
-                // 这枚键会落到 SpatialCamera 立方体外被裁掉——2026-12-14 模拟器实测，录制中状态行写着
-                // 「点停止键结束」，整个画面里却找不到停止键，用户没法结束拍摄。
-                var head = _onSite ? cam.transform : Sp01UiAnchor.Of(cam);
-                var low = head.position
-                        + head.forward * (distance * 0.9f)
-                        + head.up * -(distance * 0.23f);
-                t.position = Vector3.Lerp(t.position, low, 0.35f);
-                var toKey = t.position - head.position;
-                if (toKey.sqrMagnitude > 0.0001f)
-                    t.rotation = Quaternion.Slerp(t.rotation,
-                        Quaternion.LookRotation(toKey.normalized, head.up), 0.35f);
-                for (int i = 0; i < m_Slots.Count; i++)
+                var cam = faceCamera != null ? faceCamera : Camera.main;
+                if (cam == null) return;
+                var t = m_Root;
+                if (_onSite || _focused)
                 {
-                    var lp = m_SlotsPos[i]; lp.z = m_Slots[i].localPosition.z; m_Slots[i].localPosition = lp;
+                    var head = _onSite ? cam.transform : Sp01UiAnchor.Of(cam);
+                    var low = head.position
+                            + head.forward * (distance * 0.9f)
+                            + head.up * -(distance * 0.23f);
+                    var toKey = low - head.position;
+                    var wantRot = toKey.sqrMagnitude > 0.0001f
+                        ? Quaternion.LookRotation(toKey.normalized, head.up) : t.rotation;
+                    if ((t.position - low).sqrMagnitude > 0.00015f || Quaternion.Angle(t.rotation, wantRot) > 0.8f)
+                    {
+                        t.position = Vector3.Lerp(t.position, low, 0.35f);
+                        t.rotation = Quaternion.Slerp(t.rotation, wantRot, 0.35f);
+                    }
+                    for (int i = 0; i < m_Slots.Count; i++)
+                    {
+                        var lp = m_SlotsPos[i]; lp.z = m_Slots[i].localPosition.z; m_Slots[i].localPosition = lp;
+                    }
+                    return;
                 }
-                return;
-            }
-            // 用窗口内代理头，否则头站在 2.4m 空间窗口之外时整条工具列会被窗口裁掉。
-            var eye = Sp01UiAnchor.Of(cam);
-            Vector3 want = eye.position
-                         + eye.forward * distance
-                         + Vector3.down * Mathf.Min(drop, distance * .33f);
-            t.position = Vector3.Lerp(t.position, want, 0.45f);
-            var userDir = t.position - eye.position;
-            if (userDir.sqrMagnitude > 0.0001f)
-            {
-                var face = Quaternion.LookRotation(userDir.normalized, Vector3.up)
-                         * Quaternion.Euler(-pitch, 0f, 0f);
-                t.rotation = Quaternion.Slerp(t.rotation, face, 0.35f);
+                var eye = Sp01UiAnchor.Of(cam);
+                Vector3 want = eye.position
+                             + eye.forward * distance
+                             + Vector3.down * Mathf.Min(drop, distance * .33f);
+                var userDir = want - eye.position;
+                var face = userDir.sqrMagnitude > 0.0001f
+                    ? Quaternion.LookRotation(userDir.normalized, Vector3.up) * Quaternion.Euler(-pitch, 0f, 0f)
+                    : t.rotation;
+                if ((t.position - want).sqrMagnitude > 0.00015f || Quaternion.Angle(t.rotation, face) > 0.8f)
+                {
+                    t.position = Vector3.Lerp(t.position, want, 0.45f);
+                    t.rotation = Quaternion.Slerp(t.rotation, face, 0.35f);
+                }
             }
             for (int i = 0; i < m_Slots.Count; i++)
             {
@@ -147,10 +150,13 @@ namespace ShotField.SP01
             var state = key.GetComponent<Sp01ChipState>();
             if (state != null) state.tint = _focused ? SpatialUiKit.Recording : (Color?)null;
             m_Plate.gameObject.SetActive(!_focused && !_onSite);
+            for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].localScale = Vector3.one;
             if (_focused || _onSite)
             {
-                for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].gameObject.SetActive(i == (_focused ? 1 : 0));
-                m_SlotsPos[_focused ? 1 : 0] = Vector3.zero;
+                int idx = _focused ? 1 : 0;
+                for (int i = 0; i < m_Slots.Count; i++) m_Slots[i].gameObject.SetActive(i == idx);
+                m_Slots[idx].localScale = Vector3.one * 1.35f;
+                m_SlotsPos[idx] = Vector3.zero;
                 return;
             }
             m_Collapsed = collapsed;

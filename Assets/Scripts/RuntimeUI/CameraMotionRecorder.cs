@@ -4,6 +4,7 @@ using ShotField.Core;
 
 namespace ShotField.RuntimeUI
 {
+    [DefaultExecutionOrder(150)]
     public class CameraMotionRecorder : MonoBehaviour
     {
         public enum State { Idle, Recording, Playing }
@@ -54,6 +55,10 @@ namespace ShotField.RuntimeUI
         {
             if (useDeviceInput && recordAction.WasPressedThisFrame() && CurrentState == State.Idle) StartRecording();
             else if (useDeviceInput && recordAction.WasReleasedThisFrame() && CurrentState == State.Recording) StopRecording();
+        }
+
+        void LateUpdate()
+        {
             if (CurrentState == State.Recording) TickRecording();
             else if (CurrentState == State.Playing) TickPlayback();
         }

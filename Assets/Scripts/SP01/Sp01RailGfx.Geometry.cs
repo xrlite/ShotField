@@ -28,7 +28,7 @@ namespace ShotField.SP01
             go.name = name;
             go.layer = 2;
             var col = go.GetComponent<Collider>();
-            if (col != null) col.enabled = false;
+            if (col != null) Object.Destroy(col);
             var mr = go.GetComponent<MeshRenderer>();
             if (mr != null)
             {
@@ -42,12 +42,18 @@ namespace ShotField.SP01
             return go.transform;
         }
 
-        static Material BlockMaterial(Color c)
+        internal static Material BlockMaterial(Color c)
         {
             var key = new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f),
                                   (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f),
                                   (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255f), 255);
             if (s_BlockMats.TryGetValue(key, out var cached) && cached != null) return cached;
+            if (s_BlockBase == null)
+            {
+                var p = Resources.Load<GameObject>("UI/ModelBlockF9E6BC") ?? Resources.Load<GameObject>("UI/ModelBlock173C43");
+                var pmr = p != null ? p.GetComponent<MeshRenderer>() : null;
+                if (pmr != null) s_BlockBase = pmr.sharedMaterial;
+            }
             var mat = s_BlockBase != null ? new Material(s_BlockBase) : MakeMaterial(c);
             mat.name = $"M_Sp01Block_{key.r:X2}{key.g:X2}{key.b:X2}";
             var solid = new Color(c.r, c.g, c.b, 1f);

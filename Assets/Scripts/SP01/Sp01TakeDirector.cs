@@ -145,6 +145,7 @@ namespace ShotField.SP01
             var peek = stack.PeekUndo();
             var target = stack.Undo(Snapshot(CamOf(peek)));
             if (!Apply(target)) return false;
+            MarkDirty(CamOf(target));
 
             library.UpsertSilent(Snapshot(CamOf(target)));
             LastVerdict = FrameVerdict();
@@ -161,6 +162,7 @@ namespace ShotField.SP01
             var peek = stack.PeekRedo();
             var target = stack.Redo(Snapshot(CamOf(peek)));
             if (!Apply(target)) return false;
+            MarkDirty(CamOf(target));
 
             library.UpsertSilent(Snapshot(CamOf(target)));
             LastVerdict = FrameVerdict();
@@ -184,32 +186,6 @@ namespace ShotField.SP01
 
             LastVerdict = FrameVerdict();
             return true;
-        }
-
-        /// <summary>手动保存：写场景文档 + 仅当某机位被改过或尚无存档时落盘（保留演员表演数据）。</summary>
-        public string SaveBoth()
-        {
-            if (rig == null) return "保存：无 rig";
-            try
-            {
-                if (!Sp01Projects.Home) Sp01ProjectDocument.SaveFromScene();
-                var perf = FindAnyObjectByType<Sp01Performance>();
-                var take = perf != null && perf.IsReady ? perf.BuildTake() : null;
-                bool saveA = m_DirtyA || rig.LoadShot("A") == null;
-                bool saveB = m_DirtyB || rig.LoadShot("B") == null;
-                string a = saveA ? rig.RecordShot("A", take) : "kept";
-                string b = saveB ? rig.RecordShot("B", take) : "kept";
-                if (a != null) m_DirtyA = false;
-                if (b != null) m_DirtyB = false;
-                LastVerdict = FrameVerdict();
-                return a != null && b != null ? "保存：场景与镜头已存" : "保存：失败（可重试）";
-            }
-            catch (System.Exception e)
-            {
-                LastVerdict = FrameVerdict();
-                Debug.LogWarning($"[SP01DIR] save failed: {e.GetType().Name} {e.Message}");
-                return "保存：失败（可重试）";
-            }
         }
 
         // 冷启动回读（RestoreOnStart）与出画判定（FrameVerdict）在 Sp01TakeDirector.Frame.cs。

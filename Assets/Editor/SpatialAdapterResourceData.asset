@@ -14,57 +14,61 @@ MonoBehaviour:
   m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.SpatialAdapterResourceData
   SpatialEngineBundlePath: 
   PrefabLookUps:
-  - resource: 458844167
+  - resource: 1331881833
     path: SpatialAdapterExport\Assets\SP01\Resources\DirectorCases\ConvenienceStore.prefab.glb
-  - resource: -986643348
+  - resource: 1196163352
     path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelBlockF9E6BC.prefab.glb
-  - resource: -1556678118
+  - resource: 1041025175
+    path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelPrimitive10206.prefab.glb
+  - resource: -1641129180
     path: SpatialAdapterExport\Assets\SP01\Resources\DirectorCases\OutdoorOpen.prefab.glb
-  - resource: 963059921
+  - resource: -1459464648
     path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelBlock173C43.prefab.glb
-  - resource: 942586626
+  - resource: 703051447
     path: SpatialAdapterExport\Assets\SP01\Resources\DirectorCases\StudioBlank.prefab.glb
-  - resource: 26142433
+  - resource: 1898626526
     path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelBlockE26E36.prefab.glb
-  - resource: 800687895
+  - resource: 948444666
+    path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelPrimitive10207.prefab.glb
+  - resource: -847215886
     path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelBlock276F77.prefab.glb
-  - resource: 1659448961
+  - resource: 786078384
     path: SpatialAdapterExport\Assets\SP01\Resources\UI\ModelBlock80B9AE.prefab.glb
-  - resource: 339077987
+  - resource: 1895203215
     path: SpatialAdapterExport\Assets\Models\Furniture\modern_arm_chair_01\Imported\modern_arm_chair_01.prefab.glb
-  - resource: -26669478
+  - resource: 1529526653
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorA_Character.prefab.glb
-  - resource: 1817278660
+  - resource: -921514070
     path: SpatialAdapterExport\Assets\Models\Furniture\modern_wooden_cabinet\Imported\modern_wooden_cabinet.prefab.glb
-  - resource: 1894229286
+  - resource: -844625331
     path: SpatialAdapterExport\Assets\Prefabs\SC01\Envelope_Prop.prefab.glb
-  - resource: 1093097145
+  - resource: -1645702102
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorA_Red.prefab.glb
-  - resource: -915290817
+  - resource: 640800835
     path: SpatialAdapterExport\Assets\Prefabs\SC01\Sofa_Prop.prefab.glb
-  - resource: 802192401
+  - resource: -1936602764
     path: SpatialAdapterExport\Assets\Models\Furniture\modern_coffee_table_01\Imported\modern_coffee_table_01.prefab.glb
-  - resource: -1329258994
+  - resource: 226930024
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorD_Green.prefab.glb
-  - resource: 2041007979
+  - resource: 942708486
     path: SpatialAdapterExport\Assets\Prefabs\SC01\Desk_Prop.prefab.glb
-  - resource: 245329491
+  - resource: -853011426
     path: SpatialAdapterExport\Assets\Models\Furniture\Sofa_01\Imported\Sofa_01.prefab.glb
-  - resource: 1037609050
+  - resource: -60624498
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorE_Violet.prefab.glb
-  - resource: -1236734638
+  - resource: 1959896917
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorB_Blue.prefab.glb
-  - resource: -1628544303
+  - resource: 709425848
     path: SpatialAdapterExport\Assets\Prefabs\SC01\Chair_Prop.prefab.glb
-  - resource: 184897203
+  - resource: -913410130
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorC_Yellow.prefab.glb
-  - resource: -1595278800
+  - resource: 1601342513
     path: SpatialAdapterExport\Assets\Prefabs\SC01\ActorF_Magenta.prefab.glb
-  - resource: -2084489868
+  - resource: 1112239444
     path: SpatialAdapterExport\Assets\Prefabs\SC01\Cabinet_Prop.prefab.glb
-  - resource: 1294096346
+  - resource: 195795145
     path: SpatialAdapterExport\Assets\Prefabs\SC01\Plant_Prop.prefab.glb
-  - resource: -394613206
+  - resource: -1492969031
     path: SpatialAdapterExport\Assets\Models\Furniture\potted_plant_02\Imported\potted_plant_02.prefab.glb
   TextureLookUps: []
   MaterialLookUps:

@@ -195,7 +195,7 @@ namespace ShotField.SP01
                         }
                         else
                         {
-                            rig.Cut(seg.cam, local);
+                            rig.PlaceAt(seg.cam, local);
                             // 录制器只渲染出片机这一台：这一段用的是另一台机位时，把那一台的位姿拷给出片机。
                             if (rig.filmCamera != null && rig.filmCamera != cam)
                             {

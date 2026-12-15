@@ -25,7 +25,8 @@ namespace ShotField.SP01
         public static void Tick(float dt)
         {
             if (!Playing) return;
-            Playhead += dt;
+            // Device readback can exceed maximumDeltaTime. Replay follows recorded seconds.
+            Playhead += Replaying && dt > 0f ? Time.unscaledDeltaTime * Time.timeScale : dt;
             if (Playhead >= Duration) { Playhead = Duration; Playing = false; }
         }
 

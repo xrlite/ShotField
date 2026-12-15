@@ -11,10 +11,13 @@ namespace ShotField.SP01
 {
     internal static class Sp01MonitorStill
     {
-        const int kW = 1024, kH = 576;
+        // Preview only. Keep synchronous readback small on the spatial display.
+        static int kW => Application.isMobilePlatform ? 384 : 1024;
+        static int kH => Application.isMobilePlatform ? 216 : 576;
 
         static Texture2D s_Tex;
         static RenderTexture s_Rt;
+        static UnityEngine.Camera inspectedCamera;
 
         /// <summary>抓一帧铺到卡面；返回是否真的抓到了画面。</summary>
         public static bool Apply(RectTransform cardRoot)
@@ -39,6 +42,11 @@ namespace ShotField.SP01
             {
                 cam.targetTexture = rt;
                 cam.cullingMask = prevMask & ~(1 << 5);
+                if (Application.isMobilePlatform && inspectedCamera != cam)
+                {
+                    inspectedCamera = cam;
+                    InspectView(cam);
+                }
                 cam.Render();
                 if (!Application.isEditor)
                 {
@@ -75,6 +83,20 @@ namespace ShotField.SP01
             // 插在 Bed 之后：Bed 是卡面底板，Still 必须压在它上面，但又要垫在文字层下面。
             slot.SetSiblingIndex(1);
             return true;
+        }
+
+        // One probe per camera. Report geometry crossing the centre of the optical axis.
+        static void InspectView(UnityEngine.Camera cam)
+        {
+            var ray = cam.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
+            var hits = new System.Collections.Generic.List<string>();
+            foreach (var r in Object.FindObjectsByType<Renderer>())
+            {
+                if (!r.enabled || r.forceRenderingOff || (cam.cullingMask & (1 << r.gameObject.layer)) == 0) continue;
+                if (!r.bounds.IntersectRay(ray, out float distance) || distance > 3f) continue;
+                hits.Add($"{r.transform.parent?.name}/{r.name} {distance:F2}");
+            }
+            Debug.Log($"[SP01VIEW] origin={ray.origin} forward={ray.direction} bounds={string.Join(",", hits)}");
         }
 
         /// <summary>优先用监视器供料的拍摄机；其次场景里的"片中机"；都没有才自建兜底机位。</summary>

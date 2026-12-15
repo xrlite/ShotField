@@ -30,7 +30,8 @@ namespace ShotField.SP01
             {
                 var baseMat = Resources.Load<Material>("UI/MonitorUnlit");
                 if (baseMat == null) return null;
-                Sp01RailGfx.Quad("Frame", cardRoot, sizePx + new Vector2(28f, 28f), kFrameColor, kFrame);
+                var frame = Sp01RailGfx.Quad("Frame", cardRoot, sizePx + new Vector2(28f, 28f), kFrameColor, kFrame);
+                frame.gameObject.layer = 5;
                 var go = new GameObject("StillQuad", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(cardRoot, false);
                 go.transform.localPosition = new Vector3(0f, 0f, kFront);

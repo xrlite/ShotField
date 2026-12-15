@@ -17,6 +17,7 @@ using UnityEngine;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(80)]
     [DisallowMultipleComponent]
     public sealed partial class CameraEntityHost : MonoBehaviour
     {
@@ -54,7 +55,7 @@ namespace ShotField.SP01
             if (string.IsNullOrEmpty(activeId)) activeId = cameras[0].id;
         }
 
-        void Update()
+        void LateUpdate()
         {
             if (!autoAdvance) return;
             var e = Active;

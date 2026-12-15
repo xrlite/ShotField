@@ -31,6 +31,8 @@ namespace ShotField.SP01
 
         public event System.Action<bool> ToggleScaleRequested;
         public string LastFeedback;
+        /// <summary>是否有活跃空间指针按下：工具条与审片条在点击期间冻结位姿防抖偏移。</summary>
+        public bool IsPointerActive => m_Interaction != int.MinValue;
         /// <summary>最近一次点中热区的命中点（世界坐标）：进度轨靠它「点哪到哪」。</summary>
         public Vector3 LastTapPoint { get; set; }
         GameObject m_TapTarget;
