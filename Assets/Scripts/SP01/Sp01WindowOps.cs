@@ -51,15 +51,15 @@ namespace ShotField.SP01
         void BuildMonitorBar(RectTransform root)
         {
             if (root == null || root.Find("Bar_ACT_MON_LIVE") != null) return;
-            string[] lbl = { "实时", "四分屏", "对比", "尺寸" };
-            string[] ids = { "ACT_MON_LIVE", "ACT_MON_QUAD", "ACT_MON_TAKE", "WIN_RESIZE" };
-            for (int i = 0; i < 4; i++)
+            string[] lbl = { "实时", "四分屏", "对比", "语义色", "尺寸" };
+            string[] ids = { "ACT_MON_LIVE", "ACT_MON_QUAD", "ACT_MON_TAKE", "ACT_SEMANTIC", "WIN_RESIZE" };
+            for (int i = 0; i < ids.Length; i++)
             {
                 var go = new GameObject("Bar_" + ids[i], typeof(RectTransform), typeof(Image));
                 go.transform.SetParent(root, false);
                 var rt = (RectTransform)go.transform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(-180f + i * 120f, -176f);
+                rt.anchoredPosition = new Vector2(-240f + i * 120f, -176f);
                 rt.sizeDelta = new Vector2(106f, 34f);
                 var img = go.GetComponent<Image>(); img.color = new Color(0.11f, 0.12f, 0.14f, 0.96f); img.raycastTarget = false;
                 go.AddComponent<BoxCollider>().size = new Vector3(106f, 34f, 10f);
@@ -83,7 +83,7 @@ namespace ShotField.SP01
             if (root.Find("MonitorDeck") is RectTransform deck) { deck.anchoredPosition = new Vector2(0f, 22f); deck.localScale = new Vector3(w / 716f, h / 426f, 1f); }
             if (root.Find("Still") is RectTransform still) { still.anchoredPosition = new Vector2(0f, 22f); still.sizeDelta = new Vector2(w, h); }
             float barY = -(size.y - 80f) * 0.5f + 19f;
-            foreach (var id in new[] { "ACT_MON_LIVE", "ACT_MON_QUAD", "ACT_MON_TAKE", "WIN_RESIZE" })
+            foreach (var id in new[] { "ACT_MON_LIVE", "ACT_MON_QUAD", "ACT_MON_TAKE", "ACT_SEMANTIC", "WIN_RESIZE" })
                 if (root.Find("Bar_" + id) is RectTransform br) { br.anchoredPosition = new Vector2(br.anchoredPosition.x, barY); br.SetAsLastSibling(); }
         }
 

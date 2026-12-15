@@ -353,11 +353,19 @@ namespace ShotField.SP01
             cam.enabled = true; cam.Render();
             cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
             var before = RenderTexture.active;
-            RenderTexture.active = rt;
-            tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
-            tex.Apply(false);
-            RenderTexture.active = before;
-            RenderTexture.ReleaseTemporary(rt);
+            try
+            {
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
+                tex.Apply(false);
+            }
+            finally
+            {
+                // 先把 active 让出来再归还临时纹理：顺序反了，Unity 会刷
+                // 「Releasing render texture that is set to be RenderTexture.active!」，异常路径还会漏掉归还。
+                RenderTexture.active = before == rt ? null : before;
+                RenderTexture.ReleaseTemporary(rt);
+            }
             return true;
         }
 

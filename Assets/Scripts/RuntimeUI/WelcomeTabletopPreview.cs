@@ -70,7 +70,14 @@ namespace ShotField.RuntimeUI
         private void OnDestroy()
         {
             if (_camera != null) _camera.targetTexture = null;
-            if (_frame != null) { _frame.Release(); Destroy(_frame); }
+            if (_frame != null)
+            {
+                // 释放前必须先把 active 让出来：帧纹理正挂在 RenderTexture.active 上时 Release，
+                // Unity 会刷「Releasing render texture that is set to be RenderTexture.active!」。
+                if (RenderTexture.active == _frame) RenderTexture.active = null;
+                _frame.Release();
+                Destroy(_frame);
+            }
         }
     }
 }

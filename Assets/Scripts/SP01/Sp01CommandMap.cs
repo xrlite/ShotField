@@ -24,7 +24,7 @@ namespace ShotField.SP01
                 { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO" } },
                 { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE" } },
                 { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE" } },
-                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL" } },
+                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL" } },
                 { Sp01CommandCategory.Resource, new[] { "ACT_PANEL" } },
                 { Sp01CommandCategory.LowFrequency, new string[0] },
                 { Sp01CommandCategory.Feedback, new[] { "ACT_SAVE" } },
@@ -129,6 +129,14 @@ namespace ShotField.SP01
                 if (site == null) return "片场：未挂载 Sp01OnSite";
                 site.Toggle();
                 return site.LastNote;
+            }
+            // 语义色开关：只改「拍摄机抓到的画面」，现场材质与肉眼观感不变（见 SemanticCapture）。
+            if (commandId == "ACT_SEMANTIC")
+            {
+                ShotField.Core.SemanticCapture.Enabled = !ShotField.Core.SemanticCapture.Enabled;
+                return ShotField.Core.SemanticCapture.Enabled
+                    ? "拍摄：语义色 开（演员按人分色，便于识别）"
+                    : "拍摄：语义色 关";
             }
             // Slice 2 两条新入口：监视器三态与演员近场气泡。都只转给组件，不在这里写业务。
             if (commandId.StartsWith("ACT_MON"))

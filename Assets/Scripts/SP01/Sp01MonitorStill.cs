@@ -6,6 +6,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using ShotField.Core;
 
 namespace ShotField.SP01
 {
@@ -27,7 +28,7 @@ namespace ShotField.SP01
             if (cam == null) return false;
 
             if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
-            if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16); s_Rt.Create(); }
+            if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); s_Rt.Create(); }
 
             var rt = s_Rt;
             var prev = cam.targetTexture;
@@ -47,7 +48,10 @@ namespace ShotField.SP01
                     inspectedCamera = cam;
                     InspectView(cam);
                 }
-                cam.Render();
+                // 语义色只影响这一次抓到的画面：换 → 渲染 → 还原，现场材质与肉眼观感都不动。
+                SemanticCapture.Begin();
+                try { cam.Render(); }
+                finally { SemanticCapture.End(); }
                 if (!Application.isEditor)
                 {
                     RenderTexture.active = rt;
@@ -62,9 +66,10 @@ namespace ShotField.SP01
                 cam.targetTexture = prev;
                 cam.cullingMask = prevMask;
             }
+            bool mirrorX = cam.transform.lossyScale.x < 0f;
             // 设备端：RawImage 在 SDK 里不同步网格，画不出来，改走 quad + 动态纹理。
             if (Application.isMobilePlatform)
-                return Sp01DeviceStill.Ensure(cardRoot, new Vector2(656f, 368f), s_Tex) != null;
+                return Sp01DeviceStill.Ensure(cardRoot, new Vector2(656f, 368f), s_Tex, mirrorX) != null;
             var slot = cardRoot.Find("Still");
             if (slot == null)
             {
@@ -77,9 +82,9 @@ namespace ShotField.SP01
                 go.GetComponent<RawImage>().raycastTarget = false;
                 slot = go.transform;
             }
-            slot.GetComponent<RawImage>().texture = Application.isEditor ? (Texture)rt : s_Tex;
-            // 拍摄机父级带非等比缩放，抓回来的帧横向是镜像的，这里把 UV 翻回来。
-            slot.GetComponent<RawImage>().uvRect = new Rect(1f, 0f, -1f, 1f);
+            var rawImg = slot.GetComponent<RawImage>();
+            rawImg.texture = Application.isEditor ? (Texture)rt : s_Tex;
+            rawImg.uvRect = mirrorX ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f);
             // 插在 Bed 之后：Bed 是卡面底板，Still 必须压在它上面，但又要垫在文字层下面。
             slot.SetSiblingIndex(1);
             return true;

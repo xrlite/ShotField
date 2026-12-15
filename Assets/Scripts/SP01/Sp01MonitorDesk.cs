@@ -10,6 +10,7 @@ using UnityEngine.UI;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(20)]
     [DisallowMultipleComponent]
     public sealed partial class Sp01MonitorDesk : MonoBehaviour
     {
@@ -55,8 +56,7 @@ namespace ShotField.SP01
             rt.anchoredPosition = new Vector2(0f, 10f);
             var img = go.GetComponent<RawImage>();
             img.raycastTarget = false;
-            // 拍摄机父级带非等比缩放，抓回来的帧横向镜像，这里把 UV 翻回来（与静帧卡同口径）。
-            img.uvRect = new Rect(1f, 0f, -1f, 1f);
+            img.uvRect = new Rect(0f, 0f, 1f, 1f);
             _thumb[i] = img;
             _cap[i] = Text("Cap", cell, "—", 14f, new Color(0.72f, 0.75f, 0.79f, 1f), new Vector2(0f, -76f), new Vector2(330f, 20f));
         }
@@ -124,7 +124,13 @@ namespace ShotField.SP01
             if (_cap[slot] != null) _cap[slot].text = caption;
             if (_tex[slot] != null) Destroy(_tex[slot]);
             _tex[slot] = tex;
-            if (_thumb[slot] != null) _thumb[slot].texture = tex;
+            if (_thumb[slot] != null)
+            {
+                _thumb[slot].texture = tex;
+                var cam = _rig != null ? _rig.filmCamera : null;
+                bool mirrorX = cam != null && cam.transform.lossyScale.x < 0f;
+                _thumb[slot].uvRect = mirrorX ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f);
+            }
             return tex != null ? 1 : 0;
         }
 
@@ -156,19 +162,30 @@ namespace ShotField.SP01
         {
             var cam = _rig != null ? _rig.filmCamera : null;
             if (cam == null) return null;
-            if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16); s_Rt.Create(); }
+            if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); s_Rt.Create(); }
             var prev = cam.targetTexture; bool was = cam.enabled; int mask = cam.cullingMask;
-            cam.targetTexture = s_Rt; cam.cullingMask = mask & ~(1 << kUiLayer);
-            cam.enabled = true; cam.Render();
-            cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
-
             var before = RenderTexture.active;
-            RenderTexture.active = s_Rt;
-            var tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
-            tex.ReadPixels(new Rect(0f, 0f, kW, kH), 0, 0);
-            tex.Apply();
-            RenderTexture.active = before;
-            return tex;
+            try
+            {
+                cam.targetTexture = s_Rt; cam.cullingMask = mask & ~(1 << kUiLayer);
+                cam.enabled = true;
+                // 语义色只影响这一次抓到的画面：换 → 渲染 → 还原。
+                SemanticCapture.Begin();
+                try { cam.Render(); }
+                finally { SemanticCapture.End(); }
+                cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
+
+                RenderTexture.active = s_Rt;
+                var tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
+                tex.ReadPixels(new Rect(0f, 0f, kW, kH), 0, 0);
+                tex.Apply();
+                return tex;
+            }
+            finally
+            {
+                RenderTexture.active = before == s_Rt ? null : before;
+                cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
+            }
         }
 
         static Vector2 CellPos(int i) => new Vector2(i % 2 == 0 ? -182f : 182f, i < 2 ? 90f : -90f);

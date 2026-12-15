@@ -36,7 +36,10 @@ namespace ShotField.Export
                         sourceCamera.targetTexture = rt;
                         sourceCamera.aspect = width / (float)height;
                         sourceCamera.cullingMask &= ~LayerMask.GetMask("UI");
-                        PrevisCameraRender.RenderScene(sourceCamera);
+                        // 语义色只影响这一帧：换 → 渲染 → 还原，导出结束后现场材质原样。
+                        SemanticCapture.Begin();
+                        try { PrevisCameraRender.RenderScene(sourceCamera); }
+                        finally { SemanticCapture.End(); }
                     }
                     finally
                     {

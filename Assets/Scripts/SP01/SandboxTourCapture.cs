@@ -84,13 +84,21 @@ namespace ShotField.SP01
 
                 rig.ApplyBlend(k);
 
-                cam.targetTexture = rt;
-                cam.Render();
-                RenderTexture.active = rt;
-                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                tex.Apply();
-                RenderTexture.active = null;
-                cam.targetTexture = prevTarget;
+                try
+                {
+                    cam.targetTexture = rt;
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    tex.Apply();
+                }
+                finally
+                {
+                    // 读回中途抛异常时不能让 rt 继续挂在 RenderTexture.active 上：
+                    // 收尾的 Destroy(rt) 会刷「Releasing render texture that is set to be RenderTexture.active!」。
+                    if (RenderTexture.active == rt) RenderTexture.active = null;
+                    cam.targetTexture = prevTarget;
+                }
 
                 File.WriteAllBytes(Path.Combine(dir, "f_" + idx.ToString("0000") + ".png"), tex.EncodeToPNG());
                 idx++;
