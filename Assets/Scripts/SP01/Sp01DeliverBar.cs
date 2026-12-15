@@ -16,9 +16,9 @@ namespace ShotField.SP01
     [DisallowMultipleComponent]
     public sealed class Sp01DeliverBar : MonoBehaviour
     {
-        const float kBtnW = 0.110f, kBtnH = 0.044f, kGapX = 0.008f;
-        static readonly string[] k_Ids = { "ACT_STUDIO", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE" };
-        static readonly string[] k_Labels = { "入工作室", "导出", "成片", "AI提案", "暂停AI" };
+        const float kBtnW = 0.092f, kBtnH = 0.044f, kGapX = 0.006f;
+        static readonly string[] k_Ids = { "ACT_STUDIO", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO" };
+        static readonly string[] k_Labels = { "入工作室", "导出", "成片", "AI提案", "暂停AI", "撤销AI" };
 
         [Tooltip("离眼睛的距离（米），与工具条同层")]
         public float distance = 0.66f;

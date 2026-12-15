@@ -31,6 +31,24 @@ namespace ShotField.SP01.Harness
             m_Qa = qa != null ? qa : UnityEngine.Object.FindAnyObjectByType<Sp01ShotQa>();
         }
 
+        static Sp01HarnessExecutor s_Shared;
+
+        /// <summary>
+        /// 人类 UI 与外部网关共用的执行器：撤销栈、锁与版本账本必须只有一份，
+        /// 否则「撤销最后一笔 AI 修改」会撤到另一个实例的空栈上。场景重载后引用失效时自动重建。
+        /// </summary>
+        public static Sp01HarnessExecutor Shared
+        {
+            get
+            {
+                if (s_Shared == null || !s_Shared.Alive) s_Shared = new Sp01HarnessExecutor();
+                return s_Shared;
+            }
+        }
+
+        // Unity 的 == null 对已销毁对象成立：场景重载后三个引用都失效，这里返回 false 触发重建。
+        bool Alive => m_Rig != null || m_Perf != null || m_Director != null;
+
         public string ActiveProjectId() => !string.IsNullOrEmpty(Sp01Projects.CurrentId) ? Sp01Projects.CurrentId : "legacy";
         public string CurrentVersion() => State.ComputeVersionHash(ActiveProjectId(), m_Perf, m_Rig);
 
