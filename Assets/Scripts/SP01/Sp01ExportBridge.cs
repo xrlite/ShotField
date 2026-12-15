@@ -142,7 +142,7 @@ namespace ShotField.SP01
                 ExportReferenceZips();
                 ExportDynamicZip(rig.LoadShot("B") != null ? "B" : "A");
                 ExportChainManifest();
-                Note("[SP01EXP] 交付物目录 " + ExportRoot);
+                Note("已导出：" + ExportRoot + "（参考包 + 交接说明，设备端不出视频）");
             }
             finally { rig.Cut(active, active == "B" ? rig.bDuration : 0f); }
         }

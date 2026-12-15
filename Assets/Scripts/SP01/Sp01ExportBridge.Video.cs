@@ -82,11 +82,24 @@ namespace ShotField.SP01
             var traj = (recTraj != null && recTraj.Count > 0) ? recTraj : rig.TrajectoryOf(active);
             float dur = traj != null ? traj.totalDuration : 0f;
             float total = seconds > 0f ? seconds : (dur > 0.05f ? dur : Mathf.Max(0.5f, videoSeconds));
-            var recTake = dto?.actorTake?.takeId == "SP01_Local_1" ? ActorTake.FromDto(dto.actorTake) : null;
+            // 实录表演回放：旧口径只认 takeId == "SP01_Local_1"，把 SP01_E3 这类世界坐标录制整条丢掉，
+            // 导出时演员只走默认表演、不是「拍下来的那一条」。这里改成：只要有关键帧就回放，
+            // 本地坐标录制按 local 落位、世界坐标录制按 world 落位；尺度不是沙盘基准（1:1）时放弃世界坐标那份，
+            // 否则会把人摆到几米外。
+            bool localTake = dto?.actorTake?.takeId != null && dto.actorTake.takeId.StartsWith("SP01_Local");
+            var stageTf = cam != null ? cam.transform.parent : null;
+            bool scaleIsBase = stageTf == null || Mathf.Abs(stageTf.lossyScale.x - Sp01ShotRig.BaseScale) < 0.01f;
+            var recTake = dto?.actorTake != null && dto.actorTake.keyframes != null && dto.actorTake.keyframes.Count > 0
+                && (localTake || scaleIsBase) ? ActorTake.FromDto(dto.actorTake) : null;
             Transform recActor = null;
             if (recTake != null && !string.IsNullOrEmpty(recTake.actorId))
+            {
                 foreach (var wi in FindObjectsByType<Sp01WorldItem>())
                     if (wi != null && wi.Id == recTake.actorId) { recActor = wi.transform; break; }
+                if (recActor == null)
+                    foreach (var wi in FindObjectsByType<Sp01WorldItem>())
+                        if (wi != null && wi.Actor && wi.transform.name == recTake.actorId) { recActor = wi.transform; break; }
+            }
 
             var cast = perf != null && perf.lead != null ? perf.lead.parent : null;
             var saved = CaptureCast(cast);
@@ -100,7 +113,8 @@ namespace ShotField.SP01
                     if (recActor != null && recTake.Count > 0)
                     {
                         var key = recTake.Evaluate(t);
-                        recActor.SetLocalPositionAndRotation(key.position, key.rotation);
+                        if (localTake) recActor.SetLocalPositionAndRotation(key.position, key.rotation);
+                        else recActor.SetPositionAndRotation(key.position, key.rotation);
                     }
                     if (camItem != null && traj != null && traj.Count > 0)
                     {
@@ -117,7 +131,10 @@ namespace ShotField.SP01
                     if (rig) rig.Cut(active, cursor);
                     ReportVideo(ok, message);
                     var channel = FindAnyObjectByType<Sp01SpatialChannel>();
-                    if (channel) channel.FeedbackText = ok ? "成片已保存" : "出片失败，请重试";
+                    // 设备端没有应用内回放入口（回放成片是编辑器专用），所以回执必须告诉用户文件在哪。
+                    if (channel) channel.FeedbackText = ok
+                        ? "成片已保存到 Exports/：\n" + System.IO.Path.GetFileName(LastVideoPath)
+                        : "出片失败，请重试";
                 }); }
             catch { EndIsolation(); RestoreCast(cast, saved); if (rig) rig.Cut(active, cursor); throw; }
         }
