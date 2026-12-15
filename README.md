@@ -26,7 +26,7 @@
 | **MR 透视沙盘与三卡多窗口** | `PicoPlaneTabletopAligner` 对接 PICO MR 平面择优吸附实体桌面（无桌面优雅回退虚拟台），`StudioFadeTransition` 实现 1:20 沙盘 ↔ 1:1 片场平滑过渡；运行时微缩片场提供地面、墙、门与核心家具，导演监视器、五轨时间轴、剧本资产抽屉三块独立 WorldSpace 窗口满足空间应用多窗口规范。监看卡可直接导出参考包/打开成片对照，时间轴卡可捕获分镜，资产卡可运行示例剧本提案。 | `TABLETOP-SCALE-RESULT=PASS (14/14)`<br>`THREE-CARD-RESULT=PASS (13/13)`<br>`PALM-MENU-VR-RESULT=PASS (10/10)` |
 | **斯坦尼康防抖与 5 轨空间探针** | `VirtualCameraStabilizer` 提供 Handheld / Steadicam / Dolly 三档增稳（One Euro 滤波 + 零横滚锁）；`DirectorTimeline` 同步调度 Camera / Actor / Prop / Audio / Light 五轨与零 GC 空间视锥探针。 | `STEADICAM-SYNC-RESULT=PASS (5/5)`<br>`DIRECTOR-TIMELINE-RESULT=PASS (5/5)` |
 | **Tripo 运行时 GLB 加载** | `RuntimeGltfImporter` 跨线程解析 GLB 并回主线程挂载骨骼/碰撞体与 NavMeshObstacle Carving。 | `TRIPO-RUNTIME-IMPORT=PASS (5/5)` |
-| **代码熵与安全守卫** | **354 个 C# 脚本 / 37,143 行**，严格 4 层单向依赖（`Core` 零反向引用），**0 个超 200 行文件**，**0 缺失 `.meta`**；`secret_scan` 实测 git 与 APK 均 0 真实密钥泄露；`console_clean` 如实记录 `Errors=0, Warnings=0`。 | `entropy_check`: **0 oversize**<br>`credential_path`: **PASS (9/9)** |
+| **代码熵与安全守卫** | **725 个 C# 脚本 / 85,378 行**（口径：仅 `Assets/**/*.cs`，不含 Packages / Staging），严格 4 层单向依赖（`Core` 零反向引用），**16 个超 200 行文件**（200 行是参考线非红线，最大 `Sp01AssetPanel.Build.cs` 293 行），**0 缺失 `.meta`**；`secret_scan` 实测 git 与 APK 均 0 真实密钥泄露；`console_clean` 如实记录 `Errors=0, Warnings=0`。 | `entropy_check`: **16 oversize（参考线，不阻断）**<br>`credential_path`: **PASS (9/9)** |
 
 <details>
 <summary>34 项验证器清单（逐条核自 <code>Tools/gates/verifiers.map.json</code>，行号即该文件行号）</summary>
