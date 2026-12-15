@@ -86,10 +86,34 @@ namespace ShotField.SP01
                 {
                     if (!hit.collider.transform.IsChildOf(lead)) { clear = 0.01f; }
                 }
+                // 界面区（机位前方 0.6 m、略低于视线）被道具占住的站位排到最后：
+                // 1:1 的开拍键与退出口就摆在那里，道具贴在镜头前会把界面射线整个挡掉
+                // （2026-12-15 模拟器实测：点「回沙盘」先命中店内道具 TabletopProxy_…StripedTowel）。
+                if (UiZoneBlocked(p, (aim - p).normalized)) clear = Mathf.Min(clear, 0.02f);
                 if (clear > bestClear) { bestClear = clear; bestPos = p; }
                 if (clear > 1.4f) break;
             }
             pos = bestPos;
+        }
+
+        /// <summary>界面区是否被场景道具占住（界面自己的热区垫片不算）。</summary>
+        static bool UiZoneBlocked(Vector3 eye, Vector3 forward)
+        {
+            var center = eye + forward * 0.6f + Vector3.down * 0.15f;
+            var hits = Physics.OverlapSphere(center, 0.2f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+                if (!IsUiCollider(hits[i].transform)) return true;
+            return false;
+        }
+
+        static bool IsUiCollider(Transform t)
+        {
+            for (int i = 0; i < 6 && t != null; i++, t = t.parent)
+            {
+                var n = t.name;
+                if (n.StartsWith("Hit_") || n == "Sp01ToolRail" || n == "Sp01StatusLinePlate" || n == "OnSite_Return") return true;
+            }
+            return false;
         }
 
         /// <summary>按 EnvStore 激活渲染器的包围盒算「站在街面看店」的机位。算不出就返回 false。</summary>

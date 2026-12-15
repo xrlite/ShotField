@@ -13,7 +13,7 @@ namespace ShotField.SP01
     internal sealed class Sp01DeviceMesh : MonoBehaviour
     {
         MeshFilter m_Filter;
-        int m_Wait = 90;
+        int m_Wait = 300;
 
         public static void Attach(GameObject go)
         {
@@ -23,14 +23,15 @@ namespace ShotField.SP01
             var bridge = go.GetComponent<Sp01DeviceMesh>();
             if (bridge == null) bridge = go.AddComponent<Sp01DeviceMesh>();
             bridge.m_Filter = filter;
-            bridge.m_Wait = 90;
+            bridge.m_Wait = 300;
         }
 
         void LateUpdate()
         {
             if (m_Wait <= 0 || m_Filter == null) return;
             m_Wait--;
-            if (GetComponent<SpatialAdapterGameObjectTracker>() == null) return;
+            // 没登记就补登记：早于 SDK 建出来的物体不会再被 tracker 补登记，等也等不到。
+            if (!Sp01DeviceRegister.Ensure(gameObject)) return;
             var rt = SpatialAdapterRuntime.Instance;
             if (rt == null) return;
             rt.SyncMesh(m_Filter, VertexAttributeFlags.POSITION | VertexAttributeFlags.NORMAL | VertexAttributeFlags.UV0);

@@ -78,11 +78,13 @@ namespace ShotField.Core
             }
 
             // 落点预览在 IgnoreRaycast 层，工作室外壳可能在 Studio 层；用相机层掩码兜底剔除。
+            // UI 层（5）同样不进成片与参考帧：机位机身等「给导演看的辅助物」就在这一层，
+            // 而这份护栏的初衷本来就是「离屏相机不应拍到 UI 与调试辅助线」。
             int cullingMask = -1;
             if (camera != null)
             {
                 cullingMask = camera.cullingMask;
-                camera.cullingMask &= ~(1 << 2);
+                camera.cullingMask &= ~((1 << 2) | (1 << 5));
                 int studioLayer = LayerMask.NameToLayer("Studio");
                 if (studioLayer >= 0) camera.cullingMask &= ~(1 << studioLayer);
             }

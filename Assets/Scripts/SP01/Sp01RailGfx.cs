@@ -119,7 +119,9 @@ namespace ShotField.SP01
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
-            if (Application.isMobilePlatform) go.SetActive(false);
+            // 设备端不能先失活再补子物体：SDK 只在父级 tracker 的 OnTransformChildrenChanged 里登记新子物体，
+            // 失活父级下建出来的垫片与文字不会再被补登记（v03 实测按钮整块消失）。全程保持激活。
+            if (Application.isMobilePlatform) SpawnPad(go.transform, name, size, emphasis, selected);
             else Plate("Face", go.transform, size, EmphasisColor(emphasis, selected), 0f, SpatialUiKit.CornerControl);
             Label(go.transform, text, size.x, size.y, role,
                   emphasis == Emphasis.Primary ? SpatialUiKit.GoldText
@@ -133,32 +135,40 @@ namespace ShotField.SP01
             var state = go.AddComponent<Sp01ChipState>();
             state.emphasis = emphasis;
             state.selected = selected;
-            if (Application.isMobilePlatform)
-            {
-                var padPrefab = Resources.Load<GameObject>("UI/ModelBlock173C43");
-                if (padPrefab != null)
-                {
-                    var pad = Object.Instantiate(padPrefab, go.transform, false);
-                    pad.name = "Hit_" + name;
-                    pad.transform.localPosition = Vector3.forward * .006f; // Keep the hit mesh behind native text.
-                    pad.transform.localScale = new Vector3(size.x, size.y, .002f);
-                    var pcol = pad.GetComponent<BoxCollider>();
-                    if (pcol != null)
-                    {
-                        pcol.enabled = true;
-                        pcol.center = new Vector3(0f, 0f, -3f);
-                        pcol.size = new Vector3(1f, 1f, 7.5f);
-                    }
-                    pad.AddComponent<ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterHoverEffect>();
-                }
-                else
-                {
-                    var box = go.AddComponent<BoxCollider>();
-                    box.size = new Vector3(size.x, size.y, 0.012f);
-                }
-                go.SetActive(true);
-            }
             return go.transform;
+        }
+
+        // 设备端垫片：热区 + 兜底底色。压在原生文字之后（本地 +z），文字背景正常时它被完全盖住；
+        // 原生文字万一没登记上，至少按钮本体还看得见、点得到。材质必须是登记过的运行时实例，否则是棋盘格。
+        static void SpawnPad(Transform chip, string name, Vector2 size, Emphasis emphasis, bool selected)
+        {
+            var padPrefab = Resources.Load<GameObject>("UI/ModelBlock173C43");
+            if (padPrefab == null)
+            {
+                var box = chip.gameObject.AddComponent<BoxCollider>();
+                box.size = new Vector3(size.x, size.y, 0.012f);
+                return;
+            }
+            var pad = Object.Instantiate(padPrefab, chip, false);
+            pad.name = "Hit_" + name;
+            pad.transform.localPosition = Vector3.forward * .006f; // Keep the hit mesh behind native text.
+            pad.transform.localScale = new Vector3(size.x, size.y, .002f);
+            var pcol = pad.GetComponent<BoxCollider>();
+            if (pcol != null)
+            {
+                pcol.enabled = true;
+                pcol.center = new Vector3(0f, 0f, -3f);
+                pcol.size = new Vector3(1f, 1f, 7.5f);
+            }
+            var mr = pad.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                int mode = emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0;
+                mr.sharedMaterial = BlockMaterial(Sp01NativeLabel.BackgroundFor(mode));
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            pad.AddComponent<ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterHoverEffect>();
         }
         public static Color EmphasisColor(Emphasis emphasis, bool selected)
         {

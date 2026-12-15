@@ -22,13 +22,21 @@ namespace ShotField.SP01
         static MethodInfo s_InstanceId;
         static bool s_Probed;
         static bool s_Reported;
+        static readonly List<KeyValuePair<Material, Material>> s_Pending = new List<KeyValuePair<Material, Material>>();
 
         /// <summary>把运行时材质实例挂到基材质资产的导出路径上。返回是否登记成功。</summary>
         public static bool Register(Material instance, Material baseAsset)
         {
             if (!Application.isMobilePlatform || instance == null || baseAsset == null) return false;
             var rt = SpatialAdapterRuntime.Instance;
-            if (rt == null || rt.resourceData == null) return false;
+            if (rt == null || rt.resourceData == null)
+            {
+                // 运行期早于 SDK 建出来的材质先排队，等它就绪后由 Sp01DeviceBoot 补登记。
+                for (int i = 0; i < s_Pending.Count; i++)
+                    if (s_Pending[i].Key == instance) return false;
+                s_Pending.Add(new KeyValuePair<Material, Material>(instance, baseAsset));
+                return false;
+            }
             string path = PathOf(rt.resourceData.MaterialLookUps, baseAsset);
             if (string.IsNullOrEmpty(path) || !EnsureMethod()) return false;
             try
@@ -63,6 +71,19 @@ namespace ShotField.SP01
             var baseAsset = Resources.Load<Material>(unlit ? "UI/MonitorUnlit" : "UI/ModelBlockF9E6BC");
             return Register(instance, baseAsset);
         }
+
+        /// <summary>SDK 就绪后把排队的材质补登记（由 Sp01DeviceBoot 每帧调一次，队列空时几乎零成本）。</summary>
+        public static void Retry()
+        {
+            for (int i = s_Pending.Count - 1; i >= 0; i--)
+            {
+                var kv = s_Pending[i];
+                if (kv.Key == null) { s_Pending.RemoveAt(i); continue; }
+                if (Register(kv.Key, kv.Value)) s_Pending.RemoveAt(i);
+            }
+        }
+
+        public static int PendingCount => s_Pending.Count;
 
         static void SyncColorAndRoughness(int id, Material instance)
         {

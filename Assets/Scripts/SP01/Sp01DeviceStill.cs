@@ -19,7 +19,7 @@ namespace ShotField.SP01
 
         MeshFilter m_Filter;
         Material m_Mat;
-        int m_WaitFrames = 90;
+        int m_WaitFrames = 300;
         bool m_Pushed;
         bool m_MirrorX;
 
@@ -75,10 +75,11 @@ namespace ShotField.SP01
 
         void LateUpdate()
         {
-            // 网格要等实体登记完（父级的 tracker 收到新子物体后才建实体），登记前推过去只会被后端丢掉。
+            // 网格要等实体登记完（父级的 tracker 收到新子物体后才建实体），登记前推过去只会被后端丢掉；
+            // 没登记就补登记——早于 SDK 建出来的物体不会被 tracker 补登记，干等永远等不到。
             if (m_WaitFrames <= 0 || m_Filter == null) return;
             m_WaitFrames--;
-            if (GetComponent<SpatialAdapterGameObjectTracker>() == null) return;
+            if (!Sp01DeviceRegister.Ensure(gameObject)) return;
             var rt = SpatialAdapterRuntime.Instance;
             if (rt == null) return;
             rt.SyncMesh(m_Filter, VertexAttributeFlags.POSITION | VertexAttributeFlags.UV0 | VertexAttributeFlags.NORMAL);

@@ -41,6 +41,7 @@ namespace ShotField.SP01
                 if (shot != null) cam.transform.SetPositionAndRotation(shot.position + new Vector3(-0.11f, 0.02f, 0f), shot.rotation);
             }
             Inside = true;
+            if (Application.isMobilePlatform) _probe = 1.2f;
             ShowReturn(true);
             LastNote = "1:1 片场";
             return true;
@@ -69,6 +70,7 @@ namespace ShotField.SP01
         {
             ShareCast(inside);
             Inside = inside;
+            if (Application.isMobilePlatform) _probe = inside ? 1.2f : -1f;
             SetChrome(!inside);
             ShowReturn(inside);
             LastNote = inside ? "1:1 片场（尺度杆）" : "回到沙盘（尺度杆）";
@@ -108,6 +110,17 @@ namespace ShotField.SP01
         void OnDestroy() { if (_cast && _home && _home.gameObject.scene.isLoaded) ShareCast(false); }
 
         private Transform _exitBtn;
+        float _probe = -1f;
+
+        /// <summary>设备端取证：进入 1:1 满 1.2 秒后打一次「镜头前有哪些渲染器」。</summary>
+        void ProbeIfDue()
+        {
+            if (!Application.isMobilePlatform || _probe < 0f) return;
+            _probe -= Time.unscaledDeltaTime;
+            if (_probe > 0f) return;
+            _probe = -1f;
+            Sp01DeviceDiag.Near(Camera.main, 3f);
+        }
 
         /// <summary>
         /// 片场里的空间退出口：优先在视线右下，避开布景，点它即回沙盘。
@@ -117,6 +130,8 @@ namespace ShotField.SP01
         private void ShowReturn(bool on)
         {
             if (!on) { if (_exitBtn != null) _exitBtn.gameObject.SetActive(false); return; }
+            // 设备端退出口由工具条自己的「回沙盘」槽位承担：独立按钮的碰撞体不跟着移动，实测点不到。
+            if (Application.isMobilePlatform) return;
             var cam = UnityEngine.Camera.main;
             if (cam == null) return;
             if (_exitBtn == null)
@@ -127,35 +142,27 @@ namespace ShotField.SP01
                 // 亮色主题下文字变深石墨 → 黑底黑字，实测「回沙盘」几乎读不出来。
                 Sp01RailGfx.Chip(_exitBtn, "Face", Vector3.zero, new Vector2(0.20f, 0.058f), "回沙盘",
                                  "ACT_ONSITE", Sp01RailGfx.Role.Control, Sp01RailGfx.Emphasis.Secondary);
+                // 设备端工具条整体放大 1.65 倍，退出口要跟上才读得清。
+                if (Application.isMobilePlatform) _exitBtn.localScale = Vector3.one * 1.6f;
             }
             _exitBtn.gameObject.SetActive(true);
         }
 
-        readonly Collider[] _blockers = new Collider[12];
         void LateUpdate()
         {
             if (!Inside || !_exitBtn || !_exitBtn.gameObject.activeSelf) return;
             var cam = UnityEngine.Camera.main;
             if (!cam) return;
-            var eye = cam.transform;
-            for (int i = 0; i < 5; i++)
-            {
-                var offset = eye.rotation * new Vector3(i % 2 == 0 ? .24f : -.24f, i < 2 ? -.20f : .18f, .65f);
-                var rotation = Quaternion.LookRotation(offset, eye.up);
-                int n = Physics.OverlapBoxNonAlloc(eye.position + offset * .5f,
-                    new Vector3(.102f, .031f, offset.magnitude * .5f), _blockers, rotation,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                bool clear = n < _blockers.Length;
-                for (int j = 0; j < n && clear; j++)
-                {
-                    var bt = _blockers[j].transform;
-                    // 碰撞体现在挂在按钮图元（Face）上，不在 _exitBtn 本身：自己挡住自己不算遮挡。
-                    clear = bt == _exitBtn || bt.IsChildOf(_exitBtn);
-                }
-                if (!clear && i < 4) continue;
-                _exitBtn.SetPositionAndRotation(eye.position + offset, rotation);
-                break;
-            }
+            // 设备上 1:1 仍是窗口：按真实头摆会落在窗口外被裁掉（2026-12-15 实测「回沙盘」看不见也点不到）。
+            var eye = Sp01UiAnchor.Of(cam);
+            if (eye == null) eye = cam.transform;
+            // 贴在开拍键右侧、同深度：原先按「头位 + 5 个候选偏移 + 遮挡检测」摆，
+            // 设备上代理头被夹进窗口后候选会落回开拍键身上，实测「回沙盘」被开拍键整块盖住。
+            var key = GameObject.Find("Sp01ToolRail/Btn_ACT_START");
+            var basePos = key != null ? key.transform.position
+                                      : eye.position + eye.rotation * new Vector3(0f, -.152f, .594f);
+            var pos = basePos + eye.rotation * Vector3.right * 0.36f;
+            _exitBtn.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye.position, eye.up));
         }
 
         private void SetChrome(bool on)
@@ -185,6 +192,7 @@ namespace ShotField.SP01
 
         private void Update()
         {
+            ProbeIfDue();
             if (Inside && _exitBtn != null)
             {
                 bool enabledNow = !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;

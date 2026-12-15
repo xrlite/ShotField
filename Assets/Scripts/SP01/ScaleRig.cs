@@ -28,8 +28,13 @@ namespace ShotField.SP01
         [Header("SpatialAdapter 空间模式")]
         public SpatialCameraConfiguration sharedSpaceConfig;
         public SpatialCameraConfiguration fullSpaceConfig;
+        [Tooltip("设备端是否真的把窗口切到 Full Space。模拟器上 OpenWindow 会新建一个不可见 stage 容器并把输入焦点带走，" +
+                 "1:1 之后整个应用点不动（2026-12-15 实测），默认关闭；真机验证通过后再打开。")]
+        public bool switchWindowOnDevice;
         // 沙盘期专有的视觉补丁：假接地影、展品投影（SpatialPanel 已由 Sp01World 永久隐藏，切回沙盘也不再复活）。
-        static readonly string[] k_SandboxOnlyChildren = { "ExhibitShadow", "ContactShadow" };
+        // 舞台地面与沙盘台面同理：1:1 时舞台放大 20 倍，它们会变成盖住房间下半部的一块大板
+        // （2026-12-15 模拟器实测：1:1 视口下半被深色板占满，房间地面与界面全被挡住）。
+        static readonly string[] k_SandboxOnlyChildren = { "ExhibitShadow", "ContactShadow", "Floor", "SP01Root/SP01Static/Tabletop" };
         const float k_BlendEnd = 1f;
         bool m_OneToOne;
         float m_Blend = k_BlendEnd;
@@ -119,6 +124,8 @@ namespace ShotField.SP01
         {
             var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
             if (vol == null) return;
+            // 设备端默认不切窗：1:1 仍在原 Shared Space 窗口里渲染，界面与输入都还能用（见 switchWindowOnDevice）。
+            if (Application.isMobilePlatform && !switchWindowOnDevice) return;
             var cfg = immersive || studio
                 ? (fullSpaceConfig != null ? fullSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Unconstrained Spatial Camera Configuration"))
                 : (sharedSpaceConfig != null ? sharedSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Spatial Camera Configuration"));

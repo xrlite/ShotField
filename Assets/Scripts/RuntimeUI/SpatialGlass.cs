@@ -12,6 +12,14 @@ namespace ShotField.RuntimeUI
         public static Material Apply(Image image, Color color, float radius = 32f)
         {
             if (image == null) return null;
+            // 设备端：SpatialGlass 着色器导不进 SpatialAdapter 后端，Image 挂上它就是一块棋盘格
+            // （2026-12-15 模拟器实测：监视器卡底板整圈棋盘格）。退回纯色 Image，圆角与高光在设备上本就不画。
+            if (Application.isMobilePlatform)
+            {
+                image.material = null;
+                image.color = color;
+                return null;
+            }
             if (_source == null) _source = Resources.Load<Material>(ResourcePath);
             if (_source == null)
             {
