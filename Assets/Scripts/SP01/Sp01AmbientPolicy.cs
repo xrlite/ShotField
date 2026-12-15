@@ -72,7 +72,11 @@ namespace ShotField.SP01
 
         void Tint(UnityEngine.Camera cam)
         {
-            if (cam == null || cam.clearFlags != CameraClearFlags.SolidColor) return;
+            if (cam == null) return;
+            // 片中机渲的是独立帧（监看 / 导出 RT）：Depth 清屏不清颜色，背景会留黑。
+            // 原实现只给 SolidColor 相机上色，而场景里片中机是 Depth，于是「抬亮背景」根本没生效，
+            // 导出的白模帧 / 成片背景一直近黑。这里只对片中机强制纯色清屏，不动空间主相机（它保持 Depth）。
+            if (cam.clearFlags != CameraClearFlags.SolidColor) cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = filmBackground;
         }
     }
