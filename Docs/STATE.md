@@ -1,7 +1,7 @@
 # ShotField 云端上下文（STATE）
 
-> 云端 AI 与跨会话协作的开工上下文。更新时间：2026-12-16（Gate 1/2 收口）。  
-> 本文件由本地 `05_验证记录/activeContext.md` 与当前仓库实况提炼，按实整体覆盖。
+> 云端 AI 与跨会话协作的开工上下文。更新时间：2026-12-16（M4 干净克隆复现与赛道/文档对账）。  
+> 本文件由本地 `05_验证记录/activeContext.md` 与当前仓库实况提炼，手写区块按实更新，`AUTO` 区块由 `Tools/sync/Sync-State.ps1` 维护。
 
 ## 1. 仓库边界
 
@@ -13,17 +13,21 @@
 
 | 分支 | 用途 |
 | :--- | :--- |
-| `fix/sp01-p0-loop` | **当前活跃主开发线**（含 SP01 P0 全流程、AI 创作权保护、M1 联机与观众实验室、M2 UI 优化、M3 健康修复） |
+| `fix/sp01-p0-loop` | **当前活跃主开发线**（含 SP01 P0 全流程、AI 创作权保护、M1–M4 与冲刺收口；`cc02a2c` 对应 tag `submission-sp01-v93`） |
+| `main` | **默认分支 / 公开展示主线**（已快进合并至 `cc02a2c`；后续须经 PR 或显式授权安全合入，禁止 force-push） |
 | `art/w1-hero` | 前序主线（受保护，需走 PR 合入） |
-| `main` | 旧版 PXR 归档代码，**只读，勿动** |
-| `art/w1-b2` / `ui/w1-flow` / `review/w1-thumbnails` / `tooling/qoder-skill` / `art/w2-sandbox` | 历史并行工作树分支 |
+| `art/w1-b2` / `ui/w1-flow` / `review/w1-thumbnails` / `tooling/qoder-skill` / `art/w2-sandbox` / `docs/state-sync-20261216-1040` | 历史并行工作树分支 |
 
-## 3. 当前构建基线
+## 3. 当前构建基线与干净克隆复现
 
 - 唯一启用构建场景：**`Assets/Scenes/SP01_Studio.unity`**（`ProjectSettings/EditorBuildSettings.asset`；`SC01_Main.unity` 等未进构建）。
-- 引擎与 SDK：Unity `6000.6.5f1` + `com.bytedance.pico.spatialadapter#6.3.0` + `OpenXR 1.18.0`，强制 Android **ARM64 + IL2CPP + ASTC**。
-- 构建入口：`SpatialMvpBuild.BuildMvp`（必须新进程加 `-quit` 且不加 `-batchmode`；构建前必须回读 `Assets/Resources/PICOProjectSetting.asset` 确认 `isEyeTracking=1` 且 `isEyeTrackingCalibration=1`）。
-- 历史最新已上模拟器 APK：`ShotField_SP01_b0_v80` / `v89` 轮次（本轮 M1–M3 改动尚未重新出包上模拟器）。
+- 引擎与 SDK：Unity `6000.6.5f1` + `com.bytedance.pico.spatialadapter#6.3.0` + `OpenXR 1.18.0`，强制 Android **ARM64 + IL2CPP + ASTC**；`AndroidManifest.xml` 主入口为 `SpatialAdapterPlayerActivity`（`worldscaletype=2`、`volumebasepanel=1`）。
+- 构建入口：`SpatialMvpBuild.BuildMvp`（必须新进程加 `-quit` 且不加 `-batchmode`）或 Editor 内 `BuildAndroid.BuildToPath`；构建前必须回读 `Assets/Resources/PICOProjectSetting.asset` 确认 `isEyeTracking=1` 且 `isEyeTrackingCalibration=1`。
+- **干净克隆音频复现**：`Sp01SoundBuild.cs` 打包前要求 7 首 `.ogg`（`Atrium`/`Workprint`/`LastLight`/`Canopy`/`Open`/`Set`/`Cut`）。`Tools/ComposeStudio.py` 默认写入仓库内 `Tools/GeneratedAudio/Studio_v01`（支持 `--ogg-only` / `--legacy-dir` / `--sync-legacy`），`Assets/Scripts/Core/StudioSoundCatalog.cs` 已同步优先解析仓库内 `Tools/GeneratedAudio/Studio_v01` 并回退旧目录（`.gitignore` 排除的 `LocalGenerated/`、`TianGong*`、`com.kitwright.unity.mcp/`、`SpatialMVP/*.png` 与 `/Tools/GeneratedAudio/` 无阻塞性引用）。
+- **版本与可追溯基线**：
+  - 历史 `v93`：`cc02a2c7919430c69ffd9168fb371c3b6015deec`（tag `submission-sp01-v93`，12:09 包 `114,156,862` B / `0CA6B8901357FBFF40F625F8B71362B837C7939652E9EFEA017378C1354E58AC`；14:01 本机同源覆盖 `114,153,310` B / `A8B4FF67FD39B705C95F13DA05C5BF3FF97BCB55CE84C49A5E59035B1158ADEB`，签名 `CN=Android Debug` 指纹 `231ea515...c1a`）。
+  - 冲刺候选 `v94`：目标 tag `submission-sp01-v94`（已启用 `BuildAndroid.cs` / `SpatialMvpBuild.cs` 严格 `>= 94` 且拒绝覆盖既有 APK 的构建守卫）；产物与 SHA-256 记录于 tag 附注及 `05_验证记录/`。
+  - 模拟器已验证截至 `v92` 首页空间输入（`20261216_v92_emu/`、`20261216_m2_triage/`）；`v94` 模拟器复验由 M5 执行。
 
 ## 4. 验收三栏（严格遵守，禁止越级宣称）
 
@@ -43,13 +47,13 @@
 | 文件体量 | 200 行是**熵增参考线，不是红线**。`Assets/Scripts/` 现 **724 个脚本 / 89,005 行**（`entropy_check.ps1` 终验），**40 个文件**在 200 行参考线以上（最大 `Sp01NetworkBridge.cs` 666 行、其次 `Sp01AudienceLab.cs` 583 行、`Sp01EditDesk.cs` 396 行），属正常按职责划分。 |
 | M3 健康修复 | 已清理 `Sp01World.cs` `CS0105` 重复 `using`、补齐 `EnhancedTouchSupport.enabled` 守卫、改 `VideoComparisonPlayer` 为惰性 RT 绑定、恢复 `Assets/Editor/SpatialAdapterResourceData.asset`、加固 `Tools/gates/*` 与 `e2e_common.py` 的 `05_验证记录` 解析。 |
 | 工作区归档 | 编码错乱孪生目录 `05_楠岃瘉璁板綍`（21 文件，已抢救保留 2 张规范命名 v89 截图）与空目录 `05_验证记录\.kwtmp` 已安全移入 `08_归档\`，详见 `05_验证记录/2026-12/WORKSPACE_ARCHIVE_MANIFEST_20261215.md`。 |
-| 赛道口径待人拍板 | 早期策略文档曾建议「最佳沉浸内容创作（OpenXR）」，但工程现已使用 `SpatialAdapter 6.3.0`，需项目负责人在 `12-19 09:00` 截止前确认提交材料赛道口径。 |
+| 赛道与 Vibe Lab 可追溯 | 2026-12-16 人类已锁定「最佳沉浸内容创作（Unity / Unreal OpenXR）」。鉴于工程同时使用 `SpatialAdapter 6.3.0`（`SpatialAdapterPlayerActivity` + `worldscaletype=2`），需负责人在 `12-19 09:00` 前向官方答疑确认兼容口径；`xrlite/ShotField` 公开在 `cc02a2c`，`xrlite/ShotField-VibeLab-Build` 公开 API 404（未公开或未建仓），本地无 `vibelab.yaml`（`pico-release-cli-cn state` 报 `STATE_MISSING`），云端草稿状态需人类登录网页端核对。 |
 
 ## 6. 下一步优先级
 
-1. 完成 Gate 1/2 终验并登记 `CHANGELOG.md` / `activeContext.md`（**已完成**：SP01 PlayMode **8/8 Passed**、`0` 产品编译错/警告、`secret_scan` 3,202 文件 0 命中、`entropy_check` PASS）。
-2. 重新打包 clean ARM64 IL2CPP APK 并上 PICO Emulator 复验 M1 联机/实验室面板与 M2 UI 视觉改动。
-3. 准备路演演示素材与双端/实验室宣传材料，交付第三方 AI 按规则独立测试。
+1. 完成 Gate 1/2 终验并登记 `CHANGELOG.md` / `activeContext.md`（**已完成**：SP01 PlayMode **15/15 Passed**、`0` 产品编译错/警告、P0/P1 修复与 `SessionPeer` / `pitchu/d` / `SP01_AB_Perf01` 回归全部通过）。
+2. 提交并推送 `fix/sp01-p0-loop` 与 `main`，打包 `ShotField_SP01_b0_v94.apk` 并打 `submission-sp01-v94` tag，在 PICO Emulator 6.3.0 上升级验证 `v94`。
+3. 准备路演演示素材与双端/实验室宣传材料，完成最终交付收口。
 
 ## 7. 最近动向
 

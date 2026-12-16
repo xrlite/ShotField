@@ -56,22 +56,32 @@ cd ShotField
 git checkout fix/sp01-p0-loop
 ```
 
-1. **环境要求**：Unity `6000.6.5f1`（需安装 Android Build Support、SDK 34+、NDK、OpenJDK 17），工程路径必须为**纯 ASCII 路径**。
-2. **主场景**：打开 **`Assets/Scenes/SP01_Studio.unity`** 即可进入完整 SP01 工作流。
-3. **运行测试与门禁**：
-   - 在 Unity Test Runner（PlayMode）运行 `Sp01P0OnboardingPlayTests`、`Sp01HarnessPlayTests` 等用例（全量 PlayMode 测试后请确认重新打开 `Assets/Scenes/SP01_Studio.unity`）。
-   - 凭据与工程熵巡检：
+1. **环境要求**：Unity `6000.6.5f1`（需安装 Android Build Support、SDK 34+、NDK、OpenJDK 17），工程路径必须为**纯 ASCII 路径**；音频构建依赖 Python 3 + `numpy` + `scipy` + `imageio-ffmpeg`。
+2. **生成内置音频母带（干净克隆构建前必做）**：构建预处理 `Sp01SoundBuild.cs` 会注入 7 首原创 `.ogg` 音频（`Atrium`、`Workprint`、`LastLight`、`Canopy`、`Open`、`Set`、`Cut`），缺失将触发 `BuildFailedException`。克隆后先在仓库根执行：
+   ```powershell
+   py -m pip install numpy scipy imageio-ffmpeg
+   # 默认写入仓库内 Tools/GeneratedAudio/Studio_v01/（加 --ogg-only 仅输出构建所需 .ogg；
+   # 若需兼容旧版 StudioSoundCatalog 路径，可加 --legacy-dir 或 --sync-legacy）
+   py Tools/ComposeStudio.py --ogg-only
+   ```
+3. **主场景**：打开 **`Assets/Scenes/SP01_Studio.unity`** 即可进入完整 SP01 工作流。`.gitignore` 排除的本地资产（`Assets/Models/LocalGenerated/`、`TianGong*`、`Packages/com.kitwright.unity.mcp/`、`Assets/Art/SpatialMVP/*.png`、`Assets/Resources/ai_config.local.json`）均已验证无阻塞性代码或主场景硬引用，仅首次导入时会清理失去二进制目标的遗留 `.meta`（非阻塞）。
+4. **运行测试与门禁**：
+   - 在 Unity Test Runner（PlayMode）运行 `Sp01P0OnboardingPlayTests`、`Sp01HarnessPlayTests` 等用例（全量 PlayMode 测试后请确认重新打开 `Assets/Scenes/SP01_Studio.unity` 并恢复 `Assets/Editor/SpatialAdapterResourceData.asset*`）。
+   - 凭据与工程熵巡检（仓库根含镜像目录 `Tools/gates/`；工作区权威脚本在 `04_Project/巡检/`）：
      ```powershell
-     powershell -NoProfile -ExecutionPolicy Bypass -File "04_Project/巡检/secret_scan.ps1" -Targets resources,tracked -Strict
-     powershell -NoProfile -ExecutionPolicy Bypass -File "04_Project/巡检/entropy_check.ps1" -ProjectPath "F:\pico\04_Project\ShotField"
+     powershell -NoProfile -ExecutionPolicy Bypass -File "Tools/gates/secret_scan.ps1" -Targets resources,tracked -Strict
+     powershell -NoProfile -ExecutionPolicy Bypass -File "04_Project/巡检/entropy_check.ps1" -ProjectPath "<RepoPath>"
      ```
 
 ---
 
 ## Android 构建
 
-1. **构建前必检**：确认 `Assets/Resources/PICOProjectSetting.asset` 中 `isEyeTracking: 1` 与 `isEyeTrackingCalibration: 1`，并先执行 `secret_scan.ps1`。
-2. **SP01 构建入口**（关闭占用同一工程的 GUI Unity 后执行，**不要加 `-batchmode`**，详见 [SpatialMvpBuild.cs](Assets/Scripts/Editor/SpatialMvpBuild.cs)）：
+1. **构建前必检**：
+   - 确认已生成音频 `.ogg`（见上一步 `Tools/ComposeStudio.py`）；
+   - 确认 `Assets/Resources/PICOProjectSetting.asset` 中 `isEyeTracking: 1` 与 `isEyeTrackingCalibration: 1`；
+   - 先执行 `secret_scan.ps1`。
+2. **SP01 构建入口**（关闭占用同一工程的 GUI Unity 后执行，**不要加 `-batchmode`**，详见 [SpatialMvpBuild.cs](Assets/Scripts/Editor/SpatialMvpBuild.cs)；或于 open Editor 内调用 `BuildAndroid.BuildToPath`）：
 
 ```powershell
 & "<UnityEditorPath>\Unity.exe" `
@@ -80,15 +90,16 @@ git checkout fix/sp01-p0-loop
   -logFile "<RepoPath>\Logs\sp01_build.log" -quit
 ```
 
-- 强制 **Android ARM64 + IL2CPP + ASTC**。
-- 安装包内严禁打包任何 API Key 或凭据文件。
+- **后端与版本号**：强制 **Android ARM64 + IL2CPP + ASTC**；正式候选版本号从 `v94+` 严格递增（可通过 `SHOTFIELD_VERSION` / `SHOTFIELD_VERSION_CODE` 环境变量配合 `BuildAndroid.BuildToPath` 指定），禁止覆盖既有候选 APK。
+- **签名与 Keystore**：`ProjectSettings/ProjectSettings.asset` 当前使用本地 Debug Keystore（`androidUseCustomKeystore: 0`）。不同构建机的 `debug.keystore` 指纹不同；跨机覆盖安装前请先 `adb uninstall com.haoyunlai.shotfield` 或在 Player Settings 配置统一 Custom Keystore（`*.keystore`/`*.jks` 已由 `.gitignore` 排除）。构建后可用 `apksigner verify --print-certs <apk>` 核对签名指纹。
+- **安全边界**：安装包内严禁打包任何 API Key 或凭据文件。
 
 ---
 
 ## 验证边界与三栏口径
 
-- **Editor 已验证**：单人导演主链、AI 四环保护、V4.1 云晶玻璃 UI 改造前后对比、SP01 联机与观众实验室全部 **8/8** SP01 PlayMode 回归（`Sp01MultiplayerAndLabPlayTests` 4/4、`Sp01CoreFlowEndToEndPlayTests` 1/1、`Sp01P0OnboardingPlayTests` 1/1、`Sp01HarnessPlayTests` 2/2）、0 产品编译错误与 0 产品编译警告、`secret_scan` 3,202 文件 0 命中。
-- **模拟器已验证**（截至 v04–v13 / v89 构建，PICO Emulator Swan x86_64 / PICO OS 6 / Android 16）：冷启动、首页、示例沙盘、录 Take、回看审片条、1:1 开拍与回沙盘。注：本轮新增的联机面板、实验室面板与 M2 UI 调整尚未重出 APK 上模拟器复验。
+- **Editor 已验证**：单人导演主链、AI 四环保护、V4.1 云晶玻璃 UI 与纯净审片模式、SP01 联机与观众实验室全部 **15/15** SP01 PlayMode 回归（`Sp01M2P0RegressionPlayTests` 7/7、`Sp01MultiplayerAndLabPlayTests` 4/4、`Sp01HarnessPlayTests` 2/2、`Sp01CoreFlowEndToEndPlayTests` 1/1、`Sp01P0OnboardingPlayTests` 1/1）、0 产品编译错误与 0 产品编译警告（`v94` 候选 `submission-sp01-v94` 就绪）。
+- **模拟器已验证**（截至 v04–v13 / v89 / v92 构建，PICO Emulator Swan x86_64 / PICO OS 6 / Android 16）：冷启动、首页、示例沙盘、录 Take、回看审片条、1:1 开拍与回沙盘、v92 首页空间输入实测（v94 候选复验中）。
 - **pending-真机**：双头显实机同场协同、真机眼动热图采集与校准、真实手势抓取释放、全沉浸立体首帧与高帧率实测、运行时切 Full Space、Android 硬件 MediaCodec 成片编码。
 - **未验证**：真实大模型经外部 MCP 自主规划调用、真实物理断网下的在线服务行为。
 
