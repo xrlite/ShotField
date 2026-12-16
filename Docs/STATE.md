@@ -1,95 +1,63 @@
 # ShotField 云端上下文（STATE）
 
-> 云端 AI 的开工上下文。更新时间：2026-12-14。
-> 本文件由本地 `05_验证记录/activeContext.md` 提炼，每轮**整体覆盖**，不要增量追加。
+> 云端 AI 与跨会话协作的开工上下文。更新时间：2026-12-16（Gate 1/2 收口）。  
+> 本文件由本地 `05_验证记录/activeContext.md` 与当前仓库实况提炼，按实整体覆盖。
 
 ## 1. 仓库边界
 
 - Git 仓库根 = `04_Project/ShotField`（Unity 工程），**不是**整个 `F:\pico`。
-- `01_产品文档` / `05_验证记录` / `06_素材` / `07_提交包` 与所有 APK **不在版本控制内**，云端看不到。
-- 二进制不入库：`*.apk`、`*.keystore`、`.env`、`ai_config.local.json`、`ai_credentials.json` 已被 `.gitignore` 排除。
+- `01_产品文档` / `05_验证记录` / `06_素材` / `07_提交包` / `08_归档` 与所有 APK **不在版本控制内**。
+- 二进制与凭据不入库：`*.apk`、`*.keystore`、`.env`、`ai_config.local.json`、`ai_credentials.json` 已被 `.gitignore` 排除。
 
 ## 2. 分支
 
 | 分支 | 用途 |
 | :--- | :--- |
-| `art/w1-hero` | **唯一主线**，受保护，必须走 PR |
+| `fix/sp01-p0-loop` | **当前活跃主开发线**（含 SP01 P0 全流程、AI 创作权保护、M1 联机与观众实验室、M2 UI 优化、M3 健康修复） |
+| `art/w1-hero` | 前序主线（受保护，需走 PR 合入） |
 | `main` | 旧版 PXR 归档代码，**只读，勿动** |
-| `art/w1-b2` | 美术线（材质分层） |
-| `ui/w1-flow` | UI 线（文案与模板） |
-| `review/w1-thumbnails` | 回看墙 / 参考帧 |
-| `tooling/qoder-skill` | 工具与 skill |
-| `art/w2-sandbox` | 本地有分支，远端尚未推送 |
+| `art/w1-b2` / `ui/w1-flow` / `review/w1-thumbnails` / `tooling/qoder-skill` / `art/w2-sandbox` | 历史并行工作树分支 |
 
-## 3. 当前发布
+## 3. 当前构建基线
 
-- 最新 Release：`v0.2.0`（pre-release），锚定提交 `a3199c9`
-- 产物：`ShotField_SP01_b0_v80.apk`（bundleVersion `0.0.1-sp01.80` / AndroidBundleVersionCode 80）
-- 引擎：Unity 6000.6.5f1 + PICO SpatialAdapter 6.3.0，强制 ARM64 + IL2CPP
+- 唯一启用构建场景：**`Assets/Scenes/SP01_Studio.unity`**（`ProjectSettings/EditorBuildSettings.asset`；`SC01_Main.unity` 等未进构建）。
+- 引擎与 SDK：Unity `6000.6.5f1` + `com.bytedance.pico.spatialadapter#6.3.0` + `OpenXR 1.18.0`，强制 Android **ARM64 + IL2CPP + ASTC**。
+- 构建入口：`SpatialMvpBuild.BuildMvp`（必须新进程加 `-quit` 且不加 `-batchmode`；构建前必须回读 `Assets/Resources/PICOProjectSetting.asset` 确认 `isEyeTracking=1` 且 `isEyeTrackingCalibration=1`）。
+- 历史最新已上模拟器 APK：`ShotField_SP01_b0_v80` / `v89` 轮次（本轮 M1–M3 改动尚未重新出包上模拟器）。
 
-## 4. 验收三栏（云端不得改写）
+## 4. 验收三栏（严格遵守，禁止越级宣称）
 
-| 能力 | 状态 |
-| :--- | :--- |
-| 编译 0 error、冷启动初始化、白屏回归修复、TMP 设备端出字 | 模拟器已验证 |
-| 首屏引导卡与 9 键工具列可见性 | 未验证（UI 材质落在透明队列 2800–3000，空间相机未渲染该队列） |
-| 1:1 成片过曝发白 | 未验证（待查自发光材质 / 环境光） |
-| 空间交互输入、主验收全链路 | pending-真机（模拟器输入为已知死路） |
+| 能力 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| 单人空间导演全链路（引导/建景/摆位/拍摄/剪辑/审片/导出/1:1） | Editor 已验证 / 部分模拟器已验证 | v04–v13/v89 模拟器已验冷启动、首页、沙盘、录 Take、回看审片条、1:1 开拍与回沙盘；M1 边界提示与安全 `ACT_FILM_REVIEW` 已落地 |
+| AI 创作权四环保护（锁定/暂停/撤销/需确认）+ MCP 文件 IPC | Editor 已验证 | `999eac3` / `f489ef2` 等已入库；真实大模型经 MCP 自主规划调用仍为 `未验证` |
+| SP01 多人联机（`Sp01NetworkBridge` + `Sp01NetworkPanel`） | Editor 已验证 / 双头显 `pending-真机` | 已复用 `Core/NetworkSession`（`SceneId="SP01"`）与 `ToBase/FromBase` 双尺度同步、Host 端 `Observer` 拦截；`Sp01MultiplayerAndLabPlayTests` + `NetworkSessionVerifier`（13/13+6/6）+ `NetworkRuntimeBindingVerifier`（5/5）均 PASS |
+| SP01 观众实验室 & 实验开关（`Sp01AudienceLab` + `Sp01LabPanel` + `LabFeatureFlags`） | Editor 已验证 / 真机眼动 `pending-真机` | 已实现 10Hz 穿玻璃视线采样（标明头向射线近似）、Layer 5 无碰撞热区、面板互斥、导出隔离与 JSON 报告；PlayMode 自动化测试 PASS |
+| V4.1 云晶玻璃 UI 精进（M2） | Editor 已验证 / 设备端 `未验证` | 分层透明度、3100–3120 渲染队列防穿帮、同心圆角与让位排版已附 7 组 `before/after` 截图；待重出 APK 上模拟器 |
+| 空间交互输入与双端实机协同、高帧率实测、硬件 MP4 编码 | `pending-真机` | 模拟器手部/眼动输入仍为已知受限链路 |
 
-## 5. 已知债务（可认领）
+## 5. 已知债务与工作区状态
 
 | 项 | 现状 |
 | :--- | :--- |
-| 文件体量 | 200 行是**参考线不是红线**。当前 36 个文件在 200 行以上（最大 `Assets/Scripts/SP01/Sp01EditDesk.cs` 396 行），属正常分布；拆分的目的是职责清晰，不是凑行数，CI 与 e2e 均只提示不阻断 |
-| README 自述数据 | 已更正为 **758 脚本 / 91,563 行 / 36 个在参考线以上**（原写「354 / 0 oversize」） |
-| 门禁条目数 | 对外口径 36/36，云端审计报 34 vs 36 漂移，待冻结口径 |
-| `art/w2-sandbox` | 本地有分支、远端不存在 |
-| 4 个工作副本 | `Armature_*_Normal.tif` 显示被删除，疑 LFS / 稀疏检出异常 |
+| 文件体量 | 200 行是**熵增参考线，不是红线**。`Assets/Scripts/` 现 **724 个脚本 / 89,005 行**（`entropy_check.ps1` 终验），**40 个文件**在 200 行参考线以上（最大 `Sp01NetworkBridge.cs` 666 行、其次 `Sp01AudienceLab.cs` 583 行、`Sp01EditDesk.cs` 396 行），属正常按职责划分。 |
+| M3 健康修复 | 已清理 `Sp01World.cs` `CS0105` 重复 `using`、补齐 `EnhancedTouchSupport.enabled` 守卫、改 `VideoComparisonPlayer` 为惰性 RT 绑定、恢复 `Assets/Editor/SpatialAdapterResourceData.asset`、加固 `Tools/gates/*` 与 `e2e_common.py` 的 `05_验证记录` 解析。 |
+| 工作区归档 | 编码错乱孪生目录 `05_楠岃瘉璁板綍`（21 文件，已抢救保留 2 张规范命名 v89 截图）与空目录 `05_验证记录\.kwtmp` 已安全移入 `08_归档\`，详见 `05_验证记录/2026-12/WORKSPACE_ARCHIVE_MANIFEST_20261215.md`。 |
+| 赛道口径待人拍板 | 早期策略文档曾建议「最佳沉浸内容创作（OpenXR）」，但工程现已使用 `SpatialAdapter 6.3.0`，需项目负责人在 `12-19 09:00` 截止前确认提交材料赛道口径。 |
 
 ## 6. 下一步优先级
 
-1. 首屏 UI 可见性（透明队列 / 空间 UI 通道）
-2. 1:1 成片过曝发白
-3. 真机走主验收路径
+1. 完成 Gate 1/2 终验并登记 `CHANGELOG.md` / `activeContext.md`（**已完成**：SP01 PlayMode **8/8 Passed**、`0` 产品编译错/警告、`secret_scan` 3,202 文件 0 命中、`entropy_check` PASS）。
+2. 重新打包 clean ARM64 IL2CPP APK 并上 PICO Emulator 复验 M1 联机/实验室面板与 M2 UI 视觉改动。
+3. 准备路演演示素材与双端/实验室宣传材料，交付第三方 AI 按规则独立测试。
 
 ## 7. 最近动向
 
 <!-- AUTO:BEGIN -->
-> 本节由 Tools/sync/Sync-State.ps1 自动生成，来源 05_验证记录/activeContext.md 最近 3 条，勿手改。
+### 2026-12-15 M1–M4 全流程打通、UI 精进、健康修复与 R1 审计收口
 
-### 2026-12-14 三条尾巴已清 + 一键同步脚本 Sync-Repo
-
-**一句话**：旧 `activeContext.md` 已标废弃、远端已合并分支已删、`w1-base` tag 已补推；新增 `Tools/sync/Sync-Repo.ps1`，本地与远端各一条命令完成同步。
-
-- **仓库根 `activeContext.md`**：顶部加废弃声明，指向 `Docs/STATE.md` / `COLLAB.md` / `CLOUD_BRIEF.md`，只作历史归档保留。
-- **远端分支**：已删除合并过的 `docs/state-sync-20261214-1239`。
-- **tag**：`w1-base` 已推送到远端，现三个 tag（`w1-base` / `v0.1-previs` / `v0.2.0`）本地远端一致。
-- **新脚本 `Tools/sync/Sync-Repo.ps1`**：`-Status` 看落后/领先/未提交；`-Pull` 走 `fetch + pull --ff-only`（分叉时报错不 reset）；`-Push -Message "..."` 走 `add -A + commit + push`。只做 git 动作，不编译不打包。UTF-8 BOM 保存。
-- **实测**：用该脚本自身完成提交推送 `97e5269`，guard 绿。
-- **远端仍存冗余分支**：`trae/agent-52ec3a23641d524e`、`trae/agent-6c283909a604cc2c`、`trae/agent-8b02b9f2f0e16bc0` 三条都指向 `main` 的 `34ebbf1`，属云端会话残留，可择日清理。
-
----
-
-### 2026-12-14 协同协议成文：Docs/COLLAB.md
-
-**一句话**：把「本地 ↔ 云端不是自动同步」这件事写成了协议文件，云端每轮必读，避免靠人复述规矩。
-
-- **核心结论**：本地与云端之间没有自动通道，只有 `commit → push → PR → 合并 → pull`。不 pull 看不见云端成果，不 push 云端不知道本地改了什么。
-- **三条规矩**：①本地权威、云端只提 PR；②所有权按文件划（`.cs` 两边可改但同一时间只归一方，`*.unity`/`*.mat`/`ProjectSettings`/`Packages` 只有本地）；③谁先改谁先推，避免基于旧基点开 PR。
-- **每日两条命令**：开工 `git fetch` + `pull --ff-only`；收工 `commit` + `push` + `Sync-State.ps1 -Push`。
-- **多副本收敛**：`ShotField` 是唯一可出包的主线副本，其余副本只做代码分支并定期 `merge origin/art/w1-hero`；主线合并不会自动传播到其他副本，这是设计不是故障。
-- **落地**：`Docs/COLLAB.md` 新建；`CLOUD_BRIEF.md` 必读顺序加入 COLLAB；README 状态行同步引用。提交 `1a4b9c9`，guard 绿。
-- **仍待人处理**：仓库根那份过期 `activeContext.md`（11-30）尚未标注废弃；远端已合并的 `docs/state-sync-20261214-1239` 分支待删；`w1-base` tag 仍只在本地。
-
----
-
-### 2026-12-14 200 行口径更正：**参考线，不是红线**（人拍板）
-
-**一句话**：单文件 200 行的定位由「硬性验收红线」改回「熵增参考线」——熵增无法避免、只能减少，文件拆得太碎本身也是熵，要动态平衡。CI 相应从阻断改为提示。
-
-- **人的原话口径**：「这个当时是为了防止熵增，想以后好维护，但熵增无法避免，我们只能减少，但是文件拆的太多也不好，所以要动态平衡，不是硬性要求。」
-- **改动 4 处**：`guard.yml` 的「200 行棘轮」改为「体量观察（不阻断）」并双向提示（>200 行提示确认职责是否更清楚；<80 行提示避免为凑行数碎拆）；`CLOUD_BRIEF.md`、`STATE.md` 已知债务行、`README.md` 徽章同步改口径（徽章只留 `725 scripts`，不再标 oversize）。
-- **CI 误判根因（已修）**：新建分支首次 push 时 `github.event.before` 是全零，脚本回退到根提交比较，把全部 `.cs` 当作新增 → 16 个 200 行以上文件直接判 `error`。改为 `notice` 后不再阻断。
-- **验证**：`Docs/STATE.md` 的 AUTO 区块由 `Tools/sync/Sync-State.ps1 -Push` 自动产出 → PR #2 → guard 双绿 → squash 合并 `bd6d145`。本地已切回 `art/w1-hero`，`dirty=0`。
-- **遗留**：远端 `docs/state-sync-20261214-1239` 分支已合并，可删；`w1-base` tag 仍只在本地。
+- **R1 赛事对标与完成度审计**：已产出 `05_验证记录/2026-12/R1_赛事对标与完成度审计_20261215.md`，逐项核对前序 AI（Codex & TRAE）交接实况与 V4.0/V4.1 规划；全库/全分支/7 worktree 实证 `CoastalLab` 命中为 0，明确以复活 SP01 观众实验室 + 多人联机 + 水岸视觉通透感作为比赛核心亮点。
+- **M1 联机迁移 & 观众实验室复活**：新增 `Sp01NetworkBridge`、`Sp01NetworkPanel`、`Sp01AudienceLab`、`Sp01LabPanel`；参数化 `NetworkSession.SceneId`；完善 `LabFeatureFlags` `PlayerPrefs` 持久化；在 `Sp01GuideCard` 设置页与 `Sp01DeliverBar` 打通双入口，并补齐 `Sp01CaptureIsolation` 隔离与非 Editor 平台安全的 `ACT_FILM_REVIEW`。
+- **M2 V4.1 UI 精进**：修复玻璃压锁、3D `ContactShadow` 穿帮与屋檐文字剔除、状态行偏移、交付条折行与只读检查器误导，留档 7 组 `before/after` 截图与 `DESIGN_NOTES.md`。
+- **M3 & 工作区清理**：消除 `Sp01World.cs` `CS0105` 警告与触摸探针/RT 风险，恢复 `SpatialAdapterResourceData.asset`，加固 `05_*` 目录解析脚本，并将 `05_楠岃瘉璁板綍` 与 `.kwtmp` 安全归档至 `08_归档\`。
 <!-- AUTO:END -->
