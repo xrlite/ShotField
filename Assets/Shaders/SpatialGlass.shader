@@ -94,15 +94,15 @@ Shader "ShotField/SpatialGlass"
 
                 float topDistance = size.y * 0.5 - pixel.y;
                 float topHighlight = (1.0 - smoothstep(0.0, max(_HighlightHeight, 0.1), topDistance))
-                    * smoothstep(0.0, 1.5, topDistance);
+                    * smoothstep(0.0, 2.0, topDistance);
                 topHighlight *= mask;
 
-                float innerEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 1.5));
+                float innerEdge = 1.0 - smoothstep(0.0, 2.2, abs(d + 1.5));
                 innerEdge *= mask * _InnerGlow;
 
                 float3 color = _BaseColor.rgb;
                 float alpha = _BaseColor.a;
-                float crystalSheen = saturate(pixel.y / max(size.y, 1.0) + 0.5) * 0.035 * mask;
+                float crystalSheen = saturate(pixel.y / max(size.y, 1.0) + 0.5) * 0.028 * mask;
                 color += _HighlightColor.rgb * crystalSheen;
                 color = lerp(color, _BorderColor.rgb, border * _BorderColor.a);
                 alpha = max(alpha, border * _BorderColor.a);
