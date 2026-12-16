@@ -149,3 +149,6 @@ Assets/Scripts/Editor/Sc01ShellMaterialPatch.cs*
 # Python 缓存（门禁/E2E 脚本产生，不入库）
 __pycache__/
 *.pyc
+
+# 本地生成音频（由 Tools/ComposeStudio.py 生成到 Tools/GeneratedAudio/，不入库）
+/Tools/GeneratedAudio/

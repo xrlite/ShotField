@@ -1,14 +1,74 @@
-"""Original ShotField score. Run with py Tools/ComposeStudio.py (numpy, scipy, imageio-ffmpeg)."""
+"""Original ShotField score.
+
+Run from the repository root with:
+    py Tools/ComposeStudio.py
+
+Requires: numpy, scipy, imageio-ffmpeg.
+By default writes generated tracks to repo-local `Tools/GeneratedAudio/Studio_v01`
+(outside `Assets/`). Use `--legacy-dir` to target `../../../06_素材/音频/Studio_v01`,
+`--sync-legacy` to mirror outputs there as well, or `--ogg-only` for `.ogg` only.
+"""
+import argparse
 from pathlib import Path
 import re
+import shutil
 import subprocess as sp
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from imageio_ffmpeg import get_ffmpeg_exe
 
 SR = 48000
-ROOT = Path(__file__).resolve().parents[3] / "06_素材" / "音频" / "Studio_v01"
-ROOT.mkdir(exist_ok=True)
+SCRIPT_PATH = Path(__file__).resolve()
+REPO_ROOT = SCRIPT_PATH.parents[1]
+DEFAULT_OUT_DIR = REPO_ROOT / "Tools" / "GeneratedAudio" / "Studio_v01"
+
+
+def resolve_legacy_dir() -> Path:
+    if len(SCRIPT_PATH.parents) <= 3:
+        raise RuntimeError("Cannot resolve ../../../06_素材/音频/Studio_v01 from current path depth.")
+    return SCRIPT_PATH.parents[3] / "06_素材" / "音频" / "Studio_v01"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate ShotField SP01 studio audio tracks.")
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Output directory for generated audio (default: Tools/GeneratedAudio/Studio_v01).",
+    )
+    parser.add_argument(
+        "--legacy-dir",
+        action="store_true",
+        help="Write directly to ../../../06_素材/音频/Studio_v01 instead of the repo-local path.",
+    )
+    parser.add_argument(
+        "--sync-legacy",
+        action="store_true",
+        help="Also copy generated files to ../../../06_素材/音频/Studio_v01 when available.",
+    )
+    parser.add_argument(
+        "--ogg-only",
+        action="store_true",
+        help="Only emit .ogg tracks needed by Sp01SoundBuild (skip .mp3).",
+    )
+    return parser.parse_args()
+
+
+ARGS = parse_args()
+if ARGS.out_dir is not None:
+    ROOT = ARGS.out_dir.resolve()
+elif ARGS.legacy_dir:
+    ROOT = resolve_legacy_dir()
+else:
+    ROOT = DEFAULT_OUT_DIR
+ROOT.mkdir(parents=True, exist_ok=True)
+LEGACY_TARGET = resolve_legacy_dir() if (ARGS.sync_legacy and len(SCRIPT_PATH.parents) > 3) else None
+if LEGACY_TARGET is not None and LEGACY_TARGET.parents[1].exists():
+    LEGACY_TARGET.mkdir(parents=True, exist_ok=True)
+else:
+    LEGACY_TARGET = None
+
 FF = get_ffmpeg_exe()
 rng = np.random.default_rng(7615)
 
@@ -23,9 +83,15 @@ def render(name, sound, target):
     stats = pipe(["-af","ebur128=peak=true","-f","null","-"], sound)
     level = float(re.findall(r"I:\s+([-\d.]+) LUFS", stats)[-1])
     sound *= min(10 ** ((target-level)/20), .78 / np.max(np.abs(sound)))
-    pipe(["-y","-map_metadata","-1","-c:a","libvorbis","-q:a","5",str(ROOT/(name+".ogg"))], sound)
-    if channels == 2:
-        pipe(["-y","-c:a","libmp3lame","-b:a","192k",str(ROOT/(name+".mp3"))], sound)
+    ogg_path = ROOT / (name + ".ogg")
+    pipe(["-y","-map_metadata","-1","-c:a","libvorbis","-q:a","5",str(ogg_path)], sound)
+    if LEGACY_TARGET is not None and LEGACY_TARGET != ROOT:
+        shutil.copy2(ogg_path, LEGACY_TARGET / ogg_path.name)
+    if channels == 2 and not ARGS.ogg_only:
+        mp3_path = ROOT / (name + ".mp3")
+        pipe(["-y","-c:a","libmp3lame","-b:a","192k",str(mp3_path)], sound)
+        if LEGACY_TARGET is not None and LEGACY_TARGET != ROOT:
+            shutil.copy2(mp3_path, LEGACY_TARGET / mp3_path.name)
     print(name, round(len(sound)/SR,2), np.max(abs(sound)), flush=True)
 
 def add(bus, at, audio, pan=0):

@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -21,6 +23,9 @@ public static partial class BuildAndroid
     public const string ScenePath = "Assets/Scenes/SP01_Studio.unity";
     const string PackageId = "com.haoyunlai.shotfield";
     const string ProductName = "镜场 ShotField";
+    const string CandidateDir = "Builds/Android";
+    const string PicoProjectSettingPath = "Assets/Resources/PICOProjectSetting.asset";
+    const int MinCandidateVersionCode = 94;
     // 默认输出到工程内 Build/。需要指定位置时，用环境变量 SHOTFIELD_OUT_APK 覆盖。
     const string OutApk = "Build/ShotField_lab.apk";
     const string OutApkRev1 = "Build/ShotField_rev1_lab.apk";
@@ -39,6 +44,56 @@ public static partial class BuildAndroid
 
     public static void BuildToPath(string path)
     {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new BuildFailedException("[BuildAndroid] Output path cannot be empty.");
+
+        AssertEyeTrackingSettings();
+
+        string fullPath = Path.GetFullPath(path);
+        string normalizedPath = fullPath.Replace('\\', '/');
+        string fileName = Path.GetFileName(fullPath);
+        bool inCandidateDir = normalizedPath.IndexOf("/" + CandidateDir + "/", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        Match verMatch = Regex.Match(fileName, @"^ShotField_SP01_.*_v(\d+)\.apk$", RegexOptions.IgnoreCase);
+        bool isCandidateBuild = inCandidateDir || verMatch.Success;
+
+        int maxExisting = GetMaxExistingCandidateVersionCode();
+        int minAllowed = Mathf.Max(MinCandidateVersionCode, maxExisting + 1);
+
+        if (isCandidateBuild && File.Exists(fullPath))
+            throw new BuildFailedException($"[BuildAndroid] Refusing to overwrite existing candidate APK: {fullPath}");
+
+        string versionCode = System.Environment.GetEnvironmentVariable("SHOTFIELD_VERSION_CODE");
+        int resolvedCode;
+        if (isCandidateBuild)
+        {
+            if (string.IsNullOrEmpty(versionCode))
+            {
+                if (verMatch.Success && int.TryParse(verMatch.Groups[1].Value, out int pathCode))
+                    resolvedCode = pathCode;
+                else
+                    resolvedCode = PlayerSettings.Android.bundleVersionCode;
+            }
+            else if (!int.TryParse(versionCode, out resolvedCode))
+            {
+                throw new BuildFailedException($"[BuildAndroid] SHOTFIELD_VERSION_CODE='{versionCode}' is not a valid integer.");
+            }
+
+            if (verMatch.Success && int.TryParse(verMatch.Groups[1].Value, out int expectedPathCode) && resolvedCode != expectedPathCode)
+                throw new BuildFailedException($"[BuildAndroid] Version code mismatch: path has v{expectedPathCode} but resolved code is {resolvedCode}.");
+
+            if (resolvedCode < MinCandidateVersionCode || resolvedCode <= maxExisting)
+                throw new BuildFailedException($"[BuildAndroid] Candidate versionCode={resolvedCode} rejected; must be >= {minAllowed} (min {MinCandidateVersionCode}, maxExisting v{maxExisting}).");
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(versionCode))
+                resolvedCode = Mathf.Max(MinCandidateVersionCode, PlayerSettings.Android.bundleVersionCode);
+            else if (int.TryParse(versionCode, out int parsedCode) && parsedCode >= MinCandidateVersionCode)
+                resolvedCode = parsedCode;
+            else
+                throw new BuildFailedException($"[BuildAndroid] SHOTFIELD_VERSION_CODE must be an integer >= {MinCandidateVersionCode}.");
+        }
+
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
@@ -50,13 +105,11 @@ public static partial class BuildAndroid
             PlayerSettings.bundleVersion = ver;
             Debug.Log("[BuildAndroid] bundleVersion -> " + ver);
         }
-        string versionCode = System.Environment.GetEnvironmentVariable("SHOTFIELD_VERSION_CODE");
-        if (string.IsNullOrEmpty(versionCode))
-            PlayerSettings.Android.bundleVersionCode = Mathf.Max(23, PlayerSettings.Android.bundleVersionCode);
-        else if (int.TryParse(versionCode, out int parsedCode) && parsedCode >= 23)
-            PlayerSettings.Android.bundleVersionCode = parsedCode;
-        else
-            throw new System.ArgumentException("SHOTFIELD_VERSION_CODE must be an integer >= 23");
+        else if (isCandidateBuild)
+        {
+            PlayerSettings.bundleVersion = "0.0.1-sp01." + resolvedCode;
+        }
+        PlayerSettings.Android.bundleVersionCode = resolvedCode;
         Debug.Log("[BuildAndroid] versionCode=" + PlayerSettings.Android.bundleVersionCode);
 
         var scenes = new EditorBuildSettingsScene[]
@@ -66,6 +119,34 @@ public static partial class BuildAndroid
         EditorBuildSettings.scenes = scenes;
 
         DoBuild(path, "IL2CPP-ARM64");
+    }
+
+    static void AssertEyeTrackingSettings()
+    {
+        string fullPath = Path.Combine(Directory.GetCurrentDirectory(), PicoProjectSettingPath);
+        if (!File.Exists(fullPath))
+            throw new BuildFailedException($"[BuildAndroid] Missing {PicoProjectSettingPath} at {fullPath}");
+
+        string text = File.ReadAllText(fullPath);
+        bool eye = Regex.IsMatch(text, @"\bisEyeTracking:\s*1\b");
+        bool cal = Regex.IsMatch(text, @"\bisEyeTrackingCalibration:\s*1\b");
+        if (!eye || !cal)
+            throw new BuildFailedException($"[BuildAndroid] Eye-tracking pre-build guard failed (isEyeTracking={eye}, isEyeTrackingCalibration={cal}).");
+    }
+
+    static int GetMaxExistingCandidateVersionCode()
+    {
+        string dir = Path.Combine(Directory.GetCurrentDirectory(), CandidateDir);
+        if (!Directory.Exists(dir)) return 0;
+        int maxCode = 0;
+        foreach (string file in Directory.GetFiles(dir, "ShotField_SP01_*.apk"))
+        {
+            string name = Path.GetFileName(file);
+            Match m = Regex.Match(name, @"^ShotField_SP01_.*_v(\d+)\.apk$", RegexOptions.IgnoreCase);
+            if (m.Success && int.TryParse(m.Groups[1].Value, out int v) && v > maxCode)
+                maxCode = v;
+        }
+        return maxCode;
     }
 
     /// <summary>打印当前关键设置，不做任何修改，用来排查「构建出来了但包名不对」这类问题。</summary>
@@ -107,7 +188,7 @@ public static partial class BuildAndroid
         if (r.summary.result != BuildResult.Succeeded)
         {
             Debug.LogError("构建失败，错误数 " + r.summary.totalErrors);
-            EditorApplication.Exit(1);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
         }
     }
 }

@@ -12,6 +12,8 @@
 // 警告：`-batchmode -executeMethod` 是已验证死路（12-08 §9），不要加 -batchmode。
 
 using System;
+using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -22,18 +24,24 @@ public static class SpatialMvpBuild
     public const string ScenePath = "Assets/Scenes/SP01_Studio.unity";
     const string OutDir = "Builds/Android";
     const string Pkg = "com.haoyunlai.shotfield";
+    const string ProductName = "镜场 ShotField";
+    const string PicoProjectSettingPath = "Assets/Resources/PICOProjectSetting.asset";
+    const int MinCandidateVersionCode = 94;
 
     public static void BuildMvp()
     {
         try
         {
+            AssertEyeTrackingSettings();
             int code = AssertSingleScene();
             string apk = OutputPath(code);
+            if (File.Exists(apk))
+                throw new BuildFailedException($"TARGET_APK_EXISTS out={apk}");
 
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Pkg);
-            PlayerSettings.productName = "ShotField";
+            PlayerSettings.productName = ProductName;
             PlayerSettings.Android.bundleVersionCode = code;
             PlayerSettings.bundleVersion = "0.0.1-sp01." + code;
             EditorUserBuildSettings.buildAppBundle = false;
@@ -61,10 +69,39 @@ public static class SpatialMvpBuild
         {
             Debug.LogError("BUILD_RESULT Failed " + e);
             Quit(1);
+            throw;
         }
     }
 
-    /// <summary>取 enabled 场景，强制恰好一个且为 SP01_MVP；返回递增后的 versionCode。</summary>
+    static void AssertEyeTrackingSettings()
+    {
+        string fullPath = Path.Combine(Directory.GetCurrentDirectory(), PicoProjectSettingPath);
+        if (!File.Exists(fullPath))
+            throw new BuildFailedException($"PICO_SETTING_MISSING path={fullPath}");
+
+        string text = File.ReadAllText(fullPath);
+        bool eye = Regex.IsMatch(text, @"\bisEyeTracking:\s*1\b");
+        bool cal = Regex.IsMatch(text, @"\bisEyeTrackingCalibration:\s*1\b");
+        if (!eye || !cal)
+            throw new BuildFailedException($"EYE_TRACKING_GUARD_FAILED isEyeTracking={eye} isEyeTrackingCalibration={cal}");
+    }
+
+    static int GetMaxExistingCandidateVersionCode()
+    {
+        string dir = Path.Combine(Directory.GetCurrentDirectory(), OutDir);
+        if (!Directory.Exists(dir)) return 0;
+        int maxCode = 0;
+        foreach (string file in Directory.GetFiles(dir, "ShotField_SP01_*.apk"))
+        {
+            string name = Path.GetFileName(file);
+            var m = Regex.Match(name, @"^ShotField_SP01_.*_v(\d+)\.apk$", RegexOptions.IgnoreCase);
+            if (m.Success && int.TryParse(m.Groups[1].Value, out int v) && v > maxCode)
+                maxCode = v;
+        }
+        return maxCode;
+    }
+
+    /// <summary>取 enabled 场景，强制恰好一个且为 SP01_MVP；返回 >=94 且严格大于磁盘已有最高 vNN 的 versionCode。</summary>
     static int AssertSingleScene()
     {
         var scenes = EditorBuildSettings.scenes;
@@ -79,15 +116,21 @@ public static class SpatialMvpBuild
         if (enabled != 1 || only != ScenePath)
             throw new BuildFailedException($"SCENE_SET_MISMATCH enabled={enabled} only={only} expect={ScenePath}");
 
-        Debug.Log($"SCENE_SET ok enabled=1 path={only}");
-        return Mathf.Max(1, PlayerSettings.Android.bundleVersionCode + 1);
+        int maxExisting = GetMaxExistingCandidateVersionCode();
+        int minAllowed = Mathf.Max(MinCandidateVersionCode, maxExisting + 1);
+        int nextCode = Mathf.Max(minAllowed, PlayerSettings.Android.bundleVersionCode + 1);
+        if (nextCode < MinCandidateVersionCode || nextCode <= maxExisting)
+            throw new BuildFailedException($"CANDIDATE_CODE_GUARD_FAILED next={nextCode} min={MinCandidateVersionCode} maxExisting={maxExisting}");
+
+        Debug.Log($"SCENE_SET ok enabled=1 path={only} nextCode={nextCode} maxExisting={maxExisting}");
+        return nextCode;
     }
 
     static string OutputPath(int code)
     {
-        string dir = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), OutDir);
-        if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
-        return System.IO.Path.Combine(dir, $"ShotField_SP01_b0_v{code}.apk").Replace('\\', '/');
+        string dir = Path.Combine(Directory.GetCurrentDirectory(), OutDir);
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        return Path.Combine(dir, $"ShotField_SP01_b0_v{code}.apk").Replace('\\', '/');
     }
 
     /// <summary>只在 batchmode 下退出编辑器：编辑器内调用必须留在原会话。</summary>
