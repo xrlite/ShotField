@@ -1795,7 +1795,7 @@ MonoBehaviour:
   m_Script: {fileID: -292094107, guid: a2005d26a7dfb4db3952cf9ed3794675, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ByteDance.PICO.SpatialAdapter.Runtime.dll::ByteDance.PICO.SpatialAdapter.PrefabId
-  m_prefabId: 1353257733
+  m_prefabId: 1064341157
 --- !u!114 &5705312458214464745
 MonoBehaviour:
   m_ObjectHideFlags: 0
