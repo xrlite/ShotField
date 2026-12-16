@@ -82,14 +82,16 @@ namespace ShotField.SP01
         void BuildSettingsView()
         {
             settingsView = Child(panel, "Settings", 0f);
-            Text(settingsView, "AI 与凭据设置（仅存本机，不打进安装包）", 0.225f, 0.84f, Sp01RailGfx.Role.Section);
-            settingsCaption = Text(settingsView, "", 0.120f, 0.84f, Sp01RailGfx.Role.Caption);
-            Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.015f, 0.38f);
-            Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.015f, 0.38f);
-            offlineButton = Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.070f, 0.38f);
-            clearKeyButton = Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.070f, 0.38f);
-            Button(settingsView, "sound", "音乐与环境声", -.20f, -.175f, .38f, true);
-            Button(settingsView, "back", "返回首页", .20f, -.175f, .38f);
+            Text(settingsView, "AI 与凭据设置（仅存本机，不打进安装包）", 0.245f, 0.84f, Sp01RailGfx.Role.Section);
+            settingsCaption = Text(settingsView, "", 0.150f, 0.84f, Sp01RailGfx.Role.Caption);
+            Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.055f, 0.38f);
+            Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.055f, 0.38f);
+            offlineButton = Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.025f, 0.38f);
+            clearKeyButton = Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.025f, 0.38f);
+            Button(settingsView, "net", "联机同场", -0.20f, -0.105f, 0.38f);
+            Button(settingsView, "lab", "实验室 · 观众试看", 0.20f, -0.105f, 0.38f);
+            Button(settingsView, "sound", "音乐与环境声", -0.20f, -0.185f, 0.38f, true);
+            Button(settingsView, "back", "返回首页", 0.20f, -0.185f, 0.38f);
             RefreshSettings();
         }
 

@@ -10,7 +10,6 @@ namespace ShotField.Core
     /// 片场成片回看与白模对照播放器 (VideoPlayer 驱动)。
     /// 允许导演在 VR 片场内实时播放 Seedance 生产出的成片视频，并与白模机位进行分屏比对。
     /// </summary>
-    [ExecuteAlways]
     public class VideoComparisonPlayer : MonoBehaviour
     {
         [Header("视频源")]
@@ -29,7 +28,18 @@ namespace ShotField.Core
         public bool HasSource => videoPlayer != null &&
             (videoPlayer.clip != null || !string.IsNullOrWhiteSpace(videoPlayer.url));
 
-        void Awake() => Initialize();
+        void Awake()
+        {
+            // 启动时不预绑 RenderTexture：SpatialAdapter 6.3 不支持 VideoPlayer.targetTexture，
+            // 仅在 Editor 实际进入成片回看调用 Initialize()/LoadVideo() 时按需绑定。
+            if (videoPlayer == null) videoPlayer = GetComponent<VideoPlayer>();
+            if (videoPlayer != null && !IsPlaying)
+            {
+                videoPlayer.playOnAwake = false;
+                videoPlayer.targetTexture = null;
+                videoPlayer.renderMode = VideoRenderMode.APIOnly;
+            }
+        }
 
         public void Initialize()
         {

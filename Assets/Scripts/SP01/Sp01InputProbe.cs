@@ -51,7 +51,8 @@ namespace ShotField.SP01
             sb.Append("\n[SP01IP] spatialFound=").Append(spatialFound);
             var ts = Touchscreen.current;
             sb.Append(" touchscreen=").Append(ts == null ? "null" : ts.displayName);
-            sb.Append(" activeTouches=").Append(Touch.activeTouches.Count);
+            int activeTouchCount = EnhancedTouchSupport.enabled ? Touch.activeTouches.Count : 0;
+            sb.Append(" activeTouches=").Append(activeTouchCount);
             Debug.Log(sb.ToString());
             m_Dumped = true;
         }
@@ -66,6 +67,11 @@ namespace ShotField.SP01
             else if (m_Dumped && count != m_LastDeviceCount) Dump();
             m_LastDeviceCount = count;
 
+            if (!EnhancedTouchSupport.enabled)
+            {
+                m_LastTouchCount = 0;
+                return;
+            }
             int n = Touch.activeTouches.Count;
             if (n != m_LastTouchCount)
             {

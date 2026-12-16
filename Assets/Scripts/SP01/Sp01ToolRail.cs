@@ -70,6 +70,8 @@ namespace ShotField.SP01
             SetCollapsed(m_Collapsed);
         }
         Transform _desk;
+        Sp01NetworkPanel _netPanel;
+        Sp01LabPanel _labPanel;
         void Update()
         {
             if (_focused != Recording)
@@ -86,8 +88,14 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (!m_Built || !m_Visible) return;
-            if (m_Root.gameObject.activeSelf == Sp01ExportBridge.FilmBusy)
-                m_Root.gameObject.SetActive(!Sp01ExportBridge.FilmBusy);
+            if (_netPanel == null) _netPanel = FindAnyObjectByType<Sp01NetworkPanel>(FindObjectsInactive.Include);
+            if (_labPanel == null) _labPanel = FindAnyObjectByType<Sp01LabPanel>(FindObjectsInactive.Include);
+            bool hideForModal = Sp01ExportBridge.FilmBusy
+                             || (_netPanel != null && _netPanel.IsOpen)
+                             || (_labPanel != null && _labPanel.IsOpen);
+            if (m_Root.gameObject.activeSelf == hideForModal)
+                m_Root.gameObject.SetActive(!hideForModal);
+            if (hideForModal) return;
             if (m_Channel == null) m_Channel = FindAnyObjectByType<Sp01SpatialChannel>();
             bool freeze = m_Channel != null && m_Channel.IsPointerActive;
             if (!freeze)
@@ -200,12 +208,15 @@ namespace ShotField.SP01
                     ? new Vector3((slot % 2 - .5f) * (k_BtnW + k_GapX), (.5f - slot / 2) * (k_BtnH + k_GapY), 0)
                     : new Vector3((i % 3 - 1) * (k_BtnW + k_GapX), (1 - i / 3) * (k_BtnH + k_GapY), 0);
             }
-            m_HandlePos = wrist ? new Vector2(.18f, .084f) : new Vector2(m_PlateSize.x / 2 + .012f, m_PlateSize.y / 2 + .003f);
+            m_HandlePos = wrist ? new Vector2(.18f, .084f)
+                : new Vector2(m_PlateSize.x / 2 + .012f, m_PlateSize.y / 2 + (collapsed ? .030f : .003f));
             m_SlotsPos[k_Ids.Length] = new Vector3(m_HandlePos.x, m_HandlePos.y, -.002f);
             GetComponent<Sp01WorldTools>().Layout(m_Slots,wrist);
             m_Handle.gameObject.SetActive(true);
-            Sp01RailGfx.Resize(m_Plate, collapsed ? new Vector2(k_HandleW + 0.028f, k_HandleH + 0.022f)
-                                                  : wrist ? new Vector2(.348f, .134f) : m_PlateSize);
+            Sp01RailGfx.Resize(m_Plate,
+                collapsed ? new Vector2(k_HandleW + 0.028f, k_HandleH + 0.022f)
+                          : wrist ? new Vector2(.348f, .134f) : m_PlateSize,
+                collapsed || wrist ? SpatialUiKit.CornerCard : SpatialUiKit.CornerWindow);
             m_Plate.localPosition = collapsed ? new Vector3(m_HandlePos.x, m_HandlePos.y, 0.010f)
                                               : new Vector3(0f, 0f, 0.010f);
             var label = m_Handle.GetComponentInChildren<TextMeshPro>(true);

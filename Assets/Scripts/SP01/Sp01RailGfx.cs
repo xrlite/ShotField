@@ -42,15 +42,16 @@ namespace ShotField.SP01
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = QuadMesh();
             var mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = GlassMaterial(size, color, radiusMm, z > 0.001f ? 2800 : 2900);
+            int queue = z > 0.003f ? 3100 : (z > 0.001f ? 3105 : 3110);
+            mr.sharedMaterial = GlassMaterial(size, color, radiusMm, queue);
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
             go.transform.localPosition = new Vector3(0f, 0f, z);
             return go.transform;
         }
-        /// <summary>改玻璃面尺寸：缩放与 shader 的 _RectSize 必须一起改，否则圆角会被拉伸。</summary>
-        public static void Resize(Transform plate, Vector2 size)
+        /// <summary>改玻璃面尺寸：缩放与 shader 的 _RectSize / _CornerRadius 必须一起改，否则圆角会被拉伸。</summary>
+        public static void Resize(Transform plate, Vector2 size, float radiusMm = -1f)
         {
             if (plate == null) return;
             float zScale = plate.localScale.z > 1e-4f ? plate.localScale.z : 1f;
@@ -59,6 +60,8 @@ namespace ShotField.SP01
             var m = mr != null ? mr.sharedMaterial : null;
             if (m != null && m.HasProperty("_RectSize"))
                 m.SetVector("_RectSize", new Vector4(size.x * 1000f, size.y * 1000f, 0f, 0f));
+            if (m != null && radiusMm >= 0f && m.HasProperty("_CornerRadius"))
+                m.SetFloat("_CornerRadius", radiusMm);
         }
         /// <summary>纯色面（缩略图槽位、进度条底等不需要玻璃的地方）。</summary>
         public static Transform Quad(string name, Transform parent, Vector2 size, Color color, float z)
@@ -72,7 +75,8 @@ namespace ShotField.SP01
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = QuadMesh();
             var mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = MakeMaterial(color);
+            int queue = z <= -0.0015f ? 3115 : (z > 0.001f ? 3105 : 3110);
+            mr.sharedMaterial = MakeMaterial(color, queue);
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
@@ -95,7 +99,13 @@ namespace ShotField.SP01
             var go = new GameObject("Label", typeof(RectTransform), typeof(TextMeshPro));
             go.transform.SetParent(parent, false);
             var tmp = go.GetComponent<TextMeshPro>();
-            tmp.font = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
+            var font = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
+            tmp.font = font;
+            if (!Application.isMobilePlatform)
+            {
+                var lm = LabelMaterial(font);
+                if (lm != null) tmp.fontSharedMaterial = lm;
+            }
             tmp.text = text;
             tmp.fontSize = fontMm;
             tmp.color = color ?? SpatialUiKit.TextPrimary;
@@ -114,7 +124,8 @@ namespace ShotField.SP01
         }
         /// <summary>统一按钮：玻璃面 + 文字 + 热区 + 三态。Primary 全页只应有一个（金色只给重点）。</summary>
         public static Transform Chip(Transform parent, string name, Vector3 pos, Vector2 size, string text,
-            string id, Role role = Role.Control, Emphasis emphasis = Emphasis.Secondary, bool selected = false)
+            string id, Role role = Role.Control, Emphasis emphasis = Emphasis.Secondary, bool selected = false,
+            float radiusMm = -1f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -122,7 +133,8 @@ namespace ShotField.SP01
             // 设备端不能先失活再补子物体：SDK 只在父级 tracker 的 OnTransformChildrenChanged 里登记新子物体，
             // 失活父级下建出来的垫片与文字不会再被补登记（v03 实测按钮整块消失）。全程保持激活。
             if (Application.isMobilePlatform) SpawnPad(go.transform, name, size, emphasis, selected);
-            else Plate("Face", go.transform, size, EmphasisColor(emphasis, selected), 0f, SpatialUiKit.CornerControl);
+            else Plate("Face", go.transform, size, EmphasisColor(emphasis, selected), 0f,
+                       radiusMm >= 0f ? radiusMm : SpatialUiKit.CornerControl);
             Label(go.transform, text, size.x, size.y, role,
                   emphasis == Emphasis.Primary ? SpatialUiKit.GoldText
                   : selected ? SpatialUiKit.SelectedAccent : SpatialUiKit.TextPrimary);
@@ -172,12 +184,14 @@ namespace ShotField.SP01
         }
         public static Color EmphasisColor(Emphasis emphasis, bool selected)
         {
-            if (selected) return SpatialUiKit.SelectedFill;
+            if (selected) return GlassColor(SpatialUiKit.SelectedFill);
             switch (emphasis)
             {
                 case Emphasis.Primary: return SpatialUiKit.Gold;
-                case Emphasis.Ghost: return new Color(1f, 1f, 1f, 0.05f);
-                default: return SpatialUiKit.Control;
+                case Emphasis.Ghost: return SpatialUiKit.IsDark
+                    ? new Color(1f, 1f, 1f, 0.08f)
+                    : new Color(0.18f, 0.20f, 0.23f, 0.08f);
+                default: return GlassColor(SpatialUiKit.Control);
             }
         }
         public static Transform Triangle(string name, Transform parent, float w, float h, Color color, float z)

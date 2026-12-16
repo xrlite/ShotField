@@ -8,6 +8,8 @@ namespace ShotField.SP01
     {
         static GameObject s_BlockPrefab;
         static Material s_BlockBase;
+        static Material s_LabelMat;
+        static TMPro.TMP_FontAsset s_LabelFont;
         static readonly Dictionary<Color32, Material> s_BlockMats = new Dictionary<Color32, Material>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -15,6 +17,8 @@ namespace ShotField.SP01
         {
             s_BlockPrefab = null;
             s_BlockBase = null;
+            s_LabelMat = null;
+            s_LabelFont = null;
             s_BlockMats.Clear();
         }
 
@@ -69,23 +73,47 @@ namespace ShotField.SP01
         {
             // 只缓存源材质，不缓存实例：实例是引擎对象，域重载后引用会失效变成品红。
             if (s_Glass == null) s_Glass = Resources.Load<Material>("UI/SpatialGlass");
-            if (s_Glass == null) return MakeMaterial(color);   // 缺材质时退回纯色面，不留粉红
+            if (s_Glass == null) return MakeMaterial(color, queue);   // 缺材质时退回纯色面，不留粉红
             var m = new Material(s_Glass) { name = "M_Sp01Glass" };
-            // 令牌 α 是按普通背景定的；世界空间面板后面可能是高亮 HDR 场景（沙盘灯箱、便利店灯带），
-            // 0.92 会透出明显残影。网格面板统一抬到 0.96，仍留一点通透感但不再干扰阅读。
-            m.SetColor("_BaseColor", new Color(color.r, color.g, color.b, Mathf.Max(color.a, 0.96f)));
+            m.SetColor("_BaseColor", GlassColor(color));
             m.SetFloat("_CornerRadius", radiusMm);
             m.SetFloat("_BorderWidth", 1f);
             m.SetColor("_BorderColor", SpatialUiKit.GlassBorderColor);
             m.SetColor("_HighlightColor", SpatialUiKit.GlassHighlightColor);
-            m.SetFloat("_HighlightHeight", 10f);
-            m.SetFloat("_InnerGlow", SpatialUiKit.IsDark ? 0.14f : 0.18f);
+            m.SetFloat("_HighlightHeight", 7f);
+            m.SetFloat("_InnerGlow", SpatialUiKit.IsDark ? 0.12f : 0.16f);
             m.SetVector("_RectSize", new Vector4(size.x * 1000f, size.y * 1000f, 0f, 0f));
             m.renderQueue = queue;
             return m;
         }
 
-        static Material MakeMaterial(Color color)
+        // 分级恢复 Cloud Crystal / Liquid Glass 空间通透感：
+        // - Ghost 按钮保留低透明轻透态；
+        // - 标准 Window / Control / Card 在暗场 ~0.86、亮场 ~0.88（保 WCAG ≥ 4.5:1 对比度）；
+        // - 显式指定更高不透明度（如剪辑台高干扰区 0.93–0.94）时按调用方保留。
+        internal static Color GlassColor(Color c)
+        {
+            if (c.a < 0.25f) return c;
+            float target = c.a >= 0.929f ? c.a : (SpatialUiKit.IsDark ? Mathf.Min(c.a, 0.87f) : Mathf.Min(c.a, 0.89f));
+            return new Color(c.r, c.g, c.b, Mathf.Clamp(target, 0.84f, 0.96f));
+        }
+
+        static Material LabelMaterial(TMPro.TMP_FontAsset font)
+        {
+            if (font == null || font.material == null) return null;
+            if (s_LabelMat == null || s_LabelFont != font)
+            {
+                s_LabelFont = font;
+                s_LabelMat = new Material(font.material) { name = "M_Sp01LabelSDF" };
+                // 与 SpatialGlass (ZTest Always) 对齐：防止远景卡片落在 3D 道具后方时面板还在、文字却被深度剔除。
+                var overlay = Shader.Find("TextMeshPro/Mobile/Distance Field Overlay");
+                if (overlay != null) s_LabelMat.shader = overlay;
+                s_LabelMat.renderQueue = 3120;
+            }
+            return s_LabelMat;
+        }
+
+        static Material MakeMaterial(Color color, int queue = 3110)
         {
             if (s_Shader == null)
             {
@@ -95,7 +123,7 @@ namespace ShotField.SP01
             var m = new Material(s_Shader) { name = "M_Sp01Rail" };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
             if (m.HasProperty("_Color")) m.SetColor("_Color", color);
-            m.renderQueue = 2900;
+            m.renderQueue = queue;
             return m;
         }
 

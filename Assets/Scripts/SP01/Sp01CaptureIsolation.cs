@@ -33,7 +33,8 @@ namespace ShotField.SP01
             "Sp01Daylight", "Sp01DeliverBar", "Sp01ToolRail", "OnSite_Return", "Sp01StatusLine",
             // 剪辑台与素材库是用户出片时正开着的面板：它们的世界空间卡面会直接进镜头
             // （2026-12-14 实测：剪辑台开着出序列成片，白色卡面占掉右半画面）。
-            "Sp01EditDesk", "Sp01AssetPanel", "Sp01CameraBubble", "Sp01StatusLinePlate", "ShotReviewScreen"
+            "Sp01EditDesk", "Sp01AssetPanel", "Sp01CameraBubble", "Sp01StatusLinePlate", "ShotReviewScreen",
+            "Sp01NetworkPanel", "Sp01LabPanel", "Sp01AudienceLab", "Sp01AudienceHotspots"
         };
 
         sealed class Scope : IDisposable

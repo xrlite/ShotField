@@ -84,7 +84,7 @@ namespace ShotField.SP01
             // 设备端由 Sp01SpatialChannel 走官方 SpatialInputSupport，本通道让位，避免双触发。
             UpdateHover();
             if (spatialDriven) return;
-            if (Touch.activeTouches.Count > 0) HandleTouch(); else HandleMouse();
+            if (EnhancedTouchSupport.enabled && Touch.activeTouches.Count > 0) HandleTouch(); else HandleMouse();
 #endif
         }
 

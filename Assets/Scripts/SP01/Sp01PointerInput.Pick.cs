@@ -26,6 +26,7 @@ namespace ShotField.SP01
         float m_SpatialY;
         Vector3 m_SpatialStartLocalPosition;
         PropPose m_DragStartPose;
+        float m_LastClampFeedbackTime = -10f;
 
         static bool IsCommandId(string id) =>
             !string.IsNullOrEmpty(id) && (id.StartsWith("ACT_") || id.StartsWith("TRK_") || id.StartsWith("WIN_"));
@@ -178,8 +179,16 @@ namespace ShotField.SP01
                 float minZ = b.min.z + TableMargin, maxZ = b.max.z - TableMargin;
                 if (maxX > minX && maxZ > minZ)
                 {
-                    world.x = Mathf.Clamp(world.x, minX, maxX);
-                    world.z = Mathf.Clamp(world.z, minZ, maxZ);
+                    float clampedX = Mathf.Clamp(world.x, minX, maxX);
+                    float clampedZ = Mathf.Clamp(world.z, minZ, maxZ);
+                    bool clamped = Mathf.Abs(clampedX - world.x) > 1e-4f || Mathf.Abs(clampedZ - world.z) > 1e-4f;
+                    world.x = clampedX;
+                    world.z = clampedZ;
+                    if (clamped && Time.unscaledTime - m_LastClampFeedbackTime > 0.75f)
+                    {
+                        m_LastClampFeedbackTime = Time.unscaledTime;
+                        NotifyFeedback("已贴合桌沿边界");
+                    }
                 }
             }
 

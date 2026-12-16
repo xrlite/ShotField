@@ -28,8 +28,8 @@ namespace ShotField.SP01
         public float followLerp = 0.45f;
 
         [Header("版面（米）与字级")]
-        public float plateWidth = 0.43f;
-        public float plateHeight = 0.063f;
+        public float plateWidth = 0.48f;
+        public float plateHeight = 0.064f;
         // 字级不是「毫米」：TMP 会把 fontSize 按字体 pointSize 再除一次，
         // 实测（ShotFieldSansSC SDF，label localScale=0.01）字高 ≈ fontSize × 0.94 mm。
         // 3.6 只有 3.4 mm，0.66 m 外等于看不见；30 → 约 2.8 cm，视线张角 ≈ 2.1°，才算读得清。
@@ -45,6 +45,9 @@ namespace ShotField.SP01
 
         float _until;
         bool _recording;
+        Sp01EditDesk _desk;
+        Sp01NetworkPanel _netPanel;
+        Sp01LabPanel _labPanel;
         void Start()
         {
             if (m_Built) return;
@@ -79,9 +82,17 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (!m_Built) return;
-            if (Sp01Projects.Home || Sp01ExportBridge.Reviewing)
+            if (Sp01Projects.Home || Sp01ExportBridge.Reviewing || Sp01AudienceLab.ActiveReviewing)
             {
                 m_Root.gameObject.SetActive(false);
+                return;
+            }
+            if (_desk == null) _desk = FindAnyObjectByType<Sp01EditDesk>(FindObjectsInactive.Include);
+            if (_netPanel == null) _netPanel = FindAnyObjectByType<Sp01NetworkPanel>(FindObjectsInactive.Include);
+            if (_labPanel == null) _labPanel = FindAnyObjectByType<Sp01LabPanel>(FindObjectsInactive.Include);
+            if ((_desk != null && _desk.IsOpen) || (_netPanel != null && _netPanel.IsOpen) || (_labPanel != null && _labPanel.IsOpen))
+            {
+                if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
                 return;
             }
             bool recording = Sp01ToolRail.Recording;
@@ -97,13 +108,23 @@ namespace ShotField.SP01
             }
             var cam = faceCamera != null ? faceCamera : Camera.main;
             if (cam == null) return;
-            var eye = Sp01UiAnchor.Of(cam);
-            var want = eye.position + eye.forward * distance + Vector3.down * drop;
+            var want = TargetPos(cam);
             m_Root.position = Vector3.Lerp(m_Root.position, want, followLerp);
+            var eye = Sp01UiAnchor.Of(cam);
             var dir = m_Root.position - eye.position;
             if (dir.sqrMagnitude > 1e-4f)
                 m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
                     Quaternion.LookRotation(dir.normalized, Vector3.up), 0.35f);
+        }
+
+        Vector3 TargetPos(Camera cam)
+        {
+            var eye = Sp01UiAnchor.Of(cam);
+            // 桌面 Editor 下 MainCamera 在 SpatialCamera 外部时，代理头已被夹到盒顶前沿，
+            // 若再叠加 +0.205m 会飞出屏幕顶部；此时改用 -0.02m 贴在顶部页眉下方居中。
+            bool clampedProxy = Vector3.Distance(eye.position, cam.transform.position) > 0.25f;
+            float yOffset = clampedProxy ? -0.015f : -drop;
+            return eye.position + eye.forward * distance + eye.up * yOffset;
         }
 
         void Build()
@@ -124,18 +145,18 @@ namespace ShotField.SP01
             if (cam != null)
             {
                 var eye = Sp01UiAnchor.Of(cam);
-                m_Root.position = eye.position + eye.forward * distance + Vector3.down * drop;
+                m_Root.position = TargetPos(cam);
                 m_Root.rotation = Quaternion.LookRotation(
                     m_Root.position - eye.position, Vector3.up);
             }
 
-            // 与工具条底板同色系：深灰半透明底 + 浅色字，真机上抗背景干扰比纯色贴片稳。
+            // 与工具条底板同色系：云晶玻璃 24mm 圆角，内留边距确保字距舒适。
             m_Plate = Sp01RailGfx.Plate("Plate", m_Root, new Vector2(plateWidth, plateHeight),
-                                        SpatialUiKit.Window, 0f, SpatialUiKit.CornerControl);
+                                        SpatialUiKit.Window, 0f, SpatialUiKit.CornerCard);
             // 字必须挂在「缩放为 1 的容器」上：Sp01RailGfx.Label 会按父级 localScale 反向除，
             // 挂到底板 Quad（localScale = 板面尺寸）上会把字沿两个轴除成不同倍数，字被拉扁。
             // 工具条当初就是挂在 btn（scale=1）上才对，这里同样挂 m_Root。
-            Sp01RailGfx.Label(m_Root, LastText, plateWidth, plateHeight, fontSize);
+            Sp01RailGfx.Label(m_Root, LastText, plateWidth - 0.032f, plateHeight - 0.012f, fontSize);
             m_Label = m_Root.GetComponentInChildren<TextMeshPro>(true);
             if (m_Label != null)
             {

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace ShotField.RuntimeUI
 {
     /// <summary>
@@ -6,6 +8,12 @@ namespace ShotField.RuntimeUI
     /// </summary>
     public static class LabFeatureFlags
     {
+        const string KeyMr = "labs.mr";
+        const string KeyOnlineGen = "labs.onlineGen";
+        const string KeyMultiplayer = "labs.multiplayer";
+        const string KeyOffline = "labs.offline";
+        const string KeyConfirmed = "labs.confirmed";
+
         /// <summary>对外版本号（同步 PlayerSettings.bundleVersion 与 APK 文件名）。</summary>
         public const string VersionLabel = "0.1.1";
 
@@ -27,6 +35,9 @@ namespace ShotField.RuntimeUI
         /// <summary>离线演示：关闭 AI 在线解析，走本地结构化；默认关（配置接通时走在线）。</summary>
         public static bool OfflineDemo { get; private set; }
 
+        /// <summary>用户是否已阅读并确认实验功能说明。</summary>
+        public static bool LabsConfirmed { get; private set; }
+
         public const string MrLabTitle = "MR 透视 / 平面识别 / 空间锚点沙盘";
         public const string MrLabLimitation =
             "当前设备读不到桌面平面，沙盘先放在桌面位置。";
@@ -37,9 +48,58 @@ namespace ShotField.RuntimeUI
 
         public static string MainFlowRail => string.Join(" → ", MainFlowSteps);
 
-        public static void SetMrLabEnabled(bool enabled) => MrLabEnabled = enabled;
-        public static void SetOnlineGenLabEnabled(bool enabled) => OnlineGenLabEnabled = enabled;
-        public static void SetMultiplayerLabEnabled(bool enabled) => MultiplayerLabEnabled = enabled;
-        public static void SetOfflineDemo(bool enabled) => OfflineDemo = enabled;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void Load()
+        {
+            MrLabEnabled = PlayerPrefs.GetInt(KeyMr, 0) != 0;
+            OnlineGenLabEnabled = PlayerPrefs.GetInt(KeyOnlineGen, 0) != 0;
+            MultiplayerLabEnabled = PlayerPrefs.GetInt(KeyMultiplayer, 0) != 0;
+            OfflineDemo = PlayerPrefs.GetInt(KeyOffline, 0) != 0;
+            LabsConfirmed = PlayerPrefs.GetInt(KeyConfirmed, 0) != 0;
+        }
+
+        public static void ResetDefaults()
+        {
+            SetMrLabEnabled(false);
+            SetOnlineGenLabEnabled(false);
+            SetMultiplayerLabEnabled(false);
+            SetOfflineDemo(false);
+            SetLabsConfirmed(false);
+        }
+
+        public static void SetMrLabEnabled(bool enabled)
+        {
+            MrLabEnabled = enabled;
+            PlayerPrefs.SetInt(KeyMr, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SetOnlineGenLabEnabled(bool enabled)
+        {
+            OnlineGenLabEnabled = enabled;
+            PlayerPrefs.SetInt(KeyOnlineGen, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SetMultiplayerLabEnabled(bool enabled)
+        {
+            MultiplayerLabEnabled = enabled;
+            PlayerPrefs.SetInt(KeyMultiplayer, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SetOfflineDemo(bool enabled)
+        {
+            OfflineDemo = enabled;
+            PlayerPrefs.SetInt(KeyOffline, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SetLabsConfirmed(bool confirmed)
+        {
+            LabsConfirmed = confirmed;
+            PlayerPrefs.SetInt(KeyConfirmed, confirmed ? 1 : 0);
+            PlayerPrefs.Save();
+        }
     }
 }

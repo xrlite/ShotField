@@ -21,10 +21,10 @@ namespace ShotField.SP01
         static readonly Dictionary<Sp01CommandCategory, string[]> k_Commands =
             new Dictionary<Sp01CommandCategory, string[]>
             {
-                { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO" } },
-                { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE" } },
+                { Sp01CommandCategory.Global, new[] { "ACT_SAVE", "ACT_UNDO", "ACT_EXITREVIEW", "ACT_DESK", "ACT_STUDIO", "ACT_NET_TOGGLE", "ACT_LAB_OPEN", "ACT_LAB_CLOSE", "ACT_LAB_TOGGLE" } },
+                { Sp01CommandCategory.Mode, new[] { "ACT_START", "ACT_STOP", "ACT_REPLAY", "ACT_PLAY", "ACT_PAUSE", "ACT_SEEK", "ACT_ONSITE", "ACT_NET_HOST", "ACT_NET_SCAN", "ACT_NET_JOIN", "ACT_NET_LOOPBACK", "ACT_NET_DISCONNECT", "ACT_NET_ROLE", "ACT_NET_COMMENT_0", "ACT_NET_COMMENT_1", "ACT_NET_COMMENT_2", "ACT_LAB_AUDIENCE_START", "ACT_LAB_AUDIENCE_STOP", "ACT_LAB_AUDIENCE_REPORT", "ACT_LAB_ADJUST_CAMERA" } },
                 { Sp01CommandCategory.Object, new[] { "ACT_CTX_ISOLATE", "ACT_CTX_SHOWALL", "ACT_CTX_CLOSE", "ACT_CTX_LOCK" } },
-                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO", "ACT_AI_CONFIRM_MODE", "ACT_AI_APPLY", "ACT_AI_REJECT" } },
+                { Sp01CommandCategory.Professional, new[] { "ACT_NUDGE", "ACT_CUTA", "ACT_CUTB", "ACT_SEMANTIC", "WIN_MOVE", "WIN_SCALE", "WIN_RESIZE", "WIN_LAYOUT", "TRK_演员", "TRK_摄影机", "TRK_道具", "TRK_灯光", "TRK_环境", "ACT_EXPORT", "ACT_EXPORT_VIDEO", "ACT_FILM_REVIEW", "ACT_AI_PROPOSAL", "ACT_AI_PAUSE", "ACT_AI_UNDO", "ACT_AI_CONFIRM_MODE", "ACT_AI_APPLY", "ACT_AI_REJECT", "ACT_LAB_TOGGLE_MR", "ACT_LAB_TOGGLE_ONLINE", "ACT_LAB_TOGGLE_MULTIPLAYER", "ACT_LAB_TOGGLE_OFFLINE" } },
                 { Sp01CommandCategory.Resource, new[] { "ACT_PANEL" } },
                 { Sp01CommandCategory.LowFrequency, new string[0] },
                 { Sp01CommandCategory.Feedback, new[] { "ACT_SAVE" } },
@@ -109,15 +109,17 @@ namespace ShotField.SP01
                 var director = UnityEngine.Object.FindAnyObjectByType<Sp01TakeDirector>();
                 return director ? director.PushFromView(commandId == "ACT_RENDER_B") : "导演工具尚未就绪";
             }
-#if UNITY_EDITOR_WIN
             if (commandId == "ACT_FILM_REVIEW")
             {
                 var ex = UnityEngine.Object.FindAnyObjectByType<Sp01ExportBridge>();
                 if (!ex || string.IsNullOrEmpty(ex.LastVideoPath)) return "尚未出片";
                 ex.ReviewLastVideo();
-                return "回放成片";
+                return UnityEngine.Application.isEditor ? "回放成片" : "成片已就绪（静态回执）";
             }
-#endif
+            if (commandId.StartsWith("ACT_NET_"))
+                return Sp01NetworkBridge.Ensure().HandleCommand(commandId);
+            if (commandId.StartsWith("ACT_LAB_"))
+                return Sp01LabPanel.Ensure().HandleCommand(commandId);
             if (commandId == "ACT_STUDIO")
             {
                 var rig = UnityEngine.Object.FindAnyObjectByType<ScaleRig>();

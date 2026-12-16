@@ -24,8 +24,8 @@ namespace ShotField.Core
                     Broadcast(SetPacket.Create(PacketType.Comment, peer.Id, comment));
                     OnCommentReceived?.Invoke(comment);
                 }
-                else if (peer.Role.HasValue && packet.type == nameof(PacketType.SceneEdit)) DispatchHostSceneEdit(peer, packet);
-                else if (peer.Role.HasValue && packet.type == nameof(PacketType.ActorPose)) DispatchActorPoseHost(peer, packet);
+                else if (peer.Role.HasValue && peer.Role.Value != ParticipantRole.Observer && packet.type == nameof(PacketType.SceneEdit)) DispatchHostSceneEdit(peer, packet);
+                else if (peer.Role.HasValue && peer.Role.Value != ParticipantRole.Observer && packet.type == nameof(PacketType.ActorPose)) DispatchActorPoseHost(peer, packet);
                 return;
             }
 

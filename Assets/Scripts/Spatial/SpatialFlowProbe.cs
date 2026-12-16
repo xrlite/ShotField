@@ -39,14 +39,16 @@ public class SpatialFlowProbe : MonoBehaviour
 
     void Update()
     {
+        int activeTouches = EnhancedTouchSupport.enabled ? Touch.activeTouches.Count : 0;
         m_Timer += Time.deltaTime;
         if (m_Timer >= m_HeartbeatSeconds)
         {
             m_Timer = 0f;
             float fps = Time.smoothDeltaTime > 0.00001f ? 1f / Time.smoothDeltaTime : 0f;
-            Debug.Log($"[PROBE] alive : frames={Time.frameCount} fps={fps:F1} taps={m_TapCount} touches={Touch.activeTouches.Count}");
+            Debug.Log($"[PROBE] alive : frames={Time.frameCount} fps={fps:F1} taps={m_TapCount} touches={activeTouches}");
         }
 
+        if (!EnhancedTouchSupport.enabled) return;
         foreach (var touch in Touch.activeTouches)
         {
             SpatialInputState state = SpatialInputSupport.GetInputState(touch);

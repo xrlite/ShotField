@@ -43,6 +43,8 @@ namespace ShotField.SP01
             if (action == "list") { instance.RefreshProjects(); instance.ShowView("list"); return "我的作品"; }
             if (action == "idea") { instance.ShowView("idea"); return "从想法开始"; }
             if (action == "settings") { instance.RefreshSettings(); instance.ShowView("settings"); return "AI 与凭据设置"; }
+            if (action == "net") return Sp01CommandMap.Route("ACT_NET_TOGGLE");
+            if (action == "lab") return Sp01CommandMap.Route("ACT_LAB_OPEN");
             if (action == "next" || action == "prev") { instance.SelectProject(action == "next" ? 1 : -1); return "选择作品"; }
             if (action == "rename" || action == "archive") return instance.PromptEdit(action);
             if (action == "ideabus" || action == "ideatemple" || action == "ideabridge" || action == "ideaclip") return Sp01Projects.OpenIdea(action.Substring(4));
@@ -81,6 +83,10 @@ namespace ShotField.SP01
                 EnsureTool<Sp01CastPath>();
                 EnsureTool<Sp01CameraBubble>();
                 EnsureTool<Sp01GroundingBudget>();
+                EnsureTool<Sp01AudienceLab>();
+                EnsureTool<Sp01LabPanel>();
+                EnsureTool<Sp01NetworkPanel>();
+                Sp01NetworkBridge.Ensure();
                 BuildHeader();
                 if (!lesson) { BuildPlan(); Button(panel,"assets","素材库",-.29f,.04f,.20f); }
                 SetUiLayer(GameObject.Find("Sp01ToolRail"));
@@ -117,7 +123,7 @@ namespace ShotField.SP01
                 if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
                 return;
             }
-            bool visible = !Sp01Session.Replaying && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne
+            bool visible = !Sp01Session.Replaying && !Sp01AudienceLab.ActiveReviewing && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne
                             && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Camera;   // 调机位时页眉让位给监视器
             if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
             if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();

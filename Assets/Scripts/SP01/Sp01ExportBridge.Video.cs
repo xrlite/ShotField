@@ -51,6 +51,7 @@ namespace ShotField.SP01
         {
             if (comparison == null) comparison = GetComponent<VideoComparisonPlayer>();
             if (comparison == null) comparison = gameObject.AddComponent<VideoComparisonPlayer>();
+            if (comparison != null) comparison.Initialize();
             return comparison;
         }
 
@@ -316,10 +317,12 @@ namespace ShotField.SP01
             if (string.IsNullOrEmpty(LastVideoPath))
             {
                 Note("[SP01EXP] 审片：还没有成片。");
+                var emptyCh = FindAnyObjectByType<Sp01SpatialChannel>();
+                if (emptyCh) emptyCh.FeedbackText = "审片：尚未导出成片，先点「成片」";
                 return;
             }
-            var player = EnsureComparison();
 #if UNITY_EDITOR_WIN
+            var player = EnsureComparison();
             if (!screen)
             {
                 screen = new GameObject("ShotReviewScreen");
@@ -339,13 +342,24 @@ namespace ShotField.SP01
             playing = player;
             player.Stop();
             player.videoPlayer.isLooping = false;
-            var eye = Camera.main.transform;
-            screen.transform.SetPositionAndRotation(eye.position + eye.forward*.48f, eye.rotation);
-            screen.transform.localScale = new Vector3(.55f,.309375f,1f) / Mathf.Max(.001f, transform.lossyScale.x);
-#endif
+            var eye = Camera.main != null ? Camera.main.transform : transform;
+            screen.transform.SetPositionAndRotation(eye.position + eye.forward * .48f, eye.rotation);
+            screen.transform.localScale = new Vector3(.55f, .309375f, 1f) / Mathf.Max(.001f, transform.lossyScale.x);
             player.LoadVideo(LastVideoPath);
             player.Play();
             Note("[SP01EXP] 审片：已载入 " + LastVideoPath);
+#else
+            // 设备端/非 Editor 平台绝不将 RenderTexture 绑定到材质（SpatialAdapter 6.3 限制），
+            // 改为回显已落盘路径与字节数，并切入审片静帧模式安全预览。
+            long bytes = System.IO.File.Exists(LastVideoPath) ? new System.IO.FileInfo(LastVideoPath).Length : 0L;
+            string fileName = System.IO.Path.GetFileName(LastVideoPath);
+            string msg = $"成片已就绪：{fileName}（{bytes / 1024} KB）";
+            var host = FindAnyObjectByType<Sp01WorkspaceHost>();
+            if (host != null && host.Ready) host.SetMode(Sp01WorkspaceHost.Mode.Review);
+            var ch = FindAnyObjectByType<Sp01SpatialChannel>();
+            if (ch != null) ch.FeedbackText = msg + "\n路径：" + LastVideoPath;
+            Note("[SP01EXP] 审片（静态回执）：" + LastVideoPath + " bytes=" + bytes);
+#endif
         }
     }
 }

@@ -15,6 +15,7 @@ namespace ShotField.Core
         public SessionState State { get; private set; }
         public ParticipantRole LocalRole { get; private set; }
         public string LocalClientId { get; private set; } = "local";
+        public string SceneId { get; set; } = "SC01";
 
         public event Action<string, string> OnClientJoined;
         public event Action<CameraSyncData> OnCameraSyncReceived;
@@ -143,7 +144,7 @@ namespace ShotField.Core
                 new JoinResponseData
                 {
                     clientId = peer.Id, assignedRole = role.ToString(),
-                    currentShotIndex = CurrentShotIndex, sceneId = "SC01"
+                    currentShotIndex = CurrentShotIndex, sceneId = string.IsNullOrEmpty(SceneId) ? "SC01" : SceneId
                 }));
             if (latestCamera != null) peer.Send(latestCamera);
             foreach (var passport in passports.Values) peer.Send(passport);

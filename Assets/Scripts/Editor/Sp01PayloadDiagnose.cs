@@ -101,9 +101,10 @@ namespace ShotField.EditorTools
 
         static Assembly FindAsm()
         {
-            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var type in TypeCache.GetTypesWithAttribute<InitializeOnLoadAttribute>())
             {
-                if (a.GetName().Name == "ByteDance.PICO.SpatialAdapter.Exporter.Editor") return a;
+                if (type.Namespace == "ByteDance.PICO.SpatialAdapter.Exporter.Editor")
+                    return type.Assembly;
             }
             return null;
         }
