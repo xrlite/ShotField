@@ -1,4 +1,4 @@
-# ShotField credential-leak gate (secret_scan)
+﻿# ShotField credential-leak gate (secret_scan)
 #
 # Why this exists: AGENTS rule 7 keeps binaries out of git, and .gitignore keeps the local
 # credential file out of git. Neither of them stops Unity from packing Assets/Resources/**
@@ -123,9 +123,22 @@ function Test-File([string]$scope, [string]$path) {
 }
 
 function Resolve-NumberedDir([string]$prefix) {
-    Get-ChildItem -LiteralPath $Workspace -Directory -ErrorAction SilentlyContinue |
+    $cands = @(Get-ChildItem -LiteralPath $Workspace -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -like ($prefix + '_*') } |
-        Select-Object -First 1 -ExpandProperty FullName
+        Sort-Object Name)
+    if ($cands.Count -eq 0) { return $null }
+    if ($prefix -eq "05") {
+        $exact05 = "05_" + [char]0x9A8C + [char]0x8BC1 + [char]0x8BB0 + [char]0x5F55
+        $hit = $cands | Where-Object { $_.Name -eq $exact05 } | Select-Object -First 1
+        if (-not $hit) {
+            $hit = $cands | Where-Object {
+                (Test-Path -LiteralPath (Join-Path $_.FullName "activeContext.md")) -or
+                (Test-Path -LiteralPath (Join-Path $_.FullName "CHANGELOG.md"))
+            } | Select-Object -First 1
+        }
+        if ($hit) { return $hit.FullName }
+    }
+    return $cands[0].FullName
 }
 
 foreach ($t in $Targets) {

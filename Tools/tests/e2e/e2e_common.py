@@ -28,10 +28,21 @@ WORKSPACE_ROOT = PROJECT_PARENT.parent  # F:\pico
 def find_numbered_dir(prefix: str) -> Optional[Path]:
     if not WORKSPACE_ROOT.is_dir():
         return None
-    for p in sorted(WORKSPACE_ROOT.iterdir()):
-        if p.is_dir() and p.name.startswith(prefix + "_"):
-            return p
-    return None
+    matches = [
+        p for p in sorted(WORKSPACE_ROOT.iterdir())
+        if p.is_dir() and p.name.startswith(prefix + "_")
+    ]
+    if not matches:
+        return None
+    if prefix == "05":
+        exact_name = "05_\u9a8c\u8bc1\u8bb0\u5f55"
+        for p in matches:
+            if p.name == exact_name:
+                return p
+        for p in matches:
+            if (p / "activeContext.md").is_file() or (p / "CHANGELOG.md").is_file():
+                return p
+    return matches[0]
 
 
 DIR_03 = find_numbered_dir("03")

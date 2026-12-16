@@ -36,7 +36,16 @@ if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
 }
 if ([string]::IsNullOrWhiteSpace($LogDir)) {
     $workspace = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-    $evidence = Get-ChildItem -LiteralPath $workspace -Directory | Where-Object { $_.Name -like "05_*" } | Select-Object -First 1
+    $exact05 = "05_" + [char]0x9A8C + [char]0x8BC1 + [char]0x8BB0 + [char]0x5F55
+    $cands05 = @(Get-ChildItem -LiteralPath $workspace -Directory | Where-Object { $_.Name -like "05_*" } | Sort-Object Name)
+    $evidence = $cands05 | Where-Object { $_.Name -eq $exact05 } | Select-Object -First 1
+    if (-not $evidence) {
+        $evidence = $cands05 | Where-Object {
+            (Test-Path -LiteralPath (Join-Path $_.FullName "activeContext.md")) -or
+            (Test-Path -LiteralPath (Join-Path $_.FullName "CHANGELOG.md"))
+        } | Select-Object -First 1
+    }
+    if (-not $evidence) { $evidence = $cands05 | Select-Object -First 1 }
     $LogDir = if ($evidence) { Join-Path $evidence.FullName ((Get-Date -Format "yyyy-MM") + "\G0") } else { Join-Path $ProjectPath "Build" }
 }
 $report = [System.Collections.Generic.List[string]]::new()

@@ -145,3 +145,7 @@ Assets/Scripts/Editor/Sc01ShellMaterialPatch.cs*
 
 # SpatialAdapter 构建导出中间物：每次打包由导出器重建，单场景 glb 8MB+，不进公开仓库
 /Assets/StreamingAssets/SpatialAdapterExport/
+
+# Python 缓存（门禁/E2E 脚本产生，不入库）
+__pycache__/
+*.pyc

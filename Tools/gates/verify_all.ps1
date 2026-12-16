@@ -32,7 +32,16 @@ if (-not $LogDir) {
   # Resolve the evidence folder without hardcoding its non-ASCII name: this
   # script is read by Windows PowerShell as ANSI, so Chinese literals here are unsafe.
   $wsRoot = Split-Path -Parent (Split-Path -Parent $repoRoot)
-  $rec = Get-ChildItem -LiteralPath $wsRoot -Directory | Where-Object { $_.Name -like "05_*" } | Select-Object -First 1
+  $exact05 = "05_" + [char]0x9A8C + [char]0x8BC1 + [char]0x8BB0 + [char]0x5F55
+  $cands05 = @(Get-ChildItem -LiteralPath $wsRoot -Directory | Where-Object { $_.Name -like "05_*" } | Sort-Object Name)
+  $rec = $cands05 | Where-Object { $_.Name -eq $exact05 } | Select-Object -First 1
+  if (-not $rec) {
+    $rec = $cands05 | Where-Object {
+      (Test-Path -LiteralPath (Join-Path $_.FullName "activeContext.md")) -or
+      (Test-Path -LiteralPath (Join-Path $_.FullName "CHANGELOG.md"))
+    } | Select-Object -First 1
+  }
+  if (-not $rec) { $rec = $cands05 | Select-Object -First 1 }
   if (-not $rec) { throw "No 05_* evidence folder under $wsRoot" }
   $month = Get-Date -Format "yyyy-MM"
   $LogDir = (Join-Path $rec.FullName ($month + "\gate_logs"))

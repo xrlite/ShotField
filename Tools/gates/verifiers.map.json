@@ -445,6 +445,32 @@
         "Assets/Scripts/Editor/E2EWorkflowRunner.cs",
         "Assets/Scripts/Editor/E2EPipelineVerifier.cs"
       ]
+    },
+    {
+      "id": "actor_performance",
+      "menu": "ShotField/Verifiers/Run Actor Performance Verifier",
+      "method": "ShotField.EditorTools.ActorPerformanceVerifier.Run",
+      "code": "ShotField.EditorTools.ActorPerformanceVerifier.Run();",
+      "tag": "ACTOR-PERF-RESULT=",
+      "watch": [
+        "Assets/Scripts/Core/ActorPerformanceClip.cs",
+        "Assets/Scripts/RuntimeUI/HumanoidThreePointIkDriver.cs",
+        "Assets/Scripts/RuntimeUI/ActorPossessionController.cs",
+        "Assets/Scripts/Editor/ActorPerformanceVerifier.cs",
+        "Assets/Scenes/SC01_ActorMotion.controller"
+      ]
+    },
+    {
+      "id": "community_asset",
+      "menu": "ShotField/Verifiers/Run Community Asset Verifier",
+      "method": "ShotField.EditorTools.CommunityAssetVerifier.Run",
+      "code": "ShotField.EditorTools.CommunityAssetVerifier.Run();",
+      "tag": "COMMUNITY-ASSET-RESULT=",
+      "watch": [
+        "Assets/Scripts/Core/Community/*",
+        "Assets/StreamingAssets/CommunityCatalog/*",
+        "Assets/Scripts/Editor/CommunityAssetVerifier.cs"
+      ]
     }
   ]
 }
