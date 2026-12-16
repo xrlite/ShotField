@@ -93,6 +93,7 @@ namespace ShotField.SP01
                           || (m_NetPanel != null && m_NetPanel.IsOpen)
                           || (m_LabPanel != null && m_LabPanel.IsOpen);
             bool hide = Sp01Projects.Home || Sp01CaptureIsolation.Suppressed
+                     || Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review
                      || Sp01ExportBridge.FilmBusy || Sp01AudienceLab.ActiveReviewing
                      || (site && site.Inside) || Sp01ToolRail.Recording || modalOpen
                      || (m_Rail != null && !m_Rail.Collapsed);

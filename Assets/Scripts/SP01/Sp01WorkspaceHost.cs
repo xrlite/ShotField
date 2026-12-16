@@ -24,6 +24,14 @@ namespace ShotField.SP01
         Sp01Piece _selected;
         Transform _head;
         TMP_Text _stateLabel, _camLabel, _shotTitle, _drawerShot, _drawerCam;
+        bool _cleanReviewApplied;
+        bool _reviewHudOverride;
+        float _lastReviewStillPlayhead = -1f;
+        static readonly string[] ReviewChromeNames =
+        {
+            "Scrim", "Shot", "Cam", "State", "Hint",
+            "Bar_ACT_MON_LIVE", "Bar_ACT_MON_QUAD", "Bar_ACT_MON_TAKE", "Bar_ACT_SEMANTIC", "Bar_WIN_RESIZE"
+        };
         void Start()
         {
             _head = Sp01UiAnchor.Of(Camera.main) ?? (Camera.main != null ? Camera.main.transform : transform);
@@ -56,6 +64,7 @@ namespace ShotField.SP01
         {
             if (!Ready) return false;
             if (mode == Mode.Review) Sp01Session.RememberLayout();
+            else _reviewHudOverride = false;
             Current = mode;
             Sp01Session.Layout = mode;
             if (_inspector != null && mode != Mode.Professional) _inspector.Show(false);
@@ -79,7 +88,14 @@ namespace ShotField.SP01
             if (_rail != null) _rail.SetVisible(mode != Mode.Review);
             if (_reviewBar != null) _reviewBar.Show(mode == Mode.Review);
             if (mode == Mode.Review) Sp01MonitorStill.Apply(_monitor.ContentRoot);
+            SyncCleanReview(true);
             return true;
+        }
+        public void ToggleReviewHud()
+        {
+            if (Current != Mode.Review) return;
+            _reviewHudOverride = !_reviewHudOverride;
+            SyncCleanReview(true);
         }
         public bool ExitReview() => SetMode(Sp01Session.PrevLayout == Mode.Review ? Mode.Scene : Sp01Session.PrevLayout);
         public bool SetMode(string name)
@@ -108,6 +124,18 @@ namespace ShotField.SP01
             if (_camLabel != null) _camLabel.text = Sp01Session.Cam;
             if (_stateLabel != null) _stateLabel.text = Sp01Session.StateLine();
             if (_shotTitle && _drawerShot && _drawerCam) { _shotTitle.text = _drawerShot.text = Sp01Session.Shot; _drawerCam.text = Sp01Session.Cam; }
+            if (Current == Mode.Review && _monitor != null && _monitor.ContentRoot != null)
+            {
+                bool shouldRefresh = Sp01Session.Playing
+                    ? (!Application.isMobilePlatform || Time.frameCount % 6 == 0)
+                    : !Mathf.Approximately(_lastReviewStillPlayhead, Sp01Session.Playhead);
+                if (shouldRefresh)
+                {
+                    _lastReviewStillPlayhead = Sp01Session.Playhead;
+                    Sp01MonitorStill.Apply(_monitor.ContentRoot);
+                }
+            }
+            SyncCleanReview(false);
             FollowSelection();
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
@@ -117,6 +145,47 @@ namespace ShotField.SP01
             else if (kb.digit0Key.wasPressedThisFrame) SetMode(Mode.Scene);
             else if (kb.digit5Key.wasPressedThisFrame) { if (GetComponent<Sp01OnSite>() is { Inside: true } site) site.Exit(); else ToggleTimeline(); }
             else if (kb.digit6Key.wasPressedThisFrame && _drawer != null) _drawer.SetOpen(!_drawer.IsOpen);
+        }
+        void SyncCleanReview(bool force)
+        {
+            if (_monitor == null || _monitor.ContentRoot == null) return;
+            bool clean = Current == Mode.Review && Sp01Session.Playing && !_reviewHudOverride;
+            if (!force && clean == _cleanReviewApplied) return;
+            _cleanReviewApplied = clean;
+            _monitor.SetCleanMode(clean);
+            var root = _monitor.ContentRoot;
+            for (int i = 0; i < ReviewChromeNames.Length; i++)
+            {
+                var t = root.Find(ReviewChromeNames[i]);
+                if (t != null && t.gameObject.activeSelf == clean)
+                    t.gameObject.SetActive(!clean);
+            }
+            if (root.Find("Still") is RectTransform still)
+            {
+                if (clean)
+                {
+                    float w = _monitor.PixelSize.x;
+                    still.anchoredPosition = Vector2.zero;
+                    still.sizeDelta = new Vector2(w, w * 9f / 16f);
+                }
+                else
+                {
+                    float w = Mathf.Max(320f, _monitor.PixelSize.x - 44f);
+                    float h = w * 9f / 16f;
+                    float maxH = Mathf.Max(180f, _monitor.PixelSize.y - 118f);
+                    if (h > maxH) { h = maxH; w = h * 16f / 9f; }
+                    still.anchoredPosition = new Vector2(0f, 16f);
+                    still.sizeDelta = new Vector2(w, h);
+                }
+            }
+            if (root.Find("Bed") is RectTransform bed)
+            {
+                bed.sizeDelta = clean
+                    ? new Vector2(_monitor.PixelSize.x, _monitor.PixelSize.y)
+                    : new Vector2(756f, 368f);
+            }
+            if (Application.isMobilePlatform)
+                Sp01DeviceStill.SetCleanOverlays(root, clean);
         }
         void FollowSelection()
         {

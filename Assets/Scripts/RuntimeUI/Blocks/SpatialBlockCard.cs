@@ -29,6 +29,8 @@ namespace ShotField.RuntimeUI
         private RectTransform _gripBand;
         private RectTransform _grabPill;
         private RectTransform _border;
+        private Image _cardBackground;
+        public bool CleanMode { get; private set; }
         public event System.Action<Vector2> Resized;
         public System.Action<SpatialBlockCard> OnRecenterFallback;
         public static SpatialBlockCard Create(Transform parent, string id, string title,
@@ -56,6 +58,7 @@ namespace ShotField.RuntimeUI
             var rt = (RectTransform)transform;
             rt.sizeDelta = PixelSize; rt.localScale = Vector3.one * 0.001f; rt.pivot = new Vector2(0.5f, 0.5f);
             var background = GetComponent<Image>();
+            _cardBackground = background;
             SpatialUiKit.ApplyGlassSurface(background, SpatialUiKit.Window, 24,
                 SpatialUiKit.TokenRole.Window);
             background.raycastTarget = false;
@@ -114,6 +117,24 @@ namespace ShotField.RuntimeUI
             var go = new GameObject("Content", typeof(RectTransform)); go.transform.SetParent(transform, false);
             ContentRoot = (RectTransform)go.transform; ContentRoot.anchorMin = Vector2.zero; ContentRoot.anchorMax = Vector2.one;
             ContentRoot.offsetMin = new Vector2(16f, 16f); ContentRoot.offsetMax = new Vector2(-16f, -64f);
+        }
+        public void SetCleanMode(bool clean)
+        {
+            if (CleanMode == clean) return;
+            CleanMode = clean;
+            if (_cardBackground != null) _cardBackground.enabled = !clean;
+            if (_border != null) _border.gameObject.SetActive(!clean);
+            if (_gripBand != null) _gripBand.gameObject.SetActive(!clean);
+            if (_grabPill != null) _grabPill.gameObject.SetActive(!clean);
+            var sheen = transform.Find("TopSheen");
+            if (sheen != null) sheen.gameObject.SetActive(!clean);
+            var scale = transform.Find("ScaleHandle");
+            if (scale != null) scale.gameObject.SetActive(!clean);
+            if (ContentRoot != null)
+            {
+                ContentRoot.offsetMin = clean ? Vector2.zero : new Vector2(16f, 16f);
+                ContentRoot.offsetMax = clean ? Vector2.zero : new Vector2(-16f, -64f);
+            }
         }
         public void SetOpen(bool open)
         {

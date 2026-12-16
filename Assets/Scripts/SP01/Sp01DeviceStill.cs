@@ -48,6 +48,8 @@ namespace ShotField.SP01
                 mr.sharedMaterial = still.m_Mat;
                 Sp01DeviceMaterial.Register(still.m_Mat, baseMat);
                 LiftOverlays(cardRoot);
+                if (Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review && Sp01Session.Playing)
+                    SetCleanOverlays(cardRoot, true);
                 Sp01DeviceDiag.Dump(cardRoot, go.transform);
             }
             else if (still.m_MirrorX != mirrorX && still.m_Filter != null)
@@ -114,6 +116,26 @@ namespace ShotField.SP01
                 if (t == null) continue;
                 var p = t.localPosition; p.z = -1f; t.localPosition = p;
             }
+        }
+
+        public static void SetCleanOverlays(RectTransform cardRoot, bool clean)
+        {
+            if (cardRoot == null) return;
+            string[] names =
+            {
+                "Scrim", "Shot", "Cam", "State", "Hint",
+                "Bar_ACT_MON_LIVE", "Bar_ACT_MON_QUAD", "Bar_ACT_MON_TAKE", "Bar_ACT_SEMANTIC", "Bar_WIN_RESIZE"
+            };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var t = cardRoot.Find(names[i]);
+                if (t != null && t.gameObject.activeSelf == clean)
+                    t.gameObject.SetActive(!clean);
+            }
+            var frame = cardRoot.Find("Frame");
+            if (frame != null && frame.gameObject.activeSelf == clean)
+                frame.gameObject.SetActive(!clean);
+            if (!clean) LiftOverlays(cardRoot);
         }
     }
 }
