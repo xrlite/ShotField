@@ -18,12 +18,12 @@
 
 | 模块 | 当前工程实现（`SP01` + 底层复用） | 验证边界 |
 | :--- | :--- | :--- |
-| **1. 单人空间导演主链** | `Sp01GuideCard` 引导首页（创意开始 / 空白 / 便利店示例 / 教程 / 继续创作 / 设置与声音）→ `Sp01World` / `Sp01AssetPanel` 搭景与置入 → `Sp01ToolRail` 拍摄与切换（A/B 机位 + 扩展机位）→ `Sp01TakeDirector` 轨迹录制与回放 → `Sp01EditDesk` 四卡（素材 / 实时预览 / 时间轴 / 检查器）→ `Sp01ReviewBar` / `Sp01DeliverBar` → `Sp01OnSite` 1:1 沉浸片场。 | 主链流程与 SP01 PlayMode 15/15：**Editor 已验证**；v94 主链路（需 2–3 分钟输入预热）与历史 v04–v89 部分路径：**模拟器已验证** |
+| **1. 单人空间导演主链** | `Sp01GuideCard` 引导首页（创意开始 / 空白 / 便利店示例 / 教程 / 继续创作 / 设置与声音）→ `Sp01World` / `Sp01AssetPanel` 搭景与置入 → `Sp01ToolRail` 拍摄与切换（A/B 机位 + 扩展机位）→ `Sp01TakeDirector` 轨迹录制与回放 → `Sp01EditDesk` 四卡（素材 / 实时预览 / 时间轴 / 检查器）→ `Sp01ReviewBar` / `Sp01DeliverBar` → `Sp01OnSite` 1:1 沉浸片场。 | 主链流程与 SP01 PlayMode 15/15：**Editor 已验证**；v94–v97 主链路（需 2–3 分钟输入预热）、v96–v97 设备端剪辑台（卡面 + 实拍预览 + 播放）与历史 v04–v89 部分路径：**模拟器已验证** |
 | **2. 多人同场局域网协同** | `Sp01NetworkBridge`（跨场景常驻单例）复用 `Core/NetworkSession`（TCP 7777）与 `LanRoomDiscovery`（UDP 7778 自动扫房），并通过 `Sp01EntityRegistry.ToBase/FromBase` 保持 1:20 沙盘与 1:1 片场跨尺度坐标对齐；实现角色权限守卫（`Director` 唯一机位/护照写权、`Actor` 广播位姿，`Observer`/`Producer` 只读与场记批注，含 Host 端 `Observer` 写入拦截）；配套 `Sp01RailGfx` 世界空间面板 `Sp01NetworkPanel`。 | 底层回环与仲裁（`NetworkSessionVerifier` 13/13+6/6、`NetworkRuntimeBindingVerifier` 5/5）及 SP01 联机 PlayMode 测试：**Editor 已验证**；双头显实机 `pending-真机` |
 | **3. 观众实验室与实验开关** | `Sp01AudienceLab` 复用 `RuntimeUI/AudienceLab` 算法口径，支持进入试看、10Hz 穿玻璃视线采样（无真机眼动时明确标注头向射线近似）、无碰撞体 Layer 5 空间注意力热区标牌、结构化《观众试看报告》与 JSON 落盘；配套 `Sp01LabPanel` 空间面板与 `LabFeatureFlags` `PlayerPrefs` 持久化开关。 | 面板交互、10Hz 穿玻璃采样、热区与报告 PlayMode 测试：**Editor 已验证**；真机眼动追踪：`pending-真机` |
 | **4. 镜头护照与约束质检** | `ShotPassportStore` 不可变递增 revision 链、`SceneSnapshot.Clone()` 深拷贝隔离、`Sp01ShotQa` 运行时聚合 `VisibilityConstraint` / `AxisConstraint` / `FramingConstraint` 与 `ShotSubjectInFrame` 四路质检。 | 核心约束与连续性：**Editor 已验证**；设备端闭环操作：`pending-真机` |
 | **5. AI 拆解、资产与导出** | `DeepSeekClient` 四格式剧本拆解（`txt` / `md` / `docx` / 文本层 `pdf`）+ **AI 创作权四环保护**（对象/机位锁定、暂停 AI、撤销 AI、需确认采纳模式）+ 外部 MCP 文件 IPC；`RuntimeGltfImporter` 运行时 GLB 导入与 `Sp01ExportBridge` 参考包 ZIP / MP4 导出（非 Editor 平台不绑 `RenderTexture`）。 | Editor 链路与 `secret_scan` 凭据隔离：**Editor 已验证**；真实大模型 MCP 自主联调与 Android 硬件编码：`未验证` / `pending-真机` |
-| **6. V4.1 云晶玻璃空间 UI** | 基于 `SpatialUiKit` 令牌、`SpatialGlass.shader` 与 `Sp01RailGfx`（Editor 云晶玻璃 / 设备端 `ModelBlock` + `Sp01NativeLabel`），统一分层透明度、`3100–3120` 渲染队列防 3D 阴影穿帮与同心圆角（`R_outer = R_inner + Padding`）。 | Editor Play Mode 7 组前后对比：**Editor 已验证**（`05_验证记录/2026-12/ui_polish_before_after/`）；v94 已重打 APK 并在模拟器验证主链路 |
+| **6. V4.1 云晶玻璃空间 UI** | 基于 `SpatialUiKit` 令牌、`SpatialGlass.shader` 与 `Sp01RailGfx`（Editor 云晶玻璃 / 设备端 `ModelBlock` + `Sp01NativeLabel`），统一分层透明度、`3100–3120` 渲染队列防 3D 阴影穿帮与同心圆角（`R_outer = R_inner + Padding`）。 | Editor Play Mode 7 组前后对比：**Editor 已验证**（`05_验证记录/2026-12/ui_polish_before_after/`）；v94 主链路、v95–v97 桌面图标与设备端剪辑台：**模拟器已验证** |
 
 ---
 
@@ -31,7 +31,7 @@
 
 本项目采用清晰的程序集边界与扩展接口，支持社区开发者 Fork 与二次开发：
 
-1. **程序集与单向依赖**（当前 `Assets/Scripts/` 共 **724 个脚本 / 89,005 行**，另含 `Assets/Tests/` 22 个测试脚本）：
+1. **程序集与单向依赖**（当前 `Assets/Scripts/` 共 **724 个脚本 / 89,651 行**，另含 `Assets/Tests/` 23 个测试脚本）：
    - `ShotField.Core`（零外部业务依赖：数据结构、护照、网络协议、AI 适配器、社区仓库接口）
    - → `ShotField.Constraints` / `ShotField.Import` / `ShotField.Export` / `ShotField.Studio` / `ShotField.Spatial`
    - → `ShotField.RuntimeUI`（通用空间工作台、网络控制器、时间轴、实验开关）
@@ -90,7 +90,7 @@ git checkout fix/sp01-p0-loop
   -logFile "<RepoPath>\Logs\sp01_build.log" -quit
 ```
 
-- **后端与版本号**：强制 **Android ARM64 + IL2CPP + ASTC**；候选版本号从 `v95+` 严格递增（可通过 `SHOTFIELD_VERSION` / `SHOTFIELD_VERSION_CODE` 环境变量配合 `BuildAndroid.BuildToPath` 指定），禁止覆盖既有候选 APK。当前候选 `v94`：`ShotField_SP01_b0_v94.apk`（`0.0.1-sp01.94` / 94，114,169,658 B，SHA-256 `48917F88C1FF8B7571BE8AFD4C7489091E28A442D108BB9CF36270269345516D`，commit `91eceb5` / tag `submission-sp01-v94`）。
+- **后端与版本号**：强制 **Android ARM64 + IL2CPP + ASTC**；候选版本号从 `v95+` 严格递增（可通过 `SHOTFIELD_VERSION` / `SHOTFIELD_VERSION_CODE` 环境变量配合 `BuildAndroid.BuildToPath` 指定），禁止覆盖既有候选 APK。**当前候选 `v97`**：`ShotField_SP01_b0_v97.apk`（`0.0.1-sp01.97` / 97，114,162,114 B，SHA-256 `33b9b153e6309d6d847fa821dc1ad8a24b65de31f62eb51eced33fdc89916773`，commit `52ef829` / tag `submission-sp01-v97`，label `镜场 ShotField`，包名 `com.haoyunlai.shotfield`，桌面图标 `@mipmap/ic_spatial_launcher` 无叠加）。历史：`v96`（114,159,330 B / `12c6c8fd…`，修复设备端剪辑台可点）、`v95`（114,159,642 B / `3f3c6e5a…`，仅修桌面图标）、`v94`（114,169,658 B / `48917F88…`，终验基线，commit `91eceb5` / tag `submission-sp01-v94`）。APK 属二进制产物不入库：通过 VibeLab 上传发布（`https://developer-cn.picoxr.com/vibelab/myapp`），仓库不托管 APK。
 - **签名与 Keystore**：`ProjectSettings/ProjectSettings.asset` 当前使用本地 Debug Keystore（`androidUseCustomKeystore: 0`）。不同构建机的 `debug.keystore` 指纹不同；跨机覆盖安装前请先 `adb uninstall com.haoyunlai.shotfield` 或在 Player Settings 配置统一 Custom Keystore（`*.keystore`/`*.jks` 已由 `.gitignore` 排除）。构建后可用 `apksigner verify --print-certs <apk>` 核对签名指纹。
 - **安全边界**：安装包内严禁打包任何 API Key 或凭据文件。
 
@@ -98,8 +98,13 @@ git checkout fix/sp01-p0-loop
 
 ## 验证边界与三栏口径
 
-- **Editor 已验证**：单人导演主链、AI 四环保护、V4.1 云晶玻璃 UI 与纯净审片模式、SP01 联机与观众实验室全部 **15/15** SP01 PlayMode 回归（`Sp01M2P0RegressionPlayTests` 7/7、`Sp01MultiplayerAndLabPlayTests` 4/4、`Sp01HarnessPlayTests` 2/2、`Sp01CoreFlowEndToEndPlayTests` 1/1、`Sp01P0OnboardingPlayTests` 1/1）、0 产品编译错误与 0 产品编译警告（`v94` 已产出：commit `91eceb5` / tag `submission-sp01-v94`，GitHub guard success）。
-- **模拟器已验证**（v94 终验 2026-12-16 16:40–16:54，PICO Emulator 6.3.0 / Swan x86_64 / PICO OS 6 / Android 16）：安装与 `monkey` 启动、约 2–3 分钟输入预热后主链路（首页→设置→返回→新手教程→从想法开始→雨夜末班车→开拍→停拍保存→回看暂停/恢复/退出→1:1→回沙盘→重启恢复作品；证据 `05_验证记录/2026-12/20261216_v94_emu/` 含 `v94_full_logcat.log`）；历史 v04–v13/v89/v92 路径亦见验证记录。
+- **Editor 已验证**：单人导演主链、AI 四环保护、V4.1 云晶玻璃 UI 与纯净审片模式、SP01 联机与观众实验室全部 **15/15** SP01 PlayMode 回归（`Sp01M2P0RegressionPlayTests` 7/7、`Sp01MultiplayerAndLabPlayTests` 4/4、`Sp01HarnessPlayTests` 2/2、`Sp01CoreFlowEndToEndPlayTests` 1/1、`Sp01P0OnboardingPlayTests` 1/1）、0 产品编译错误与 0 产品编译警告（`v97` 已产出：commit `52ef829` / tag `submission-sp01-v97`；v96–v97 仅改 Android 清单与 `Application.isMobilePlatform` 设备端分支，未重跑 PlayMode）。
+- **模拟器已验证**（PICO Emulator 6.3.0 / Swan x86_64 / PICO OS 6 / Android 16，证据 `05_验证记录/2026-12/20261216_acceptance/emu_v94|emu_v95|emu_v96|emu_v97/`）：
+  - v94 终验主链（首页→设置→返回→新手教程→从想法开始→雨夜末班车→开拍→停拍保存→回看暂停/恢复/退出→1:1→回沙盘→重启恢复作品；`20261216_v94_emu/`）。
+  - v95–v97：桌面图标修复为拱门合成图（`@mipmap/ic_spatial_launcher`，不再叠加 SDK 默认立方体占位）并复验无重叠。
+  - v96：工作台（剪辑台）设备端卡面/热区恢复显示与射线命中，开拍→停止保存（`rev001.json`，6528 帧 / 6529 轨迹点）→回看/暂停/退出→1:1→回沙盘全链路回执。
+  - v97：首页→从想法开始→雨夜末班车→工作台打开（卡面排版修复、监视圈实拍预览 `[SP01STILL] push tex=640x360 id=13530 ok=True`）、点播放 `hit=Hit_Btn1 → 剪辑台：播放`；全量 logcat 123,060 行，FATAL=0，`_BaseMap` 报错 0；桌面图标复验无叠加。
+  - 冷启动需约 2–3 分钟输入预热；剪辑台在设备端仍偏紧凑，属已知观感项。
 - **pending-真机**：双头显实机同场协同、真机眼动热图采集与校准、真实手势抓取释放、全沉浸立体首帧与高帧率实测、运行时切 Full Space、Android 硬件 MediaCodec 成片编码。
 - **未验证**：真实大模型经外部 MCP 自主规划调用、真实物理断网下的在线服务行为。
 
