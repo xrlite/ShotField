@@ -13,7 +13,7 @@
 
 | 分支 | 用途 |
 | :--- | :--- |
-| `fix/sp01-p0-loop` | **当前活跃主开发线**（含 SP01 P0 全流程、AI 创作权保护、M1–M4 与冲刺收口；当前 `52ef829` 对应 tag `submission-sp01-v97`，历史 `91eceb5` 对应 tag `submission-sp01-v94`、`cc02a2c` 对应 tag `submission-sp01-v93`） |
+| `fix/sp01-p0-loop` | **当前活跃主开发线**（含 SP01 P0 全流程、AI 创作权保护、M1–M4 与冲刺收口；当前 `5b40135` 对应 tag `submission-sp01-v98`，历史 `52ef829` 对应 tag `submission-sp01-v97`、`91eceb5` 对应 tag `submission-sp01-v94`、`cc02a2c` 对应 tag `submission-sp01-v93`） |
 | `main` | **默认分支 / 公开展示主线**（已同步至 `91eceb5`；后续须经 PR 或显式授权安全合入，禁止 force-push） |
 | `art/w1-hero` | 前序主线（受保护，需走 PR 合入） |
 | `art/w1-b2` / `ui/w1-flow` / `review/w1-thumbnails` / `tooling/qoder-skill` / `art/w2-sandbox` / `docs/state-sync-20261216-1040` | 历史并行工作树分支 |
@@ -26,9 +26,9 @@
 - **干净克隆音频复现**：`Sp01SoundBuild.cs` 打包前要求 7 首 `.ogg`（`Atrium`/`Workprint`/`LastLight`/`Canopy`/`Open`/`Set`/`Cut`）。`Tools/ComposeStudio.py` 默认写入仓库内 `Tools/GeneratedAudio/Studio_v01`（支持 `--ogg-only` / `--legacy-dir` / `--sync-legacy`），`Assets/Scripts/Core/StudioSoundCatalog.cs` 已同步优先解析仓库内 `Tools/GeneratedAudio/Studio_v01` 并回退旧目录（`.gitignore` 排除的 `LocalGenerated/`、`TianGong*`、`com.kitwright.unity.mcp/`、`SpatialMVP/*.png` 与 `/Tools/GeneratedAudio/` 无阻塞性引用）。
 - **版本与可追溯基线**：
   - 历史 `v93`：`cc02a2c7919430c69ffd9168fb371c3b6015deec`（tag `submission-sp01-v93`，12:09 包 `114,156,862` B / `0CA6B8901357FBFF40F625F8B71362B837C7939652E9EFEA017378C1354E58AC`；14:01 本机同源覆盖 `114,153,310` B / `A8B4FF67FD39B705C95F13DA05C5BF3FF97BCB55CE84C49A5E59035B1158ADEB`，签名 `CN=Android Debug` 指纹 `231ea515...c1a`）。
-  - **当前候选 `v97`**：`52ef82957b89fd3729ec4ceea4bcf64ee23e1fd6`（tag `submission-sp01-v97`）；`ShotField_SP01_b0_v97.apk`，`114,162,114` B / SHA-256 `33b9b153e6309d6d847fa821dc1ad8a24b65de31f62eb51eced33fdc89916773`，`0.0.1-sp01.97` / versionCode `97`，label `镜场 ShotField`，包名 `com.haoyunlai.shotfield`，桌面图标 `@mipmap/ic_spatial_launcher`（拱门合成图，无 SDK 默认立方体叠影）；2026-12-16 19:50 外部 Unity 进程构建 `BUILD_RESULT Succeeded errors=0`、`0 error CS / 0 warning CS`，签名 `CN=Android Debug`（`231ea515...c1a`，与 v94 相同）；构建守卫要求后续 `>= v98` 且拒绝覆盖既有 APK。APK 不入库，通过 VibeLab 上传发布。
-  - 历史：`v96` = `114,159,330` B / `12c6c8fd…`（设备端剪辑台登记+摆放修复，`BUILD_RESULT Succeeded`）；`v95` = `114,159,642` B / `3f3c6e5a…`（仅桌面图标修复）；`v94` = `91eceb5` / tag `submission-sp01-v94`，`114,169,658` B / `48917F88C1FF8B7571BE8AFD4C7489091E28A442D108BB9CF36270269345516D`（终验基线）。
-  - 模拟器已验证：`v94` 主链路（`20261216_v94_emu/`，`v94_full_logcat.log` 140,023 行，FATAL=0）；`v95–v97` 桌面图标无叠加（`emu_v95/`、`emu_v97/`）；`v96` 工作台（剪辑台）可显示并命中播放/收起/开拍/停止保存 rev001/回看暂停退出/1:1/回沙盘（`emu_v96/v96_receipts.txt`）；`v97` 打开剪辑台后卡面排版修复、监视圈实拍预览 `[SP01STILL] push tex=640x360 id=13530 ok=True`、点播放 `hit=Hit_Btn1 → 剪辑台：播放`，全量 logcat 123,060 行 FATAL=0、`_BaseMap` 报错 0（`emu_v97/v97_full_logcat.log`、`v97_receipts.txt`）。冷启动需约 2–3 分钟输入预热（`20261216_m2_triage/M2_EMULATOR_INPUT_TRIAGE.md`）。
+  - **当前候选 `v98`**：`5b40135`（tag `submission-sp01-v98`，`main` 与 `fix/sp01-p0-loop` 同步）；`ShotField_SP01_b0_v98.apk`，`114,169,854` B / SHA-256 `D263B983D1CDAD2E82AEAFB103102BD4840B14CB79B862D5A36895B4DC8BD33A`，`0.0.1-sp01.98` / versionCode `98`，label `镜场 ShotField`，包名 `com.haoyunlai.shotfield`，桌面图标 `@mipmap/ic_spatial_launcher`（拱门合成图，无 SDK 默认立方体叠影）；2026-12-16 21:50:25 构建，签名 `CN=Android Debug`（`231ea515...c1a`，与 v94 相同）；深色影院玻璃 UI + Editor/设备端文字防溢出；构建守卫要求后续 `>= v99` 且拒绝覆盖既有 APK。APK 不入库，通过 VibeLab 上传发布。
+  - 历史：`v97` = `52ef829` / tag `submission-sp01-v97`，`114,162,114` B / `33b9b153…`（设备端剪辑台排版/预览修复）；`v96` = `114,159,330` B / `12c6c8fd…`（设备端剪辑台登记+摆放修复）；`v95` = `114,159,642` B / `3f3c6e5a…`（仅桌面图标修复）；`v94` = `91eceb5` / tag `submission-sp01-v94`，`114,169,658` B / `48917F88C1FF8B7571BE8AFD4C7489091E28A442D108BB9CF36270269345516D`（终验基线）。
+  - 模拟器已验证：`v94` 主链路（`20261216_v94_emu/`，`v94_full_logcat.log` 140,023 行，FATAL=0）；`v95–v97` 桌面图标无叠加（`emu_v95/`、`emu_v97/`）；`v96` 工作台（剪辑台）可显示并命中播放/收起/开拍/停止保存 rev001/回看暂停退出/1:1/回沙盘（`emu_v96/v96_receipts.txt`）；`v97` 打开剪辑台后卡面排版修复、监视圈实拍预览 `[SP01STILL] push tex=640x360 id=13530 ok=True`、点播放 `hit=Hit_Btn1 → 剪辑台：播放`，全量 logcat 123,060 行 FATAL=0、`_BaseMap` 报错 0（`emu_v97/v97_full_logcat.log`、`v97_receipts.txt`）；`v98` 深色影院玻璃 UI 实机复验：`Hit_idea → Hit_ideabus → 剪辑台：已打开` 全命中、`push tex=640x360 id=13531 ok=True`、`20261216_v98_emu/v98_logcat.log` 65,091 行 FATAL=0、`_BaseMap` 报错 0、首页/沙盘九键/剪辑台检查器与底栏 6 键零溢出；6 张 1920×1080 详情页截图包在 `06_素材/VibeLab发布素材/v98_详情页_16x9/`。冷启动需约 2–3 分钟输入预热（`20261216_m2_triage/M2_EMULATOR_INPUT_TRIAGE.md`）。
 
 ## 4. 验收三栏（严格遵守，禁止越级宣称）
 
@@ -45,16 +45,16 @@
 
 | 项 | 现状 |
 | :--- | :--- |
-| 文件体量 | 200 行是**熵增参考线，不是红线**。`Assets/Scripts/` 现 **724 个脚本 / 89,651 行**（2026-12-16 19:00 实测），`Assets/Tests/` 23 个测试脚本，**40 个文件**在 200 行参考线以上（最大 `Sp01NetworkBridge.cs` 666 行、其次 `Sp01AudienceLab.cs` 583 行、`Sp01EditDesk.cs` 396+ 行），属正常按职责划分。 |
+| 文件体量 | 200 行是**熵增参考线，不是红线**。`Assets/Scripts/` 现 **724 个脚本 / 89,721 行**（2026-12-16 22:25 实测），`Assets/Tests/` 23 个测试脚本，**40 个文件**在 200 行参考线以上（最大 `Sp01NetworkBridge.cs` 666 行、其次 `Sp01AudienceLab.cs` 583 行、`Sp01EditDesk.cs` 396+ 行），属正常按职责划分。 |
 | M3 健康修复 | 已清理 `Sp01World.cs` `CS0105` 重复 `using`、补齐 `EnhancedTouchSupport.enabled` 守卫、改 `VideoComparisonPlayer` 为惰性 RT 绑定、恢复 `Assets/Editor/SpatialAdapterResourceData.asset`、加固 `Tools/gates/*` 与 `e2e_common.py` 的 `05_验证记录` 解析。 |
 | 工作区归档 | 编码错乱孪生目录 `05_楠岃瘉璁板綍`（21 文件，已抢救保留 2 张规范命名 v89 截图）与空目录 `05_验证记录\.kwtmp` 已安全移入 `08_归档\`，详见 `05_验证记录/2026-12/WORKSPACE_ARCHIVE_MANIFEST_20261215.md`。 |
-| 赛道与 Vibe Lab 可追溯 | 2026-12-16 人类已锁定「最佳沉浸内容创作（Unity / Unreal OpenXR）」。鉴于工程同时使用 `SpatialAdapter 6.3.0`（`SpatialAdapterPlayerActivity` + `worldscaletype=2`），需负责人在 `12-19 09:00` 前向官方答疑确认兼容口径；`xrlite/ShotField` 公开在 `52ef829`（v97 基线，默认分支 `main` 与 `fix/sp01-p0-loop` 同步）。VibeLab 提交流程（官方 11-26 推文）：① 网页 `https://developer-cn.picoxr.com/vibelab/myapp` 上传作品（描述最前加「【PICO Space Program 参赛作品】」）→ ② 官网 `https://spaceprogram-cn.picoxr.com/` 用报名手机号提交确认（填 GitHub 链接，重复链接/名称会覆盖）；截止 12-19 09:00。本地无 `vibelab.yaml`（`pico-release-cli-cn state` 报 `STATE_MISSING`），云端草稿由人类在网页端维护，AI 不得跑 `pico-release-cli-cn commit` 覆盖。 |
+| 赛道与 Vibe Lab 可追溯 | 2026-12-16 人类已锁定「最佳沉浸内容创作（Unity / Unreal OpenXR）」。鉴于工程同时使用 `SpatialAdapter 6.3.0`（`SpatialAdapterPlayerActivity` + `worldscaletype=2`），需负责人在 `12-19 09:00` 前向官方答疑确认兼容口径；`xrlite/ShotField` 公开在 `5b40135`（v98 基线，默认分支 `main` 与 `fix/sp01-p0-loop` 同步）。VibeLab 线上 0.1.1；0.2.0 草稿文案已填但 `commit_sha` 仍为旧 `6de8652`（`ShotField-VibeLab-Build` 旧导出），需按官方规范重做 Gradle 导出 + 预编译 IL2CPP 或改用网页直传最新 v98 APK，**换源前不要点提交审核**；官网两条报名 `hasSubmission=false`，须尽快用报名手机号在 `https://spaceprogram-cn.picoxr.com/` 完成提交确认（填 GitHub 链接，重复名称/链接会覆盖）。截止 12-19 09:00。本地无 `vibelab.yaml`（`pico-release-cli-cn state` 报 `STATE_MISSING`），云端草稿由人类在网页端维护，AI 不得跑 `pico-release-cli-cn commit` 覆盖。 |
 
 ## 6. 下一步优先级
 
 1. ~~Gate 1/2 终验~~（**已完成**：SP01 PlayMode **15/15 Passed**、0 产品编译错/警告、Gate1/Gate2 PASS；已登记 CHANGELOG/activeContext）。
 2. ~~提交推送 / v94 出包 / 模拟器验证~~（**已完成**：`91eceb5` + tag `submission-sp01-v94`，`main` 与 `fix/sp01-p0-loop` 同步；v94 APK 114,169,658 B / SHA-256 `48917F88…5516D`；模拟器主链路终验通过，见 `20261216_v94_emu/`）。
-3. 剩余：人类在 VibeLab 网页上传 v97 APK 并提交、在官网用报名手机号完成提交确认（GitHub 链接 `https://github.com/xrlite/ShotField`，Commit `52ef829`，版本名 `0.0.1-sp01.97`）；路演 3 分钟成片/PPT/海报；`07_提交包` 归位由人类执行（AI 只读）。
+3. 剩余：人类在 VibeLab 网页上传 v98 APK 并提交（或重做 Gradle/IL2CPP 导出推构建仓换 `commit_sha`）、在官网用报名手机号完成提交确认（GitHub 链接 `https://github.com/xrlite/ShotField`，Commit `5b40135`，版本名 `0.0.1-sp01.98`）；路演 3 分钟成片/PPT/海报；`07_提交包` 归位由人类执行（AI 只读）。
 
 ## 7. 最近动向
 
