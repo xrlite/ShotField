@@ -44,7 +44,9 @@ namespace ShotField.SP01
             m_Built = true;
             var go = new GameObject("Sp01EditDesk");
             m_Root = go.transform;
-            m_Root.gameObject.SetActive(false);
+            // 设备端必须保持激活态建完整棵子树并补登记：SDK 只在父级 tracker 的 OnTransformChildrenChanged
+            // 里登记新子物体，建在失活父级下的 ModelBlock 面板/垫片永远登记不上，设备上只剩原生文字条、
+            // 按钮也收不到射线（2026-12-16 v95 模拟器实测「剪辑台错乱且点不动」）。
             var content = new GameObject("Content");
             content.transform.SetParent(m_Root, false);
             m_Content = content.transform;
@@ -52,6 +54,15 @@ namespace ShotField.SP01
             BuildInspector();
             BuildToolbar();
             if (!Application.isMobilePlatform) SetLayer(m_Root, kUiLayer);
+            if (Application.isMobilePlatform)
+            {
+                // Main + inspector bounds are centred at x≈0.075; shift the content group
+                // left so the right inspector is not clipped by the SpatialCamera volume.
+                m_Content.localPosition = new Vector3(-0.075f, 0.015f, 0f);
+                m_Root.localScale = Vector3.one * 1.72f;
+                Sp01DeviceRegister.Ensure(m_Root.gameObject);
+            }
+            m_Root.gameObject.SetActive(false);
         }
 
         void BuildMainWindow()
@@ -139,8 +150,9 @@ namespace ShotField.SP01
             // 下：时间轴（刻度 + 五条真实业务轨道 + 播放头）。
             Text(w, "TlHead", new Vector3(-0.375f, -0.078f, 0f), "时间轴", 0.090f, 0.026f,
                  Sp01RailGfx.Role.Caption, SpatialUiKit.TextPrimary, true);
+            float rulerY = Application.isMobilePlatform ? -0.074f : -0.100f;
             for (int i = 0; i < 5; i++)
-                m_Ruler[i] = Text(w, "Ruler" + i, new Vector3(kLaneX0 + i * kLaneW / 4f, -0.100f, 0f), "0.0s", 0.080f, 0.022f,
+                m_Ruler[i] = Text(w, "Ruler" + i, new Vector3(kLaneX0 + i * kLaneW / 4f, rulerY, 0f), "0.0s", 0.080f, 0.022f,
                                   Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
             string[] lanes = { "摄影机", "演员", "道具", "声音", "灯光" };
             int actors = 0, props = 0, lights = 0;
@@ -153,13 +165,17 @@ namespace ShotField.SP01
             foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l != null && l.enabled) lights++;
             for (int i = 0; i < lanes.Length; i++)
             {
-                Text(w, "Lane" + i, new Vector3(-0.385f, kRowY[i], 0f), lanes[i], 0.085f, 0.026f,
+                // The desktop layout's fifth row is below the card's -0.28 m edge.
+                // Keep all five device rows inside the window with a tighter pitch.
+                float rowY = Application.isMobilePlatform ? -0.096f - i * 0.034f : kRowY[i];
+                float rowH = Application.isMobilePlatform ? 0.024f : 0.026f;
+                Text(w, "Lane" + i, new Vector3(-0.385f, rowY, 0f), lanes[i], 0.085f, rowH,
                      Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
-                Sp01RailGfx.Quad("LaneBg" + i, w, new Vector2(kLaneW, 0.026f), LaneColor, 0f)
-                    .localPosition = new Vector3(kLaneX0 + kLaneW * 0.5f, kRowY[i], 0f);
+                Sp01RailGfx.Quad("LaneBg" + i, w, new Vector2(kLaneW, rowH), LaneColor, 0f)
+                    .localPosition = new Vector3(kLaneX0 + kLaneW * 0.5f, rowY, 0f);
                 if (i == 3)
                 {
-                    Text(w, "NoAudio", new Vector3(kLaneX0 + kLaneW * 0.5f, kRowY[i], 0f), "未接入音频", 0.300f, 0.026f,
+                    Text(w, "NoAudio", new Vector3(kLaneX0 + kLaneW * 0.5f, rowY, 0f), "未接入音频", 0.300f, rowH,
                          Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
                     continue;
                 }
@@ -167,10 +183,10 @@ namespace ShotField.SP01
                 if (!has) continue;
                 Sp01RailGfx.Quad("Clip" + i, w, new Vector2(kLaneW - 0.016f, 0.018f),
                                  i == 0 ? SpatialUiKit.Gold : SpatialUiKit.SelectedFill, -0.001f)
-                    .localPosition = new Vector3(kLaneX0 + kLaneW * 0.5f, kRowY[i], -0.001f);
+                    .localPosition = new Vector3(kLaneX0 + kLaneW * 0.5f, rowY, -0.001f);
             }
             m_Playhead = Sp01RailGfx.Quad("Playhead", w, new Vector2(0.004f, 0.165f), SpatialUiKit.Recording, -0.003f);
-            m_Playhead.localPosition = new Vector3(kLaneX0, -0.190f, -0.003f);
+            m_Playhead.localPosition = new Vector3(kLaneX0, Application.isMobilePlatform ? -0.164f : -0.190f, -0.003f);
         }
 
         void BuildInspector()
@@ -191,8 +207,12 @@ namespace ShotField.SP01
             m_Fov = Row(d, 0, -0.035f, "视角", "ACT_DESK_FOV_DEC", "ACT_DESK_FOV_INC");
             m_Focal = Row(d, 1, -0.105f, "等效焦距 · 只读", null, null);
             m_Dur = Row(d, 2, -0.175f, "时长", "ACT_DESK_DUR_DEC", "ACT_DESK_DUR_INC");
-            Text(d, "Note", new Vector3(0f, -0.245f, 0f), "视角与时长可点 +/- 调节 · 光圈/ISO 见相机胶囊", 0.234f, 0.050f,
-                 Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+            if (!Application.isMobilePlatform)
+                Text(d, "Note", new Vector3(0f, -0.245f, 0f), "视角与时长可点 +/- 调节 · 光圈/ISO 见相机胶囊", 0.234f, 0.050f,
+                     Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
+            else
+                Text(d, "Note", new Vector3(0f, -0.238f, 0f), "视角 / 时长可用 +/- 调节", 0.230f, 0.026f,
+                     Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
         }
 
         void BuildToolbar()

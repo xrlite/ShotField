@@ -72,13 +72,44 @@ namespace ShotField.SP01
                 return;
             }
             if (m_Root.gameObject.activeSelf != m_Open) m_Root.gameObject.SetActive(m_Open);
-            if (!m_Open) return;
+            if (!m_Open) { m_DeviceEnsured = false; return; }
+            if (Application.isMobilePlatform && !m_DeviceEnsured)
+            {
+                m_DeviceEnsured = true;
+                EnsureDeviceTree();
+            }
             Follow();
             Tick();
         }
 
+        bool m_DeviceEnsured;
+
+        /// <summary>设备端补登记整棵剪辑台子树：失活期间建出的面板与热区也要进后端，射线才打得到、卡面才显示。</summary>
+        void EnsureDeviceTree()
+        {
+            if (m_Root == null) return;
+            var all = m_Root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null) Sp01DeviceRegister.Ensure(all[i].gameObject);
+        }
+
         void Follow()
         {
+            if (Application.isMobilePlatform)
+            {
+                // 设备端是窗口（2.4m 空间盒）：按真实头位前推会落到盒外被裁掉或显得极小。
+                // 与引导首页同一口径，固定在空间盒朝向观众一面（本地 -z 侧）并按 1.72 倍放。
+                var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : null;
+                if (vol != null)
+                {
+                    // Keep the bottom timeline and toolbar above the tabletop. The old
+                    // y=+0.05 placement let the stage occlude the lower two rows.
+                    Vector3 boxGoal = vol.transform.position + new Vector3(0f, 0.42f, -0.72f);
+                    m_Root.position = Vector3.Lerp(m_Root.position, boxGoal, 0.45f);
+                    m_Root.rotation = Quaternion.Slerp(m_Root.rotation, vol.transform.rotation, 0.45f);
+                    return;
+                }
+            }
             var cam = Camera.main;
             if (cam == null) return;
             var eye = Sp01UiAnchor.Of(cam);
@@ -287,15 +318,18 @@ namespace ShotField.SP01
                 if (m_Rig != null) m_Rig.PlayTo(u);
             }
             float k = Mathf.Clamp01(Sp01Session.Playhead / dur);
-            if (m_Playhead != null) m_Playhead.localPosition = new Vector3(kLaneX0 + k * kLaneW, -0.190f, -0.003f);
+            if (m_Playhead != null) m_Playhead.localPosition = new Vector3(kLaneX0 + k * kLaneW, Application.isMobilePlatform ? -0.164f : -0.190f, -0.003f);
             if (m_Fill != null)
             {
                 m_Fill.localScale = new Vector3(Mathf.Max(0.002f, kFillW * k), kFillH, 1f);
                 m_Fill.localPosition = new Vector3(kFillX0 + kFillW * k * 0.5f, kFillY, -0.002f);
             }
             float fov = m_Rig != null && m_Rig.filmCamera != null ? m_Rig.filmCamera.fieldOfView : 52f;
-            if (m_Title != null) m_Title.text = Sp01Session.Shot;
-            if (m_ClipName != null) m_ClipName.text = Sp01Session.Shot;
+            string shotLabel = Sp01Session.Shot;
+            if (Application.isMobilePlatform && shotLabel != null && shotLabel.Length > 18)
+                shotLabel = shotLabel.Substring(0, 17) + "…";
+            if (m_Title != null) m_Title.text = shotLabel;
+            if (m_ClipName != null) m_ClipName.text = shotLabel;
             if (m_Time != null) m_Time.text = Sp01Session.Timecode() + " / " + dur.ToString("F1") + "s";
             if (m_State != null) m_State.text = Sp01Session.Playing ? "播放中" : "已暂停";
             if (m_Cam != null) m_Cam.text = Sp01Session.Cam;
@@ -308,7 +342,11 @@ namespace ShotField.SP01
             if (m_AssetTxt != null) m_AssetTxt.text = AssetText();
             if (Time.time >= m_NextPreview)
             {
-                m_NextPreview = Time.time + (Sp01Session.Playing ? 0.1f : 0.6f);
+                // Device readback + RegisterDynamicTexture is expensive; 5 Hz is enough
+                // for an editing preview and avoids competing with timeline interaction.
+                m_NextPreview = Time.time + (Sp01Session.Playing
+                    ? (Application.isMobilePlatform ? 0.2f : 0.1f)
+                    : (Application.isMobilePlatform ? 1.0f : 0.6f));
                 RenderPreview();
             }
         }
@@ -320,6 +358,13 @@ namespace ShotField.SP01
             // 所以这里抓成静态 Texture2D 再贴，播放时 10Hz、平时按需。
             if (m_PreviewTex == null) m_PreviewTex = new Texture2D(640, 360, TextureFormat.RGBA32, false);
             if (!SnapInto(m_PreviewTex)) return;
+            if (Application.isMobilePlatform)
+            {
+                // Runtime quad material changes are not propagated by SpatialAdapter.
+                // Sp01DeviceStill owns RegisterDynamicTexture + mesh registration.
+                Sp01DeviceStill.EnsureWorld(m_Preview, new Vector2(kFillW, 0.191f), m_PreviewTex);
+                return;
+            }
             Apply(m_Preview, m_PreviewTex);
         }
 

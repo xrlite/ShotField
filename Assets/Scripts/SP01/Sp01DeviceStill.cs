@@ -62,17 +62,49 @@ namespace ShotField.SP01
             return still;
         }
 
+        /// <summary>Overlay a dynamic-texture quad on an existing metric SP01 block.</summary>
+        public static Sp01DeviceStill EnsureWorld(Transform target, Vector2 size, Texture2D tex)
+        {
+            if (target == null || tex == null) return null;
+            var preview = target.Find("DynamicPreview");
+            Sp01DeviceStill still = preview != null ? preview.GetComponent<Sp01DeviceStill>() : null;
+            if (still == null)
+            {
+                var baseMat = Resources.Load<Material>("UI/MonitorUnlit");
+                if (baseMat == null) return null;
+                var go = new GameObject("DynamicPreview", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(target, false);
+                // The parent ModelBlock carries the metric XY size. Its Z scale is
+                // only 0.004, so use a local Z offset in the same scaled space.
+                go.transform.localPosition = new Vector3(0f, 0f, -2f);
+                go.transform.localScale = Vector3.one;
+                go.layer = 5;
+                still = go.AddComponent<Sp01DeviceStill>();
+                still.m_Filter = go.GetComponent<MeshFilter>();
+                still.m_Filter.sharedMesh = Quad(Vector2.one);
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                still.m_Mat = new Material(baseMat) { name = "M_Sp01EditDeskPreview" };
+                renderer.sharedMaterial = still.m_Mat;
+                Sp01DeviceMaterial.Register(still.m_Mat, baseMat);
+                Sp01DeviceRegister.Ensure(go);
+            }
+            still.Push(tex);
+            return still;
+        }
+
         /// <summary>把抓下来的帧推给后端：纹理资源按内容重建，再绑到这张材质上。</summary>
         void Push(Texture2D tex)
         {
+            if (tex == null) return;
             int id = SpatialAdapterRuntime.RegisterDynamicTexture(tex);
-            bool ok = id >= 0 && (SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_BaseMap")
-                | SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex"));
-            if (!m_Pushed || !ok)
-            {
-                m_Pushed = true;
+            // SDK 6.3 supports _MainTex for dynamic textures; do not spam the
+            // known-unsupported _BaseMap fallback on every preview refresh.
+            bool ok = id >= 0 && SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex");
+            if (!m_Pushed)
                 Debug.Log("[SP01STILL] push tex=" + tex.width + "x" + tex.height + " id=" + id + " ok=" + ok);
-            }
+            m_Pushed = ok;
         }
 
         void LateUpdate()
