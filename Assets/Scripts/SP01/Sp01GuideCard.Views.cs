@@ -19,7 +19,7 @@ namespace ShotField.SP01
 
         void BuildHome()
         {
-            Sp01RailGfx.Plate("Surface", panel, new Vector2(0.94f, 0.64f), SpatialUiKit.Window, 0.015f, SpatialUiKit.CornerWindow);
+            Sp01RailGfx.Plate("Surface", panel, new Vector2(0.96f, 0.66f), SpatialUiKit.Window, 0.015f, SpatialUiKit.CornerWindow);
             BuildMainMenu();
             BuildIdeaView();
             BuildProjectsBrowser();
@@ -31,16 +31,20 @@ namespace ShotField.SP01
         void BuildMainMenu()
         {
             menu = Child(panel, "Home", 0f);
-            Text(menu, "镜场 · ShotField", 0.235f, 0.84f, Sp01RailGfx.Role.Title);
-            Text(menu, "让创作者走进自己想拍的故事 — 今天创作什么？", 0.165f, 0.84f, Sp01RailGfx.Role.Caption);
-            Button(menu, "idea", "从想法开始（AI 建景）", 0f, 0.075f, 0.78f, true);
-            Button(menu, "blank", "+ 新建空白作品", -0.20f, -0.005f, 0.38f);
-            Button(menu, "demo", "示例 · 五毛便利店", 0.20f, -0.005f, 0.38f);
-            Button(menu, "learn", "新手教程 · 拍第一镜", -0.20f, -0.085f, 0.38f);
-            Button(menu, "settings", "设置 · AI 与声音", 0.20f, -0.085f, 0.38f);
+            Text(menu, "镜场 · ShotField", 0.245f, 0.84f, Sp01RailGfx.Role.Title);
+            Text(menu, "一张桌子，一座片场 · 走进你想拍的故事", 0.180f, 0.84f, Sp01RailGfx.Role.Caption);
+            Sp01RailGfx.Quad("BrandRule", menu, new Vector2(0.24f, 0.0025f), SpatialUiKit.Gold, -0.001f)
+                .localPosition = new Vector3(0f, 0.142f, -0.001f);
+            Button(menu, "idea", "从想法开始 · AI 建景", 0f, 0.078f, 0.78f, true);
+            Button(menu, "blank", "+ 新建空白作品", -0.20f, -0.004f, 0.38f);
+            Button(menu, "demo", "示例 · 五毛便利店", 0.20f, -0.004f, 0.38f);
+            Button(menu, "learn", "新手教程 · 拍第一镜", -0.20f, -0.086f, 0.38f);
+            Button(menu, "settings", "设置 · AI 与声音", 0.20f, -0.086f, 0.38f);
             ids = Sp01Projects.List();
-            if (ids.Length > 0) Button(menu, "list", "继续创作 · 我的作品", 0f, -0.170f, 0.78f);
-            else Text(menu, "创作会自动保存至本机 · 无网无 Key 均可使用", -0.170f, 0.82f, Sp01RailGfx.Role.Caption);
+            if (ids.Length > 0) Button(menu, "list", "继续创作 · 我的作品", 0f, -0.172f, 0.78f);
+            else Text(menu, "创作自动保存至本机 · 无网无 Key 均可使用", -0.172f, 0.82f, Sp01RailGfx.Role.Caption);
+            if (Application.isMobilePlatform)
+                Text(menu, "冷启后请待空间通道预热完成再点选", -0.245f, 0.82f, Sp01RailGfx.Role.Caption);
         }
 
         void BuildIdeaView()

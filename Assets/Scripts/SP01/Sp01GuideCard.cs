@@ -17,6 +17,9 @@ namespace ShotField.SP01
         bool lesson;
         int lessonStep;
 
+        public static bool LessonVisible =>
+            instance != null && instance.lesson && instance.panel != null && instance.panel.gameObject.activeInHierarchy;
+
         public static void NotifyCommand(string commandId = null)
         {
             if (instance && !Sp01Projects.Home) instance.TrackTutorialCommand(commandId);
@@ -69,6 +72,8 @@ namespace ShotField.SP01
         IEnumerator Start()
         {
             instance = this;
+            // SP01 统一采用深色通透影院玻璃风，在 MR 白墙与暗厅下均保持高对比与层次感。
+            SpatialUiKit.ApplyMode(true);
             sound = GetComponent<Sp01Sound>() ?? gameObject.AddComponent<Sp01Sound>();
             ApplySessionChoice();
             if (!Sp01Projects.Example && GetComponent<Sp01ProjectStage>() == null)
@@ -168,8 +173,8 @@ namespace ShotField.SP01
                 return;
             }
             float depth = volume ? cam.WorldToViewportPoint(volume.transform.position).z - 0.72f : 0.85f;
-            var center = new Vector3(0.5f, Sp01Projects.Home ? 0.64f : 0.915f, Mathf.Max(0.85f, depth));
-            panel.localScale = Vector3.one * (Sp01Projects.Home ? 1.25f : 0.85f);
+            var center = new Vector3(0.5f, Sp01Projects.Home ? 0.62f : 0.915f, Mathf.Max(0.85f, depth));
+            panel.localScale = Vector3.one * (Sp01Projects.Home ? 1.22f : 0.85f);
             panel.SetPositionAndRotation(cam.ViewportToWorldPoint(center), cam.transform.rotation);
         }
 

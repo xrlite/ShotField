@@ -152,6 +152,7 @@ namespace ShotField.SP01
             if (m_Site == null) m_Site = FindAnyObjectByType<Sp01OnSite>();
             if (m_Assets == null) m_Assets = FindAnyObjectByType<Sp01AssetPanel>();
             bool block = Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy
+                      || Sp01Session.Layout == Sp01WorkspaceHost.Mode.Camera
                       || (m_Desk != null && m_Desk.IsOpen) || (m_Site != null && m_Site.Inside)
                       || (m_Assets != null && m_Assets.Requested);
             if (block) { if (m_Root) m_Root.gameObject.SetActive(false); return; }

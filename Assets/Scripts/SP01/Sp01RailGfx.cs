@@ -110,11 +110,15 @@ namespace ShotField.SP01
             tmp.fontSize = fontMm;
             tmp.color = color ?? SpatialUiKit.TextPrimary;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.enableAutoSizing = false;
-            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMax = fontMm;
+            tmp.fontSizeMin = Mathf.Max(9f, fontMm * 0.50f);
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.raycastTarget = false;
+            float padX = Mathf.Min(0.018f, w * 0.12f);
+            float padY = Mathf.Min(0.008f, h * 0.14f);
             var rt = (RectTransform)go.transform;
-            rt.sizeDelta = new Vector2(w * 100f, h * 100f);
+            rt.sizeDelta = new Vector2(Mathf.Max(0.02f, w - padX) * 100f, Mathf.Max(0.016f, h - padY) * 100f);
             var p = parent.localScale;
             go.transform.localScale = new Vector3(
                 0.01f / Mathf.Max(1e-4f, p.x), 0.01f / Mathf.Max(1e-4f, p.y), 1f);

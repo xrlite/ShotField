@@ -28,14 +28,14 @@ namespace ShotField.SP01
             : new Color(0.18f, 0.20f, 0.24f, 0.14f);
 
         // 主窗口 / 检查器 / 底部操作栏（米，根节点本地坐标）。
-        static readonly Vector3 kMain = new Vector3(-0.090f, 0.035f, 0f);
+        static readonly Vector3 kMain = new Vector3(-0.105f, 0.035f, 0f);
         static readonly Vector2 kMainSize = new Vector2(0.860f, 0.560f);
-        static readonly Vector3 kInsp = new Vector3(0.535f, 0.035f, 0f);
-        static readonly Vector2 kInspSize = new Vector2(0.270f, 0.560f);
-        static readonly Vector3 kBar = new Vector3(-0.090f, -0.325f, 0f);
-        static readonly Vector2 kBarSize = new Vector2(0.600f, 0.058f);
+        static readonly Vector3 kInsp = new Vector3(0.545f, 0.035f, 0f);
+        static readonly Vector2 kInspSize = new Vector2(0.320f, 0.560f);
+        static readonly Vector3 kBar = new Vector3(-0.105f, -0.328f, 0f);
+        static readonly Vector2 kBarSize = new Vector2(0.660f, 0.062f);
 
-        const float kLaneX0 = -0.335f, kLaneW = 0.735f;
+        const float kLaneX0 = -0.320f, kLaneW = 0.720f;
         static readonly float[] kRowY = { -0.128f, -0.160f, -0.192f, -0.224f, -0.256f };
         const float kFillX0 = -0.125f, kFillW = 0.340f, kFillY = 0.008f, kFillH = 0.006f;
 
@@ -193,25 +193,25 @@ namespace ShotField.SP01
         {
             var d = Child(m_Content, "Inspector", kInsp);
             Sp01RailGfx.Plate("Plate", d, kInspSize, DeskWindowColor, 0.004f, SpatialUiKit.CornerWindow);
-            Text(d, "Head", new Vector3(-0.070f, 0.250f, 0f), "检查器", 0.110f, 0.028f,
+            Text(d, "Head", new Vector3(-0.085f, 0.250f, 0f), "检查器", 0.120f, 0.028f,
                  Sp01RailGfx.Role.Subtitle, SpatialUiKit.TextPrimary, true);
-            Sp01RailGfx.Chip(d, "Close", new Vector3(0.095f, 0.250f, 0f), new Vector2(0.060f, 0.028f),
+            Sp01RailGfx.Chip(d, "Close", new Vector3(0.110f, 0.250f, 0f), new Vector2(0.068f, 0.030f),
                              "收起", "ACT_DESK_CLOSE", Sp01RailGfx.Role.Caption,
                              Sp01RailGfx.Emphasis.Secondary, false, 10f);
-            m_ClipQuad = Sp01RailGfx.Quad("Clip", d, new Vector2(0.210f, 0.118f), SlotColor, -0.001f);
+            m_ClipQuad = Sp01RailGfx.Quad("Clip", d, new Vector2(0.240f, 0.132f), SlotColor, -0.001f);
             m_ClipQuad.localPosition = new Vector3(0f, 0.155f, -0.001f);
-            m_ClipName = Text(d, "ClipName", new Vector3(0f, 0.062f, 0f), Sp01Session.Shot, 0.230f, 0.032f,
+            m_ClipName = Text(d, "ClipName", new Vector3(0f, 0.062f, 0f), Sp01Session.Shot, 0.276f, 0.032f,
                               Sp01RailGfx.Role.Body, SpatialUiKit.TextPrimary);
-            m_Cam = Text(d, "Cam", new Vector3(0f, 0.026f, 0f), Sp01Session.Cam, 0.230f, 0.026f,
+            m_Cam = Text(d, "Cam", new Vector3(0f, 0.026f, 0f), Sp01Session.Cam, 0.276f, 0.026f,
                          Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
             m_Fov = Row(d, 0, -0.035f, "视角", "ACT_DESK_FOV_DEC", "ACT_DESK_FOV_INC");
             m_Focal = Row(d, 1, -0.105f, "等效焦距 · 只读", null, null);
             m_Dur = Row(d, 2, -0.175f, "时长", "ACT_DESK_DUR_DEC", "ACT_DESK_DUR_INC");
             if (!Application.isMobilePlatform)
-                Text(d, "Note", new Vector3(0f, -0.245f, 0f), "视角与时长可点 +/- 调节 · 光圈/ISO 见相机胶囊", 0.234f, 0.050f,
+                Text(d, "Note", new Vector3(0f, -0.245f, 0f), "视角与时长可点 +/- 调节 · 光圈/ISO 见相机胶囊", 0.280f, 0.048f,
                      Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
             else
-                Text(d, "Note", new Vector3(0f, -0.238f, 0f), "视角 / 时长可用 +/- 调节", 0.230f, 0.026f,
+                Text(d, "Note", new Vector3(0f, -0.238f, 0f), "视角 / 时长可用 +/- 调节", 0.280f, 0.028f,
                      Sp01RailGfx.Role.Caption, SpatialUiKit.TextSecondary);
         }
 
@@ -222,30 +222,39 @@ namespace ShotField.SP01
             // 「回放成片」原先只在 1:1 片场里有入口，剪辑台出完片在沙盘里没法就地回看。
             string[] ids = { "ACT_DESK_START", "ACT_DESK_PLAY", "ACT_DESK_END", "ACT_UNDO", "ACT_ONSITE", "ACT_FILM_REVIEW" };
             string[] labels = { "起点", "播放", "终点", "撤销", "片场", "回放成片" };
+            float[] widths = { 0.088f, 0.094f, 0.088f, 0.088f, 0.088f, 0.118f };
+            float gap = 0.014f;
+            float totalW = gap * (ids.Length - 1);
+            for (int i = 0; i < widths.Length; i++) totalW += widths[i];
+            float cursor = -totalW * 0.5f;
             for (int i = 0; i < ids.Length; i++)
-                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(-0.245f + i * 0.098f, 0f, 0f), new Vector2(0.088f, 0.040f),
+            {
+                float cx = cursor + widths[i] * 0.5f;
+                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(cx, 0f, 0f), new Vector2(widths[i], 0.042f),
                                  labels[i], ids[i], Sp01RailGfx.Role.Caption,
                                  i == 1 ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary,
                                  false, 20f);
+                cursor += widths[i] + gap;
+            }
         }
 
         /// <summary>一行「标签 + 值」：可调行带 -/+ 按钮与细分割线；只读行弱化数值且不画假滑杆轨道，避免误导为可拖拽。</summary>
         TextMeshPro Row(Transform parent, int index, float y, string label, string decId, string incId)
         {
             bool editable = !string.IsNullOrEmpty(decId) && !string.IsNullOrEmpty(incId);
-            Text(parent, "L" + index, new Vector3(editable ? -0.080f : -0.052f, y, 0f), label,
-                 editable ? 0.078f : 0.134f, 0.028f,
+            Text(parent, "L" + index, new Vector3(editable ? -0.098f : -0.056f, y, 0f), label,
+                 editable ? 0.084f : 0.168f, 0.028f,
                  Sp01RailGfx.Role.Caption, editable ? SpatialUiKit.TextSecondary : SpatialUiKit.MistSilver, true);
-            var value = Text(parent, "V" + index, new Vector3(editable ? -0.015f : 0.072f, y, 0f), "—",
-                             editable ? 0.068f : 0.090f, 0.028f,
+            var value = Text(parent, "V" + index, new Vector3(editable ? -0.018f : 0.090f, y, 0f), "—",
+                             editable ? 0.078f : 0.096f, 0.028f,
                              editable ? Sp01RailGfx.Role.Body : Sp01RailGfx.Role.Subtitle,
                              editable ? SpatialUiKit.TextPrimary : SpatialUiKit.TextSecondary);
-            Sp01RailGfx.Quad("Divider" + index, parent, new Vector2(0.220f, 0.0012f), HairlineColor, 0f)
+            Sp01RailGfx.Quad("Divider" + index, parent, new Vector2(0.268f, 0.0012f), HairlineColor, 0f)
                 .localPosition = new Vector3(0f, y - 0.028f, 0f);
             if (!editable) return value;
-            Sp01RailGfx.Chip(parent, "Dec" + index, new Vector3(0.050f, y, 0f), new Vector2(0.034f, 0.030f),
+            Sp01RailGfx.Chip(parent, "Dec" + index, new Vector3(0.062f, y, 0f), new Vector2(0.036f, 0.032f),
                              "-", decId, Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary, false, 10f);
-            Sp01RailGfx.Chip(parent, "Inc" + index, new Vector3(0.090f, y, 0f), new Vector2(0.034f, 0.030f),
+            Sp01RailGfx.Chip(parent, "Inc" + index, new Vector3(0.106f, y, 0f), new Vector2(0.036f, 0.032f),
                              "+", incId, Sp01RailGfx.Role.Caption, Sp01RailGfx.Emphasis.Secondary, false, 10f);
             return value;
         }

@@ -26,7 +26,7 @@ namespace ShotField.SP01
         // runtime QuadMesh + custom SpatialGlass shaders produce INVALID_OBJECT and vanish.
         internal static Transform SpawnBlock(string name, Transform parent, Vector2 size, Color color, float z, float depth = 0.004f)
         {
-            if (s_BlockPrefab == null) s_BlockPrefab = Resources.Load<GameObject>("UI/ModelBlockF9E6BC") ?? Resources.Load<GameObject>("UI/ModelBlock173C43");
+            if (s_BlockPrefab == null) s_BlockPrefab = Resources.Load<GameObject>("UI/ModelBlock173C43") ?? Resources.Load<GameObject>("UI/ModelBlockF9E6BC");
             if (s_BlockPrefab == null) return null;
             var go = Object.Instantiate(s_BlockPrefab, parent, false);
             go.name = name;
@@ -54,7 +54,7 @@ namespace ShotField.SP01
             if (s_BlockMats.TryGetValue(key, out var cached) && cached != null) return cached;
             if (s_BlockBase == null)
             {
-                var p = Resources.Load<GameObject>("UI/ModelBlockF9E6BC") ?? Resources.Load<GameObject>("UI/ModelBlock173C43");
+                var p = Resources.Load<GameObject>("UI/ModelBlock173C43") ?? Resources.Load<GameObject>("UI/ModelBlockF9E6BC");
                 var pmr = p != null ? p.GetComponent<MeshRenderer>() : null;
                 if (pmr != null) s_BlockBase = pmr.sharedMaterial;
             }

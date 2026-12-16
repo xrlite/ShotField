@@ -124,6 +124,7 @@ namespace ShotField.SP01
             // 若再叠加 +0.205m 会飞出屏幕顶部；此时改用 -0.02m 贴在顶部页眉下方居中。
             bool clampedProxy = Vector3.Distance(eye.position, cam.transform.position) > 0.25f;
             float yOffset = clampedProxy ? -0.015f : -drop;
+            if (Sp01GuideCard.LessonVisible) yOffset -= 0.082f;
             return eye.position + eye.forward * distance + eye.up * yOffset;
         }
 

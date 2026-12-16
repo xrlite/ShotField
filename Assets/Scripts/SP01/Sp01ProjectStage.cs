@@ -310,7 +310,7 @@ namespace ShotField.SP01
 
         static Transform BoxColor(Transform parent, string label, Vector3 pos, Vector3 size, Color color, bool colliderOn = false)
         {
-            var t = Box(parent, label, pos, size, 1, colliderOn);
+            var t = Box(parent, label, pos, size, 3, colliderOn);
             var mr = t.GetComponent<MeshRenderer>();
             if (mr != null) mr.sharedMaterial = Sp01RailGfx.BlockMaterial(color);
             return t;
@@ -351,9 +351,9 @@ namespace ShotField.SP01
             HideScenery();
             BindActor();
             if (!preview) return;
-            bool showDeck = !Sp01ExportBridge.FilmBusy;
+            bool showDeck = Sp01Projects.Idea || !Sp01ExportBridge.FilmBusy;
             if (preview.gameObject.activeSelf != showDeck) preview.gameObject.SetActive(showDeck);
-            bool showMini = showDeck && !Sp01Projects.Idea && !lead && !Sp01Session.Replaying && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review && !Sp01Root.Instance.IsOneToOne && !Sp01ToolRail.Recording;
+            bool showMini = !Sp01ExportBridge.FilmBusy && !Sp01Projects.Idea && !lead && !Sp01Session.Replaying && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review && !Sp01Root.Instance.IsOneToOne && !Sp01ToolRail.Recording;
             if (miniDecor != null && miniDecor.gameObject.activeSelf != showMini) miniDecor.gameObject.SetActive(showMini);
             if (!showMini) return;
             float t = Time.time;
