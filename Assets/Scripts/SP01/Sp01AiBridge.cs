@@ -153,6 +153,10 @@ namespace ShotField.SP01
         }
 
         int m_ProposalGen;
+        bool m_ProposalInFlight;
+
+        /// <summary>是否有在线提案请求正在进行中。</summary>
+        public bool IsProposalInFlight => m_ProposalInFlight;
 
         /// <summary>人类创作权保护：暂停后不再发起 AI 请求，在途与迟到的提案一律作废。</summary>
         public bool Paused { get; private set; }
@@ -167,10 +171,12 @@ namespace ShotField.SP01
 
         async void RequestProposalLive(string text, int gen, string expectedProjectId)
         {
+            m_ProposalInFlight = true;
             try
             {
                 var parser = DeepSeekConfig.CreateParser(false);
                 var contract = await parser.BuildProposalAsync(text);
+                if (this == null) return;
                 if (gen != m_ProposalGen || !string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
                 {
                     Cite("[SP01AI] STALE 异步提案已过期，已隔离不覆盖当前作品。");
@@ -185,13 +191,17 @@ namespace ShotField.SP01
             }
             catch (ScriptParseException ex)
             {
-                if (gen == m_ProposalGen && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                if (this != null && gen == m_ProposalGen && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
                     DegradeToOffline(text, "在线失败 " + ex.ErrorCode);
             }
             catch (Exception ex)
             {
-                if (gen == m_ProposalGen && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                if (this != null && gen == m_ProposalGen && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
                     DegradeToOffline(text, "在线异常 " + ex.GetType().Name);
+            }
+            finally
+            {
+                m_ProposalInFlight = false;
             }
         }
 

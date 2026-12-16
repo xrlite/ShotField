@@ -20,6 +20,7 @@ using UnityEngine;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(-35)]
     [DisallowMultipleComponent]
     public sealed partial class Sp01ShotRig : MonoBehaviour
     {
@@ -96,8 +97,11 @@ namespace ShotField.SP01
             }
         }
 
+        bool m_PassportRestored;
+        internal void MarkPassportRestored() => m_PassportRestored = true;
+
         /// <summary>项目绑定（Sp01Root.Awake → Sp01Projects.Bind）之后才读得到正确的存档目录，
-        /// 所以 B 轨恢复放在 Start 而不是 Awake。</summary>
+        /// 所以 B 轨恢复放在 Start 而不是 Awake；DefaultExecutionOrder(-35) 确保早于 TakeDirector/SpatialChannel。</summary>
         void Start() => RestoreBFromPassport();
 
         /// <summary>重开后把 B 机推镜轨从存档读回来：否则 bFrom/bTo/bDuration 停在 Inspector 默认值，
@@ -105,6 +109,8 @@ namespace ShotField.SP01
         /// 只恢复 B：A 可能是从护照读回的多点轨迹，重建会把用户的 A 压成单点。</summary>
         void RestoreBFromPassport()
         {
+            if (m_PassportRestored) return;
+            m_PassportRestored = true;
             try
             {
                 var saved = LoadShot("B");
@@ -112,7 +118,7 @@ namespace ShotField.SP01
                 var traj = CameraTrajectory.FromDto(saved.cameraTrajectory);
                 if (traj == null || traj.Count == 0) return;
                 SyncParamsB(traj);
-                TrajectoryB = BuildB();
+                TrajectoryB = traj.Count > 2 ? traj.Clone() : BuildB();
                 Debug.Log($"[SP01RIG] 恢复 B 轨 dur={bDuration:F2}s samples={traj.Count}");
             }
             catch (System.Exception e)

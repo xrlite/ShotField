@@ -16,6 +16,7 @@ namespace ShotField.SP01
     public sealed partial class Sp01TakeDirector
     {
         ActorTake recordedActor;
+        bool m_ReplayLocalTake;
         CameraTrajectory m_ReplayTraj;
         string m_ReplayCam = "A";
         float m_ReplayDuration = 3f;
@@ -43,7 +44,12 @@ namespace ShotField.SP01
             if (traj == null || traj.Count == 0) return false;
 
             m_ReplayCam = !string.IsNullOrEmpty(customId) ? customId : (cam == "B" ? "B" : "A");
-            recordedActor = dto?.actorTake?.takeId == "SP01_Local_1" ? ActorTake.FromDto(dto.actorTake) : null;
+            string takeId = dto?.actorTake?.takeId;
+            m_ReplayLocalTake = takeId != null && (takeId.StartsWith("SP01_Local") || takeId == "SP01_AB_Perf01");
+            var stageTf = rig.filmCamera != null ? rig.filmCamera.transform.parent : null;
+            bool scaleIsBase = stageTf == null || Mathf.Abs(stageTf.lossyScale.x - Sp01ShotRig.BaseScale) < 0.01f;
+            recordedActor = dto?.actorTake != null && dto.actorTake.keyframes != null && dto.actorTake.keyframes.Count > 0
+                && (m_ReplayLocalTake || scaleIsBase) ? ActorTake.FromDto(dto.actorTake) : null;
             m_ReplayTraj = traj;
             m_ReplayDuration = Mathf.Max(0.2f, traj.totalDuration);
             m_ReplayDone = false;
@@ -74,6 +80,7 @@ namespace ShotField.SP01
         {
             bool was = IsReplaying;
             recordedActor = null;
+            m_ReplayLocalTake = false;
             m_ReplayTraj = null;
             m_ReplayDone = false;
             Sp01Session.Playing = false;
@@ -92,17 +99,26 @@ namespace ShotField.SP01
                 m_ReplayPerf.ApplyAt(Mathf.Clamp01(t / m_ReplayDuration));
                 if (recordedActor != null && recordedActor.Count > 0)
                 {
-                    Transform target = m_ReplayPerf.lead;
-                    if (target == null || target.GetComponent<Sp01WorldItem>()?.Id != recordedActor.actorId)
+                    var stageTf = rig != null && rig.filmCamera != null ? rig.filmCamera.transform.parent : null;
+                    bool scaleIsBase = stageTf == null || Mathf.Abs(stageTf.lossyScale.x - Sp01ShotRig.BaseScale) < 0.01f;
+                    if (m_ReplayLocalTake || scaleIsBase)
                     {
-                        target = null;
-                        foreach (var wi in FindObjectsByType<Sp01WorldItem>())
-                            if (wi != null && wi.Id == recordedActor.actorId) { target = wi.transform; break; }
-                    }
-                    if (target != null)
-                    {
-                        var pose = recordedActor.Evaluate(t);
-                        target.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                        Transform target = m_ReplayPerf.lead;
+                        if (target == null || target.GetComponent<Sp01WorldItem>()?.Id != recordedActor.actorId)
+                        {
+                            target = null;
+                            foreach (var wi in FindObjectsByType<Sp01WorldItem>())
+                                if (wi != null && wi.Id == recordedActor.actorId) { target = wi.transform; break; }
+                            if (target == null)
+                                foreach (var wi in FindObjectsByType<Sp01WorldItem>())
+                                    if (wi != null && wi.Actor && wi.transform.name == recordedActor.actorId) { target = wi.transform; break; }
+                        }
+                        if (target != null)
+                        {
+                            var pose = recordedActor.Evaluate(t);
+                            if (m_ReplayLocalTake) target.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                            else target.SetPositionAndRotation(pose.position, pose.rotation);
+                        }
                     }
                 }
             }

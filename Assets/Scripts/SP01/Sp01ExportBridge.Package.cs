@@ -34,7 +34,9 @@ namespace ShotField.SP01
 
         void PlaceRecorded(string cam, ShotData shot, float time, bool pose = true)
         {
-            if (pose && shot.take?.takeId == "SP01_Local_1" && !string.IsNullOrEmpty(shot.take.actorId))
+            string takeId = shot.take?.takeId;
+            bool localTake = takeId != null && (takeId.StartsWith("SP01_Local") || takeId == "SP01_AB_Perf01");
+            if (pose && localTake && !string.IsNullOrEmpty(shot.take.actorId))
             {
                 UnityEngine.Transform target = perf && perf.lead && perf.lead.GetComponent<Sp01WorldItem>()?.Id == shot.take.actorId
                     ? perf.lead : null;

@@ -19,6 +19,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(-15)]
     [DisallowMultipleComponent]
     public sealed partial class Sp01SpatialChannel : MonoBehaviour
     {

@@ -11,7 +11,7 @@ namespace ShotField.Core
     internal sealed class SessionPeer : IDisposable
     {
         private const int MaxFrameSize = 2 * 1024 * 1024;
-        private const int MaxPendingWrites = 64;
+        private const int MaxPendingWrites = 2048;
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
         private readonly TcpClient socket;
         private readonly System.Collections.Generic.Queue<byte[]> writes = new System.Collections.Generic.Queue<byte[]>();

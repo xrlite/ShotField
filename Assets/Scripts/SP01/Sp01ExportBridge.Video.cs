@@ -87,7 +87,8 @@ namespace ShotField.SP01
             // 导出时演员只走默认表演、不是「拍下来的那一条」。这里改成：只要有关键帧就回放，
             // 本地坐标录制按 local 落位、世界坐标录制按 world 落位；尺度不是沙盘基准（1:1）时放弃世界坐标那份，
             // 否则会把人摆到几米外。
-            bool localTake = dto?.actorTake?.takeId != null && dto.actorTake.takeId.StartsWith("SP01_Local");
+            string takeId = dto?.actorTake?.takeId;
+            bool localTake = takeId != null && (takeId.StartsWith("SP01_Local") || takeId == "SP01_AB_Perf01");
             var stageTf = cam != null ? cam.transform.parent : null;
             bool scaleIsBase = stageTf == null || Mathf.Abs(stageTf.lossyScale.x - Sp01ShotRig.BaseScale) < 0.01f;
             var recTake = dto?.actorTake != null && dto.actorTake.keyframes != null && dto.actorTake.keyframes.Count > 0

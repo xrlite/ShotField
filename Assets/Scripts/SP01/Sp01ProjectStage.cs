@@ -12,6 +12,12 @@ namespace ShotField.SP01
         Transform preview, miniDecor, boat, sail, beacon;
         static readonly string[] Colors = { "276F77", "F9E6BC", "E26E36", "173C43", "80B9AE" };
         Transform stage;
+        bool m_CancelIdeaWait;
+
+        public bool IsSeedingIdea { get; private set; }
+        public void CancelIdeaWait() => m_CancelIdeaWait = true;
+
+        void OnDestroy() => IsSeedingIdea = false;
 
         void Start()
         {
@@ -61,21 +67,52 @@ namespace ShotField.SP01
 
         IEnumerator SeedIdeaWorld()
         {
+            IsSeedingIdea = true;
+            m_CancelIdeaWait = false;
             yield return null;
-            if (FindObjectsByType<Sp01WorldItem>().Length > 0) yield break;
+            if (FindObjectsByType<Sp01WorldItem>().Length > 0) { IsSeedingIdea = false; yield break; }
             string startProject = Sp01Projects.CurrentId;
             var meta = Sp01Projects.ReadMeta(startProject);
             var ai = FindAnyObjectByType<Sp01AiBridge>();
+            var channel = FindAnyObjectByType<Sp01SpatialChannel>();
             ShotField.Core.ProposalContractDto contract = null;
             if (ai != null && meta != null && !string.IsNullOrEmpty(meta.story))
             {
-                ai.RequestProposal(meta.story);
-                // 提案是在线异步的：等它回来再落位，否则用户看到的仍是写死的模板场景。
-                float deadline = Time.realtimeSinceStartup + 25f;
-                while (ai.lastProposal == null && Time.realtimeSinceStartup < deadline) yield return null;
-                contract = ai.lastProposal;
+                if (ai.Paused)
+                {
+                    if (channel != null) channel.FeedbackText = "AI 已暂停，先用基础建景（可随时恢复）";
+                }
+                else
+                {
+                    ai.RequestProposal(meta.story);
+                    // 仅当在线异步请求确在途且尚未出结果/待确认时等待，避免离线或 ConfirmMode 死等 25 秒。
+                    if (ai.lastProposal == null && !ai.HasPending && ai.IsProposalInFlight)
+                    {
+                        if (channel != null) channel.FeedbackText = "正在生成 AI 建景提案…（可点「跳过AI等待」）";
+                        float deadline = Time.realtimeSinceStartup + 25f;
+                        while (!m_CancelIdeaWait
+                               && Sp01Projects.CurrentId == startProject
+                               && FindObjectsByType<Sp01WorldItem>().Length == 0
+                               && ai.lastProposal == null
+                               && !ai.HasPending
+                               && ai.IsProposalInFlight
+                               && Time.realtimeSinceStartup < deadline)
+                        {
+                            yield return null;
+                        }
+                    }
+                    if (m_CancelIdeaWait && channel != null)
+                        channel.FeedbackText = "已跳过 AI 等待，使用基础建景";
+                    else if (ai.HasPending && ai.lastProposal == null && channel != null)
+                        channel.FeedbackText = "AI 提案待确认（点交付条「采纳」写入）· 已先建基础场景";
+                    contract = ai.lastProposal;
+                }
             }
-            if (Sp01Projects.CurrentId != startProject || FindObjectsByType<Sp01WorldItem>().Length > 0) yield break;
+            if (Sp01Projects.CurrentId != startProject || FindObjectsByType<Sp01WorldItem>().Length > 0)
+            {
+                IsSeedingIdea = false;
+                yield break;
+            }
 
             if (contract != null && contract.characters != null && contract.characters.Count > 0)
                 SeedFromProposal(contract);
@@ -83,6 +120,7 @@ namespace ShotField.SP01
                 SeedFallback(meta);
             Sp01ProjectDocument.SaveFromScene();
             BindActor();
+            IsSeedingIdea = false;
         }
 
         /// <summary>按提案落位：角色用提案里的名字，道具按关键词落到现有 source，匹配不到的用方块占位。</summary>

@@ -38,6 +38,12 @@ namespace ShotField.SP01
             LastReport.Clear();
             BindOwners();
             SnapshotConfig();
+            if (Paused)
+            {
+                lastSeedanceNote = "已暂停：未发起 Seedance 请求";
+                Cite("[SP01AI] Seedance 预览｜" + lastSeedanceNote);
+                return;
+            }
             PreviewSeedanceAsync(null);
         }
 
@@ -47,6 +53,12 @@ namespace ShotField.SP01
             LastReport.Clear();
             BindOwners();
             SnapshotConfig();
+            if (Paused)
+            {
+                lastSeedanceNote = "已暂停：未发起 Seedance 请求";
+                Cite("[SP01AI] Seedance 在线入口｜" + lastSeedanceNote);
+                return;
+            }
             if (string.IsNullOrWhiteSpace(apiKey))
             {
                 lastSeedanceNote = "未注入 Key，未发起请求";
@@ -59,6 +71,7 @@ namespace ShotField.SP01
         async void PreviewSeedanceAsync(string apiKey)
         {
             seedanceBusy = true;
+            string expectedProjectId = Sp01Projects.CurrentId;
             try
             {
                 bool online = !forceOffline && !string.IsNullOrWhiteSpace(apiKey);
@@ -84,6 +97,11 @@ namespace ShotField.SP01
 
                 var bridge = new SeedanceBridge { IsOfflineMock = !online, ApiKey = apiKey ?? "" };
                 var res = await bridge.SubmitGenerationAsync(req);
+                if (this == null || Paused || !string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    Cite("[SP01AI] STALE Seedance 异步回执已隔离，不覆盖当前作品。");
+                    return;
+                }
                 lastSeedance = res;
                 lastSeedanceNote = "status=" + res.status + " taskId=" + res.taskId
                                    + " video=" + (string.IsNullOrEmpty(res.videoUrl) ? "无" : res.videoUrl);
@@ -93,8 +111,11 @@ namespace ShotField.SP01
             }
             catch (Exception ex)
             {
-                lastSeedanceNote = "异常 " + ex.GetType().Name;
-                Cite("[SP01AI] Seedance 失败｜" + lastSeedanceNote + " " + ex.Message);
+                if (this != null && !Paused && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    lastSeedanceNote = "异常 " + ex.GetType().Name;
+                    Cite("[SP01AI] Seedance 失败｜" + lastSeedanceNote + " " + ex.Message);
+                }
             }
             finally { seedanceBusy = false; }
         }
@@ -109,6 +130,12 @@ namespace ShotField.SP01
                 ? "一盏手持纸灯笼，暖琥珀光，低面数，一米高"
                 : prompt;
 
+            if (Paused)
+            {
+                lastTripoNote = "已暂停：未发起 Tripo 请求";
+                Cite("[SP01AI] Tripo 预览｜" + lastTripoNote);
+                return;
+            }
             if (forceOffline)
             {
                 lastTripoNote = "强制离线：未发起 Tripo 请求（本地无离线模型库）";
@@ -128,11 +155,17 @@ namespace ShotField.SP01
         async void PreviewTripoAsync(string prompt)
         {
             tripoBusy = true;
+            string expectedProjectId = Sp01Projects.CurrentId;
             try
             {
                 var adapter = new TripoModelAdapter();
                 Cite("[SP01AI] Tripo 提交｜provider=" + adapter.ProviderId + " prompt=" + prompt);
                 var res = await adapter.GenerateModelAsync(prompt, "sp01_ai_preview.glb");
+                if (this == null || Paused || !string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    Cite("[SP01AI] STALE Tripo 异步回执已隔离，不覆盖当前作品。");
+                    return;
+                }
                 lastTripo = res;
                 lastTripoNote = "status=" + res.status + " taskId=" + res.taskId
                                 + " path=" + (string.IsNullOrEmpty(res.localModelPath) ? "无" : res.localModelPath)
@@ -141,13 +174,19 @@ namespace ShotField.SP01
             }
             catch (TripoException ex)
             {
-                lastTripoNote = "Tripo 失败 " + ex.ErrorCode;
-                Cite("[SP01AI] Tripo 失败｜" + lastTripoNote + "｜" + ex.Message);
+                if (this != null && !Paused && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    lastTripoNote = "Tripo 失败 " + ex.ErrorCode;
+                    Cite("[SP01AI] Tripo 失败｜" + lastTripoNote + "｜" + ex.Message);
+                }
             }
             catch (Exception ex)
             {
-                lastTripoNote = "Tripo 异常 " + ex.GetType().Name;
-                Cite("[SP01AI] Tripo 异常｜" + lastTripoNote + " " + ex.Message);
+                if (this != null && !Paused && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    lastTripoNote = "Tripo 异常 " + ex.GetType().Name;
+                    Cite("[SP01AI] Tripo 异常｜" + lastTripoNote + " " + ex.Message);
+                }
             }
             finally { tripoBusy = false; }
         }

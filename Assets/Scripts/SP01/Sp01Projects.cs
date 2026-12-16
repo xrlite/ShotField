@@ -183,7 +183,9 @@ namespace ShotField.SP01
 
         static string OpenWithMeta(string action, string customTitle, string storyScript, string setKey)
         {
-            if (loading || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy) return "请先结束拍摄或回放";
+            var dir = UnityEngine.Object.FindAnyObjectByType<Sp01TakeDirector>();
+            if (loading || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy || Sp01Session.Replaying || (dir != null && dir.IsReplaying))
+                return "请先结束拍摄或回放";
             try
             {
                 string next = null;
@@ -205,7 +207,18 @@ namespace ShotField.SP01
                     if (!List().Contains(action)) return "找不到作品";
                     next = action;
                 }
-                if (!Home && string.IsNullOrEmpty(Sp01ProjectDocument.SaveFromScene())) return "保存失败，仍在当前作品";
+                if (!Home)
+                {
+                    if (dir != null)
+                    {
+                        var report = dir.SaveVerified();
+                        if (!report.ok) return "保存失败，仍在当前作品";
+                    }
+                    else if (string.IsNullOrEmpty(Sp01ProjectDocument.SaveFromScene()))
+                    {
+                        return "保存失败，仍在当前作品";
+                    }
+                }
                 pending = next;
                 loading = true;
                 SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().path);

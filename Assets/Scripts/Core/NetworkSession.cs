@@ -156,7 +156,7 @@ namespace ShotField.Core
 
         public void Tick()
         {
-            for (int i = 0; i < 64 && incoming.TryDequeue(out var action); i++)
+            for (int i = 0; i < 256 && incoming.TryDequeue(out var action); i++)
             {
                 try { action(); } catch (Exception ex) { Debug.LogWarning(ex.Message); }
             }

@@ -13,7 +13,7 @@ namespace ShotField.SP01
         string[] ids = System.Array.Empty<string>();
         int selected;
         TMPro.TextMeshPro browserCaption, settingsCaption, lessonCaption;
-        Sp01Piece openPiece;
+        Sp01Piece openPiece, skipSeedButton;
         bool lesson;
         int lessonStep;
 
@@ -51,6 +51,12 @@ namespace ShotField.SP01
             if (action == "keyllm" || action == "keytripo" || action == "clearkeys" || action == "offline")
                 return instance.HandleSettingsAction(action);
             if (action == "stepnext") { instance.AdvanceStep(); return "下一步教学"; }
+            if (action == "skipseed")
+            {
+                var stg = FindAnyObjectByType<Sp01ProjectStage>();
+                if (stg != null) stg.CancelIdeaWait();
+                return "已跳过 AI 等待";
+            }
             if (action == "skip")
             {
                 instance.lesson = false;
@@ -88,7 +94,13 @@ namespace ShotField.SP01
                 EnsureTool<Sp01NetworkPanel>();
                 Sp01NetworkBridge.Ensure();
                 BuildHeader();
-                if (!lesson) { BuildPlan(); Button(panel,"assets","素材库",-.29f,.04f,.20f); }
+                if (!lesson)
+                {
+                    BuildPlan();
+                    Button(panel,"assets","素材库",-.29f,.04f,.20f);
+                    skipSeedButton = Button(panel, "skipseed", "跳过AI等待", 0f, -0.046f, 0.28f);
+                    if (skipSeedButton != null) skipSeedButton.gameObject.SetActive(false);
+                }
                 SetUiLayer(GameObject.Find("Sp01ToolRail"));
             }
             SetUiLayer(panel.gameObject);
@@ -108,6 +120,7 @@ namespace ShotField.SP01
         }
 
         Sp01EditDesk editDesk;
+        Sp01ProjectStage projectStage;
         bool GetComponentInSceneDesk()
         {
             if (!editDesk) editDesk = FindAnyObjectByType<Sp01EditDesk>();
@@ -123,9 +136,15 @@ namespace ShotField.SP01
                 if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
                 return;
             }
-            bool visible = !Sp01Session.Replaying && !Sp01AudienceLab.ActiveReviewing && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne
-                            && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Camera;   // 调机位时页眉让位给监视器
+            bool visible = !Sp01Session.Replaying && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review && !Sp01AudienceLab.ActiveReviewing && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne
+                            && (lesson || Sp01Session.Layout != Sp01WorkspaceHost.Mode.Camera);   // 调机位时仅非教学页眉让位给监视器，教学第4步需保留引导与「下一步/跳过」
             if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
+            if (skipSeedButton != null)
+            {
+                if (!projectStage) projectStage = GetComponent<Sp01ProjectStage>() ?? FindAnyObjectByType<Sp01ProjectStage>();
+                bool seeding = visible && projectStage != null && projectStage.IsSeedingIdea;
+                if (skipSeedButton.gameObject.activeSelf != seeding) skipSeedButton.gameObject.SetActive(seeding);
+            }
             if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();
         }
 

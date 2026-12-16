@@ -31,7 +31,11 @@ namespace ShotField.SP01
             var ta = a != null && a.cameraTrajectory != null ? CameraTrajectory.FromDto(a.cameraTrajectory) : null;
             var tb = b != null && b.cameraTrajectory != null ? CameraTrajectory.FromDto(b.cameraTrajectory) : null;
 
-            if (tb != null && rig.ApplyTrajectory("B", tb, false)) n++;
+            if (tb != null && rig.ApplyTrajectory("B", tb, false))
+            {
+                rig.MarkPassportRestored();
+                n++;
+            }
             bool placedA = ta != null && rig.ApplyTrajectory("A", ta, true);
             if (placedA) n++;
 

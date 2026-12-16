@@ -212,10 +212,16 @@ namespace ShotField.SP01
         /// <summary>产出一份可进镜头护照的表演记录：起点 / 中点 / 终点三帧 + 时长。</summary>
         public ActorTake BuildTake()
         {
+            string stableActorId = "Cast_Red_Protagonist";
+            if (lead != null)
+            {
+                var wi = lead.GetComponent<Sp01WorldItem>();
+                stableActorId = (wi != null && !string.IsNullOrEmpty(wi.Id)) ? wi.Id : lead.name;
+            }
             var take = new ActorTake
             {
                 takeId = "SP01_AB_Perf01",
-                actorId = lead != null ? lead.name : "Cast_Red_Protagonist",
+                actorId = stableActorId,
                 duration = duration
             };
 

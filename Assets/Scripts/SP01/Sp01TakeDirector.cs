@@ -13,6 +13,7 @@ using UnityEngine;
 
 namespace ShotField.SP01
 {
+    [DefaultExecutionOrder(-25)]
     [DisallowMultipleComponent]
     public sealed partial class Sp01TakeDirector : MonoBehaviour
     {
@@ -338,8 +339,10 @@ namespace ShotField.SP01
             {
                 var p = traj.points[i];
                 p.position += shift;
-                if (yaw != 0f) p.rotation = Quaternion.Euler(0f, yaw, 0f) * rebase * p.rotation;
-                if (pitch != 0f) p.rotation = p.rotation * Quaternion.Euler(pitch, 0f, 0f);
+                var baseRot = rebase * p.rotation;
+                if (yaw != 0f) baseRot = Quaternion.Euler(0f, yaw, 0f) * baseRot;
+                if (pitch != 0f) baseRot = baseRot * Quaternion.Euler(pitch, 0f, 0f);
+                p.rotation = baseRot;
                 if (fov != 0f) p.fieldOfView = Mathf.Clamp(p.fieldOfView + fov, 12f, 100f);
                 traj.points[i] = p;
             }

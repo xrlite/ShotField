@@ -23,6 +23,7 @@ namespace ShotField.SP01
         {
             // 单飞 + 同预设冷却：2026-12-12 实测一次点击触发了 5 次提交（白烧 120 额度），
             // 根因未完全定位，先在出口堵住重复提交，避免再烧额度。
+            if (Paused) { Cite("[SP01AI] 素材库生成｜AI 已暂停，未发起请求"); return; }
             if (tripoBusy) { Cite("[SP01AI] 素材库生成｜已有生成在进行，忽略本次请求"); return; }
             string key = style + "/" + group + "/" + displayName;
             if (key == s_LastGenKey && (System.DateTime.UtcNow - s_LastGenAt).TotalSeconds < 60)
@@ -48,11 +49,17 @@ namespace ShotField.SP01
                                              float sandboxHeight)
         {
             tripoBusy = true;
+            string expectedProjectId = Sp01Projects.CurrentId;
             try
             {
                 var adapter = new TripoModelAdapter();
                 Cite("[SP01AI] 素材库生成｜提交 " + style + "/" + group + "｜" + prompt);
                 var res = await adapter.GenerateModelAsync(prompt, "sp01_lib_" + DateTime.Now.ToString("HHmmss") + ".glb");
+                if (this == null || Paused || !string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                {
+                    Cite("[SP01AI] STALE 素材库生成结果已隔离，不写入当前作品。");
+                    return;
+                }
                 lastTripo = res;
                 if (string.IsNullOrEmpty(res.localModelPath) || !File.Exists(res.localModelPath))
                 {
@@ -67,8 +74,16 @@ namespace ShotField.SP01
                 }));
                 Cite("[SP01AI] 素材库生成｜已进目录 " + e.id + "「" + displayName + "」 bytes=" + SizeOf(res.localModelPath));
             }
-            catch (TripoException ex) { Cite("[SP01AI] 素材库生成失败｜" + ex.ErrorCode + "｜" + ex.Message); }
-            catch (Exception ex) { Cite("[SP01AI] 素材库生成异常｜" + ex.GetType().Name + " " + ex.Message); }
+            catch (TripoException ex)
+            {
+                if (this != null && !Paused && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                    Cite("[SP01AI] 素材库生成失败｜" + ex.ErrorCode + "｜" + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                if (this != null && !Paused && string.Equals(Sp01Projects.CurrentId, expectedProjectId, StringComparison.Ordinal))
+                    Cite("[SP01AI] 素材库生成异常｜" + ex.GetType().Name + " " + ex.Message);
+            }
             finally { tripoBusy = false; }
         }
     }

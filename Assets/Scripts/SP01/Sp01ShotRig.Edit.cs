@@ -42,14 +42,39 @@ namespace ShotField.SP01
             return place ? Cut(id, 0f) : true;
         }
 
-        /// <summary>A 是单点轨迹：首点即机位，朝向取轨迹朝向前方 1m。</summary>
+        /// <summary>A 机参数反推：单点/静止轨迹令 aTo = aEye 与 aFovTo = aFov，防止 NudgeA 误变推轨；多点轨迹保留终点姿态与视场。</summary>
         void SyncParamsA(CameraTrajectory traj)
         {
-            var p = traj.Evaluate(0f);
-            aEye = p.position;
-            aFov = p.fieldOfView;
-            var fwd = p.rotation * Vector3.forward;
-            aLookAt = p.position + (fwd.sqrMagnitude > 1e-6f ? fwd : Vector3.forward);
+            var p0 = traj.Evaluate(0f);
+            aEye = p0.position;
+            aFov = p0.fieldOfView;
+            var fwd = p0.rotation * Vector3.forward;
+            aLookAt = p0.position + (fwd.sqrMagnitude > 1e-6f ? fwd : Vector3.forward);
+
+            bool stationary = traj.Count <= 1 || traj.totalDuration <= 0.01f;
+            if (!stationary)
+            {
+                stationary = true;
+                for (int i = 0; i < traj.points.Count; i++)
+                {
+                    if ((traj.points[i].position - p0.position).sqrMagnitude > 1e-8f)
+                    {
+                        stationary = false;
+                        break;
+                    }
+                }
+            }
+            if (stationary)
+            {
+                aTo = aEye;
+                aFovTo = aFov;
+            }
+            else
+            {
+                var pEnd = traj.Evaluate(traj.totalDuration);
+                aTo = pEnd.position;
+                aFovTo = pEnd.fieldOfView;
+            }
         }
 
         /// <summary>B 是首末两点线性推进：反推起点、终点、两端视场与时长。</summary>
@@ -105,8 +130,23 @@ namespace ShotField.SP01
         {
             aFov = Mathf.Clamp(aFov + dFov, 12f, 90f);
             aFovTo = Mathf.Clamp(aFovTo + dFov, 12f, 90f);
-            TrajectoryA = BuildA();
-            bool ok = Cut("A", 0f);
+            if (TrajectoryA != null && TrajectoryA.Count > 1 && (aTo - aEye).sqrMagnitude >= 0.0001f)
+            {
+                for (int i = 0; i < TrajectoryA.points.Count; i++)
+                {
+                    var pt = TrajectoryA.points[i];
+                    pt.fieldOfView = Mathf.Clamp(pt.fieldOfView + dFov, 12f, 90f);
+                    TrajectoryA.points[i] = pt;
+                }
+                aFov = TrajectoryA.Evaluate(0f).fieldOfView;
+                aFovTo = TrajectoryA.Evaluate(TrajectoryA.totalDuration).fieldOfView;
+            }
+            else
+            {
+                TrajectoryA = BuildA();
+            }
+            float t = ActiveCamera == "A" ? Mathf.Clamp(Playhead, 0f, TrajectoryA != null ? TrajectoryA.totalDuration : 0f) : 0f;
+            bool ok = Cut("A", t);
             Debug.Log($"[SP01RIG] nudge A fov={aFov:F1} fovTo={aFovTo:F1} ok={ok}");
             return ok;
         }
