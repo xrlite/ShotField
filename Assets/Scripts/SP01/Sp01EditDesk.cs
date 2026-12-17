@@ -33,7 +33,6 @@ namespace ShotField.SP01
         TextMeshPro m_Title, m_Time, m_State, m_Cam, m_Fov, m_Focal, m_Dur, m_ClipName, m_SceneTxt, m_AssetTxt, m_SeqTxt;
         readonly TextMeshPro[] m_Ruler = new TextMeshPro[5];
         readonly Transform[] m_KeyQuad = new Transform[4];
-        readonly Transform[] m_StripQuad = new Transform[6];
         readonly Transform[] m_TabBody = new Transform[4];
         readonly Transform[] m_TabChip = new Transform[4];
         Texture2D m_PreviewTex;
@@ -426,7 +425,6 @@ namespace ShotField.SP01
             if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
             for (int i = 0; i < 4; i++) Apply(m_KeyQuad[i], Grab(i < 2 ? "A" : "B", i % 2 == 0 ? 0f : 1f, 320, 180));
             string cam = m_Rig != null ? m_Rig.ActiveCamera : "A";
-            for (int i = 0; i < 6; i++) Apply(m_StripQuad[i], Grab(cam, i / 5f, 320, 180));
             Apply(m_ClipQuad, Grab(cam, 0f, 320, 180));
             if (m_SeqTxt != null) m_SeqTxt.text = Sp01Sequence.Describe();
             m_NextPreview = 0f;
