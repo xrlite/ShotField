@@ -93,7 +93,7 @@ namespace ShotField.SP01.Harness
 
         string BuildChatRequestJson(string instruction, SceneReadDataDto scene)
         {
-            string sys = "你是镜场空间制片助手。仅输出 JSON：{steps:[{rationale,intent:{tool,arguments}}]}。可用工具：object.spawn, object.move, actor.set_route, camera.set_trajectory, project.save, qa.verify。";
+            string sys = "你是镜场空间制片助手。仅输出 JSON：{steps:[{rationale,intent:{tool,arguments}}]}。可用工具：canvas.plan, subject.register, mesh.parametric, timeline.autocut, object.spawn, object.move, actor.set_route, camera.set_trajectory, project.save, qa.verify。V5 扩展字段：instruction, nodeId, subjectId, subjectKind, assetId, paletteHex, rhythm, targetDurationSeconds, payloadJson。";
             string user = "指令：" + (instruction ?? "") + "\n当前场景：" + JsonUtility.ToJson(scene);
             return "{\"model\":\"" + Escape(m_Model) + "\",\"response_format\":{\"type\":\"json_object\"},\"messages\":["
                  + "{\"role\":\"system\",\"content\":\"" + Escape(sys) + "\"},"
