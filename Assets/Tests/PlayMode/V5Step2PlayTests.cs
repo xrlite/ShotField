@@ -15,7 +15,7 @@ namespace ShotField.Tests.PlayMode
     [TestFixture]
     public sealed class V5Step2PlayTests
     {
-        const string OutDir = @"F:\pico\05_验证记录\2026-12\20261217_v5_step2";
+        const string OutDir = @"F:\pico\05_验证记录\2026-12\20261218_v5_rework";
         string _createdProject;
         object _priorOfflineChoice;
         bool _restoredChoice;
@@ -211,7 +211,7 @@ namespace ShotField.Tests.PlayMode
                 // 1) 一句话离线生成：画布节点 + 沙盘参数化实体
                 string aiNote = (string)Call(shellT, null, "Route", "ACT_V5_AI");
                 yield return WaitFrames(6);
-                Assert.IsTrue(aiNote.Contains("AI 一句话") && !aiNote.Contains("失败"), "AI one-sentence failed: " + aiNote);
+                Assert.IsTrue(aiNote.Contains("AI 设想片场") && !aiNote.Contains("失败"), "AI 设想片场 failed: " + aiNote);
                 Assert.IsTrue((bool)Get(canvasT, canvas, "IsOpen"), "canvas must open after AI");
                 Assert.GreaterOrEqual((int)Get(canvasT, canvas, "NodeCount"), 6, "canvas must contain plan nodes");
                 var stageEntity = UnityEngine.Object.FindAnyObjectByType(entT) as Component;
@@ -224,7 +224,7 @@ namespace ShotField.Tests.PlayMode
                 Call(shellT, null, "Route", stageCardId);
                 yield return WaitFrames(6);
                 Assert.IsTrue((bool)Get(canvasT, canvas, "TetherActive"), "spatial tether must be active for selected Stage node");
-                yield return Capture("20261217_2100_V5Step2_01_弧面画布与空间血缘光束.png");
+                yield return Capture("20261218_V5Step5_01_弧面画布与空间血缘光束.png");
 
                 // 3) 选中沙盘参数化实体 → 手边属性卡 → 实测倒角 + 阵列 → 截图 2
                 var pointerT = T("Sp01PointerInput");
@@ -258,7 +258,7 @@ namespace ShotField.Tests.PlayMode
                 Assert.AreEqual(3, arrayCount, "arrayCount must be 3 after two array commands");
                 Assert.Greater(vAfter, vBefore, "3D geometry vertex count must grow after bevel+array");
                 Assert.Greater(tAfter, tBefore, "3D geometry triangle count must grow after bevel+array");
-                yield return Capture("20261217_2100_V5Step2_02_手边参数建模属性卡.png");
+                yield return Capture("20261218_V5Step5_02_打开属性卡.png");
 
                 // 4) 属性卡其余操作与统一撤销：磁吸、色板、锁定、镜像、撤销
                 string hexBefore = Get(entT, stageEntity, "colorHex") as string;
@@ -308,7 +308,7 @@ namespace ShotField.Tests.PlayMode
 
                 // 5) 从画布 Subject 节点拉出实体到沙盘 + 一键撤销前后对比 → 截图 3
                 int countBefore = CountActiveWorldItems();
-                yield return Capture("20261217_2100_V5Step2_03a_拉出前.png");
+                yield return Capture("20261218_V5Step5_03a_拉出前.png");
                 var subjectCard = FindNodeCard("ACT_V5_NODE_node.subject.", "雨伞");
                 Assert.IsNotNull(subjectCard, "Umbrella Subject node card missing");
                 string subjectCardId = Get(T("Sp01Piece"), subjectCard, "pieceId") as string;
@@ -316,11 +316,11 @@ namespace ShotField.Tests.PlayMode
                 yield return WaitFrames(5);
                 Assert.IsTrue(pullNote.Contains("已从画布拉出"), "pull note: " + pullNote);
                 Assert.AreEqual(countBefore + 1, CountActiveWorldItems(), "pull must instantiate one new sandbox entity");
-                yield return Capture("20261217_2100_V5Step2_03b_拉出后.png");
+                yield return Capture("20261218_V5Step5_03b_拉出后.png");
                 string undoNote = (string)Call(shellT, null, "Route", "ACT_V5_UNDO");
                 yield return WaitFrames(5);
                 Assert.AreEqual(countBefore, CountActiveWorldItems(), "one-click undo must remove pulled entity: " + undoNote);
-                yield return Capture("20261217_2100_V5Step2_03c_撤销后.png");
+                yield return Capture("20261218_V5Step5_03c_撤销后.png");
 
                 // 6) 一键走入 CameraShot 机位 1:1 取景并回到沙盘；画布收起/展开
                 var shotCard = FindNodeCard("ACT_V5_NODE_node.camerashot.");
@@ -349,6 +349,13 @@ namespace ShotField.Tests.PlayMode
 
         static void AuditV5LabelsAndOverlap()
         {
+            foreach (var rootName in new[] { "[V5SpatialCanvasArc]", "[V5ObjectInspectorCard]" })
+            {
+                var rootGo = GameObject.Find(rootName);
+                if (rootGo == null) continue;
+                Assert.AreEqual(0, rootGo.GetComponentsInChildren<LineRenderer>(true).Length,
+                    "SpatialAdapter 6.3 不支持 LineRenderer，V5 连线必须用预导出块线段：" + rootName);
+            }
             int labels = 0;
             foreach (var tmp in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude))
             {

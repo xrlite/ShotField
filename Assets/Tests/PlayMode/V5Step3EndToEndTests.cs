@@ -15,7 +15,7 @@ namespace ShotField.Tests.PlayMode
     [TestFixture]
     public sealed class V5Step3EndToEndTests
     {
-        const string OutDir = @"F:\pico\05_验证记录\2026-12\20261217_v5_step3";
+        const string OutDir = @"F:\pico\05_验证记录\2026-12\20261218_v5_rework";
         string _createdProject;
         object _priorOfflineChoice;
         bool _restoredChoice;
@@ -222,7 +222,7 @@ namespace ShotField.Tests.PlayMode
                 // 1) 一句话离线生成 → 一键 AI 粗剪落入多轨时间线
                 string aiNote = (string)Call(shellT, null, "Route", "ACT_V5_AI");
                 yield return WaitFrames(6);
-                Assert.IsTrue(aiNote.Contains("AI 一句话") && !aiNote.Contains("失败"), "one-sentence failed: " + aiNote);
+                Assert.IsTrue(aiNote.Contains("AI 设想片场") && !aiNote.Contains("失败"), "AI 设想片场 failed: " + aiNote);
                 var canvasT = T("V5SpatialCanvasArc");
                 var canvas = Get(shellT, shell, "Canvas");
                 Assert.GreaterOrEqual((int)Get(canvasT, canvas, "NodeCount"), 6, "canvas nodes missing");
@@ -250,6 +250,16 @@ namespace ShotField.Tests.PlayMode
                 Assert.GreaterOrEqual(beats.Count, 1, "bgm beats missing");
                 yield return WaitFrames(4);
                 yield return Capture("20261217_2230_V5Step3_01_AI粗剪多轨时间线.png");
+                // 打开时间轴时，左右卡/腕表/高频条必须自动退场，禁止压住弹窗底部按钮。
+                var expT = T("V5ProductExperience");
+                var exp = Get(shellT, shell, "Experience");
+                Assert.IsFalse(((Transform)Get(expT, exp, "HighFreqRoot")).gameObject.activeInHierarchy, "timeline modal hides high-freq bar");
+                Assert.IsFalse(((Transform)Get(expT, exp, "PhoneRoot")).gameObject.activeInHierarchy, "timeline modal hides phone card");
+                Assert.IsFalse(((Transform)Get(expT, exp, "ProRoot")).gameObject.activeInHierarchy, "timeline modal hides pro card");
+                Assert.IsFalse((bool)Get(canvasT, canvas, "IsOpen"), "opening timeline auto-collapses canvas overlay");
+                var wristT0 = T("V5WristMenuAndViewpoint");
+                var wrist0 = Get(shellT, shell, "Wrist");
+                Assert.IsFalse(((Transform)Get(wristT0, wrist0, "WristRoot")).gameObject.activeInHierarchy, "timeline modal hides wrist menu");
                 string tlSaveNote = (string)Call(shellT, null, "Route", "ACT_V5_TL_SAVE");
                 yield return WaitFrames(2);
                 Assert.IsTrue(tlSaveNote.Contains("保存"), "timeline save passport chain: " + tlSaveNote);
@@ -332,6 +342,9 @@ namespace ShotField.Tests.PlayMode
                 // 3) @引用 定点重拍 + 影响确认单 + 预演闸门
                 Call(shellT, null, "Route", "ACT_V5_TL_CLOSE");
                 yield return WaitFrames(2);
+                Call(shellT, null, "Route", "ACT_V5_CANVAS");
+                yield return WaitFrames(4);
+                Assert.IsTrue((bool)Get(canvasT, canvas, "IsOpen"), "canvas reopens for node selection");
                 var scriptCard = FindPieceByIdPrefix("ACT_V5_NODE_node.script.");
                 Assert.IsNotNull(scriptCard, "Script canvas card missing");
                 string scriptCardId = Get(T("Sp01Piece"), scriptCard, "pieceId") as string;
@@ -341,7 +354,8 @@ namespace ShotField.Tests.PlayMode
                 var retake = Get(shellT, shell, "RetakeFlow");
                 string openNote = (string)Call(shellT, null, "Route", "ACT_V5_RETAKE");
                 yield return WaitFrames(3);
-                Assert.IsTrue(openNote.Contains("改稿确认") && openNote.Contains("跳过"), "retake open note: " + openNote);
+                Assert.IsTrue(openNote.Contains("检查完成") && openNote.Contains("跳过"), "retake open note: " + openNote);
+                Assert.IsFalse((bool)Get(canvasT, canvas, "IsOpen"), "opening retake auto-collapses canvas overlay");
                 Assert.IsTrue((bool)Get(retakeT, retake, "IsOpen"), "retake card must open");
                 var ticket = Get(retakeT, retake, "Ticket");
                 var affected = Get(ticket.GetType(), ticket, "affected") as System.Collections.IList;
@@ -369,13 +383,13 @@ namespace ShotField.Tests.PlayMode
                 Assert.IsTrue((bool)Get(retakeT, retake, "Previewing"), "preview gate must be active: " + previewNote);
                 string bodyDuringPreview = Get(scriptNode.GetType(), scriptNode, "body") as string;
                 Assert.AreEqual(bodyBefore, bodyDuringPreview, "preview must not write project state");
-                yield return Capture("20261217_2230_V5Step3_02_改稿影响确认单.png");
+                yield return Capture("20261218_V5Step5_04_打开定点重拍.png");
                 string confirmNote = (string)Call(shellT, null, "Route", "ACT_V5_RT_CONFIRM");
                 yield return WaitFrames(4);
                 Assert.IsTrue((bool)Get(retakeT, retake, "Committed"), "confirm must commit: " + confirmNote);
                 string bodyAfter = Get(scriptNode.GetType(), scriptNode, "body") as string;
                 Assert.AreNotEqual(bodyBefore, bodyAfter, "confirmed retake must write node state");
-                Assert.IsTrue(bodyAfter.Contains("定点重拍"), "retake tag missing");
+                Assert.IsTrue(bodyAfter.Contains("重拍"), "retake tag missing");
 
                 // 4) 一键撤销 AI：回滚重拍状态，人工精剪结果不被破坏
                 string undoNote = (string)Call(shellT, null, "Route", "ACT_V5_UNDO");
@@ -420,7 +434,7 @@ namespace ShotField.Tests.PlayMode
                 }
                 string wristAi = (string)Call(shellT, null, "Route", "ACT_V5_W_AI");
                 yield return WaitFrames(3);
-                Assert.IsTrue(wristAi.Contains("AI 预演") || wristAi.Contains("AI 粗剪"), "wrist AI note: " + wristAi);
+                Assert.IsTrue(wristAi.Contains("AI 设想片场"), "wrist AI note: " + wristAi);
                 Assert.AreEqual(trimIn, (float)Get(clip0Type, clip0, "sourceIn"), "wrist AI must protect human trim");
                 if ((bool)Get(panelT, panel, "IsOpen"))
                 {
@@ -470,7 +484,7 @@ namespace ShotField.Tests.PlayMode
                     yield return WaitFrames(3);
                 }
                 yield return WaitFrames(4);
-                yield return Capture("20261217_2230_V5Step3_03_腕表快捷菜单与实体视点相机.png");
+                yield return Capture("20261218_V5Step5_05_腕表快捷菜单与实体视点相机.png");
 
                 string walkNote = (string)Call(shellT, null, "Route", "ACT_V5_VP_WALKIN");
                 yield return WaitFrames(6);
@@ -512,8 +526,25 @@ namespace ShotField.Tests.PlayMode
                 yield return WaitFrames(3);
                 Assert.IsTrue(wristUndo.Contains("撤销"), "wrist undo note: " + wristUndo);
                 Assert.IsTrue(copyVp != null && copyVp.gameObject.activeInHierarchy, "wrist undo must restore deleted viewpoint");
+
+                // 腕表不再重复底部高频条的「磁吸」「撤销」，只保留高价值动作。
+                var wristRoot = (Transform)Get(wristT, wrist, "WristRoot");
+                Assert.IsNotNull(wristRoot, "wrist root missing");
+                Assert.IsNull(wristRoot.Find("Btn_Snap"), "wrist must not duplicate magnetic snap button");
+                Assert.IsNull(wristRoot.Find("Btn_Undo"), "wrist must not duplicate undo button");
+                string wristTexts = string.Join(" | ", CollectTexts(wristRoot));
+                Assert.IsFalse(wristTexts.Contains("磁吸"), "wrist copy must not mention 磁吸: " + wristTexts);
+                Assert.IsFalse(wristTexts.Contains("撤销"), "wrist copy must not mention 撤销: " + wristTexts);
+                Assert.IsTrue(wristTexts.Contains("空间画布") && wristTexts.Contains("1:1 片场") && wristTexts.Contains("AI 设想片场") && wristTexts.Contains("返回首页"), "wrist high-value actions visible: " + wristTexts);
             }
             finally { LogAssert.ignoreFailingMessages = prevLog; }
+        }
+
+        static IEnumerable<string> CollectTexts(Transform root)
+        {
+            if (root == null) yield break;
+            foreach (var tmp in root.GetComponentsInChildren<TMP_Text>(true))
+                if (tmp != null && !string.IsNullOrWhiteSpace(tmp.text)) yield return tmp.text;
         }
 
         static string FindNodeIdByTitle(object graph, string title)
