@@ -26,8 +26,8 @@ namespace ShotField.SP01.V5
         sealed class EdgeView
         {
             public V5CanvasEdge edge;
-            public LineRenderer line;
-            public LineRenderer arrow;
+            public V5SpatialLine line;
+            public V5SpatialLine arrow;
             public bool highlighted;
         }
 
@@ -47,7 +47,8 @@ namespace ShotField.SP01.V5
         V5StudioShellBridge m_Shell;
         Transform m_Root;
         Transform m_Backdrop;
-        LineRenderer m_Tether;
+        Transform m_BottomBar;
+        V5SpatialLine m_Tether;
         readonly List<NodeView> m_Views = new List<NodeView>();
         readonly Dictionary<string, NodeView> m_ById = new Dictionary<string, NodeView>(System.StringComparer.OrdinalIgnoreCase);
         readonly List<EdgeView> m_Edges = new List<EdgeView>();
@@ -80,6 +81,15 @@ namespace ShotField.SP01.V5
             m_Backdrop.SetParent(m_Root, false);
             m_Tether = V5SpatialKit.CreateLine(m_Root, "SpatialTether", V5SpatialKit.Gold, 0.0048f);
             m_Tether.gameObject.SetActive(false);
+            // 画布独占时的自有底部操作条：关闭画布与两个高频 AI 动作，不再依赖会撞车的侧翼/腕表/底部高频条。
+            m_BottomBar = V5SpatialKit.CreateCard(m_Root, "BottomBar", "", new Vector2(0.40f, 0.062f),
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerControl);
+            V5SpatialKit.AddChip(m_BottomBar, "Btn_Close", new Vector3(-0.128f, 0f, 0f), new Vector2(0.12f, 0.044f),
+                "收起画布", "ACT_V5_CANVAS");
+            V5SpatialKit.AddChip(m_BottomBar, "Btn_Cut", new Vector3(0f, 0f, 0f), new Vector2(0.12f, 0.044f),
+                "AI 粗剪", "ACT_V5_CW_CUT");
+            V5SpatialKit.AddChip(m_BottomBar, "Btn_Retake", new Vector3(0.128f, 0f, 0f), new Vector2(0.12f, 0.044f),
+                "AI 帮我调这镜", "ACT_V5_CW_RETAKE");
             m_Built = true;
             m_Root.gameObject.SetActive(false);
         }
@@ -87,6 +97,7 @@ namespace ShotField.SP01.V5
         public void SetOpen(bool open)
         {
             if (!m_Built) return;
+            if (open && m_Shell != null) m_Shell.NotifyOverlayOpened("canvas");
             m_Open = open;
             if (m_Root != null) m_Root.gameObject.SetActive(open);
             if (open) RefreshGraph();
@@ -147,7 +158,6 @@ namespace ShotField.SP01.V5
                     line = V5SpatialKit.CreateLine(m_Root, "Edge_" + i, V5SpatialKit.Muted, 0.0033f),
                     arrow = V5SpatialKit.CreateLine(m_Root, "Arrow_" + i, V5SpatialKit.Muted, 0.0033f)
                 };
-                ev.arrow.positionCount = 3;
                 m_Edges.Add(ev);
             }
             BuildBackdrop();
@@ -287,6 +297,7 @@ namespace ShotField.SP01.V5
             if (!m_Built || !m_Open || m_Root == null || !m_Root.gameObject.activeSelf) return;
             LayoutNow();
             UpdateTether();
+            LayoutBottomBar();
         }
 
         void LayoutNow()
@@ -394,17 +405,13 @@ namespace ShotField.SP01.V5
                 end += toEye * 0.018f;
                 ev.line.gameObject.SetActive(true);
                 ev.arrow.gameObject.SetActive(true);
-                ev.line.positionCount = 2;
-                ev.line.SetPosition(0, start);
-                ev.line.SetPosition(1, end);
+                V5SpatialKit.SetLine(ev.line, start, end);
                 Vector3 side = Vector3.Cross(dir, toEye);
                 if (side.sqrMagnitude < 1e-5f) side = Vector3.Cross(dir, Vector3.up);
                 side.Normalize();
                 Vector3 back = end - dir * 0.045f;
-                ev.arrow.positionCount = 3;
-                ev.arrow.SetPosition(0, back + side * 0.018f);
-                ev.arrow.SetPosition(1, end);
-                ev.arrow.SetPosition(2, back - side * 0.018f);
+                var arrowPts = new[] { back + side * 0.018f, end, back - side * 0.018f };
+                ev.arrow.SetPolyline(arrowPts);
 
                 bool hot = !string.IsNullOrEmpty(m_Selected)
                     && (ev.edge.from == m_Selected || ev.edge.to == m_Selected);
@@ -445,15 +452,29 @@ namespace ShotField.SP01.V5
             Vector3 from = view.root.position - Vector3.up * 0.075f;
             Vector3 ctrl = (from + target) * 0.5f + Vector3.up * 0.22f;
             const int steps = 12;
-            m_Tether.positionCount = steps;
+            var pts = new Vector3[steps];
             for (int i = 0; i < steps; i++)
             {
                 float t = (float)i / (steps - 1);
                 Vector3 a = Vector3.Lerp(from, ctrl, t);
                 Vector3 b = Vector3.Lerp(ctrl, target, t);
-                m_Tether.SetPosition(i, Vector3.Lerp(a, b, t));
+                pts[i] = Vector3.Lerp(a, b, t);
             }
+            m_Tether.SetPolyline(pts);
             if (!m_Tether.gameObject.activeSelf) m_Tether.gameObject.SetActive(true);
+        }
+
+        void LayoutBottomBar()
+        {
+            if (m_BottomBar == null) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            Transform basis = Application.isMobilePlatform ? (V5SpatialKit.Head(cam) ?? cam.transform) : cam.transform;
+            Vector3 pos = basis.position + basis.forward * 0.98f - basis.up * 0.25f;
+            if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, 0.10f);
+            m_BottomBar.position = pos;
+            m_BottomBar.rotation = Quaternion.LookRotation(pos - basis.position, basis.up);
+            m_BottomBar.localScale = Vector3.one;
         }
     }
 }

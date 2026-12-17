@@ -18,7 +18,7 @@ namespace ShotField.SP01.V5
 
         V5StudioShellBridge m_Shell;
         Transform m_Root, m_Card;
-        LineRenderer m_Leader;
+        V5SpatialLine m_Leader;
         Transform m_BtnBevel, m_BtnExtrude, m_BtnSize, m_BtnArray, m_BtnMirror, m_BtnLock;
         Transform m_BtnUndo, m_BtnClose;
         readonly Transform[] m_SnapBtns = new Transform[3];

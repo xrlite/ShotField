@@ -163,39 +163,20 @@ namespace ShotField.SP01.V5
             return chip.GetComponentInChildren<TextMeshPro>(true);
         }
 
-        public static LineRenderer CreateLine(Transform parent, string name, Color color, float width)
+        // SpatialAdapter 6.3.0 不支持 LineRenderer：连线统一改为预导出 ModelBlock 块拼成的 V5SpatialLine。
+        public static V5SpatialLine CreateLine(Transform parent, string name, Color color, float width)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.positionCount = 2;
-            lr.startWidth = width;
-            lr.endWidth = width;
-            lr.numCapVertices = 2;
-            lr.numCornerVertices = 2;
-            lr.alignment = LineAlignment.View;
-            lr.textureMode = LineTextureMode.Stretch;
-            lr.sharedMaterial = Sp01RailGfx.BlockMaterial(color);
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            SetLayer(go, 5);
-            return lr;
+            return V5SpatialLine.Create(parent, name, color, width);
         }
 
-        public static void SetLine(LineRenderer lr, Vector3 a, Vector3 b)
+        public static void SetLine(V5SpatialLine line, Vector3 a, Vector3 b)
         {
-            if (lr == null) return;
-            lr.positionCount = 2;
-            lr.SetPosition(0, a);
-            lr.SetPosition(1, b);
+            if (line != null) line.SetSegment(a, b);
         }
 
-        public static void SetLineColor(LineRenderer lr, Color color)
+        public static void SetLineColor(V5SpatialLine line, Color color)
         {
-            if (lr == null) return;
-            var mat = Sp01RailGfx.BlockMaterial(color);
-            if (mat != null) lr.sharedMaterial = mat;
+            if (line != null) line.SetColor(color);
         }
 
         public static void SetLayer(GameObject go, int layer)
