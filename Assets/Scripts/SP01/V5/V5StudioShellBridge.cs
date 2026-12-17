@@ -19,9 +19,13 @@ namespace ShotField.SP01.V5
 
         public V5SpatialCanvasArc Canvas { get; private set; }
         public V5ObjectInspectorCard Inspector { get; private set; }
+        public V5TimelineAutoCutPanel TimelinePanel { get; private set; }
+        public V5TargetedRetakeFlow RetakeFlow { get; private set; }
+        public V5WristMenuAndViewpoint Wrist { get; private set; }
         public V5SnapLevel SnapMode { get; private set; } = V5SnapLevel.Ground;
         public string LastNote { get; private set; } = "V5：待运行";
         public bool CanvasOpen { get; private set; }
+        public Sp01Piece SelectedPiece => m_LastBound;
 
         Transform m_EntryRoot;
         TextMeshPro m_CanvasLabel;
@@ -69,6 +73,12 @@ namespace ShotField.SP01.V5
             Canvas.Build(this);
             Inspector = gameObject.AddComponent<V5ObjectInspectorCard>();
             Inspector.Build(this);
+            TimelinePanel = gameObject.AddComponent<V5TimelineAutoCutPanel>();
+            TimelinePanel.Build(this);
+            RetakeFlow = gameObject.AddComponent<V5TargetedRetakeFlow>();
+            RetakeFlow.Build(this);
+            Wrist = gameObject.AddComponent<V5WristMenuAndViewpoint>();
+            Wrist.Build(this);
             BuildEntryBar();
         }
 
@@ -103,6 +113,9 @@ namespace ShotField.SP01.V5
                 CanvasOpen = false;
                 if (Canvas.IsOpen) Canvas.SetOpen(false);
                 if (Inspector != null) Inspector.Hide();
+                if (TimelinePanel != null) TimelinePanel.OnProjectChanged();
+                if (RetakeFlow != null) RetakeFlow.OnProjectChanged();
+                if (Wrist != null) Wrist.OnProjectChanged();
                 m_LastBound = null;
                 m_StageEntity = null;
                 m_SubjectBindings.Clear();
@@ -123,10 +136,12 @@ namespace ShotField.SP01.V5
                 if (m_Rail != null) m_Rail.SetVisible(true);
                 m_HidRailByV5 = false;
             }
+            bool modalV5 = TimelinePanel != null && TimelinePanel.IsOpen || RetakeFlow != null && RetakeFlow.IsOpen;
+            bool showEntry = !hide && !modalV5;
             if (m_EntryRoot != null)
             {
-                if (m_EntryRoot.gameObject.activeSelf == hide) m_EntryRoot.gameObject.SetActive(!hide);
-                if (!hide) FollowEntryBar();
+                if (m_EntryRoot.gameObject.activeSelf != showEntry) m_EntryRoot.gameObject.SetActive(showEntry);
+                if (showEntry) FollowEntryBar();
             }
             if (m_CanvasLabel != null)
             {
@@ -134,6 +149,10 @@ namespace ShotField.SP01.V5
                 if (m_CanvasLabel.text != want) m_CanvasLabel.text = want;
             }
             Canvas.SetVisible(!hide);
+            if (TimelinePanel != null) TimelinePanel.SetVisible(!hide);
+            if (RetakeFlow != null) RetakeFlow.SetVisible(!hide);
+            bool wristShow = !hide && !(Inspector != null && Inspector.Visible) && !modalV5;
+            if (Wrist != null) Wrist.SetVisible(wristShow);
             if (hide)
             {
                 if (Inspector != null && Inspector.Visible) Inspector.Hide();
@@ -143,7 +162,14 @@ namespace ShotField.SP01.V5
             }
             UpdateSelection();
             UpdateHover();
-            SyncObjectContext((Inspector != null && Inspector.Visible) || CanvasOpen);
+            SyncObjectContext((Inspector != null && Inspector.Visible) || CanvasOpen || modalV5);
+        }
+
+        public void RefreshAfterMutation()
+        {
+            if (Canvas != null && Canvas.IsOpen) Canvas.RefreshGraph();
+            if (Inspector != null && Inspector.Visible) Inspector.Refresh();
+            if (TimelinePanel != null && TimelinePanel.IsOpen) TimelinePanel.Open();
         }
 
         void SyncObjectContext(bool suppress)
@@ -212,6 +238,14 @@ namespace ShotField.SP01.V5
             if (cur != null && (IsUiPiece(cur.pieceId) || cur.GetComponent<Sp01CamBody>() != null)) cur = null;
             if (cur != null)
             {
+                var vp = cur.GetComponent<V5ViewpointCamera>();
+                if (vp != null)
+                {
+                    m_LastBound = cur;
+                    if (Wrist != null) Wrist.FocusViewpoint(vp);
+                    if (Inspector != null && Inspector.Visible) Inspector.Hide();
+                    return;
+                }
                 var ent = ResolveParametricFor(cur);
                 if (cur != m_LastBound || ent != Inspector.Target)
                 {
@@ -289,7 +323,21 @@ namespace ShotField.SP01.V5
                     return Feedback(LastNote);
                 case "ACT_V5_UNDO":
                     return Feedback(UndoLastStep());
+                case "ACT_V5_TL":
+                    return Feedback(TimelinePanel != null ? TimelinePanel.Toggle() : "粗剪：未就绪");
+                case "ACT_V5_RETAKE":
+                    return Feedback(OpenRetakeForSelected());
             }
+            if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_TL_", StringComparison.Ordinal))
+                return Feedback(TimelinePanel != null ? TimelinePanel.HandleCommand(commandId) : "粗剪：未就绪");
+            if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_RT_", StringComparison.Ordinal))
+                return Feedback(RetakeFlow != null ? RetakeFlow.HandleCommand(commandId) : "改稿确认：未就绪");
+            if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_W_", StringComparison.Ordinal))
+                return Feedback(Wrist != null ? Wrist.HandleCommand(commandId) : "腕表：未就绪");
+            if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_VP_", StringComparison.Ordinal))
+                return Feedback(Wrist != null ? Wrist.HandleCommand(commandId) : "视点相机：未就绪");
+            if (commandId == "ACT_V5_DELETE")
+                return Feedback(Wrist != null ? Wrist.DeleteSelected() : "删除：未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_", StringComparison.Ordinal))
             {
                 if (Inspector != null)
@@ -309,6 +357,16 @@ namespace ShotField.SP01.V5
             if (m_Channel != null) m_Channel.FeedbackText = LastNote;
             Debug.Log("[V5SHELL] " + LastNote);
             return LastNote;
+        }
+
+        string OpenRetakeForSelected()
+        {
+            if (RetakeFlow == null) return "改稿确认：未就绪";
+            string nodeId = Canvas != null ? Canvas.SelectedNodeId : "";
+            if (string.IsNullOrEmpty(nodeId) && TimelinePanel != null && TimelinePanel.SelectedClip != null)
+                nodeId = TimelinePanel.SelectedClip.sourceShotId;
+            if (string.IsNullOrEmpty(nodeId)) return "定点重拍：请先在弧面画布或粗剪时间线选中节点/镜头";
+            return RetakeFlow.OpenForNode(nodeId);
         }
 
         public void ToggleCanvas()

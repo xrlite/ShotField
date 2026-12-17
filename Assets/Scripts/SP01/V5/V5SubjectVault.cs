@@ -145,6 +145,15 @@ namespace ShotField.SP01.V5
             return e != null && e.locked;
         }
 
+        public bool IsLockedByDisplayName(string projectId, string displayName)
+        {
+            EnsureLoaded(projectId);
+            var list = m_Projects[projectId];
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].locked && string.Equals(list[i].displayName, displayName, System.StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
         public bool TryRegister(string projectId, V5SubjectEntry draft, out V5SubjectEntry saved, out string denyReason)
         {
             saved = null;

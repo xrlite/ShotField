@@ -74,8 +74,9 @@ namespace ShotField.SP01.V5
                     SpatialUiKit.TextPrimary, TextAlignmentOptions.Center, 0f, 0f);
                 m_SwatchLabels[i] = lab != null ? lab.GetComponentInChildren<TextMeshPro>(true) : null;
             }
-            m_BtnUndo = MakeBtn("撤销", "ACT_V5_UNDO", -0.106f, -0.238f, 0.202f, kBh);
-            m_BtnClose = MakeBtn("关闭", "ACT_V5_INSP_CLOSE", 0.106f, -0.238f, 0.202f, kBh);
+            m_BtnUndo = MakeBtn("撤销", "ACT_V5_UNDO", -0.144f, -0.238f, 0.132f, kBh);
+            MakeBtn("删除", "ACT_V5_DELETE", 0f, -0.238f, 0.132f, kBh);
+            m_BtnClose = MakeBtn("关闭", "ACT_V5_INSP_CLOSE", 0.144f, -0.238f, 0.132f, kBh);
 
             m_Leader = V5SpatialKit.CreateLine(m_Root, "Leader", V5SpatialKit.GoldSoft, 0.003f);
             m_Leader.gameObject.SetActive(false);
