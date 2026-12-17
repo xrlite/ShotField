@@ -124,7 +124,9 @@ namespace ShotField.SP01.V5
             if (m_Target != null)
             {
                 var spec = m_Target.spec;
-                SetText(m_Info, spec.primitive + " · " + m_Target.Summary() + " · " + m_Target.colorHex);
+                SetText(m_Info, V5ProductExperience.IsProMode
+                    ? spec.primitive + " · " + m_Target.Summary() + " · " + m_Target.colorHex
+                    : "外观可调 · " + m_Target.colorHex);
                 SetText(V5SpatialKit.LabelOf(m_BtnBevel), "倒角 " + spec.bevel.ToString("0.###"));
                 SetText(V5SpatialKit.LabelOf(m_BtnExtrude), "挤出 " + spec.extrude.ToString("0.##"));
                 SetText(V5SpatialKit.LabelOf(m_BtnSize), "尺寸 x" + m_Target.ScaleFactor.ToString("0.##"));

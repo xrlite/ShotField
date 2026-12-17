@@ -1,6 +1,6 @@
 // V5 空间交互共用图元：暗色影院玻璃卡片 / 标签 / 按钮 / 金色连线 / 颜色与文本工具。
 // 全部复用 Sp01RailGfx、Sp01ChipState、Sp01DeviceMaterial 既有预导出与原生文本通道，
-// 不新建材质体系、不使用 MaterialPropertyBlock / 全局 Shader 属性，满足 SpatialAdapter 6.3 限制。
+// 不新建材质体系、不使用材质属性块 / 全局 Shader 属性，满足 SpatialAdapter 6.3 限制。
 
 using System.Collections.Generic;
 using ShotField.RuntimeUI;

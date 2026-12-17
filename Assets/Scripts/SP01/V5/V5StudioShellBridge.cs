@@ -22,6 +22,7 @@ namespace ShotField.SP01.V5
         public V5TimelineAutoCutPanel TimelinePanel { get; private set; }
         public V5TargetedRetakeFlow RetakeFlow { get; private set; }
         public V5WristMenuAndViewpoint Wrist { get; private set; }
+        public V5ProductExperience Experience { get; private set; }
         public V5SnapLevel SnapMode { get; private set; } = V5SnapLevel.Ground;
         public string LastNote { get; private set; } = "V5：待运行";
         public bool CanvasOpen { get; private set; }
@@ -79,6 +80,9 @@ namespace ShotField.SP01.V5
             RetakeFlow.Build(this);
             Wrist = gameObject.AddComponent<V5WristMenuAndViewpoint>();
             Wrist.Build(this);
+            Experience = gameObject.AddComponent<V5ProductExperience>();
+            Experience.Build(this);
+            V5HarnessKernel.Shared.OnlineAdapterProvider = () => V5ModelSlots.BuildAdapter();
             BuildEntryBar();
         }
 
@@ -116,6 +120,7 @@ namespace ShotField.SP01.V5
                 if (TimelinePanel != null) TimelinePanel.OnProjectChanged();
                 if (RetakeFlow != null) RetakeFlow.OnProjectChanged();
                 if (Wrist != null) Wrist.OnProjectChanged();
+                if (Experience != null) Experience.ModelPanel?.Close();
                 m_LastBound = null;
                 m_StageEntity = null;
                 m_SubjectBindings.Clear();
@@ -137,7 +142,9 @@ namespace ShotField.SP01.V5
                 m_HidRailByV5 = false;
             }
             bool modalV5 = TimelinePanel != null && TimelinePanel.IsOpen || RetakeFlow != null && RetakeFlow.IsOpen;
-            bool showEntry = !hide && !modalV5;
+            bool polishModal = Experience != null && Experience.IsModalOpen;
+            // Step 4 起高频/中频/低频由 V5ProductExperience 与腕表/属性卡统一承担，旧入口条退场减负。
+            bool showEntry = false;
             if (m_EntryRoot != null)
             {
                 if (m_EntryRoot.gameObject.activeSelf != showEntry) m_EntryRoot.gameObject.SetActive(showEntry);
@@ -148,10 +155,10 @@ namespace ShotField.SP01.V5
                 string want = CanvasOpen ? "收起画布" : "空间画布";
                 if (m_CanvasLabel.text != want) m_CanvasLabel.text = want;
             }
-            Canvas.SetVisible(!hide);
-            if (TimelinePanel != null) TimelinePanel.SetVisible(!hide);
-            if (RetakeFlow != null) RetakeFlow.SetVisible(!hide);
-            bool wristShow = !hide && !(Inspector != null && Inspector.Visible) && !modalV5;
+            Canvas.SetVisible(!hide && !polishModal);
+            if (TimelinePanel != null) TimelinePanel.SetVisible(!hide && !polishModal);
+            if (RetakeFlow != null) RetakeFlow.SetVisible(!hide && !polishModal);
+            bool wristShow = !hide && !(Inspector != null && Inspector.Visible) && !modalV5 && !polishModal;
             if (Wrist != null) Wrist.SetVisible(wristShow);
             if (hide)
             {
@@ -328,6 +335,13 @@ namespace ShotField.SP01.V5
                 case "ACT_V5_RETAKE":
                     return Feedback(OpenRetakeForSelected());
             }
+            if (!string.IsNullOrEmpty(commandId)
+                && (commandId == "ACT_V5_TOP" || commandId.StartsWith("ACT_V5_LF_", StringComparison.Ordinal)
+                    || commandId.StartsWith("ACT_V5_HF_", StringComparison.Ordinal)
+                    || commandId.StartsWith("ACT_V5_PH_", StringComparison.Ordinal)
+                    || commandId.StartsWith("ACT_V5_PRO_", StringComparison.Ordinal)
+                    || commandId == "ACT_V5_MC" || commandId.StartsWith("ACT_V5_MC_", StringComparison.Ordinal)))
+                return Feedback(Experience != null ? Experience.HandleCommand(commandId) : "V5：产品体验层未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_TL_", StringComparison.Ordinal))
                 return Feedback(TimelinePanel != null ? TimelinePanel.HandleCommand(commandId) : "粗剪：未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_RT_", StringComparison.Ordinal))

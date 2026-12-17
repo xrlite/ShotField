@@ -73,7 +73,7 @@ namespace ShotField.SP01.V5
             var tag = V5SpatialKit.CreateCard(go.transform, "Tag", "", new Vector2(0.24f, 0.055f),
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerControl);
             tag.localPosition = new Vector3(0f, 0.155f, 0f);
-            var lab = V5SpatialKit.AddLabel(tag, "Label", vp.displayName + " · FOV " + vp.fovDeg.ToString("0") + "°",
+            var lab = V5SpatialKit.AddLabel(tag, "Label", vp.displayName + (V5ProductExperience.IsProMode ? " · FOV " : " · 视角 ") + vp.fovDeg.ToString("0") + "°",
                 0.22f, 0.040f, 28f, V5SpatialKit.GoldSoft, TextAlignmentOptions.Center, 0f, 0f);
             vp.m_Tag = tag;
             vp.m_TagLabel = lab != null ? lab.GetComponentInChildren<TextMeshPro>(true) : null;
@@ -88,7 +88,8 @@ namespace ShotField.SP01.V5
         public void SetFov(float value)
         {
             fovDeg = Mathf.Clamp(value, 18f, 90f);
-            if (m_TagLabel != null) m_TagLabel.text = displayName + " · FOV " + fovDeg.ToString("0") + "°";
+            if (m_TagLabel != null)
+                m_TagLabel.text = displayName + (V5ProductExperience.IsProMode ? " · FOV " : " · 视角 ") + fovDeg.ToString("0") + "°";
         }
 
         public void SetActiveTint(bool active)
@@ -101,6 +102,11 @@ namespace ShotField.SP01.V5
         void LateUpdate()
         {
             if (m_Tag == null) return;
+            if (m_TagLabel != null)
+            {
+                string want = displayName + (V5ProductExperience.IsProMode ? " · FOV " : " · 视角 ") + fovDeg.ToString("0") + "°";
+                if (m_TagLabel.text != want) m_TagLabel.text = want;
+            }
             var cam = Camera.main;
             if (cam == null) return;
             m_Tag.rotation = Quaternion.LookRotation(m_Tag.position - cam.transform.position, Vector3.up);
@@ -118,6 +124,7 @@ namespace ShotField.SP01.V5
         Transform m_Root, m_WristCard, m_CtxCard;
         TextMeshPro m_SnapLabel, m_ScaleLabel, m_CanvasLabel, m_AiLabel, m_SaveLabel, m_UndoLabel;
         TextMeshPro m_CtxTitle, m_CtxFov;
+        Transform m_CtxFovMinus, m_CtxFovPlus;
         bool m_Built;
         bool m_Visible;
         Transform m_Stage;
@@ -144,7 +151,7 @@ namespace ShotField.SP01.V5
 
             m_WristCard = V5SpatialKit.CreateCard(m_Root, "WristCard", "", new Vector2(kWristW, kWristH),
                 new Color32(25, 28, 34, 247), false, SpatialUiKit.CornerCard);
-            float bx = 0.070f, by = 0.052f, bw = 0.130f, bh = 0.044f;
+            float bx = 0.070f, by = 0.052f, bw = 0.124f, bh = 0.043f;
             var snap = V5SpatialKit.AddChip(m_WristCard, "Btn_Snap", new Vector3(-bx, by, 0f),
                 new Vector2(bw, bh), "磁吸·贴地", "ACT_V5_W_SNAP");
             var scale = V5SpatialKit.AddChip(m_WristCard, "Btn_Scale", new Vector3(bx, by, 0f),
@@ -157,6 +164,8 @@ namespace ShotField.SP01.V5
                 new Vector2(bw, bh), "保存", "ACT_V5_W_SAVE");
             var undo = V5SpatialKit.AddChip(m_WristCard, "Btn_Undo", new Vector3(bx, -by, 0f),
                 new Vector2(bw, bh), "撤销", "ACT_V5_W_UNDO");
+            EnlargeCollider(snap); EnlargeCollider(scale); EnlargeCollider(canvas);
+            EnlargeCollider(ai); EnlargeCollider(save); EnlargeCollider(undo);
             m_SnapLabel = V5SpatialKit.LabelOf(snap);
             m_ScaleLabel = V5SpatialKit.LabelOf(scale);
             m_CanvasLabel = V5SpatialKit.LabelOf(canvas);
@@ -171,8 +180,8 @@ namespace ShotField.SP01.V5
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.086f).GetComponentInChildren<TextMeshPro>(true);
             m_CtxFov = V5SpatialKit.AddLabel(m_CtxCard, "Fov", "FOV 52°", kCtxW - 0.05f, 0.030f, 27f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.046f).GetComponentInChildren<TextMeshPro>(true);
-            MakeCtxBtn("FovMinus", "FOV-", "ACT_V5_VP_FOV_MINUS", -0.128f, -0.008f);
-            MakeCtxBtn("FovPlus", "FOV+", "ACT_V5_VP_FOV_PLUS", 0f, -0.008f);
+            m_CtxFovMinus = MakeCtxBtn("FovMinus", V5ProductExperience.IsProMode ? "FOV-" : "收窄", "ACT_V5_VP_FOV_MINUS", -0.128f, -0.008f);
+            m_CtxFovPlus = MakeCtxBtn("FovPlus", V5ProductExperience.IsProMode ? "FOV+" : "拉宽", "ACT_V5_VP_FOV_PLUS", 0f, -0.008f);
             MakeCtxBtn("Copy", "复制", "ACT_V5_VP_COPY", 0.128f, -0.008f);
             MakeCtxBtn("Walk", "走入", "ACT_V5_VP_WALKIN", -0.128f, -0.068f, true);
             MakeCtxBtn("Delete", "删除", "ACT_V5_VP_DELETE", 0f, -0.068f);
@@ -184,9 +193,17 @@ namespace ShotField.SP01.V5
             m_Built = true;
         }
 
-        void MakeCtxBtn(string name, string label, string id, float x, float y, bool primary = false)
+        static void EnlargeCollider(Transform chip, float factor = 1.06f)
         {
-            V5SpatialKit.AddChip(m_CtxCard, "Btn_" + name, new Vector3(x, y, 0f),
+            if (chip == null) return;
+            var bc = chip.GetComponent<BoxCollider>();
+            if (bc == null) return;
+            bc.size = new Vector3(bc.size.x * factor, bc.size.y * factor, bc.size.z);
+        }
+
+        Transform MakeCtxBtn(string name, string label, string id, float x, float y, bool primary = false)
+        {
+            return V5SpatialKit.AddChip(m_CtxCard, "Btn_" + name, new Vector3(x, y, 0f),
                 new Vector2(0.125f, 0.048f), label, id, primary);
         }
 
@@ -356,7 +373,8 @@ namespace ShotField.SP01.V5
             m_ActiveViewpoint.SetFov(m_ActiveViewpoint.fovDeg + delta);
             if (m_ViewFinderProp == m_ActiveViewpoint && Camera.main != null)
                 Camera.main.fieldOfView = m_ActiveViewpoint.fovDeg;
-            return "视点 " + m_ActiveViewpoint.cameraId + "：FOV " + m_ActiveViewpoint.fovDeg.ToString("0") + "°";
+            return "视点 " + m_ActiveViewpoint.cameraId + "：" + (V5ProductExperience.IsProMode ? "FOV " : "视角 ")
+                   + m_ActiveViewpoint.fovDeg.ToString("0") + "°";
         }
 
         string CopyViewpoint()
@@ -428,7 +446,8 @@ namespace ShotField.SP01.V5
             }
             if (main != null) main.fieldOfView = vp.fovDeg;
             m_ViewFinderProp = vp;
-            return "走入视点 " + vp.displayName + " · FOV " + vp.fovDeg.ToString("0") + "°（回沙盘退出）";
+            return "走入视点 " + vp.displayName + (V5ProductExperience.IsProMode ? " · FOV " : " · 视角 ")
+                   + vp.fovDeg.ToString("0") + "°（回沙盘退出）";
         }
 
         public string DeleteSelected()
@@ -520,7 +539,18 @@ namespace ShotField.SP01.V5
                 return;
             }
             if (m_CtxTitle != null) m_CtxTitle.text = "实体视点 · " + m_ActiveViewpoint.cameraId + (m_ActiveViewpoint.isCopy ? "（副本）" : "");
-            if (m_CtxFov != null) m_CtxFov.text = "FOV " + m_ActiveViewpoint.fovDeg.ToString("0") + "° · 可抓取 · 可复制";
+            if (m_CtxFov != null)
+                m_CtxFov.text = (V5ProductExperience.IsProMode ? "FOV " : "视角 ") + m_ActiveViewpoint.fovDeg.ToString("0") + "° · 可抓取 · 可复制";
+            if (m_CtxFovMinus != null)
+            {
+                var l = V5SpatialKit.LabelOf(m_CtxFovMinus);
+                if (l != null) l.text = V5ProductExperience.IsProMode ? "FOV-" : "收窄";
+            }
+            if (m_CtxFovPlus != null)
+            {
+                var l = V5SpatialKit.LabelOf(m_CtxFovPlus);
+                if (l != null) l.text = V5ProductExperience.IsProMode ? "FOV+" : "拉宽";
+            }
             if (m_CtxCard != null && m_Visible) m_CtxCard.gameObject.SetActive(true);
         }
 
@@ -544,7 +574,7 @@ namespace ShotField.SP01.V5
                 var vp = m_Viewpoints[i];
                 if (vp == null || vp.Tag == null) continue;
                 bool showTag = m_Visible && !modal && vp.gameObject.activeInHierarchy
-                    && (m_ActiveViewpoint == null || vp == m_ActiveViewpoint);
+                    && (m_ActiveViewpoint == null ? !V5ProductExperience.IsProMode : vp == m_ActiveViewpoint);
                 if (vp.Tag.gameObject.activeSelf != showTag) vp.Tag.gameObject.SetActive(showTag);
             }
             if (m_ViewFinderProp != null && (site == null || !site.Inside))
@@ -558,7 +588,11 @@ namespace ShotField.SP01.V5
             if (m_AiLabel != null) m_AiLabel.text = "AI 预演";
             if (m_ActiveViewpoint != null && (m_ActiveViewpoint.gameObject == null || !m_ActiveViewpoint.gameObject.activeInHierarchy))
                 ClearActiveViewpoint();
-            if (m_CtxCard != null && m_CtxCard.gameObject.activeSelf && m_ActiveViewpoint != null) LayoutCtx();
+            if (m_CtxCard != null && m_CtxCard.gameObject.activeSelf && m_ActiveViewpoint != null)
+            {
+                RefreshCtx();
+                LayoutCtx();
+            }
             if (m_WristCard != null && m_WristCard.gameObject.activeSelf) LayoutWrist();
         }
 

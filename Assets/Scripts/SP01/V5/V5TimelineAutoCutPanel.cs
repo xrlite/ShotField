@@ -78,7 +78,7 @@ namespace ShotField.SP01.V5
                 TextAlignmentOptions.Left, -0.325f, kRowClipY);
             V5SpatialKit.AddLabel(m_Card, "TrackSub", "字幕轨", 0.10f, 0.034f, 26f, V5SpatialKit.GoldSoft,
                 TextAlignmentOptions.Left, -0.325f, -0.056f);
-            V5SpatialKit.AddLabel(m_Card, "TrackAudio", "BGM 节拍", 0.10f, 0.034f, 26f, V5SpatialKit.GoldSoft,
+            V5SpatialKit.AddLabel(m_Card, "TrackAudio", "配乐节拍", 0.10f, 0.034f, 26f, V5SpatialKit.GoldSoft,
                 TextAlignmentOptions.Left, -0.325f, -0.097f);
 
             m_ClipRow = NewRow("ClipRow");
@@ -477,9 +477,13 @@ namespace ShotField.SP01.V5
             }
             var selClip = SelectedClip;
             if (m_Info != null)
-                m_Info.text = $"{(tl.rhythm == "Punchy" ? "紧凑" : tl.rhythm == "Calm" ? "舒缓" : "叙事")} · "
-                    + $"{tl.durationSeconds:0.##}s · {n} 段"
-                    + (selClip != null ? $" · 选中 {selClip.clipId} {selClip.camera} IN {selClip.sourceIn:0.##} OUT {selClip.sourceOut:0.##}" : "");
+            {
+                string rhythmLabel = tl.rhythm == "Punchy" ? "紧凑" : tl.rhythm == "Calm" ? "舒缓" : "叙事";
+                m_Info.text = V5ProductExperience.IsProMode
+                    ? $"{rhythmLabel} · {tl.durationSeconds:0.##}s · {n} 段"
+                      + (selClip != null ? $" · 选中 {selClip.clipId} {selClip.camera} IN {selClip.sourceIn:0.##} OUT {selClip.sourceOut:0.##}" : "")
+                    : $"{rhythmLabel} · {tl.durationSeconds:0.##}s · {n} 段" + (selClip != null ? $" · 镜头 {m_SelectedIndex + 1}" : "");
+            }
             if (m_SubtitleInfo != null)
             {
                 var st = tl.SubtitleTrack;
@@ -489,7 +493,9 @@ namespace ShotField.SP01.V5
             {
                 var at = tl.AudioTrack;
                 int beats = at != null ? at.beats.Count : 0;
-                m_AudioInfo.text = at != null ? $"BGM：{tl.bpm:0} BPM · {beats} 拍 · 可编辑多轨" : "BGM：—";
+                m_AudioInfo.text = at != null
+                    ? (V5ProductExperience.IsProMode ? $"BGM：{tl.bpm:0} BPM · {beats} 拍 · 可编辑多轨" : $"配乐：{beats} 个节拍 · 可编辑")
+                    : "配乐：—";
             }
             V5SpatialKit.SetLayer(m_ClipRow.gameObject, 5);
             V5SpatialKit.SetLayer(m_SubRow.gameObject, 5);

@@ -1,6 +1,6 @@
 // V5 轻量化参数建模确定性内核：基础体块（Box/Cylinder/Arch/Wall）+ 倒角 + 挤出 + 线性阵列 + 镜像，
 // 输出有效三角网格（位置/法线/UV），并内置 Grid / Ground / Surface 三级空间磁吸坐标计算。
-// PICO SpatialAdapter 6.3 口径：只产出标准 Unity Mesh 与标准材质槽，不使用 MaterialPropertyBlock /
+// PICO SpatialAdapter 6.3 口径：只产出标准 Unity Mesh 与标准材质槽，不使用材质属性块 /
 // 全局 Shader 属性 / 自定义材质参数；纯数据构建，不在 Awake() 创建 GameObject。
 
 using System;

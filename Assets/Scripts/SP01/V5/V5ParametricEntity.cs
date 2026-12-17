@@ -1,6 +1,6 @@
 // V5 沙盘参数化实体宿主：把 V5ParametricMeshCore 生成的三角网格落到沙盘舞台内，
 // 供手边属性卡（V5ObjectInspectorCard）实时调倒角 / 挤出 / 尺寸 / 阵列 / 镜像 / 三级磁吸 / 色板换色。
-// 只产出标准 Unity Mesh + 已登记的标准材质槽（Sp01RailGfx.BlockMaterial），不使用 MaterialPropertyBlock；
+// 只产出标准 Unity Mesh + 已登记的标准材质槽（Sp01RailGfx.BlockMaterial），不使用材质属性块；
 // 不在 Awake 里实例化任何 GameObject，网格与组件由显式构造 / Start 后的方法创建。
 
 using System.Collections.Generic;
