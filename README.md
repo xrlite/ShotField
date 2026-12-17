@@ -115,3 +115,16 @@ git checkout fix/sp01-p0-loop
 
 ShotField 团队原创**源代码**遵循 [GNU AGPL-3.0](LICENSE) 许可协议，版权归 © 2026 ShotField Team 所有（任何修改或网络服务部署均需按 AGPL-3.0 开源回馈）。  
 **品牌与创作资产不随代码许可开放**：「镜场 ShotField」名称、商标、图标、宣传物料与内置场景/动作模板包保留所有权利（All Rights Reserved）。第三方依赖（PICO SpatialAdapter / XR SDK、Unity Starter Assets、Siccity GLTFUtility、Poly Haven CC0 资源）均按各自协议合法使用。
+
+---
+
+## 0.2.1（V5.0）开发动态（独立特性分支 `feat/v5-021-foundation`）
+
+> 本区块记录 0.2.1 开发线的增量能力；上述 v98 / `main` 基线结论保持原样，未被本次改动覆盖。
+
+- **V5 双模式 HUD 与三层频率**：手机新手 / 专业导演双模式、高频条大圆快门（热区 106%）、设置面板内「语音导演 / 实验室能力 / 随导出 .anim」入口、顶栏「清场」一键清场与「恢复工作台」单一恢复入口。
+- **语音导演（`V5VoiceDirector`）**：真机麦克风探针 / 离线文本槽与快捷口令 / 本地中文语义解析三源合一，指令走既有业务命令链并支持撤销；无麦/模拟器降级为「离线文本指令模式」，真机拾音标注 `pending-真机`。
+- **标准 Unity `.anim` 导出（`Sp01AnimClipExporter`）**：纯 C# 运行时序列化 `!u!74 &7400000` AnimationClip YAML（根位移 / 欧拉旋转 + 头 / 左手 / 右手三点轨迹），Editor 回读曲线绑定非空、采样值一致、挂载采样姿态随时间变化（`V5AnimExportEditModeTests`）。
+- **实验室入口（`V5LabEntrances`）**：`多人同场排戏（实验）` 复用 `Sp01NetworkBridge` / `Sp01NetworkPanel`；`手眼动作捕捉` 探针分级（`XRHand` / `EyeTracking` 真机 vs 头向/手柄/鼠标射线代理），真机项均为 `pending-真机`。
+- **设备端配色修复**：SpatialAdapter 6.3 运行时材质实例改色不可靠导致沙盘台面与站台道具全白过曝；移动端改为按最近色直接实例化 5 份预导出 `ModelBlock` 彩色 prefab，编辑器保留自由配色。
+- **验证状态**：如实见 `05_验证记录/2026-12/20261218_v5_emu_v01/` 与 `05_验证记录/activeContext.md`；真机麦克风识别、XRHand 手指微动、EyeTracking 实采、双头显实联均为 `pending-真机`。

@@ -66,3 +66,10 @@
 - **M2 V4.1 UI 精进**：修复玻璃压锁、3D `ContactShadow` 穿帮与屋檐文字剔除、状态行偏移、交付条折行与只读检查器误导，留档 7 组 `before/after` 截图与 `DESIGN_NOTES.md`。
 - **M3 & 工作区清理**：消除 `Sp01World.cs` `CS0105` 警告与触摸探针/RT 风险，恢复 `SpatialAdapterResourceData.asset`，加固 `05_*` 目录解析脚本，并将 `05_楠岃瘉璁板綍` 与 `.kwtmp` 安全归档至 `08_归档\`。
 <!-- AUTO:END -->
+
+## 8. 0.2.1（V5.0）增量基线（2026-12-18）
+
+- 开发分支 `feat/v5-021-foundation`（不动 `main` / `submission-sp01-v98` 标签 / VibeLab 云端）。
+- V5 应用层：`V5SubjectVault` / `V5CanvasGraph` / `V5ParametricMeshCore` / `V5AutoCutEngine` / `V5HarnessKernel` / `V5OfflinePlanner` / `V5SpatialKit` / `V5ParametricEntity` / `V5SpatialCanvasArc` / `V5ObjectInspectorCard` / `V5StudioShellBridge` / `V5TimelineAutoCutPanel` / `V5TargetedRetakeFlow` / `V5WristMenuAndViewpoint` / `V5ModelSlots` / `V5ModelConfigPanel` / `V5ProductExperience` / `V5SpatialLine` / `V5VoiceDirector` / `V5LabEntrances`。
+- 关键增量：`V5SpatialLine` 替换 `LineRenderer`；语音导演三源路由；`Sp01AnimClipExporter` 标准 `.anim` 导出与 Editor 回读测试；实验室探针分级入口；一键清场/恢复与弹窗自动清场；设备端按预导出彩色 `ModelBlock` 着色修复全白过曝。
+- 验收证据：`05_验证记录/2026-12/20261218_v5_emu_v01/`（编译、门禁、V5 PlayMode/EditMode、全量 PlayMode 与模拟器日志）。
