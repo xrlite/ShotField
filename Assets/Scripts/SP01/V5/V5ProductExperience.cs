@@ -36,6 +36,14 @@ namespace ShotField.SP01.V5
         TextMeshPro m_ShutterLabel, m_ReviewLabel, m_UndoLabel, m_SiteLabel, m_SnapLabel;
         Transform m_PhoneCard, m_ProCard, m_TopCard, m_CanvasWingRoot, m_CanvasWingCard;
         Transform m_ClearRoot;
+        string m_LastDiag = "";
+
+        void Diag(string s)
+        {
+            if (!Application.isMobilePlatform || s == m_LastDiag) return;
+            m_LastDiag = s;
+            Debug.Log("[SP01DIAG] exp " + s);
+        }
         Transform m_PhoneFollow, m_PhoneAi, m_PhoneRetake;
         readonly Transform[] m_MoodChips = new Transform[3];
         TextMeshPro m_ProVerdict, m_ProNumbers;
@@ -336,6 +344,12 @@ namespace ShotField.SP01.V5
                               || (m_Lab != null && m_Lab.IsOpen) || (m_Assets != null && m_Assets.Requested);
             bool v5Eligible = Sp01Root.Instance != null && Camera.main != null && !Sp01Projects.Home
                               && !Sp01GuideCard.LessonVisible;
+            Diag("eligible=" + v5Eligible + " root=" + (Sp01Root.Instance != null) + " cam=" + (Camera.main != null)
+                + " home=" + Sp01Projects.Home + " lesson=" + Sp01GuideCard.LessonVisible + " modal=" + modalPanel
+                + " desk=" + (m_Desk != null && m_Desk.IsOpen) + " net=" + (m_Net != null && m_Net.IsOpen)
+                + " lab=" + (m_Lab != null && m_Lab.IsOpen) + " assets=" + (m_Assets != null && m_Assets.Requested)
+                + " layout=" + Sp01Session.Layout + " busy=" + Sp01ExportBridge.FilmBusy
+                + " review=" + Sp01AudienceLab.ActiveReviewing + " built=" + m_Built);
             // V5 顶栏替代旧的顶部三键；旧素材库等面板打开时交还旧页眉，方便再点一次关闭。
             Sp01GuideCard.SuppressLegacyHeader = v5Eligible && !modalPanel && !recording && !inside;
             bool ready = v5Eligible
@@ -446,7 +460,11 @@ namespace ShotField.SP01.V5
 
         static void Show(Transform t, bool active)
         {
-            if (t != null && t.gameObject.activeSelf != active) t.gameObject.SetActive(active);
+            if (t != null && t.gameObject.activeSelf != active)
+            {
+                if (Application.isMobilePlatform) Debug.Log("[SP01DIAG] show " + t.name + "=" + active);
+                t.gameObject.SetActive(active);
+            }
         }
 
         void HideLegacyRail(bool hide)

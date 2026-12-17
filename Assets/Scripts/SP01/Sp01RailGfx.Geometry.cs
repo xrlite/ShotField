@@ -26,6 +26,7 @@ namespace ShotField.SP01
             s_LabelMat = null;
             s_LabelFont = null;
             s_BlockMats.Clear();
+            s_PresetLogged.Clear();
             for (int i = 0; i < s_PresetMats.Length; i++) s_PresetMats[i] = null;
         }
 
@@ -75,8 +76,13 @@ namespace ShotField.SP01
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
             }
+            Sp01DeviceMaterial.MapHierarchyMaterials(go);
+            if (Application.isMobilePlatform && s_PresetLogged.Add(src.name))
+                Debug.Log("[SP01IP] preset " + src.name + " mat=" + (mr != null && mr.sharedMaterial != null ? mr.sharedMaterial.name : "NULL"));
             return go;
         }
+
+        static readonly HashSet<string> s_PresetLogged = new HashSet<string>();
 
         // Device SpatialAdapter only syncs pre-exported prefabs and URP/Lit/Unlit materials;
         // runtime QuadMesh + custom SpatialGlass shaders produce INVALID_OBJECT and vanish.

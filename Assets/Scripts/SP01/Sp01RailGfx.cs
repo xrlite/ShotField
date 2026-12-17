@@ -181,6 +181,7 @@ namespace ShotField.SP01
             {
                 int mode = emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0;
                 mr.sharedMaterial = BlockMaterial(Sp01NativeLabel.BackgroundFor(mode));
+                if (mr.sharedMaterial != null) Sp01DeviceMaterial.EnsureAssetMapped(mr.sharedMaterial);
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
             }

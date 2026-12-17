@@ -38,6 +38,20 @@ namespace ShotField.SP01
                 return false;
             }
             string path = PathOf(rt.resourceData.MaterialLookUps, baseAsset);
+            if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(baseAsset.name))
+            {
+                // 运行时从 Resources 加载的材质对象可能与资源表里的引用不是同一个托管包装，按导出文件名兜底匹配。
+                var lookups = rt.resourceData.MaterialLookUps;
+                string suffix = "/" + baseAsset.name + ".mat.glb";
+                if (lookups != null)
+                    for (int i = 0; i < lookups.Count; i++)
+                    {
+                        string p = lookups[i].path ?? "";
+                        if (p.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+                            || p.EndsWith("\\" + baseAsset.name + ".mat.glb", StringComparison.OrdinalIgnoreCase))
+                        { path = p; break; }
+                    }
+            }
             if (string.IsNullOrEmpty(path) || !EnsureMethod()) return false;
             try
             {
@@ -70,6 +84,33 @@ namespace ShotField.SP01
                 && instance.shader.name.IndexOf("Unlit", StringComparison.OrdinalIgnoreCase) >= 0;
             var baseAsset = Resources.Load<Material>(unlit ? "UI/MonitorUnlit" : "UI/ModelBlockF9E6BC");
             return Register(instance, baseAsset);
+        }
+
+        static readonly HashSet<Material> s_AssetLogged = new HashSet<Material>();
+
+        /// <summary>把已导出的材质资产（如预导出 ModelBlock 材质、prefab 自带材质）按它自己的导出路径登记一次。</summary>
+        public static bool EnsureAssetMapped(Material asset)
+        {
+            if (!Application.isMobilePlatform || asset == null) return false;
+            bool ok = Register(asset, asset);
+            if (s_AssetLogged.Add(asset))
+                Debug.Log("[SP01DM] asset " + asset.name + " mapped=" + ok);
+            return ok;
+        }
+
+        /// <summary>把实例化 prefab 子树里的材质逐个登记到各自的导出路径（运行时 Instantiate 的 prefab 材质后端不会自动解析）。</summary>
+        public static int MapHierarchyMaterials(GameObject root)
+        {
+            if (!Application.isMobilePlatform || root == null) return 0;
+            int n = 0;
+            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (mr == null) continue;
+                var mats = mr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null && EnsureAssetMapped(mats[i])) n++;
+            }
+            return n;
         }
 
         /// <summary>SDK 就绪后把排队的材质补登记（由 Sp01DeviceBoot 每帧调一次，队列空时几乎零成本）。</summary>
