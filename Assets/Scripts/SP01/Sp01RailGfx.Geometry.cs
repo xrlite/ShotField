@@ -12,6 +12,12 @@ namespace ShotField.SP01
         static TMPro.TMP_FontAsset s_LabelFont;
         static readonly Dictionary<Color32, Material> s_BlockMats = new Dictionary<Color32, Material>();
 
+        // SpatialAdapter 6.3 设备端运行时材质实例的颜色回写不可靠（实测全部回落为基材质的奶油白，
+        // 导致沙盘台面与场景道具整套变白过曝）。移动端把任意请求色吸附到 5 份已预导出 prefab 里最近的一份，
+        // 直接实例化对应颜色的 prefab（材质烘焙在导出 GLB 里），不新建实例；编辑器仍走原有自由配色。
+        static readonly string[] s_PresetHex = { "173C43", "276F77", "E26E36", "F9E6BC", "80B9AE" };
+        static readonly Material[] s_PresetMats = new Material[5];
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetBlockCache()
         {
@@ -20,12 +26,72 @@ namespace ShotField.SP01
             s_LabelMat = null;
             s_LabelFont = null;
             s_BlockMats.Clear();
+            for (int i = 0; i < s_PresetMats.Length; i++) s_PresetMats[i] = null;
+        }
+
+        internal static string NearestMobilePresetHex(Color c)
+        {
+            string bestHex = s_PresetHex[0];
+            float bestD = float.MaxValue;
+            for (int i = 0; i < s_PresetHex.Length; i++)
+            {
+                if (!ColorUtility.TryParseHtmlString("#" + s_PresetHex[i], out var pc)) continue;
+                float dr = c.r - pc.r, dg = c.g - pc.g, db = c.b - pc.b;
+                float d = dr * dr + dg * dg + db * db;
+                if (d < bestD) { bestD = d; bestHex = s_PresetHex[i]; }
+            }
+            return bestHex;
+        }
+
+        internal static Material NearestMobilePreset(Color c)
+        {
+            string hex = NearestMobilePresetHex(c);
+            int idx = System.Array.IndexOf(s_PresetHex, hex);
+            if (idx < 0) return null;
+            if (s_PresetMats[idx] == null)
+            {
+                var go = Resources.Load<GameObject>("UI/ModelBlock" + hex);
+                s_PresetMats[idx] = go != null && go.GetComponent<MeshRenderer>() != null
+                    ? go.GetComponent<MeshRenderer>().sharedMaterial
+                    : Resources.Load<Material>("UI/ModelBlock" + hex);
+            }
+            return s_PresetMats[idx];
+        }
+
+        /// <summary>移动端专用：按最近预设色直接实例化预导出彩色块（材质随 GLB 烘焙，不依赖运行时改色）。</summary>
+        internal static GameObject SpawnPresetBlock(string name, Transform parent, Color color)
+        {
+            var src = Resources.Load<GameObject>("UI/ModelBlock" + NearestMobilePresetHex(color));
+            if (src == null) src = Resources.Load<GameObject>("UI/ModelBlock173C43") ?? Resources.Load<GameObject>("UI/ModelBlockF9E6BC");
+            if (src == null) return null;
+            var go = Object.Instantiate(src, parent, false);
+            go.name = name;
+            go.layer = 2;
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.Destroy(col);
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            return go;
         }
 
         // Device SpatialAdapter only syncs pre-exported prefabs and URP/Lit/Unlit materials;
         // runtime QuadMesh + custom SpatialGlass shaders produce INVALID_OBJECT and vanish.
         internal static Transform SpawnBlock(string name, Transform parent, Vector2 size, Color color, float z, float depth = 0.004f)
         {
+            if (Application.isMobilePlatform)
+            {
+                var preset = SpawnPresetBlock(name, parent, color);
+                if (preset != null)
+                {
+                    preset.transform.localScale = new Vector3(Mathf.Max(0.002f, size.x), Mathf.Max(0.002f, size.y), depth);
+                    preset.transform.localPosition = new Vector3(0f, 0f, z);
+                    return preset.transform;
+                }
+            }
             if (s_BlockPrefab == null) s_BlockPrefab = Resources.Load<GameObject>("UI/ModelBlock173C43") ?? Resources.Load<GameObject>("UI/ModelBlockF9E6BC");
             if (s_BlockPrefab == null) return null;
             var go = Object.Instantiate(s_BlockPrefab, parent, false);
@@ -48,6 +114,11 @@ namespace ShotField.SP01
 
         internal static Material BlockMaterial(Color c)
         {
+            if (Application.isMobilePlatform)
+            {
+                var preset = NearestMobilePreset(c);
+                if (preset != null) return preset;
+            }
             var key = new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f),
                                   (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f),
                                   (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255f), 255);

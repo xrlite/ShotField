@@ -310,6 +310,24 @@ namespace ShotField.SP01
 
         static Transform BoxColor(Transform parent, string label, Vector3 pos, Vector3 size, Color color, bool colliderOn = false)
         {
+            if (Application.isMobilePlatform)
+            {
+                // 设备端运行时材质改色不可靠：直接实例化最近预设色的预导出彩色块，保住台面与雨夜站台配色。
+                var preset = Sp01RailGfx.SpawnPresetBlock(label, parent, color);
+                if (preset != null)
+                {
+                    if (colliderOn)
+                    {
+                        preset.layer = 0;
+                        var box = preset.AddComponent<BoxCollider>();
+                        box.center = Vector3.zero;
+                        box.size = Vector3.one;
+                    }
+                    preset.transform.localPosition = pos;
+                    preset.transform.localScale = size;
+                    return preset.transform;
+                }
+            }
             var t = Box(parent, label, pos, size, 3, colliderOn);
             var mr = t.GetComponent<MeshRenderer>();
             if (mr != null) mr.sharedMaterial = Sp01RailGfx.BlockMaterial(color);
