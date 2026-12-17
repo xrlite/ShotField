@@ -123,7 +123,8 @@ namespace ShotField.SP01
             // 桌面 Editor 下 MainCamera 在 SpatialCamera 外部时，代理头已被夹到盒顶前沿，
             // 若再叠加 +0.205m 会飞出屏幕顶部；此时改用 -0.02m 贴在顶部页眉下方居中。
             bool clampedProxy = Vector3.Distance(eye.position, cam.transform.position) > 0.25f;
-            float yOffset = clampedProxy ? -0.015f : -drop;
+            // 状态回执条上提到顶部旧页眉与弧面画布顶排节点之间的空档，约上移 15–18px（预览尺度）。
+            float yOffset = clampedProxy ? 0.002f : -drop;
             if (Sp01GuideCard.LessonVisible) yOffset -= 0.082f;
             return eye.position + eye.forward * distance + eye.up * yOffset;
         }

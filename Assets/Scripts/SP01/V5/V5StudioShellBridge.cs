@@ -84,7 +84,7 @@ namespace ShotField.SP01.V5
             Experience = gameObject.AddComponent<V5ProductExperience>();
             Experience.Build(this);
             V5HarnessKernel.Shared.OnlineAdapterProvider = () => V5ModelSlots.BuildAdapter();
-            BuildEntryBar();
+            // Step 4 三层频率 HUD 合并去重：空间画布/撤销/AI 已并入高频条与左腕表，不再创建旧四键入口条。
         }
 
         void BuildEntryBar()

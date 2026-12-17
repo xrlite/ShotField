@@ -68,7 +68,7 @@ namespace ShotField.SP01.V5
                 float x = -0.154f + i * 0.103f;
                 var sw = V5SpatialKit.CreateCard(m_Card, "Swatch_" + i, "ACT_V5_COLOR_" + i,
                     new Vector2(0.096f, 0.046f), V5SpatialKit.Gold, true, SpatialUiKit.CornerControl);
-                sw.localPosition = new Vector3(x, -0.172f, 0f);
+                sw.localPosition = new Vector3(x, -0.172f, -0.002f);
                 m_Swatches[i] = sw;
                 var lab = V5SpatialKit.AddLabel(sw, "Idx", (i + 1).ToString(), 0.074f, 0.032f, 26f,
                     SpatialUiKit.TextPrimary, TextAlignmentOptions.Center, 0f, 0f);

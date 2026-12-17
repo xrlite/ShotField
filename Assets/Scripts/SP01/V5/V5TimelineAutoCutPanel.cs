@@ -450,7 +450,7 @@ namespace ShotField.SP01.V5
                 var card = V5SpatialKit.CreateCard(m_ClipRow, "Clip_" + i, "ACT_V5_TL_SELECT_" + i,
                     new Vector2(cw - 0.008f, 0.088f), V5SpatialKit.KindColor(V5NodeKinds.CameraShot),
                     true, SpatialUiKit.CornerControl);
-                card.localPosition = new Vector3(x, kRowClipY, 0f);
+                card.localPosition = new Vector3(x, kRowClipY, -0.002f);
                 var outline = Sp01RailGfx.Plate("Outline", card, new Vector2(cw + 0.004f, 0.096f),
                     V5SpatialKit.Gold, 0.004f, SpatialUiKit.CornerControl);
                 bool sel = i == Mathf.Clamp(m_SelectedIndex, 0, n - 1);

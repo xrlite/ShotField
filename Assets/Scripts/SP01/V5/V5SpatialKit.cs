@@ -91,7 +91,9 @@ namespace ShotField.SP01.V5
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            Sp01RailGfx.Plate("Face", go.transform, size, fill, 0f, radiusMm);
+            // 底板退到卡片子元素后方（局部 +Z 背向眼睛）：避免与按钮面同平面重叠，
+            // 否则暗色玻璃底板会盖在亮香槟金主按钮上，把主按钮压成暗棕底导致深色字读不清。
+            Sp01RailGfx.Plate("Face", go.transform, size, fill, 0.004f, radiusMm);
             if (clickable)
             {
                 var box = go.AddComponent<BoxCollider>();
