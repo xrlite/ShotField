@@ -35,6 +35,8 @@ namespace ShotField.SP01
         public int clayHeight = 288;
         public int clayFps = 12;
         [Range(1, 120)] public int clayFrameCount = 12;
+        [Tooltip("导出全部交付物时附带标准 Unity .anim 表演动作资产")]
+        public bool exportAnimWithDeliverables = true;
 
         /// <summary>本次导出的回执行；每行都是「实际路径 + 实际字节数」。</summary>
         public List<string> LastReport { get; } = new List<string>();
@@ -142,9 +144,48 @@ namespace ShotField.SP01
                 ExportReferenceZips();
                 ExportDynamicZip(rig.LoadShot("B") != null ? "B" : "A");
                 ExportChainManifest();
+                if (exportAnimWithDeliverables) ExportPerformanceToUnityAnim();
                 Note("已导出：" + ExportRoot + "（参考包 + 交接说明，设备端不出视频）");
             }
             finally { rig.Cut(active, active == "B" ? rig.bDuration : 0f); }
+        }
+
+        /// <summary>把当前表演（ActorTake）导出为标准 Unity .anim 动作资产，返回落盘路径（失败返回 null）。</summary>
+        public string ExportPerformanceToUnityAnim(string cam = null)
+        {
+            ResolveRefs();
+            ActorTake take = null;
+            if (rig != null)
+            {
+                string which = string.IsNullOrEmpty(cam) ? rig.ActiveCamera : cam;
+                var shot = rig.LoadShot(which)?.ToShot();
+                if (shot?.take != null && shot.take.keyframes != null && shot.take.keyframes.Count > 0)
+                    take = shot.take;
+            }
+            if (take == null && perf != null) take = perf.BuildTake();
+            if (take == null || take.keyframes == null || take.keyframes.Count == 0)
+            {
+                Note("[SP01EXP] .anim 导出：没有可用的表演数据（先排走位或录一条表演）");
+                return null;
+            }
+            try
+            {
+                Directory.CreateDirectory(ExportRoot);
+                string name = string.IsNullOrEmpty(take.takeId) ? "performance" : take.takeId;
+                string path = Path.Combine(ExportRoot, name + ".anim");
+                if (!Sp01AnimClipExporter.WriteAnimationClipYaml(take, path, out string err, name))
+                {
+                    Note("[SP01EXP] .anim 导出失败：" + err);
+                    return null;
+                }
+                NoteArtifact("Unity .anim 动作资产", path);
+                return path;
+            }
+            catch (System.Exception e)
+            {
+                Note("[SP01EXP] .anim 导出失败：" + e.GetType().Name + " " + e.Message);
+                return null;
+            }
         }
 
         void Note(string line)

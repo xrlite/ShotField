@@ -23,10 +23,14 @@ namespace ShotField.SP01.V5
         public V5TargetedRetakeFlow RetakeFlow { get; private set; }
         public V5WristMenuAndViewpoint Wrist { get; private set; }
         public V5ProductExperience Experience { get; private set; }
+        public V5VoiceDirector Voice { get; private set; }
+        public V5LabEntrances LabEntrances { get; private set; }
         public V5SnapLevel SnapMode { get; private set; } = V5SnapLevel.Ground;
         public string LastNote { get; private set; } = "V5：待运行";
         public bool CanvasOpen { get; private set; }
         public Sp01Piece SelectedPiece => m_LastBound;
+        /// <summary>一键清场状态（单一状态源）：只记录清场/恢复，不移动任何窗口；恢复后由各面板按原参数复位。</summary>
+        public bool ChromeCleared { get; private set; }
 
         Transform m_EntryRoot;
         TextMeshPro m_CanvasLabel;
@@ -54,6 +58,8 @@ namespace ShotField.SP01.V5
             (Canvas != null && Canvas.IsOpen)
             || (TimelinePanel != null && TimelinePanel.IsOpen)
             || (RetakeFlow != null && RetakeFlow.IsOpen)
+            || (Voice != null && Voice.IsOpen)
+            || (LabEntrances != null && LabEntrances.IsOpen)
             || (Experience != null && Experience.IsModalOpen);
 
         /// <summary>聚焦浮层互斥：打开任一浮层时自动收起其它浮层并退掉属性卡，避免多层面板撞车。</summary>
@@ -63,6 +69,7 @@ namespace ShotField.SP01.V5
             m_OverlayNotifyDepth++;
             try
             {
+                if (ChromeCleared) ChromeCleared = false;
                 if (which != "canvas" && Canvas != null && Canvas.IsOpen)
                 {
                     CanvasOpen = false;
@@ -72,6 +79,8 @@ namespace ShotField.SP01.V5
                 if (which != "retake" && RetakeFlow != null && RetakeFlow.IsOpen) RetakeFlow.Close();
                 if (which != "model" && Experience != null) Experience.CloseModelPanel();
                 if (which != "top" && Experience != null) Experience.CollapseTop();
+                if (which != "voice" && Voice != null && Voice.IsOpen) Voice.Close();
+                if (which != "lab" && LabEntrances != null && LabEntrances.IsOpen) LabEntrances.Close();
                 if (Inspector != null && Inspector.Visible) Inspector.Hide();
             }
             finally { m_OverlayNotifyDepth--; }
@@ -112,6 +121,10 @@ namespace ShotField.SP01.V5
             Wrist.Build(this);
             Experience = gameObject.AddComponent<V5ProductExperience>();
             Experience.Build(this);
+            Voice = gameObject.AddComponent<V5VoiceDirector>();
+            Voice.Build(this);
+            LabEntrances = gameObject.AddComponent<V5LabEntrances>();
+            LabEntrances.Build(this);
             V5HarnessKernel.Shared.OnlineAdapterProvider = () => V5ModelSlots.BuildAdapter();
             // Step 4 三层频率 HUD 合并去重：空间画布/撤销/AI 已并入高频条与左腕表，不再创建旧四键入口条。
         }
@@ -173,7 +186,9 @@ namespace ShotField.SP01.V5
             }
             bool modalV5 = (TimelinePanel != null && TimelinePanel.IsOpen)
                            || (RetakeFlow != null && RetakeFlow.IsOpen)
-                           || (Canvas != null && Canvas.IsOpen);
+                           || (Canvas != null && Canvas.IsOpen)
+                           || (Voice != null && Voice.IsOpen)
+                           || (LabEntrances != null && LabEntrances.IsOpen);
             bool polishModal = Experience != null && Experience.IsModalOpen;
             bool focusAny = modalV5 || polishModal;
             // Step 4 起高频/中频/低频由 V5ProductExperience 与腕表/属性卡统一承担，旧入口条退场减负。
@@ -191,8 +206,10 @@ namespace ShotField.SP01.V5
             Canvas.SetVisible(!hide && !polishModal);
             if (TimelinePanel != null) TimelinePanel.SetVisible(!hide && !polishModal);
             if (RetakeFlow != null) RetakeFlow.SetVisible(!hide && !polishModal);
-            bool wristShow = !hide && !(Inspector != null && Inspector.Visible) && !focusAny;
+            bool wristShow = !hide && !ChromeCleared && !(Inspector != null && Inspector.Visible) && !focusAny;
             if (Wrist != null) Wrist.SetVisible(wristShow);
+            if (Voice != null) Voice.SetVisible(!hide && !polishModal);
+            if (LabEntrances != null) LabEntrances.SetVisible(!hide && !polishModal);
             if (hide)
             {
                 if (Inspector != null && Inspector.Visible) Inspector.Hide();
@@ -373,7 +390,14 @@ namespace ShotField.SP01.V5
                     return Feedback(TimelinePanel != null ? TimelinePanel.Toggle() : "粗剪：未就绪");
                 case "ACT_V5_RETAKE":
                     return Feedback(OpenRetakeForSelected());
+                case "ACT_V5_CLEAR":
+                    ChromeCleared = !ChromeCleared;
+                    return Feedback(ChromeCleared ? "已清场：界面已收起，点「恢复工作台」回来" : "已恢复工作台：窗口回到清场前位置");
             }
+            if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_VOICE", StringComparison.Ordinal))
+                return Feedback(Voice != null ? Voice.HandleCommand(commandId) : "语音导演：未就绪");
+            if (!string.IsNullOrEmpty(commandId) && (commandId == "ACT_V5_LAB" || commandId.StartsWith("ACT_V5_LAB_", StringComparison.Ordinal)))
+                return Feedback(LabEntrances != null ? LabEntrances.HandleCommand(commandId) : "实验室能力：未就绪");
             if (!string.IsNullOrEmpty(commandId)
                 && (commandId == "ACT_V5_TOP" || commandId.StartsWith("ACT_V5_TOP_", StringComparison.Ordinal)
                     || commandId.StartsWith("ACT_V5_LF_", StringComparison.Ordinal)
