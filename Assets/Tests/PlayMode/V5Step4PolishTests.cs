@@ -626,8 +626,14 @@ namespace ShotField.Tests.PlayMode
             var config = Get(expT, exp, "ModelPanel");
             Assert.IsTrue((bool)Get(configT, config, "IsOpen"), "model config panel opens");
             string cfgTexts = string.Join(" | ", CollectTexts((Transform)Get(configT, config, "UiRoot")));
-            Assert.IsTrue(cfgTexts.Contains("离线保底") && cfgTexts.Contains("GPT") && cfgTexts.Contains("Claude"), "tier slots visible: " + cfgTexts);
+            Assert.IsTrue(cfgTexts.Contains("导演 AI") && cfgTexts.Contains("3D 建模") && cfgTexts.Contains("生图视觉") && cfgTexts.Contains("自定义 AI"), "open 3-track slots visible: " + cfgTexts);
             var slotsT = T("V5ModelSlots");
+            yield return Click("ACT_V5_MC_TRACK_3d");
+            yield return WaitFrames(2);
+            string cfg3d = string.Join(" | ", CollectTexts((Transform)Get(configT, config, "UiRoot")));
+            Assert.IsTrue(cfg3d.Contains("自定义 3D") && cfg3d.Contains("内置建模"), "3d track separated from llm: " + cfg3d);
+            yield return Click("ACT_V5_MC_TRACK_llm");
+            yield return WaitFrames(2);
             yield return Click("ACT_V5_MC_SEL_jimeng");
             yield return WaitFrames(2);
             Assert.AreEqual("jimeng", (string)Get(slotsT, null, "ActiveId"), "jimeng slot selected");

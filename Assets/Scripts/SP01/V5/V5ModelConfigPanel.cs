@@ -1,6 +1,5 @@
-// V5 AI 模型配置面板（低频设置页）：零成本保底 / 平价普惠 / 顶级全能三档可插拔模型槽。
-// 只展示提供商能力分级、本地配置状态（密钥永不回显）、端点模板切换、同步本机凭据与多视角参考导出。
-// 面板本身不发起任何网络请求；在线适配器仍由宿主在显式运行时读取配置后构造。
+// V5 开放模型配置面板：按「导演 AI / 3D 建模 / 生图视觉」三轨独立绑定 Key 与接口，不绑死任何厂商。
+// 支持本地免费、常用预设参考、以及剪贴板粘贴「地址|模型|Key」自定义任意未来模型。
 
 using System.Collections.Generic;
 using ShotField.RuntimeUI;
@@ -11,14 +10,18 @@ namespace ShotField.SP01.V5
 {
     public sealed class V5ModelConfigPanel : MonoBehaviour
     {
-        const float kW = 0.54f;
-        const float kH = 0.46f;
+        const float kW = 0.56f;
+        const float kH = 0.48f;
 
         V5StudioShellBridge m_Shell;
         Transform m_Root, m_Card;
-        TextMeshPro m_Title, m_Info, m_Cap, m_Key;
+        TextMeshPro m_Title, m_Summary, m_Cap, m_Key;
+        readonly Transform[] m_TrackTabs = new Transform[3];
+        static readonly string[] TrackIds = { "llm", "3d", "image" };
+        static readonly string[] TrackLabels = { "导演 AI", "3D 建模", "生图视觉" };
         readonly List<Transform> m_Chips = new List<Transform>();
         readonly List<string> m_ChipIds = new List<string>();
+        string m_ActiveTrack = "llm";
         bool m_Built;
 
         public bool IsOpen { get; private set; }
@@ -33,34 +36,44 @@ namespace ShotField.SP01.V5
             rootGo.transform.SetParent(transform, false);
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
-                new Color32(26, 29, 35, 248), false, SpatialUiKit.CornerCard);
-            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 模型配置", kW - 0.07f, 0.050f, 44f,
-                V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.184f).GetComponentInChildren<TextMeshPro>(true);
-            m_Info = V5SpatialKit.AddLabel(m_Card, "Info", "当前：离线保底", kW - 0.07f, 0.030f, 26f,
-                SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, 0f, 0.146f).GetComponentInChildren<TextMeshPro>(true);
-            m_Cap = V5SpatialKit.AddLabel(m_Card, "Cap", "无 Key 也能完整创作", kW - 0.07f, 0.028f, 23f,
-                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.114f).GetComponentInChildren<TextMeshPro>(true);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
+            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "开放 AI 与 3D 模型配置", kW - 0.07f, 0.044f, 40f,
+                Color.white, TextAlignmentOptions.Left, 0f, 0.194f).GetComponentInChildren<TextMeshPro>(true);
+            m_Summary = V5SpatialKit.AddLabel(m_Card, "Info", "三条能力轨独立配 Key，随时可换任意开放模型", kW - 0.07f, 0.026f, 22f,
+                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.158f).GetComponentInChildren<TextMeshPro>(true);
 
-            var slots = V5ModelSlots.Slots;
-            for (int i = 0; i < slots.Count && i < 8; i++)
+            // 顶部三轨独立切换（导演 AI / 3D 建模 / 生图视觉）
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -0.156f + i * 0.156f;
+                m_TrackTabs[i] = V5SpatialKit.AddChip(m_Card, "Track_" + TrackIds[i],
+                    new Vector3(x, 0.114f, 0f), new Vector2(0.146f, 0.038f), TrackLabels[i],
+                    "ACT_V5_MC_TRACK_" + TrackIds[i]);
+            }
+
+            m_Cap = V5SpatialKit.AddLabel(m_Card, "Cap", "", kW - 0.07f, 0.026f, 22f,
+                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.072f).GetComponentInChildren<TextMeshPro>(true);
+
+            // 最多展示当前轨的 6 个模型选项（含本地免费 + 自定义开放接口 + 常用预设）
+            for (int i = 0; i < 6; i++)
             {
                 int col = i % 2;
                 int row = i / 2;
-                float x = col == 0 ? -0.119f : 0.119f;
-                float y = 0.068f - row * 0.046f;
-                var chip = V5SpatialKit.AddChip(m_Card, "Slot_" + slots[i].id,
-                    new Vector3(x, y, 0f), new Vector2(0.225f, 0.038f), slots[i].shortName,
-                    "ACT_V5_MC_SEL_" + slots[i].id);
+                float x = col == 0 ? -0.122f : 0.122f;
+                float y = 0.028f - row * 0.046f;
+                var chip = V5SpatialKit.AddChip(m_Card, "SlotChip_" + i,
+                    new Vector3(x, y, 0f), new Vector2(0.232f, 0.038f), "", "ACT_V5_MC_SEL_offline");
                 m_Chips.Add(chip);
-                m_ChipIds.Add(slots[i].id);
+                m_ChipIds.Add("");
             }
-            m_Key = V5SpatialKit.AddLabel(m_Card, "KeyInfo", "", kW - 0.07f, 0.030f, 23f,
-                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.118f).GetComponentInChildren<TextMeshPro>(true);
 
-            MakeBtn("Sync", "同步凭据", "ACT_V5_MC_SYNC", -0.1785f);
-            MakeBtn("Preset", "端点模板", "ACT_V5_MC_PRESET", -0.0595f);
-            MakeBtn("Export", "导出视点", "ACT_V5_MC_EXPORTREF", 0.0595f, true);
-            MakeBtn("Close", "关闭", "ACT_V5_MC_CLOSE", 0.1785f);
+            m_Key = V5SpatialKit.AddLabel(m_Card, "KeyInfo", "", kW - 0.07f, 0.028f, 21f,
+                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.126f).GetComponentInChildren<TextMeshPro>(true);
+
+            MakeBtn("Sync", "粘贴 Key", "ACT_V5_MC_SYNC", -0.184f);
+            MakeBtn("Preset", "切换模型", "ACT_V5_MC_PRESET", -0.061f);
+            MakeBtn("Export", "导出多视角", "ACT_V5_MC_EXPORTREF", 0.061f, true);
+            MakeBtn("Close", "关闭", "ACT_V5_MC_CLOSE", 0.184f);
             V5SpatialKit.SetLayer(m_Root.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_Root.gameObject);
             m_Root.gameObject.SetActive(false);
@@ -69,8 +82,8 @@ namespace ShotField.SP01.V5
 
         void MakeBtn(string name, string label, string id, float x, bool primary = false)
         {
-            V5SpatialKit.AddChip(m_Card, "Btn_" + name, new Vector3(x, -0.186f, 0f),
-                new Vector2(0.113f, 0.042f), label, id, primary);
+            V5SpatialKit.AddChip(m_Card, "Btn_" + name, new Vector3(x, -0.190f, 0f),
+                new Vector2(0.116f, 0.042f), label, id, primary);
         }
 
         public void SetVisible(bool visible)
@@ -107,23 +120,34 @@ namespace ShotField.SP01.V5
             if (!m_Built) return "模型配置：未就绪";
             if (cmd == "ACT_V5_MC_CLOSE") { Close(); return LastNote; }
             if (!IsOpen) Open();
-            var slot = V5ModelSlots.ActiveSlot;
+            if (cmd.StartsWith("ACT_V5_MC_TRACK_"))
+            {
+                m_ActiveTrack = cmd.Substring("ACT_V5_MC_TRACK_".Length);
+                var cur = V5ModelSlots.ActiveOfTrack(m_ActiveTrack);
+                if (cur != null) V5ModelSlots.SetActiveSlot(cur.id);
+                LastNote = "已切至 " + TrackName(m_ActiveTrack) + " 独立配置";
+                Refresh();
+                return LastNote;
+            }
             if (cmd.StartsWith("ACT_V5_MC_SEL_"))
             {
                 string id = cmd.Substring("ACT_V5_MC_SEL_".Length);
+                var found = V5ModelSlots.Find(id);
+                if (found != null && !string.IsNullOrEmpty(found.track)) m_ActiveTrack = found.track;
                 LastNote = V5ModelSlots.SetActiveSlot(id);
                 Refresh();
                 return LastNote;
             }
+            var slot = V5ModelSlots.ActiveOfTrack(m_ActiveTrack);
             if (cmd == "ACT_V5_MC_SYNC")
             {
-                LastNote = slot != null ? V5ModelSlots.SyncLegacyCredential(slot.id) : "模型：无活动槽位";
+                LastNote = slot != null ? V5ModelSlots.PasteFromClipboardOrSync(slot.id) : "请先选定模型";
                 Refresh();
                 return LastNote;
             }
             if (cmd == "ACT_V5_MC_PRESET")
             {
-                LastNote = slot != null ? V5ModelSlots.CycleEndpointPreset(slot.id) : "模型：无活动槽位";
+                LastNote = slot != null ? V5ModelSlots.CycleEndpointPreset(slot.id) : "请先选定模型";
                 Refresh();
                 return LastNote;
             }
@@ -139,28 +163,41 @@ namespace ShotField.SP01.V5
             return LastNote;
         }
 
+        static string TrackName(string t) => t == "3d" ? "3D 建模" : t == "image" ? "生图视觉" : "导演 AI";
+
         void Refresh()
         {
             if (!m_Built) return;
-            var slot = V5ModelSlots.ActiveSlot;
-            if (slot == null) return;
-            if (m_Info != null)
-                m_Info.text = "当前：" + slot.displayName + " · " + slot.tier;
-            if (m_Cap != null)
-                m_Cap.text = "能力：" + V5SpatialKit.Shorten(slot.capabilityNote, 30);
-            if (m_Key != null)
+            for (int i = 0; i < 3; i++)
             {
-                string ep = string.IsNullOrEmpty(slot.endpoint) ? "本地规则" : V5SpatialKit.Shorten(slot.endpoint.Replace("https://", ""), 22);
-                string role = slot.id == "offline" ? "规划：离线" : slot.supportsToolCall ? "规划：可编排工具" : "用途：资产/参考";
-                m_Key.text = ep + " · " + V5ModelSlots.KeyStatus(slot) + " · " + role;
+                var st = m_TrackTabs[i] != null ? m_TrackTabs[i].GetComponent<Sp01ChipState>() : null;
+                if (st != null) st.selected = TrackIds[i] == m_ActiveTrack;
+            }
+            var list = V5ModelSlots.SlotsOfTrack(m_ActiveTrack);
+            var active = V5ModelSlots.ActiveOfTrack(m_ActiveTrack);
+            if (m_Summary != null) m_Summary.text = V5ModelSlots.StatusSummary() + "（各轨独立 Key）";
+            if (m_Cap != null && active != null)
+                m_Cap.text = active.displayName + " · " + V5SpatialKit.Shorten(active.capabilityNote, 24);
+            if (m_Key != null && active != null)
+            {
+                string ep = string.IsNullOrEmpty(active.endpoint) ? "本地运行" : V5SpatialKit.Shorten(active.endpoint.Replace("https://", ""), 20);
+                m_Key.text = "接口：" + ep + " · 模型：" + active.model + " · " + V5ModelSlots.KeyStatus(active);
             }
             for (int i = 0; i < m_Chips.Count; i++)
             {
                 var chip = m_Chips[i];
                 if (chip == null) continue;
-                bool sel = m_ChipIds[i] == slot.id;
+                bool show = i < list.Count;
+                chip.gameObject.SetActive(show);
+                if (!show) continue;
+                var item = list[i];
+                m_ChipIds[i] = item.id;
+                var piece = chip.GetComponent<Sp01Piece>();
+                if (piece != null) piece.pieceId = "ACT_V5_MC_SEL_" + item.id;
+                var lbl = V5SpatialKit.LabelOf(chip);
+                if (lbl != null) lbl.text = item.shortName;
                 var st = chip.GetComponent<Sp01ChipState>();
-                if (st != null) st.selected = sel;
+                if (st != null) st.selected = active != null && active.id == item.id;
             }
         }
 

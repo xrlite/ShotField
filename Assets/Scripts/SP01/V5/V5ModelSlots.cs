@@ -18,6 +18,7 @@ namespace ShotField.SP01.V5
         public string displayName = "";
         public string shortName = "";
         public string tier = "";
+        public string track = "llm"; // llm（导演 AI）| 3d（3D 建模）| image（生图视觉）
         public string kind = "offline"; // offline | openai-compatible | image-api | mesh-api
         public string endpoint = "";
         public string model = "";
@@ -57,6 +58,9 @@ namespace ShotField.SP01.V5
     sealed class V5ModelSlotsFile
     {
         public string activeId = "offline";
+        public string activeLlmId = "offline";
+        public string active3DId = "builtin3d";
+        public string activeImageId = "custom_image";
         public List<V5ModelSlot> slots = new List<V5ModelSlot>();
     }
 
@@ -68,10 +72,13 @@ namespace ShotField.SP01.V5
 
         static readonly Dictionary<string, string[]> EndpointPresets = new Dictionary<string, string[]>
         {
+            { "custom_llm", new[] { "https://api.deepseek.com/v1/chat/completions|deepseek-chat", "https://openrouter.ai/api/v1/chat/completions|custom-model", "http://127.0.0.1:11434/v1/chat/completions|qwen2.5" } },
+            { "custom_3d", new[] { "https://your-3d-api.example/v1/mesh|custom-3d-v1", "http://127.0.0.1:8188/api/3d|local-3d" } },
+            { "custom_image", new[] { "http://127.0.0.1:7860/sdapi/v1/txt2img|flux-or-sdxl", "https://your-image-api.example/v1/images/generations|custom-img" } },
             { "sd", new[] { "http://127.0.0.1:7860/sdapi/v1/txt2img|sdxl-local", "https://api.stability.ai/v1/generation|sd3-compatible" } },
             { "hunyuan3d", new[] { "https://api.hunyuan.cloud.tencent.com/v1/3d|hunyuan3d-2" } },
             { "tripo", new[] { "https://openapi.tripo3d.ai/v3|tripo-v3.1", "https://openapi.tripo3d.com/v3|tripo-v3.1-cn" } },
-            { "jimeng", new[] { "https://ark.cn-beijing.volces.com/api/v3/chat/completions|doubao-seed", "https://visual.volcengineapi.com/v1/chat/completions|jimeng-compatible" } },
+            { "jimeng", new[] { "https://ark.cn-beijing.volces.com/api/v3/chat/completions|doubao-seed", "https://visual.volcengineapi.com/v1/chat/completions|jimeng-3.0" } },
             { "gpt", new[] { "https://api.openai.com/v1/chat/completions|gpt-4.1", "https://api.openai.com/v1/chat/completions|gpt-4o-mini" } },
             { "claude", new[] { "https://api.anthropic.com/v1/chat/completions|claude-sonnet-4-20250514", "https://api.anthropic.com/v1/chat/completions|claude-haiku-4-5" } }
         };
@@ -94,6 +101,26 @@ namespace ShotField.SP01.V5
         public static IReadOnlyList<V5ModelSlot> Slots => Data.slots;
         public static string ActiveId => Data.activeId;
         public static V5ModelSlot ActiveSlot => Find(Data.activeId) ?? Find("offline");
+        public static V5ModelSlot ActiveLlmSlot => Find(Data.activeLlmId) ?? Find("offline");
+        public static V5ModelSlot Active3DSlot => Find(Data.active3DId) ?? Find("builtin3d");
+        public static V5ModelSlot ActiveImageSlot => Find(Data.activeImageId) ?? Find("custom_image");
+
+        public static List<V5ModelSlot> SlotsOfTrack(string track)
+        {
+            var list = new List<V5ModelSlot>();
+            var all = Data.slots;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && string.Equals(all[i].track, track, StringComparison.OrdinalIgnoreCase))
+                    list.Add(all[i]);
+            return list;
+        }
+
+        public static V5ModelSlot ActiveOfTrack(string track)
+        {
+            if (track == "3d") return Active3DSlot;
+            if (track == "image") return ActiveImageSlot;
+            return ActiveLlmSlot;
+        }
 
         static void EnsureLoaded()
         {
@@ -108,10 +135,22 @@ namespace ShotField.SP01.V5
             if (file == null || file.slots == null) file = new V5ModelSlotsFile();
             foreach (var def in DefaultSlots())
             {
-                if (FindIn(file.slots, def.id) != null) continue;
+                var existing = FindIn(file.slots, def.id);
+                if (existing != null)
+                {
+                    existing.track = def.track;
+                    existing.displayName = def.displayName;
+                    existing.shortName = def.shortName;
+                    existing.tier = def.tier;
+                    existing.capabilityNote = def.capabilityNote;
+                    continue;
+                }
                 file.slots.Add(def);
             }
             if (FindIn(file.slots, file.activeId) == null) file.activeId = "offline";
+            if (FindIn(file.slots, file.activeLlmId) == null) file.activeLlmId = "offline";
+            if (FindIn(file.slots, file.active3DId) == null) file.active3DId = "builtin3d";
+            if (FindIn(file.slots, file.activeImageId) == null) file.activeImageId = "custom_image";
             s_File = file;
         }
 
@@ -129,55 +168,85 @@ namespace ShotField.SP01.V5
         {
             return new List<V5ModelSlot>
             {
+                // ── 导演 AI 轨（剧本 / 建景 / 剪辑编排，支持任意 OpenAI 兼容模型）──
                 new V5ModelSlot
                 {
-                    id = "offline", displayName = "本地离线规则 + 资产库", shortName = "离线保底", tier = "零成本保底",
-                    kind = "offline", endpoint = "", model = "offline-rule", supportsToolCall = true,
-                    capabilityNote = "无 Key 完整搭景 / 拍摄 / AI 粗剪 / 定点重拍"
+                    id = "offline", displayName = "本地离线规划（免费）", shortName = "本地免费", tier = "免 Key",
+                    track = "llm", kind = "offline", endpoint = "", model = "offline-rule", supportsToolCall = true,
+                    capabilityNote = "无需联网与 Key，完整跑通建景、拍摄与 AI 粗剪"
                 },
                 new V5ModelSlot
                 {
-                    id = "sd", displayName = "Stable Diffusion（本地 / 兼容 API）", shortName = "SD 绘图", tier = "平价普惠",
-                    kind = "image-api", endpoint = "http://127.0.0.1:7860/sdapi/v1/txt2img", model = "sdxl-local",
-                    keyEnv = "SHOTFIELD_SD_KEY", supportsImage = true,
-                    capabilityNote = "分镜 / 风格参考图；配合镜场多视角参考锁一致性"
+                    id = "custom_llm", displayName = "自定义开放接口（OpenAI 兼容）", shortName = "自定义 AI", tier = "开放接入",
+                    track = "llm", kind = "openai-compatible", endpoint = "https://api.deepseek.com/v1/chat/completions",
+                    model = "deepseek-chat", keyEnv = "SHOTFIELD_LLM_KEY", supportsToolCall = true, supportsMultimodal = true,
+                    capabilityNote = "支持任意厂商与本地 Ollama：剪贴板粘贴 地址|模型|Key"
                 },
                 new V5ModelSlot
                 {
-                    id = "hunyuan3d", displayName = "腾讯混元 3D", shortName = "混元3D", tier = "平价普惠",
-                    kind = "mesh-api", endpoint = "https://api.hunyuan.cloud.tencent.com/v1/3d", model = "hunyuan3d-2",
-                    keyEnv = "SHOTFIELD_HUNYUAN_KEY", supports3D = true,
-                    capabilityNote = "主体 / 道具 3D 资产生成（GLB 回流资产库）"
-                },
-                new V5ModelSlot
-                {
-                    id = "tripo", displayName = "Tripo 3D", shortName = "Tripo", tier = "平价普惠",
-                    kind = "mesh-api", endpoint = "https://openapi.tripo3d.ai/v3", model = "tripo-v3.1",
-                    keyEnv = "SHOTFIELD_TRIPO_KEY", supports3D = true,
-                    capabilityNote = "图生 3D / 角色与场景资产；沿用本机 Tripo 凭据"
-                },
-                new V5ModelSlot
-                {
-                    id = "jimeng", displayName = "即梦 / 豆包（OpenAI 兼容）", shortName = "即梦/豆包", tier = "平价普惠",
-                    kind = "openai-compatible", endpoint = "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+                    id = "jimeng", displayName = "即梦 / 豆包（兼容预设）", shortName = "即梦 / 豆包", tier = "预设参考",
+                    track = "llm", kind = "openai-compatible", endpoint = "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
                     model = "doubao-seed", keyEnv = "SHOTFIELD_LLM_KEY", supportsToolCall = true,
                     supportsMultimodal = true, supportsImage = true,
-                    capabilityNote = "中文剧本拆解 / 多步工具提案 / 参考图理解"
+                    capabilityNote = "中文剧本拆解、分镜规划与工具调用"
                 },
                 new V5ModelSlot
                 {
-                    id = "gpt", displayName = "GPT（OpenAI）", shortName = "GPT", tier = "顶级全能",
-                    kind = "openai-compatible", endpoint = "https://api.openai.com/v1/chat/completions", model = "gpt-4.1",
+                    id = "gpt", displayName = "GPT（兼容预设）", shortName = "GPT 预设", tier = "预设参考",
+                    track = "llm", kind = "openai-compatible", endpoint = "https://api.openai.com/v1/chat/completions", model = "gpt-4.1",
                     keyEnv = "SHOTFIELD_OPENAI_KEY", supportsToolCall = true, supportsMultimodal = true,
-                    capabilityNote = "复杂剧本拆解 / 多步自动建景 / 精细重拍提案"
+                    capabilityNote = "复杂剧本拆解、多步自动建景与重拍提案"
                 },
                 new V5ModelSlot
                 {
-                    id = "claude", displayName = "Claude（Anthropic 兼容端点）", shortName = "Claude", tier = "顶级全能",
-                    kind = "openai-compatible", endpoint = "https://api.anthropic.com/v1/chat/completions",
+                    id = "claude", displayName = "Claude（兼容预设）", shortName = "Claude 预设", tier = "预设参考",
+                    track = "llm", kind = "openai-compatible", endpoint = "https://api.anthropic.com/v1/chat/completions",
                     model = "claude-sonnet-4-20250514", keyEnv = "SHOTFIELD_CLAUDE_KEY", supportsToolCall = true,
                     supportsMultimodal = true,
-                    capabilityNote = "长上下文剧本 / 导演意图推理 / 复杂工具编排"
+                    capabilityNote = "长剧本理解与导演意图推理"
+                },
+                // ── 3D 建模轨（与对话 AI 独立 Key，不互相覆盖）──
+                new V5ModelSlot
+                {
+                    id = "builtin3d", displayName = "内置参数建模（免费）", shortName = "内置建模", tier = "免 Key",
+                    track = "3d", kind = "offline", endpoint = "", model = "parametric-v5", supports3D = true,
+                    capabilityNote = "倒角 / 挤出 / 阵列 / 镜像 + 现有资产库，零成本搭景"
+                },
+                new V5ModelSlot
+                {
+                    id = "custom_3d", displayName = "自定义 3D 模型接口", shortName = "自定义 3D", tier = "开放接入",
+                    track = "3d", kind = "mesh-api", endpoint = "https://your-3d-api.example/v1/mesh", model = "custom-3d-v1",
+                    keyEnv = "SHOTFIELD_3D_KEY", supports3D = true,
+                    capabilityNote = "自由接入任意 3D 生成服务，独立 Key，不与对话 AI 冲突"
+                },
+                new V5ModelSlot
+                {
+                    id = "hunyuan3d", displayName = "混元 3D（预设）", shortName = "混元 3D", tier = "预设参考",
+                    track = "3d", kind = "mesh-api", endpoint = "https://api.hunyuan.cloud.tencent.com/v1/3d", model = "hunyuan3d-2",
+                    keyEnv = "SHOTFIELD_HUNYUAN_KEY", supports3D = true,
+                    capabilityNote = "独立 3D Key；生成角色/道具 GLB 回流资产库"
+                },
+                new V5ModelSlot
+                {
+                    id = "tripo", displayName = "Tripo 3D（预设）", shortName = "Tripo 3D", tier = "预设参考",
+                    track = "3d", kind = "mesh-api", endpoint = "https://openapi.tripo3d.ai/v3", model = "tripo-v3.1",
+                    keyEnv = "SHOTFIELD_TRIPO_KEY", supports3D = true,
+                    capabilityNote = "独立 3D Key；图生 3D 与角色资产"
+                },
+                // ── 生图与视觉轨（与对话 AI / 3D 独立 Key）──
+                new V5ModelSlot
+                {
+                    id = "custom_image", displayName = "自定义生图 / 视频接口", shortName = "自定义生图", tier = "开放接入",
+                    track = "image", kind = "image-api", endpoint = "http://127.0.0.1:7860/sdapi/v1/txt2img", model = "flux-or-sdxl",
+                    keyEnv = "SHOTFIELD_IMG_KEY", supportsImage = true,
+                    capabilityNote = "自由接入本地 SD / ComfyUI / 即梦 3.0 等任意视觉接口"
+                },
+                new V5ModelSlot
+                {
+                    id = "sd", displayName = "Stable Diffusion（本地/API）", shortName = "SD 生图", tier = "预设参考",
+                    track = "image", kind = "image-api", endpoint = "http://127.0.0.1:7860/sdapi/v1/txt2img", model = "sdxl-local",
+                    keyEnv = "SHOTFIELD_SD_KEY", supportsImage = true,
+                    capabilityNote = "配合镜场多视角参考图锁风格与构图一致性"
                 }
             };
         }
@@ -233,11 +302,41 @@ namespace ShotField.SP01.V5
         public static string SetActiveSlot(string id)
         {
             var slot = Find(id);
-            if (slot == null) return "模型：未知槽位";
+            if (slot == null) return "模型：未知项";
             Data.activeId = slot.id;
+            if (slot.track == "3d") Data.active3DId = slot.id;
+            else if (slot.track == "image") Data.activeImageId = slot.id;
+            else Data.activeLlmId = slot.id;
             Save();
-            return "模型：当前 " + slot.shortName + " · " + slot.tier
-                   + (IsConfigured(slot) ? "（已就绪）" : "（未配置密钥，将回退离线规则）");
+            return "已切换：" + slot.shortName
+                   + (IsConfigured(slot) ? "（已就绪）" : "（未贴 Key，暂走本地免费）");
+        }
+
+        /// <summary>开放接入：支持剪贴板粘贴纯 Key，或粘贴「接口地址|模型名|Key」自定义任意未来模型。</summary>
+        public static string PasteFromClipboardOrSync(string slotId)
+        {
+            var slot = Find(slotId);
+            if (slot == null) return "未找到当前模型项";
+            if (slot.kind == "offline") return slot.shortName + " 无需配置 Key，直接使用即可";
+            string raw = (GUIUtility.systemCopyBuffer ?? "").Trim();
+            if (!string.IsNullOrEmpty(raw) && !raw.Contains("\n"))
+            {
+                if (raw.Contains("|"))
+                {
+                    var parts = raw.Split('|');
+                    if (parts.Length >= 3)
+                    {
+                        ConfigureSlot(slot.id, parts[0], parts[1], parts[2]);
+                        return "已绑定自定义接口与 Key（" + slot.model + "）";
+                    }
+                }
+                if (raw.Length >= 12 && !raw.Contains(" "))
+                {
+                    ConfigureSlot(slot.id, null, null, raw);
+                    return "已将剪贴板 Key 存入本机（仅存本地，不上传）";
+                }
+            }
+            return SyncLegacyCredential(slot.id);
         }
 
         public static V5ModelSlot CycleActiveSlot(int dir)
@@ -318,10 +417,10 @@ namespace ShotField.SP01.V5
             return "模型：" + slot.shortName + " 端点模板已切换（" + slot.model + "）";
         }
 
-        /// <summary>按当前槽位构造标准适配器；未配置 / 非工具槽返回 null，上层自动回退离线规则规划器。</summary>
+        /// <summary>按导演 AI 轨构造标准适配器（与 3D/生图轨独立）；未配置时回退离线规则。</summary>
         public static IHarnessModelAdapter BuildAdapter()
         {
-            var s = ActiveSlot;
+            var s = ActiveLlmSlot;
             if (s == null || s.kind == "offline" || !IsConfigured(s) || !s.supportsToolCall || s.kind != "openai-compatible")
                 return null;
             return new OpenAiCompatibleToolAdapter(s.endpoint, s.model, () => ResolveKey(s));
@@ -329,9 +428,10 @@ namespace ShotField.SP01.V5
 
         public static string StatusSummary()
         {
-            var s = ActiveSlot;
-            if (s == null) return "模型：离线保底";
-            return "模型：" + s.shortName + " · " + s.tier + (IsConfigured(s) ? " · 已就绪" : " · 未配置（回退离线）");
+            var llm = ActiveLlmSlot;
+            var m3d = Active3DSlot;
+            return "AI：" + (llm != null ? llm.shortName : "本地免费")
+                   + " · 3D：" + (m3d != null ? m3d.shortName : "内置建模");
         }
 
         /// <summary>导出 3D 视点图 / 多视角参考给外部模型锁一致性；Editor 下真实抓帧，设备端只写清单避免 RT 限制。</summary>
