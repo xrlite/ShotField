@@ -41,7 +41,7 @@ namespace ShotField.SP01.V5
         public List<string> skippedIds = new List<string>();
         public bool previewing;
         public bool committed;
-        public string previewNote = "待预演";
+        public string previewNote = "待预览";
     }
 
     public sealed class V5TargetedRetakeFlow : MonoBehaviour
@@ -76,7 +76,7 @@ namespace ShotField.SP01.V5
         public bool Previewing => Ticket != null && Ticket.previewing;
         public bool Committed => Ticket != null && Ticket.committed;
         public V5RetakeTicket Ticket { get; private set; } = new V5RetakeTicket();
-        public string LastNote { get; private set; } = "改稿确认：未打开";
+        public string LastNote { get; private set; } = "AI 帮我调这镜：未打开";
         public Transform UiRoot => m_Root;
 
         public void Build(V5StudioShellBridge shell)
@@ -88,9 +88,9 @@ namespace ShotField.SP01.V5
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
                 new Color32(27, 30, 36, 247), false, SpatialUiKit.CornerCard);
-            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "@引用 定点重拍", kW - 0.08f, 0.052f, 48f,
+            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 帮我调这镜", kW - 0.08f, 0.052f, 48f,
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.158f).GetComponentInChildren<TextMeshPro>(true);
-            m_Source = V5SpatialKit.AddLabel(m_Card, "Source", "选中主体或分镜后发起", kW - 0.08f, 0.032f, 28f,
+            m_Source = V5SpatialKit.AddLabel(m_Card, "Source", "选中一段后再点「AI 帮我调这镜」", kW - 0.08f, 0.032f, 26f,
                 SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, 0f, 0.120f).GetComponentInChildren<TextMeshPro>(true);
             m_Instruction = V5SpatialKit.AddLabel(m_Card, "Instruction", "", kW - 0.08f, 0.030f, 26f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.088f).GetComponentInChildren<TextMeshPro>(true);
@@ -102,12 +102,12 @@ namespace ShotField.SP01.V5
             }
             m_Summary = V5SpatialKit.AddLabel(m_Card, "Summary", "", kW - 0.08f, 0.028f, 25f,
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, -0.078f).GetComponentInChildren<TextMeshPro>(true);
-            m_Status = V5SpatialKit.AddLabel(m_Card, "Status", "待预演", kW - 0.08f, 0.028f, 25f,
+            m_Status = V5SpatialKit.AddLabel(m_Card, "Status", "待预览", kW - 0.08f, 0.028f, 25f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.102f).GetComponentInChildren<TextMeshPro>(true);
 
-            AddBtn("Preview", "低成本预演", "ACT_V5_RT_PREVIEW", -0.171f, true);
-            AddBtn("Confirm", "确认写入", "ACT_V5_RT_CONFIRM", -0.057f, false);
-            AddBtn("Cancel", "取消预演", "ACT_V5_RT_CANCEL", 0.057f, false);
+            AddBtn("Preview", "先预览", "ACT_V5_RT_PREVIEW", -0.171f, true);
+            AddBtn("Confirm", "确认应用", "ACT_V5_RT_CONFIRM", -0.057f, false);
+            AddBtn("Cancel", "取消预览", "ACT_V5_RT_CANCEL", 0.057f, false);
             AddBtn("Close", "关闭", "ACT_V5_RT_CLOSE", 0.171f, false);
             V5SpatialKit.SetLayer(m_Root.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_Root.gameObject);
@@ -130,15 +130,15 @@ namespace ShotField.SP01.V5
 
         public string OpenForNode(string nodeId)
         {
-            if (!m_Built) return "改稿确认：未就绪";
+            if (!m_Built) return "AI 帮我调这镜：未就绪";
             var kernel = V5HarnessKernel.Shared;
             string proj = m_Shell != null ? m_Shell.ActiveProjectId() : kernel.ActiveProjectId();
             var graph = kernel.CanvasFor(proj);
             var node = graph.FindNode(nodeId);
-            if (node == null) { LastNote = "改稿确认：找不到节点 " + nodeId; return LastNote; }
+            if (node == null) { LastNote = "AI 帮我调这镜：找不到这段内容 " + nodeId; return LastNote; }
             if (IsNodeLocked(proj, node, out string lockWhy))
             {
-                LastNote = "改稿确认：源节点已锁定（" + lockWhy + "），已跳过定点重拍";
+                LastNote = "AI 帮我调这镜：这段已锁定（" + lockWhy + "），先解锁再调";
                 return LastNote;
             }
             m_Proj = proj;
@@ -148,7 +148,7 @@ namespace ShotField.SP01.V5
                 sourceNodeId = node.id,
                 sourceTitle = node.title,
                 sourceKind = node.kind,
-                instruction = "@引用 " + V5SpatialKit.KindLabel(node.kind) + "「" + node.title + "」：定点重拍并同步下游"
+                instruction = "按新想法调整" + V5SpatialKit.KindLabel(node.kind) + "「" + node.title + "」并同步下游"
             };
             var downstream = graph.GetDownstreamImpact(node.id);
             for (int i = 0; i < downstream.Count; i++)
@@ -173,14 +173,22 @@ namespace ShotField.SP01.V5
             ticket.route = online
                 ? "在线模型（预估 " + ticket.estimatedOnlineSteps + " 步）"
                 : "离线规则（0 在线步骤）";
-            ticket.previewNote = "待预演";
+            ticket.previewNote = "待预览";
             Ticket = ticket;
+            if (m_Shell != null) m_Shell.NotifyOverlayOpened("retake");
             IsOpen = true;
             if (m_Root != null) m_Root.gameObject.SetActive(true);
             Refresh();
             LayoutNow();
-            LastNote = $"改稿确认：波及 {ticket.affected.Count} 项 · 跳过 {ticket.skippedIds.Count} 项锁定 · {ticket.route}";
+            LastNote = $"检查完成：影响 {ticket.affected.Count} 项 · 跳过 {ticket.skippedIds.Count} 项已锁定 · 先预览再确认";
             return LastNote;
+        }
+
+        public void Close()
+        {
+            if (Previewing) CancelPreview();
+            IsOpen = false;
+            if (m_Root != null) m_Root.gameObject.SetActive(false);
         }
 
         bool IsNodeLocked(string proj, V5CanvasNode node, out string why)
@@ -219,25 +227,23 @@ namespace ShotField.SP01.V5
                 case "ACT_V5_RT_CONFIRM": return Confirm();
                 case "ACT_V5_RT_CANCEL": return CancelPreview();
                 case "ACT_V5_RT_CLOSE":
-                    if (Previewing) CancelPreview();
-                    IsOpen = false;
-                    if (m_Root != null) m_Root.gameObject.SetActive(false);
-                    LastNote = "改稿确认：已关闭";
+                    Close();
+                    LastNote = "就绪 · 选演员或点“拍”开始录制";
                     return LastNote;
             }
-            LastNote = "改稿确认：未知命令 " + cmd;
+            LastNote = "AI 帮我调这镜：未知操作 " + cmd;
             return LastNote;
         }
 
         public string StartPreview()
         {
-            if (!IsOpen || Ticket == null) { LastNote = "改稿确认：未打开"; return LastNote; }
-            if (Committed) { LastNote = "改稿确认：已写入，可先撤销再预演"; return LastNote; }
-            if (Previewing) { LastNote = "预演中：已在低成本预演，未写入项目"; return LastNote; }
+            if (!IsOpen || Ticket == null) { LastNote = "AI 帮我调这镜：未打开"; return LastNote; }
+            if (Committed) { LastNote = "AI 帮我调这镜：已应用，可先撤销再预览"; return LastNote; }
+            if (Previewing) { LastNote = "预览中：沙盘里已是预览效果，尚未写入"; return LastNote; }
             var kernel = V5HarnessKernel.Shared;
             var graph = kernel.CanvasFor(m_Proj);
             var node = graph.FindNode(m_NodeId);
-            if (node == null) { LastNote = "改稿确认：源节点已不存在"; return LastNote; }
+            if (node == null) { LastNote = "AI 帮我调这镜：原内容已不存在"; return LastNote; }
             m_NodeSnap = CloneNode(node);
             m_VaultSnap = kernel.Vault.ExportProjectJson(m_Proj);
             m_PreviewSnaps.Clear();
@@ -276,9 +282,9 @@ namespace ShotField.SP01.V5
                 }
             }
             Ticket.previewing = true;
-            Ticket.previewNote = "预演中 · 仅沙盘预览，未写入项目";
+            Ticket.previewNote = "预览中 · 只在沙盘查看，尚未写入";
             Refresh();
-            LastNote = "预演：已低成本预演（未写入项目），请确认写入或取消";
+            LastNote = "已预览：满意点「确认应用」，不满意点「取消预览」";
             return LastNote;
         }
 
@@ -296,18 +302,18 @@ namespace ShotField.SP01.V5
 
         public string Confirm()
         {
-            if (!IsOpen || Ticket == null) { LastNote = "改稿确认：未打开"; return LastNote; }
-            if (Committed) { LastNote = "改稿确认：已写入项目"; return LastNote; }
-            if (!Previewing) { LastNote = "改稿确认：请先点「低成本预演」再确认写入"; return LastNote; }
+            if (!IsOpen || Ticket == null) { LastNote = "AI 帮我调这镜：未打开"; return LastNote; }
+            if (Committed) { LastNote = "AI 帮我调这镜：已应用"; return LastNote; }
+            if (!Previewing) { LastNote = "AI 帮我调这镜：请先点「先预览」看效果，再确认应用"; return LastNote; }
             var kernel = V5HarnessKernel.Shared;
             var graph = kernel.CanvasFor(m_Proj);
             var node = graph.FindNode(m_NodeId);
-            if (node == null) { LastNote = "改稿确认：源节点已不存在"; return LastNote; }
+            if (node == null) { LastNote = "AI 帮我调这镜：原内容已不存在"; return LastNote; }
             m_RetakeSeq++;
-            node.body = (string.IsNullOrEmpty(node.body) ? "" : node.body + " · ") + "定点重拍#" + m_RetakeSeq + " 已写入";
+            node.body = (string.IsNullOrEmpty(node.body) ? "" : node.body + " · ") + "重拍#" + m_RetakeSeq + " 已应用";
             Ticket.previewing = false;
             Ticket.committed = true;
-            Ticket.previewNote = "已写入项目 · 可一键撤销";
+            Ticket.previewNote = "已应用 · 可一键撤销";
             SaveProjectState();
             var undoNode = CloneNode(m_NodeSnap != null ? m_NodeSnap : node);
             string vaultSnap = m_VaultSnap;
@@ -345,13 +351,13 @@ namespace ShotField.SP01.V5
             m_PreviewSnaps.Clear();
             m_HasRigSnap = false;
             Refresh();
-            LastNote = "改稿确认：已正式写入项目（" + node.title + "，可一键撤销）";
+            LastNote = "已应用修改：" + node.title + "（可一键撤销）";
             return LastNote;
         }
 
         public string CancelPreview()
         {
-            if (Ticket == null) return "改稿确认：未打开";
+            if (Ticket == null) return "AI 帮我调这镜：未打开";
             for (int i = 0; i < m_PreviewSnaps.Count; i++)
             {
                 var s = m_PreviewSnaps[i];
@@ -363,9 +369,9 @@ namespace ShotField.SP01.V5
             if (m_HasRigSnap && m_RigSnap != null) m_RigSnap.Cut(m_PrevRigCam, m_PrevRigTime);
             m_HasRigSnap = false;
             Ticket.previewing = false;
-            Ticket.previewNote = "已取消预演";
+            Ticket.previewNote = "已取消预览";
             Refresh();
-            LastNote = "预演：已取消，沙盘恢复原状";
+            LastNote = "已取消预览，沙盘恢复原状";
             return LastNote;
         }
 
@@ -396,7 +402,7 @@ namespace ShotField.SP01.V5
         {
             if (!m_Built) return;
             var t = Ticket ?? new V5RetakeTicket();
-            if (m_Source != null) m_Source.text = "@" + V5SpatialKit.KindLabel(t.sourceKind) + " · " + V5SpatialKit.Shorten(t.sourceTitle, 12);
+            if (m_Source != null) m_Source.text = V5SpatialKit.KindLabel(t.sourceKind) + " · " + V5SpatialKit.Shorten(t.sourceTitle, 12);
             if (m_Instruction != null) m_Instruction.text = V5SpatialKit.Shorten(t.instruction, 32);
             int shown = Mathf.Min(m_Rows.Length, t.affected != null ? t.affected.Count : 0);
             for (int i = 0; i < m_Rows.Length; i++)
@@ -411,10 +417,10 @@ namespace ShotField.SP01.V5
                 m_Rows[i].color = it.skipped ? new Color(0.82f, 0.68f, 0.45f, 1f) : V5SpatialKit.TextSoft;
             }
             if (m_Summary != null)
-                m_Summary.text = $"波及 {t.affected.Count} 项 · 跳过 {t.skippedIds.Count} 锁定 · {t.route}";
+                m_Summary.text = $"影响 {t.affected.Count} 项 · 跳过 {t.skippedIds.Count} 项已锁定 · {t.route}";
             if (m_Status != null)
             {
-                m_Status.text = t.committed ? "● 已写入项目（可一键撤销）" : t.previewing ? "◐ " + t.previewNote : "○ " + t.previewNote;
+                m_Status.text = t.committed ? "● 已应用（可一键撤销）" : t.previewing ? "◐ " + t.previewNote : "○ " + t.previewNote;
                 m_Status.color = t.committed ? SpatialUiKit.Success : t.previewing ? V5SpatialKit.GoldSoft : V5SpatialKit.TextSoft;
             }
         }

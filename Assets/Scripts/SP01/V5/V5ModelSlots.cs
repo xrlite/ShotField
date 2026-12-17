@@ -374,6 +374,36 @@ namespace ShotField.SP01.V5
             return cleared;
         }
 
+        /// <summary>清空指定能力轨（llm / 3d / image）在本机保存的 Key，不影响其它轨。</summary>
+        public static int ClearTrackKeys(string track)
+        {
+            int cleared = 0;
+            var slots = Data.slots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var s = slots[i];
+                if (s == null || string.IsNullOrEmpty(s.apiKey)) continue;
+                if (!string.Equals(s.track ?? "llm", track ?? "llm", StringComparison.OrdinalIgnoreCase)) continue;
+                s.apiKey = "";
+                cleared++;
+            }
+            if (cleared > 0) Save();
+            return cleared;
+        }
+
+        /// <summary>本地连接检查：只校验 Key/地址/模型是否齐全，绝不发起任何付费或网络调用。</summary>
+        public static string TestSlot(string slotId)
+        {
+            var slot = Find(slotId);
+            if (slot == null) return "连接检查：未知模型项";
+            if (slot.id == "offline" || slot.kind == "offline") return "连接检查：" + slot.shortName + " 本地运行，无需 Key";
+            if (!HasKey(slot)) return "连接检查：还缺 Key，先点「粘贴 Key」";
+            if (string.IsNullOrWhiteSpace(slot.endpoint) || !slot.endpoint.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                return "连接检查：接口地址需以 http(s):// 开头";
+            if (string.IsNullOrWhiteSpace(slot.model)) return "连接检查：还缺模型名（粘贴 地址|模型|Key）";
+            return "连接检查：配置完整可用（仅本地校验，未发起付费调用）";
+        }
+
         public static string SyncLegacyCredential(string slotId)
         {
             var slot = Find(slotId);

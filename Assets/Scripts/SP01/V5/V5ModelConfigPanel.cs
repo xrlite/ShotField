@@ -37,7 +37,7 @@ namespace ShotField.SP01.V5
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
-            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "开放 AI 与 3D 模型配置", kW - 0.07f, 0.044f, 40f,
+            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 与 3D 模型配置", kW - 0.07f, 0.044f, 40f,
                 Color.white, TextAlignmentOptions.Left, 0f, 0.194f).GetComponentInChildren<TextMeshPro>(true);
             m_Summary = V5SpatialKit.AddLabel(m_Card, "Info", "三条能力轨独立配 Key，随时可换任意开放模型", kW - 0.07f, 0.026f, 22f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.158f).GetComponentInChildren<TextMeshPro>(true);
@@ -68,22 +68,24 @@ namespace ShotField.SP01.V5
             }
 
             m_Key = V5SpatialKit.AddLabel(m_Card, "KeyInfo", "", kW - 0.07f, 0.028f, 21f,
-                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.126f).GetComponentInChildren<TextMeshPro>(true);
+                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.110f).GetComponentInChildren<TextMeshPro>(true);
+            V5SpatialKit.AddLabel(m_Card, "FormatHint", "粘贴格式：直接贴 Key，或 地址|模型|Key（只存本机）", kW - 0.07f, 0.024f, 18f,
+                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.140f);
 
-            MakeBtn("Sync", "粘贴 Key", "ACT_V5_MC_SYNC", -0.184f);
-            MakeBtn("Preset", "切换模型", "ACT_V5_MC_PRESET", -0.061f);
-            MakeBtn("Export", "导出多视角", "ACT_V5_MC_EXPORTREF", 0.061f, true);
-            MakeBtn("Close", "关闭", "ACT_V5_MC_CLOSE", 0.184f);
+            MakeBtn("Sync", "粘贴 Key", "ACT_V5_MC_SYNC", -0.190f, 0.130f);
+            MakeBtn("Test", "测试连接", "ACT_V5_MC_TEST", -0.063f);
+            MakeBtn("Clear", "清空此轨", "ACT_V5_MC_CLEAR", 0.0605f);
+            MakeBtn("Close", "完成关闭", "ACT_V5_MC_CLOSE", 0.184f);
             V5SpatialKit.SetLayer(m_Root.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_Root.gameObject);
             m_Root.gameObject.SetActive(false);
             m_Built = true;
         }
 
-        void MakeBtn(string name, string label, string id, float x, bool primary = false)
+        void MakeBtn(string name, string label, string id, float x, float w = 0.105f, bool primary = false)
         {
-            V5SpatialKit.AddChip(m_Card, "Btn_" + name, new Vector3(x, -0.190f, 0f),
-                new Vector2(0.116f, 0.042f), label, id, primary);
+            V5SpatialKit.AddChip(m_Card, "Btn_" + name, new Vector3(x, -0.194f, 0f),
+                new Vector2(w, 0.042f), label, id, primary);
         }
 
         public void SetVisible(bool visible)
@@ -96,6 +98,7 @@ namespace ShotField.SP01.V5
         public void Open()
         {
             if (!m_Built) return;
+            if (m_Shell != null) m_Shell.NotifyOverlayOpened("model");
             IsOpen = true;
             if (m_Root != null) m_Root.gameObject.SetActive(true);
             Refresh();
@@ -142,6 +145,20 @@ namespace ShotField.SP01.V5
             if (cmd == "ACT_V5_MC_SYNC")
             {
                 LastNote = slot != null ? V5ModelSlots.PasteFromClipboardOrSync(slot.id) : "请先选定模型";
+                Refresh();
+                return LastNote;
+            }
+            if (cmd == "ACT_V5_MC_TEST")
+            {
+                LastNote = slot != null ? V5ModelSlots.TestSlot(slot.id) : "请先选定模型";
+                Refresh();
+                return LastNote;
+            }
+            if (cmd == "ACT_V5_MC_CLEAR")
+            {
+                if (slot == null) { LastNote = "请先选定模型"; return LastNote; }
+                int cleared = V5ModelSlots.ClearTrackKeys(slot.track);
+                LastNote = cleared > 0 ? "已清空本轨密钥 " + cleared + " 项（其它轨不受影响）" : TrackName(slot.track) + " 轨暂无可清空的密钥";
                 Refresh();
                 return LastNote;
             }

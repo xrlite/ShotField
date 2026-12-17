@@ -180,16 +180,16 @@ namespace ShotField.SP01.V5
             var rootGo = new GameObject("[V5PhonePanel]");
             rootGo.transform.SetParent(m_Root, false);
             m_PhoneRoot = rootGo.transform;
-            m_PhoneCard = V5SpatialKit.CreateCard(m_PhoneRoot, "Card", "", new Vector2(0.32f, 0.20f),
+            m_PhoneCard = V5SpatialKit.CreateCard(m_PhoneRoot, "Card", "", new Vector2(0.30f, 0.185f),
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
-            V5SpatialKit.AddLabel(m_PhoneCard, "Hint", "随手拍 · 轻创作", 0.29f, 0.028f, 24f,
-                Color.white, TextAlignmentOptions.Left, 0f, 0.077f);
-            m_PhoneFollow = AddChip(m_PhoneCard, "Btn_Follow", "跟拍主角", "ACT_V5_PH_FOLLOW", -0.076f, 0.046f, 0.140f, 0.042f);
-            m_PhoneAi = AddChip(m_PhoneCard, "Btn_AiCut", "AI 帮我剪", "ACT_V5_PH_AICUT", 0.076f, 0.046f, 0.140f, 0.042f, true);
-            m_MoodChips[0] = AddChip(m_PhoneCard, "Btn_Rain", "雨夜", "ACT_V5_PH_MOOD_0", -0.100f, 0.000f, 0.088f, 0.038f);
-            m_MoodChips[1] = AddChip(m_PhoneCard, "Btn_Warm", "暖阳", "ACT_V5_PH_MOOD_1", 0f, 0.000f, 0.088f, 0.038f);
-            m_MoodChips[2] = AddChip(m_PhoneCard, "Btn_Mystery", "悬疑", "ACT_V5_PH_MOOD_2", 0.100f, 0.000f, 0.088f, 0.038f);
-            m_PhoneRetake = AddChip(m_PhoneCard, "Btn_Retake", "帮我改这一镜", "ACT_V5_PH_RETAKE", 0f, -0.050f, 0.292f, 0.042f);
+            V5SpatialKit.AddLabel(m_PhoneCard, "Hint", "随手拍 · 轻创作", 0.27f, 0.026f, 21f,
+                Color.white, TextAlignmentOptions.Left, 0f, 0.070f);
+            m_PhoneFollow = AddChip(m_PhoneCard, "Btn_Follow", "跟拍主角: 关", "ACT_V5_PH_FOLLOW", -0.070f, 0.040f, 0.130f, 0.038f);
+            m_PhoneAi = AddChip(m_PhoneCard, "Btn_AiCut", "AI 粗剪", "ACT_V5_PH_AICUT", 0.070f, 0.040f, 0.130f, 0.038f, true);
+            m_MoodChips[0] = AddChip(m_PhoneCard, "Btn_Rain", "雨夜", "ACT_V5_PH_MOOD_0", -0.096f, -0.006f, 0.086f, 0.036f);
+            m_MoodChips[1] = AddChip(m_PhoneCard, "Btn_Warm", "暖阳", "ACT_V5_PH_MOOD_1", 0f, -0.006f, 0.086f, 0.036f);
+            m_MoodChips[2] = AddChip(m_PhoneCard, "Btn_Mystery", "悬疑", "ACT_V5_PH_MOOD_2", 0.096f, -0.006f, 0.086f, 0.036f);
+            m_PhoneRetake = AddChip(m_PhoneCard, "Btn_Retake", "AI 帮我调这镜", "ACT_V5_PH_RETAKE", 0f, -0.054f, 0.262f, 0.038f);
             V5SpatialKit.SetLayer(m_PhoneRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_PhoneRoot.gameObject);
         }
@@ -199,32 +199,32 @@ namespace ShotField.SP01.V5
             var rootGo = new GameObject("[V5ProPanel]");
             rootGo.transform.SetParent(m_Root, false);
             m_ProRoot = rootGo.transform;
-            m_ProCard = V5SpatialKit.CreateCard(m_ProRoot, "Card", "", new Vector2(0.54f, 0.40f),
+            m_ProCard = V5SpatialKit.CreateCard(m_ProRoot, "Card", "", new Vector2(0.46f, 0.36f),
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
-            V5SpatialKit.AddLabel(m_ProCard, "Title", "专业导演机", 0.30f, 0.042f, 38f,
-                Color.white, TextAlignmentOptions.Left, -0.10f, 0.166f);
-            m_ProVerdict = V5SpatialKit.AddLabel(m_ProCard, "Verdict", "越轴/遮挡：正常", 0.50f, 0.028f, 22f,
-                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.134f).GetComponentInChildren<TextMeshPro>(true);
-            m_ProNumbers = V5SpatialKit.AddLabel(m_ProCard, "Numbers", "A · 高 0.00m · 俯仰 0° · 平移 0° · 焦段 35mm",
-                0.50f, 0.026f, 21f, SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, 0f, 0.104f).GetComponentInChildren<TextMeshPro>(true);
+            V5SpatialKit.AddLabel(m_ProCard, "Title", "专业导演机", 0.30f, 0.036f, 30f,
+                Color.white, TextAlignmentOptions.Left, -0.075f, 0.152f);
+            m_ProVerdict = V5SpatialKit.AddLabel(m_ProCard, "Verdict", "构图：主体在画 · 无遮挡 · 不越轴", 0.42f, 0.026f, 19f,
+                V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.122f).GetComponentInChildren<TextMeshPro>(true);
+            m_ProNumbers = V5SpatialKit.AddLabel(m_ProCard, "Numbers", "A · 高度 0.00m · 俯仰 0° · 平移 0° · 焦段 35mm",
+                0.42f, 0.024f, 17f, SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, 0f, 0.097f).GetComponentInChildren<TextMeshPro>(true);
 
-            m_FocalChips[0] = AddChip(m_ProCard, "Focal24", "24mm", "ACT_V5_PRO_FOCAL_24", -0.183f, 0.052f, 0.114f, 0.040f);
-            m_FocalChips[1] = AddChip(m_ProCard, "Focal35", "35mm", "ACT_V5_PRO_FOCAL_35", -0.061f, 0.052f, 0.114f, 0.040f);
-            m_FocalChips[2] = AddChip(m_ProCard, "Focal50", "50mm", "ACT_V5_PRO_FOCAL_50", 0.061f, 0.052f, 0.114f, 0.040f);
-            m_FocalChips[3] = AddChip(m_ProCard, "Focal85", "85mm", "ACT_V5_PRO_FOCAL_85", 0.183f, 0.052f, 0.114f, 0.040f);
-            m_ProCamA = AddChip(m_ProCard, "CamA", "机位 A", "ACT_V5_PRO_CAM_A", -0.167f, -0.002f, 0.160f, 0.042f);
-            m_ProCamB = AddChip(m_ProCard, "CamB", "机位 B", "ACT_V5_PRO_CAM_B", 0f, -0.002f, 0.160f, 0.042f);
-            m_ProLock = AddChip(m_ProCard, "Lock", "锁定主体", "ACT_V5_PRO_LOCK", 0.167f, -0.002f, 0.160f, 0.042f);
+            m_FocalChips[0] = AddChip(m_ProCard, "Focal24", "24mm", "ACT_V5_PRO_FOCAL_24", -0.159f, 0.056f, 0.100f, 0.036f);
+            m_FocalChips[1] = AddChip(m_ProCard, "Focal35", "35mm", "ACT_V5_PRO_FOCAL_35", -0.053f, 0.056f, 0.100f, 0.036f);
+            m_FocalChips[2] = AddChip(m_ProCard, "Focal50", "50mm", "ACT_V5_PRO_FOCAL_50", 0.053f, 0.056f, 0.100f, 0.036f);
+            m_FocalChips[3] = AddChip(m_ProCard, "Focal85", "85mm", "ACT_V5_PRO_FOCAL_85", 0.159f, 0.056f, 0.100f, 0.036f);
+            m_ProCamA = AddChip(m_ProCard, "CamA", "机位 A", "ACT_V5_PRO_CAM_A", -0.148f, 0.014f, 0.142f, 0.038f);
+            m_ProCamB = AddChip(m_ProCard, "CamB", "机位 B", "ACT_V5_PRO_CAM_B", 0f, 0.014f, 0.142f, 0.038f);
+            m_ProLock = AddChip(m_ProCard, "Lock", "锁定主体", "ACT_V5_PRO_LOCK", 0.148f, 0.014f, 0.142f, 0.038f);
 
-            AddChip(m_ProCard, "Up", "升", "ACT_V5_PRO_UP", -0.213f, -0.056f, 0.075f, 0.038f);
-            AddChip(m_ProCard, "Down", "降", "ACT_V5_PRO_DOWN", -0.127f, -0.056f, 0.075f, 0.038f);
-            AddChip(m_ProCard, "PitchUp", "仰", "ACT_V5_PRO_PITCH_UP", -0.041f, -0.056f, 0.075f, 0.038f);
-            AddChip(m_ProCard, "PitchDown", "俯", "ACT_V5_PRO_PITCH_DOWN", 0.045f, -0.056f, 0.075f, 0.038f);
-            AddChip(m_ProCard, "Left", "左", "ACT_V5_PRO_LEFT", 0.131f, -0.056f, 0.075f, 0.038f);
-            AddChip(m_ProCard, "Right", "右", "ACT_V5_PRO_RIGHT", 0.217f, -0.056f, 0.075f, 0.038f);
-            m_ProPassport = AddChip(m_ProCard, "Passport", "护照详情", "ACT_V5_PRO_PASSPORT", -0.167f, -0.118f, 0.160f, 0.042f);
-            m_ProCut = AddChip(m_ProCard, "Cut", "多轨精剪", "ACT_V5_PRO_CUT", 0f, -0.118f, 0.160f, 0.042f);
-            m_ProGrab = AddChip(m_ProCard, "GrabCam", "大摄影机", "ACT_V5_PRO_GRAB", 0.167f, -0.118f, 0.160f, 0.042f);
+            AddChip(m_ProCard, "Up", "升", "ACT_V5_PRO_UP", -0.175f, -0.029f, 0.064f, 0.034f);
+            AddChip(m_ProCard, "Down", "降", "ACT_V5_PRO_DOWN", -0.105f, -0.029f, 0.064f, 0.034f);
+            AddChip(m_ProCard, "PitchUp", "仰", "ACT_V5_PRO_PITCH_UP", -0.035f, -0.029f, 0.064f, 0.034f);
+            AddChip(m_ProCard, "PitchDown", "俯", "ACT_V5_PRO_PITCH_DOWN", 0.035f, -0.029f, 0.064f, 0.034f);
+            AddChip(m_ProCard, "Left", "左", "ACT_V5_PRO_LEFT", 0.105f, -0.029f, 0.064f, 0.034f);
+            AddChip(m_ProCard, "Right", "右", "ACT_V5_PRO_RIGHT", 0.175f, -0.029f, 0.064f, 0.034f);
+            m_ProPassport = AddChip(m_ProCard, "Passport", "镜头记录单", "ACT_V5_PRO_PASSPORT", -0.148f, -0.074f, 0.142f, 0.038f);
+            m_ProCut = AddChip(m_ProCard, "Cut", "多轨精剪", "ACT_V5_PRO_CUT", 0f, -0.074f, 0.142f, 0.038f);
+            m_ProGrab = AddChip(m_ProCard, "GrabCam", "大摄影机", "ACT_V5_PRO_GRAB", 0.148f, -0.074f, 0.142f, 0.038f);
             V5SpatialKit.SetLayer(m_ProRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_ProRoot.gameObject);
         }
@@ -234,33 +234,36 @@ namespace ShotField.SP01.V5
             var rootGo = new GameObject("[V5TopMenu]");
             rootGo.transform.SetParent(m_Root, false);
             m_TopRoot = rootGo.transform;
-            var capsule = V5SpatialKit.CreateCard(m_TopRoot, "Capsule", "ACT_V5_TOP", new Vector2(0.105f, 0.048f),
-                V5SpatialKit.CardDark, true, SpatialUiKit.CornerControl);
-            capsule.localPosition = Vector3.zero;
-            V5SpatialKit.AddLabel(capsule, "T", "设置", 0.09f, 0.036f, 30f, SpatialUiKit.TextPrimary,
-                TextAlignmentOptions.Center, 0f, 0f);
+            // 统一顶栏：素材库 / 保存并返回首页 / 建景提案 / 设置 同一基线、同一高度。
+            var bar = V5SpatialKit.CreateCard(m_TopRoot, "Bar", "", new Vector2(0.56f, 0.040f),
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerControl);
+            bar.localPosition = Vector3.zero;
+            AddChip(m_TopRoot, "Btn_TopAssets", "素材库", "ACT_V5_TOP_ASSETS", -0.2095f, 0f, 0.095f, 0.032f, false, false);
+            AddChip(m_TopRoot, "Btn_TopHome", "保存并返回首页", "ACT_V5_TOP_HOME", -0.0565f, 0f, 0.195f, 0.032f, false, false);
+            AddChip(m_TopRoot, "Btn_TopPlan", "建景提案", "ACT_V5_TOP_PLAN", 0.1065f, 0f, 0.115f, 0.032f, false, false);
+            AddChip(m_TopRoot, "Btn_TopSet", "设置", "ACT_V5_TOP", 0.2145f, 0f, 0.085f, 0.032f, false, false);
             m_TopCard = V5SpatialKit.CreateCard(m_TopRoot, "Panel", "", new Vector2(0.30f, 0.21f),
                 new Color32(26, 29, 35, 246), false, SpatialUiKit.CornerCard);
-            m_TopCard.localPosition = new Vector3(0f, -0.14f, 0f);
-            m_TopInfo = V5SpatialKit.AddLabel(m_TopCard, "Info", "当前：新手模式", 0.27f, 0.030f, 25f,
+            m_TopCard.localPosition = new Vector3(0f, -0.135f, 0f);
+            m_TopInfo = V5SpatialKit.AddLabel(m_TopCard, "Info", "当前：手机新手模式", 0.27f, 0.030f, 25f,
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.076f).GetComponentInChildren<TextMeshPro>(true);
             m_TopNormal = new GameObject("NormalRows").transform;
             m_TopNormal.SetParent(m_TopCard, false);
 
-            var mode = AddChip(m_TopNormal, "Btn_Mode", "新手 / 专业", "ACT_V5_LF_MODE", -0.070f, 0.032f, 0.132f, 0.040f, false, false);
+            var mode = AddChip(m_TopNormal, "Btn_Mode", "切到专业", "ACT_V5_LF_MODE", -0.070f, 0.032f, 0.132f, 0.040f, false, false);
             m_ModeBtnLabel = V5SpatialKit.LabelOf(mode);
-            AddChip(m_TopNormal, "Btn_ModelCfg", "AI 模型配置", "ACT_V5_LF_MODELCFG", 0.070f, 0.032f, 0.132f, 0.040f, false, false);
-            AddChip(m_TopNormal, "Btn_Export", "导出成片与护照", "ACT_V5_LF_EXPORT", -0.070f, -0.014f, 0.132f, 0.040f, false, false);
-            AddChip(m_TopNormal, "Btn_NetLab", "联机 / 实验室", "ACT_V5_LF_NETLAB", 0.070f, -0.014f, 0.132f, 0.040f, false, false);
-            AddChip(m_TopNormal, "Btn_ClearKeys", "清空密钥", "ACT_V5_LF_REQ_CLEARKEYS", -0.070f, -0.060f, 0.132f, 0.040f, false, false);
+            AddChip(m_TopNormal, "Btn_ModelCfg", "模型配置", "ACT_V5_LF_MODELCFG", 0.070f, 0.032f, 0.132f, 0.040f, false, false);
+            AddChip(m_TopNormal, "Btn_Export", "导出成片", "ACT_V5_LF_EXPORT", -0.070f, -0.014f, 0.132f, 0.040f, false, false);
+            AddChip(m_TopNormal, "Btn_ExportRef", "导出多视角", "ACT_V5_LF_EXPORTREF", 0.070f, -0.014f, 0.132f, 0.040f, false, false);
+            AddChip(m_TopNormal, "Btn_NetLab", "联机 / 实验室", "ACT_V5_LF_NETLAB", -0.070f, -0.060f, 0.132f, 0.040f, false, false);
             AddChip(m_TopNormal, "Btn_DelProj", "删作品", "ACT_V5_LF_REQ_DELPROJ", 0.070f, -0.060f, 0.132f, 0.040f, false, false);
 
             var confirm = new GameObject("ConfirmRows").transform;
             confirm.SetParent(m_TopCard, false);
             m_TopConfirm = confirm;
-            m_ConfirmText = V5SpatialKit.AddLabel(confirm, "Text", "确认清空密钥？", 0.27f, 0.036f, 26f,
+            m_ConfirmText = V5SpatialKit.AddLabel(confirm, "Text", "确认删作品？", 0.27f, 0.036f, 26f,
                 SpatialUiKit.TextPrimary, TextAlignmentOptions.Center, 0f, 0.022f).GetComponentInChildren<TextMeshPro>(true);
-            m_ConfirmYes = AddChip(confirm, "Btn_Yes", "确认清空", "ACT_V5_LF_CONFIRM", -0.068f, -0.042f, 0.128f, 0.042f, false, false);
+            m_ConfirmYes = AddChip(confirm, "Btn_Yes", "确认删除", "ACT_V5_LF_CONFIRM", -0.068f, -0.042f, 0.128f, 0.042f, false, false);
             m_ConfirmCancel = AddChip(confirm, "Btn_Cancel", "取消", "ACT_V5_LF_CANCEL", 0.068f, -0.042f, 0.128f, 0.042f, false, false);
             confirm.gameObject.SetActive(false);
             m_TopCard.gameObject.SetActive(false);
@@ -278,8 +281,8 @@ namespace ShotField.SP01.V5
             V5SpatialKit.AddLabel(m_CanvasWingCard, "Hint", "画布 · 机位", 0.23f, 0.030f, 24f,
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.070f);
             AddChip(m_CanvasWingCard, "Btn_Cam", "机位 A/B", "ACT_V5_CW_CAM", 0f, 0.034f, 0.22f, 0.040f);
-            AddChip(m_CanvasWingCard, "Btn_Cut", "AI 帮我剪", "ACT_V5_CW_CUT", 0f, -0.016f, 0.22f, 0.040f, true);
-            AddChip(m_CanvasWingCard, "Btn_Retake", "帮我改这一镜", "ACT_V5_CW_RETAKE", 0f, -0.066f, 0.22f, 0.040f);
+            AddChip(m_CanvasWingCard, "Btn_Cut", "AI 粗剪", "ACT_V5_CW_CUT", 0f, -0.016f, 0.22f, 0.040f, true);
+            AddChip(m_CanvasWingCard, "Btn_Retake", "AI 帮我调这镜", "ACT_V5_CW_RETAKE", 0f, -0.066f, 0.22f, 0.040f);
             V5SpatialKit.SetLayer(m_CanvasWingRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_CanvasWingRoot.gameObject);
             m_CanvasWingRoot.gameObject.SetActive(false);
@@ -293,7 +296,11 @@ namespace ShotField.SP01.V5
             bool inside = m_Site != null && m_Site.Inside;
             bool modalPanel = (m_Desk != null && m_Desk.IsOpen) || (m_Net != null && m_Net.IsOpen)
                               || (m_Lab != null && m_Lab.IsOpen) || (m_Assets != null && m_Assets.Requested);
-            bool ready = Sp01Root.Instance != null && Camera.main != null && !Sp01Projects.Home
+            bool v5Eligible = Sp01Root.Instance != null && Camera.main != null && !Sp01Projects.Home
+                              && !Sp01GuideCard.LessonVisible;
+            // V5 顶栏替代旧的顶部三键；旧素材库等面板打开时交还旧页眉，方便再点一次关闭。
+            Sp01GuideCard.SuppressLegacyHeader = v5Eligible && !modalPanel && !recording && !inside;
+            bool ready = v5Eligible
                          && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review
                          && !Sp01ExportBridge.FilmBusy && !Sp01CaptureIsolation.Suppressed
                          && !Sp01AudienceLab.ActiveReviewing && !modalPanel;
@@ -305,16 +312,31 @@ namespace ShotField.SP01.V5
                 if (ModelPanel != null) ModelPanel.SetVisible(false);
                 return;
             }
-            if (ModelPanel != null && ModelPanel.IsOpen)
+            bool modelOpen = ModelPanel != null && ModelPanel.IsOpen;
+            bool canvasOpen = m_Shell != null && m_Shell.Canvas != null && m_Shell.Canvas.IsOpen;
+            bool timelineOpen = m_Shell != null && m_Shell.TimelinePanel != null && m_Shell.TimelinePanel.IsOpen;
+            bool retakeOpen = m_Shell != null && m_Shell.RetakeFlow != null && m_Shell.RetakeFlow.IsOpen;
+            // 聚焦浮层互斥：大面板占屏时自动收起左卡、画布侧翼、顶栏、腕表与底部高频条。
+            if (modelOpen || canvasOpen || timelineOpen || retakeOpen)
             {
-                Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false); Show(m_TopRoot, false);
-                Show(m_CanvasWingRoot, false);
-                ModelPanel.SetVisible(true);
+                Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false);
+                Show(m_TopRoot, false); Show(m_CanvasWingRoot, false);
+                if (ModelPanel != null) ModelPanel.SetVisible(modelOpen);
+                if (m_TopExpanded) { m_TopExpanded = false; m_PendingConfirm = ConfirmKind.None; }
                 return;
             }
             if (ModelPanel != null) ModelPanel.SetVisible(false);
+            if (m_TopExpanded)
+            {
+                // 设置面板展开时只保留顶栏自身，收起左卡/高频条/腕表，防叠压。
+                Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false);
+                Show(m_CanvasWingRoot, false);
+                Show(m_TopRoot, true); Show(m_TopCard, true);
+                RefreshTopState();
+                Place(m_TopRoot, 0.98f, 0f, 0.358f);
+                return;
+            }
 
-            bool hideNonEssential = recording || inside;
             if (recording)
             {
                 // 开拍中只保留大圆快门（红/金「停」），隐藏其余按钮防遮挡。
@@ -351,23 +373,17 @@ namespace ShotField.SP01.V5
             Show(m_PhoneRoot, beginner);
             Show(m_ProRoot, !beginner);
             Show(m_TopRoot, true);
-            Show(m_TopCard, m_TopExpanded);
-            bool wing = m_Shell != null && m_Shell.Canvas != null && m_Shell.Canvas.IsOpen
-                        && !(m_Shell.Inspector != null && m_Shell.Inspector.Visible) && !m_TopExpanded;
-            Show(m_CanvasWingRoot, wing);
-            if (wing) Place(m_CanvasWingRoot, 0.98f, 0.40f, 0.06f);
+            Show(m_TopCard, false);
+            // 画布是独占浮层，常态与其它大面板打开时都不显示侧翼，避免与浮层按钮撞车。
+            Show(m_CanvasWingRoot, false);
             RefreshShutterAndLabels(recording, inside);
             RefreshPhoneState();
             RefreshTopState();
             if (!beginner) RefreshProReadout(false);
             Place(m_HighRoot, 0.98f, 0f, -0.25f);
-            Place(m_PhoneRoot, 1.00f, -0.31f, -0.06f);
-            Place(m_ProRoot, 1.00f, -0.30f, -0.02f);
-            var capsule = m_TopRoot != null ? m_TopRoot.Find("Capsule") : null;
-            if (capsule != null) Place(capsule, 0.88f, 0.36f, 0.28f);
-            if (m_TopCard != null && m_TopCard.gameObject.activeSelf) Place(m_TopCard, 0.90f, 0.31f, 0.12f);
-            // 顶层设置/模型确认时收掉腕表菜单，避免叠层
-            if (m_Shell != null && m_Shell.Wrist != null) m_Shell.Wrist.SetVisible(!m_TopExpanded && !IsModelPanelOpen);
+            Place(m_PhoneRoot, 0.98f, -0.50f, -0.26f);
+            Place(m_ProRoot, 1.25f, -0.635f, -0.27f);
+            Place(m_TopRoot, 0.98f, 0f, 0.358f);
         }
 
         void ShowOthersActive(bool visible)
@@ -404,21 +420,21 @@ namespace ShotField.SP01.V5
         {
             int moodIdx = m_Mood == "Rain" ? 0 : m_Mood == "Warm" ? 1 : m_Mood == "Mystery" ? 2 : -1;
             for (int i = 0; i < 3; i++) SelectChip(m_MoodChips[i], i == moodIdx);
-            SetLabel(V5SpatialKit.LabelOf(m_PhoneFollow), m_FollowLead ? "已跟拍" : "跟拍主角");
+            SetLabel(V5SpatialKit.LabelOf(m_PhoneFollow), m_FollowLead ? "跟拍主角: 开" : "跟拍主角: 关");
         }
 
         void RefreshTopState()
         {
-            SetLabel(m_TopInfo, CurrentMode == V5UxMode.Pro ? "当前：专业扛机模式" : "当前：手机新手模式");
+            SetLabel(m_TopInfo, CurrentMode == V5UxMode.Pro ? "当前：专业导演模式" : "当前：手机新手模式");
             SetLabel(m_ModeBtnLabel, CurrentMode == V5UxMode.Pro ? "切到新手" : "切到专业");
             bool pending = m_PendingConfirm != ConfirmKind.None;
             if (m_TopNormal != null) m_TopNormal.gameObject.SetActive(!pending);
             if (m_TopConfirm != null) m_TopConfirm.gameObject.SetActive(pending);
             if (pending)
             {
-                SetLabel(m_ConfirmText, m_PendingConfirm == ConfirmKind.ClearKeys ? "确认清空本机模型密钥？" : "确认删除当前作品？");
-                SetLabel(m_ConfirmText, m_PendingConfirm == ConfirmKind.DeleteProject ? "确认删除当前作品？" : "确认清空本机模型密钥？");
-                SetLabel(V5SpatialKit.LabelOf(m_ConfirmYes), m_PendingConfirm == ConfirmKind.DeleteProject ? "确认删除" : "确认清空");
+                bool del = m_PendingConfirm == ConfirmKind.DeleteProject;
+                SetLabel(m_ConfirmText, del ? "确认删除当前作品？（会归档）" : "确认清空本机模型密钥？");
+                SetLabel(V5SpatialKit.LabelOf(m_ConfirmYes), del ? "确认删除" : "确认清空");
             }
         }
 
@@ -430,22 +446,9 @@ namespace ShotField.SP01.V5
             Transform basis = Application.isMobilePlatform ? (V5SpatialKit.Head(cam) ?? cam.transform) : cam.transform;
             Vector3 pos = basis.position + basis.forward * fwd + basis.right * right + basis.up * up;
             if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, 0.10f);
-            if (root.parent == m_TopRoot)
-                root.localPosition = new Vector3(0f, root.name == "Capsule" ? 0f : -0.14f, 0f);
-            else
-            {
-                root.position = pos;
-                root.rotation = Quaternion.LookRotation(pos - basis.position, basis.up);
-                root.localScale = Vector3.one;
-            }
-            if (root == m_TopCard || root.name == "Capsule")
-            {
-                // 胶囊与设置面板按相机位姿摆放，面板挂在胶囊下方保持紧凑
-                Vector3 p2 = basis.position + basis.forward * fwd + basis.right * right + basis.up * up;
-                root.position = p2;
-                root.rotation = Quaternion.LookRotation(p2 - basis.position, basis.up);
-                root.localScale = Vector3.one;
-            }
+            root.position = pos;
+            root.rotation = Quaternion.LookRotation(pos - basis.position, basis.up);
+            root.localScale = Vector3.one;
         }
 
         public string HandleCommand(string cmd)
@@ -454,23 +457,46 @@ namespace ShotField.SP01.V5
             if (cmd == "ACT_V5_MC" ) return Feedback(ModelPanel != null ? ModelPanel.Toggle() : "模型配置：未就绪");
             if (cmd.StartsWith("ACT_V5_MC_", StringComparison.Ordinal))
                 return Feedback(ModelPanel != null ? ModelPanel.HandleCommand(cmd) : "模型配置：未就绪");
+            if (cmd == "ACT_V5_TOP_ASSETS") return Feedback(Sp01CommandMap.Route("ACT_PROJECT_assets"));
+            if (cmd == "ACT_V5_TOP_HOME") return Feedback(Sp01CommandMap.Route("ACT_PROJECT_home"));
+            if (cmd == "ACT_V5_TOP_PLAN") return Feedback(Sp01CommandMap.Route("ACT_PROJECT_plan"));
             if (cmd == "ACT_V5_TOP")
             {
+                if (!m_TopExpanded && m_Shell != null) m_Shell.NotifyOverlayOpened("top");
                 m_TopExpanded = !m_TopExpanded;
                 if (!m_TopExpanded) m_PendingConfirm = ConfirmKind.None;
+                RefreshTopState();
                 return Feedback(m_TopExpanded ? "设置：已展开" : "设置：已收起");
             }
-            if (cmd == "ACT_V5_LF_MODE") return Feedback(ToggleMode());
+            if (cmd == "ACT_V5_LF_MODE")
+            {
+                string r = ToggleMode();
+                m_TopExpanded = false;
+                m_PendingConfirm = ConfirmKind.None;
+                return Feedback(r);
+            }
             if (cmd == "ACT_V5_LF_MODELCFG")
             {
                 m_TopExpanded = false;
                 if (ModelPanel != null) { ModelPanel.Open(); return Feedback("模型配置：已打开 · " + V5ModelSlots.StatusSummary()); }
                 return Feedback("模型配置：未就绪");
             }
-            if (cmd == "ACT_V5_LF_EXPORT") return Feedback(ExportFilmAndPassport());
+            if (cmd == "ACT_V5_LF_EXPORT")
+            {
+                string r = ExportFilmAndPassport();
+                m_TopExpanded = false;
+                return Feedback(r);
+            }
+            if (cmd == "ACT_V5_LF_EXPORTREF")
+            {
+                var manifest = V5ModelSlots.ExportViewpointReferences(m_Shell != null ? m_Shell.ActiveProjectId() : V5HarnessKernel.Shared.ActiveProjectId());
+                m_TopExpanded = false;
+                return Feedback("导出多视角：已导出 " + manifest.views.Count + " 张视图 + 清单");
+            }
             if (cmd == "ACT_V5_LF_NETLAB")
             {
                 string r = Sp01CommandMap.Route("ACT_LAB_OPEN");
+                m_TopExpanded = false;
                 return Feedback("联机 / 实验室：" + r);
             }
             if (cmd == "ACT_V5_LF_REQ_CLEARKEYS")
@@ -513,6 +539,19 @@ namespace ShotField.SP01.V5
         {
             SetMode(CurrentMode == V5UxMode.Beginner ? V5UxMode.Pro : V5UxMode.Beginner);
             return CurrentMode == V5UxMode.Pro ? "已切换：专业扛机模式" : "已切换：手机新手模式";
+        }
+
+        public void CloseModelPanel()
+        {
+            if (ModelPanel != null && ModelPanel.IsOpen) ModelPanel.Close();
+        }
+
+        public void CollapseTop()
+        {
+            if (!m_TopExpanded) return;
+            m_TopExpanded = false;
+            m_PendingConfirm = ConfirmKind.None;
+            RefreshTopState();
         }
 
         public void SetMode(V5UxMode mode)
@@ -639,21 +678,21 @@ namespace ShotField.SP01.V5
             {
                 items[0].ToggleFollow(actor);
                 m_FollowLead = !m_FollowLead;
-                return m_FollowLead ? "跟拍：已跟拍主角" : "跟拍：已停止跟拍";
+                return m_FollowLead ? "跟拍主角: 开（镜头锁定主角）" : "跟拍主角: 关";
             }
             if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
             if (m_Director == null) m_Director = FindAnyObjectByType<Sp01TakeDirector>();
-            if (m_Rig == null || m_Director == null) return "跟拍：机位控制器未就绪";
+            if (m_Rig == null || m_Director == null) return "跟拍主角: 机位控制器未就绪";
             string cam = m_Rig.ActiveCamera;
             if (!m_FollowLead)
             {
                 if (m_Rig.IsFreeLook(cam)) m_Director.Adjust("lock", cam);
                 m_FollowLead = true;
-                return "跟拍：已跟拍主角（镜头锁定主角）";
+                return "跟拍主角: 开（镜头锁定主角）";
             }
             if (!m_Rig.IsFreeLook(cam)) m_Director.Adjust("lock", cam);
             m_FollowLead = false;
-            return "跟拍：已停止跟拍";
+            return "跟拍主角: 关";
         }
 
         string ApplyMood(string key, string label)
@@ -691,14 +730,14 @@ namespace ShotField.SP01.V5
             var kernel = V5HarnessKernel.Shared;
             var graph = kernel.CanvasFor(m_Shell.ActiveProjectId());
             if (graph.nodes.Count == 0) m_Shell.RunAiOneSentence();
-            if (m_Shell.TimelinePanel == null) return "AI 帮我剪：未就绪";
+            if (m_Shell.TimelinePanel == null) return "AI 粗剪：未就绪";
             string r = m_Shell.TimelinePanel.OneClickAutoCut("Balanced");
             return r;
         }
 
         string PhoneRetake()
         {
-            if (m_Shell.RetakeFlow == null) return "帮我改这一镜：未就绪";
+            if (m_Shell.RetakeFlow == null) return "AI 帮我调这镜：未就绪";
             string nodeId = m_Shell.Canvas != null ? m_Shell.Canvas.SelectedNodeId : "";
             if (string.IsNullOrEmpty(nodeId))
             {
@@ -706,7 +745,7 @@ namespace ShotField.SP01.V5
                 var shots = graph.NodesOfKind(V5NodeKinds.CameraShot);
                 if (shots.Count > 0) nodeId = shots[0].id;
             }
-            if (string.IsNullOrEmpty(nodeId)) return "帮我改这一镜：先生成一句话画布";
+            if (string.IsNullOrEmpty(nodeId)) return "AI 帮我调这镜：先点「AI 设想片场」生成内容";
             return m_Shell.RetakeFlow.OpenForNode(nodeId);
         }
 
@@ -735,7 +774,7 @@ namespace ShotField.SP01.V5
                 case "ACT_V5_PRO_PASSPORT":
                     var desk = FindAnyObjectByType<Sp01EditDesk>(FindObjectsInactive.Include);
                     string dr = desk != null ? desk.Toggle() : Sp01CommandMap.Route("ACT_DESK");
-                    return "护照详情：" + dr;
+                    return "镜头记录单：" + dr;
                 case "ACT_V5_PRO_CUT":
                     if (m_Shell.TimelinePanel != null) { m_Shell.TimelinePanel.Open(); return "多轨精剪：已打开"; }
                     return "多轨精剪：未就绪";
@@ -805,7 +844,7 @@ namespace ShotField.SP01.V5
             if (m_Rig == null || m_Rig.filmCamera == null)
             {
                 SetLabel(m_ProNumbers, "专业控制：机位未就绪");
-                SetLabel(m_ProVerdict, "越轴/遮挡：待机");
+                SetLabel(m_ProVerdict, "构图：等待机位就绪");
                 return;
             }
             var film = m_Rig.filmCamera;
@@ -818,8 +857,8 @@ namespace ShotField.SP01.V5
             SetLabel(m_ProNumbers, $"{cam} · 高度 {lp.y:0.00}m · 俯仰 {pitch:+0;-0;0}° · 平移 {yaw:0}° · 焦段 {focal:0}mm");
 
             string verdict = m_Director != null ? m_Director.FrameVerdict() : "出画：待判";
-            string axis = m_AxisWarn ? "越轴提示" : "越轴正常";
-            string occl = "无遮挡";
+            bool inFrame = !string.IsNullOrEmpty(verdict) && verdict.StartsWith("在画");
+            bool occluded = false;
             var actor = Sp01EntityRegistry.FindLeadActor();
             if (actor != null)
             {
@@ -831,21 +870,22 @@ namespace ShotField.SP01.V5
                 if (m_HaveSide && posSide != m_LastSide) m_AxisWarn = true;
                 m_HaveSide = true;
                 m_LastSide = posSide;
-                axis = m_AxisWarn ? "越轴提示" : "越轴正常";
                 var hits = Physics.RaycastAll(camPos, toActor.normalized, toActor.magnitude - 0.03f, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < hits.Length; i++)
                 {
                     var c = hits[i].collider;
                     if (c == null) continue;
                     if (c.gameObject.layer == 5) continue;
-                    if (actor != null && c.transform.IsChildOf(actor)) continue;
+                    if (c.transform.IsChildOf(actor)) continue;
                     if (c.GetComponentInParent<Sp01CameraItem>() != null) continue;
                     if (c.GetComponentInParent<V5ViewpointCamera>() != null) continue;
-                    occl = "遮挡提示";
+                    occluded = true;
                     break;
                 }
             }
-            SetLabel(m_ProVerdict, V5SpatialKit.Shorten("越轴/遮挡：" + axis + " · " + occl + " · " + verdict, 22));
+            // 不再用省略号截断核心结论：精简为一句完整判据（主体 / 遮挡 / 越轴）。
+            SetLabel(m_ProVerdict, "构图：" + (inFrame ? "主体在画" : "主体不在画")
+                + " · " + (occluded ? "遮挡提示" : "无遮挡") + " · " + (m_AxisWarn ? "越轴提示" : "不越轴"));
             int best = 0; float bestDiff = float.MaxValue;
             for (int i = 0; i < FocalMm.Length; i++)
             {
@@ -868,7 +908,7 @@ namespace ShotField.SP01.V5
                 report = ex.LastReport.Count > 0 ? ex.LastReport[ex.LastReport.Count - 1] : "已执行";
             }
             RefreshTopState();
-            return "导出成片与护照：" + msg + " · " + report;
+            return "导出成片：" + msg + " · " + report;
         }
 
     }

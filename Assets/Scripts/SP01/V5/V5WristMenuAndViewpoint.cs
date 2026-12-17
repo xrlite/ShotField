@@ -122,7 +122,7 @@ namespace ShotField.SP01.V5
 
         V5StudioShellBridge m_Shell;
         Transform m_Root, m_WristCard, m_CtxCard;
-        TextMeshPro m_SnapLabel, m_ScaleLabel, m_CanvasLabel, m_AiLabel, m_SaveLabel, m_UndoLabel;
+        TextMeshPro m_ScaleLabel, m_CanvasLabel, m_AiLabel, m_SaveLabel;
         TextMeshPro m_CtxTitle, m_CtxFov;
         Transform m_CtxFovMinus, m_CtxFovPlus;
         bool m_Built;
@@ -151,27 +151,26 @@ namespace ShotField.SP01.V5
 
             m_WristCard = V5SpatialKit.CreateCard(m_Root, "WristCard", "", new Vector2(kWristW, kWristH),
                 new Color32(25, 28, 34, 247), false, SpatialUiKit.CornerCard);
+            // 腕表专注高价值动作，不再重复底部高频条的「磁吸」「撤销」。
             float bx = 0.070f, by = 0.052f, bw = 0.124f, bh = 0.043f;
-            var snap = V5SpatialKit.AddChip(m_WristCard, "Btn_Snap", new Vector3(-bx, by, 0f),
-                new Vector2(bw, bh), "磁吸·贴地", "ACT_V5_W_SNAP");
+            var canvas = V5SpatialKit.AddChip(m_WristCard, "Btn_Canvas", new Vector3(-bx, by, 0f),
+                new Vector2(bw, bh), "空间画布", "ACT_V5_W_CANVAS");
             var scale = V5SpatialKit.AddChip(m_WristCard, "Btn_Scale", new Vector3(bx, by, 0f),
                 new Vector2(bw, bh), "1:1 片场", "ACT_V5_W_SCALE");
-            var canvas = V5SpatialKit.AddChip(m_WristCard, "Btn_Canvas", new Vector3(-bx, 0f, 0f),
-                new Vector2(bw, bh), "空间画布", "ACT_V5_W_CANVAS");
-            var ai = V5SpatialKit.AddChip(m_WristCard, "Btn_Ai", new Vector3(bx, 0f, 0f),
-                new Vector2(bw, bh), "AI 预演", "ACT_V5_W_AI", true);
+            var ai = V5SpatialKit.AddChip(m_WristCard, "Btn_Ai", new Vector3(-bx, 0f, 0f),
+                new Vector2(bw, bh), "AI 设想片场", "ACT_V5_W_AI", true);
+            var model = V5SpatialKit.AddChip(m_WristCard, "Btn_Model", new Vector3(bx, 0f, 0f),
+                new Vector2(bw, bh), "手边建模", "ACT_V5_MODEL");
             var save = V5SpatialKit.AddChip(m_WristCard, "Btn_Save", new Vector3(-bx, -by, 0f),
                 new Vector2(bw, bh), "保存", "ACT_V5_W_SAVE");
-            var undo = V5SpatialKit.AddChip(m_WristCard, "Btn_Undo", new Vector3(bx, -by, 0f),
-                new Vector2(bw, bh), "撤销", "ACT_V5_W_UNDO");
-            EnlargeCollider(snap); EnlargeCollider(scale); EnlargeCollider(canvas);
-            EnlargeCollider(ai); EnlargeCollider(save); EnlargeCollider(undo);
-            m_SnapLabel = V5SpatialKit.LabelOf(snap);
+            var home = V5SpatialKit.AddChip(m_WristCard, "Btn_Home", new Vector3(bx, -by, 0f),
+                new Vector2(bw, bh), "返回首页", "ACT_V5_W_HOME");
+            EnlargeCollider(canvas); EnlargeCollider(scale); EnlargeCollider(ai);
+            EnlargeCollider(model); EnlargeCollider(save); EnlargeCollider(home);
             m_ScaleLabel = V5SpatialKit.LabelOf(scale);
             m_CanvasLabel = V5SpatialKit.LabelOf(canvas);
             m_AiLabel = V5SpatialKit.LabelOf(ai);
             m_SaveLabel = V5SpatialKit.LabelOf(save);
-            m_UndoLabel = V5SpatialKit.LabelOf(undo);
             V5SpatialKit.SetLayer(m_WristCard.gameObject, 5);
 
             m_CtxCard = V5SpatialKit.CreateCard(m_Root, "ViewpointCard", "", new Vector2(kCtxW, kCtxH),
@@ -297,6 +296,7 @@ namespace ShotField.SP01.V5
                     break;
                 case "ACT_V5_W_AI": LastNote = WristAi(); break;
                 case "ACT_V5_W_SAVE": LastNote = SaveChain(); break;
+                case "ACT_V5_W_HOME": LastNote = SaveThenHome(); break;
                 case "ACT_V5_W_UNDO": LastNote = m_Shell.UndoLastStep(); break;
                 case "ACT_V5_VP_FOV_MINUS": LastNote = ChangeFov(-4f); break;
                 case "ACT_V5_VP_FOV_PLUS": LastNote = ChangeFov(4f); break;
@@ -337,24 +337,10 @@ namespace ShotField.SP01.V5
 
         string WristAi()
         {
-            var kernel = V5HarnessKernel.Shared;
-            var tl = kernel.GetTimeline(m_Shell.ActiveProjectId());
-            bool humanProtected = false;
-            if (tl != null && tl.VideoTrack != null)
-                for (int i = 0; i < tl.VideoTrack.clips.Count; i++)
-                    if (tl.VideoTrack.clips[i].humanEdited || tl.VideoTrack.clips[i].locked) humanProtected = true;
-            if (humanProtected)
-            {
-                if (m_Shell.TimelinePanel != null) m_Shell.TimelinePanel.Open();
-                return "AI 预演：已打开人工精剪稿（保护手改，不覆盖）";
-            }
+            // 「AI 设想片场」只负责从一句话建世界/改剧情：生成画布并铺到沙盘，不动人工精剪时间线。
             m_Shell.RunAiOneSentence();
-            if (m_Shell.TimelinePanel != null)
-            {
-                string r = m_Shell.TimelinePanel.OneClickAutoCut("Balanced");
-                return "AI 预演：" + r;
-            }
-            return m_Shell.LastNote;
+            string note = m_Shell.LastNote ?? "AI 设想片场：已完成";
+            return note;
         }
 
         string SaveChain()
@@ -363,6 +349,13 @@ namespace ShotField.SP01.V5
             string msg = dir != null ? dir.SaveBoth() : "无导演链";
             string scene = Sp01ProjectDocument.SaveFromScene();
             return "保存：" + msg + (string.IsNullOrEmpty(scene) ? "" : " · 场景已保存");
+        }
+
+        string SaveThenHome()
+        {
+            SaveChain();
+            Sp01CommandMap.Route("ACT_PROJECT_home");
+            return "已保存并返回首页";
         }
 
         string ChangeFov(float delta)
@@ -582,10 +575,9 @@ namespace ShotField.SP01.V5
                 if (Camera.main != null) Camera.main.fieldOfView = m_PrevMainFov;
                 m_ViewFinderProp = null;
             }
-            if (m_SnapLabel != null && m_Shell != null) m_SnapLabel.text = "磁吸·" + SnapLabel(m_Shell.SnapMode);
             if (m_ScaleLabel != null) m_ScaleLabel.text = (site != null && site.Inside) ? "回沙盘" : "1:1 片场";
             if (m_CanvasLabel != null) m_CanvasLabel.text = m_Shell.CanvasOpen ? "收起画布" : "空间画布";
-            if (m_AiLabel != null) m_AiLabel.text = "AI 预演";
+            if (m_AiLabel != null) m_AiLabel.text = "AI 设想片场";
             if (m_ActiveViewpoint != null && (m_ActiveViewpoint.gameObject == null || !m_ActiveViewpoint.gameObject.activeInHierarchy))
                 ClearActiveViewpoint();
             if (m_CtxCard != null && m_CtxCard.gameObject.activeSelf && m_ActiveViewpoint != null)
@@ -611,7 +603,8 @@ namespace ShotField.SP01.V5
             else
             {
                 Transform basis = Application.isMobilePlatform ? (V5SpatialKit.Head(cam) ?? cam.transform) : cam.transform;
-                pos = basis.position + basis.forward * 0.86f + basis.right * 0.33f - basis.up * 0.10f;
+                // 右上角紧凑靠边，与底部中央快门/高频条彻底错开（原先会压住红色快门）。
+                pos = basis.position + basis.forward * 0.90f + basis.right * 0.42f + basis.up * 0.15f;
                 if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, 0.10f);
                 rot = Quaternion.LookRotation(pos - basis.position, basis.up);
             }
@@ -625,7 +618,8 @@ namespace ShotField.SP01.V5
             var cam = Camera.main;
             if (cam == null || m_ActiveViewpoint == null) return;
             Transform basis = Application.isMobilePlatform ? (V5SpatialKit.Head(cam) ?? cam.transform) : cam.transform;
-            Vector3 pos = basis.position + basis.forward * 1.05f + basis.right * 0.34f + basis.up * 0.16f;
+            // 视点卡停靠右腕表正下方，避免与腕表/快门/左卡重叠。
+            Vector3 pos = basis.position + basis.forward * 1.00f + basis.right * 0.50f - basis.up * 0.10f;
             if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, 0.10f);
             m_CtxCard.position = pos;
             m_CtxCard.rotation = Quaternion.LookRotation(pos - basis.position, basis.up);

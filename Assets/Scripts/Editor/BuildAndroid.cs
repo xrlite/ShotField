@@ -98,6 +98,12 @@ public static partial class BuildAndroid
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
         PlayerSettings.productName = ProductName;
+        // 上次导出 VibeLab Gradle 工程会在 Library 里留下导出开关；打 APK 前必须关掉，否则会导出目录而不是 APK。
+        if (EditorUserBuildSettings.exportAsGoogleAndroidProject)
+        {
+            EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+            Debug.Log("[BuildAndroid] reset exportAsGoogleAndroidProject=false for APK build");
+        }
         // 内部包版本号：SHOTFIELD_VERSION 覆盖（如 0.1.1-rc.5）。内部包不进 07_提交包。
         string ver = System.Environment.GetEnvironmentVariable("SHOTFIELD_VERSION");
         if (!string.IsNullOrEmpty(ver))

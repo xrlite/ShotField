@@ -47,6 +47,35 @@ namespace ShotField.SP01.V5
         Sp01ObjectContext m_ObjectContext;
         bool m_HidRailByV5;
         int m_LastBlankTapSerial;
+        int m_OverlayNotifyDepth;
+
+        /// <summary>是否有任一聚焦浮层占屏（画布/粗剪/调这镜/模型配置/设置展开），供工作区收起 chrome。</summary>
+        public bool IsFocusOverlayOpen =>
+            (Canvas != null && Canvas.IsOpen)
+            || (TimelinePanel != null && TimelinePanel.IsOpen)
+            || (RetakeFlow != null && RetakeFlow.IsOpen)
+            || (Experience != null && Experience.IsModalOpen);
+
+        /// <summary>聚焦浮层互斥：打开任一浮层时自动收起其它浮层并退掉属性卡，避免多层面板撞车。</summary>
+        public void NotifyOverlayOpened(string which)
+        {
+            if (!m_Built || m_OverlayNotifyDepth > 0) return;
+            m_OverlayNotifyDepth++;
+            try
+            {
+                if (which != "canvas" && Canvas != null && Canvas.IsOpen)
+                {
+                    CanvasOpen = false;
+                    Canvas.SetOpen(false);
+                }
+                if (which != "timeline" && TimelinePanel != null && TimelinePanel.IsOpen) TimelinePanel.Close();
+                if (which != "retake" && RetakeFlow != null && RetakeFlow.IsOpen) RetakeFlow.Close();
+                if (which != "model" && Experience != null) Experience.CloseModelPanel();
+                if (which != "top" && Experience != null) Experience.CollapseTop();
+                if (Inspector != null && Inspector.Visible) Inspector.Hide();
+            }
+            finally { m_OverlayNotifyDepth--; }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Spawn()
@@ -98,7 +127,7 @@ namespace ShotField.SP01.V5
             Sp01RailGfx.Plate("Plate", m_EntryRoot, new Vector2(plateW, plateH), V5SpatialKit.CardDark, 0.004f, SpatialUiKit.CornerCard);
             float x = (btnW + gap) * 0.5f, y = (btnH + gap) * 0.5f;
             var b0 = V5SpatialKit.AddChip(m_EntryRoot, "Btn_Canvas", new Vector3(-x, y, 0f), new Vector2(btnW, btnH), "空间画布", "ACT_V5_CANVAS");
-            V5SpatialKit.AddChip(m_EntryRoot, "Btn_Ai", new Vector3(x, y, 0f), new Vector2(btnW, btnH), "AI 一句话", "ACT_V5_AI", true);
+            V5SpatialKit.AddChip(m_EntryRoot, "Btn_Ai", new Vector3(x, y, 0f), new Vector2(btnW, btnH), "AI 设想片场", "ACT_V5_AI", true);
             V5SpatialKit.AddChip(m_EntryRoot, "Btn_Model", new Vector3(-x, -y, 0f), new Vector2(btnW, btnH), "手边建模", "ACT_V5_MODEL");
             V5SpatialKit.AddChip(m_EntryRoot, "Btn_Undo", new Vector3(x, -y, 0f), new Vector2(btnW, btnH), "撤销", "ACT_V5_UNDO");
             m_CanvasLabel = V5SpatialKit.LabelOf(b0);
@@ -142,8 +171,11 @@ namespace ShotField.SP01.V5
                 if (m_Rail != null) m_Rail.SetVisible(true);
                 m_HidRailByV5 = false;
             }
-            bool modalV5 = TimelinePanel != null && TimelinePanel.IsOpen || RetakeFlow != null && RetakeFlow.IsOpen;
+            bool modalV5 = (TimelinePanel != null && TimelinePanel.IsOpen)
+                           || (RetakeFlow != null && RetakeFlow.IsOpen)
+                           || (Canvas != null && Canvas.IsOpen);
             bool polishModal = Experience != null && Experience.IsModalOpen;
+            bool focusAny = modalV5 || polishModal;
             // Step 4 起高频/中频/低频由 V5ProductExperience 与腕表/属性卡统一承担，旧入口条退场减负。
             bool showEntry = false;
             if (m_EntryRoot != null)
@@ -159,7 +191,7 @@ namespace ShotField.SP01.V5
             Canvas.SetVisible(!hide && !polishModal);
             if (TimelinePanel != null) TimelinePanel.SetVisible(!hide && !polishModal);
             if (RetakeFlow != null) RetakeFlow.SetVisible(!hide && !polishModal);
-            bool wristShow = !hide && !(Inspector != null && Inspector.Visible) && !modalV5 && !polishModal;
+            bool wristShow = !hide && !(Inspector != null && Inspector.Visible) && !focusAny;
             if (Wrist != null) Wrist.SetVisible(wristShow);
             if (hide)
             {
@@ -343,7 +375,8 @@ namespace ShotField.SP01.V5
                     return Feedback(OpenRetakeForSelected());
             }
             if (!string.IsNullOrEmpty(commandId)
-                && (commandId == "ACT_V5_TOP" || commandId.StartsWith("ACT_V5_LF_", StringComparison.Ordinal)
+                && (commandId == "ACT_V5_TOP" || commandId.StartsWith("ACT_V5_TOP_", StringComparison.Ordinal)
+                    || commandId.StartsWith("ACT_V5_LF_", StringComparison.Ordinal)
                     || commandId.StartsWith("ACT_V5_HF_", StringComparison.Ordinal)
                     || commandId.StartsWith("ACT_V5_PH_", StringComparison.Ordinal)
                     || commandId.StartsWith("ACT_V5_PRO_", StringComparison.Ordinal)
@@ -353,7 +386,7 @@ namespace ShotField.SP01.V5
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_TL_", StringComparison.Ordinal))
                 return Feedback(TimelinePanel != null ? TimelinePanel.HandleCommand(commandId) : "粗剪：未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_RT_", StringComparison.Ordinal))
-                return Feedback(RetakeFlow != null ? RetakeFlow.HandleCommand(commandId) : "改稿确认：未就绪");
+                return Feedback(RetakeFlow != null ? RetakeFlow.HandleCommand(commandId) : "AI 帮我调这镜：未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_W_", StringComparison.Ordinal))
                 return Feedback(Wrist != null ? Wrist.HandleCommand(commandId) : "腕表：未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_VP_", StringComparison.Ordinal))
@@ -383,11 +416,11 @@ namespace ShotField.SP01.V5
 
         string OpenRetakeForSelected()
         {
-            if (RetakeFlow == null) return "改稿确认：未就绪";
+            if (RetakeFlow == null) return "AI 帮我调这镜：未就绪";
             string nodeId = Canvas != null ? Canvas.SelectedNodeId : "";
             if (string.IsNullOrEmpty(nodeId) && TimelinePanel != null && TimelinePanel.SelectedClip != null)
                 nodeId = TimelinePanel.SelectedClip.sourceShotId;
-            if (string.IsNullOrEmpty(nodeId)) return "定点重拍：请先在弧面画布或粗剪时间线选中节点/镜头";
+            if (string.IsNullOrEmpty(nodeId)) return "AI 帮我调这镜：先选一个镜头或节点";
             return RetakeFlow.OpenForNode(nodeId);
         }
 
@@ -399,6 +432,7 @@ namespace ShotField.SP01.V5
             if (open)
             {
                 EnsureCanvasSeeded();
+                CanvasOpen = true;
                 Canvas.SetOpen(true);
                 LastNote = "V5：2.5D 环绕弧面画布已展开";
             }
@@ -482,14 +516,14 @@ namespace ShotField.SP01.V5
             finally { kernel.OnlineAdapterProvider = prev; }
             if (outcome == null || !outcome.ok)
             {
-                LastNote = "AI 一句话：失败 " + (outcome != null ? outcome.stoppedReason : "null");
+                LastNote = "AI 设想片场：失败 " + (outcome != null ? outcome.stoppedReason : "null");
                 return;
             }
             int spawned = MaterializeCanvas(prompt);
             CanvasOpen = true;
             Canvas.SetOpen(true);
             if (Inspector != null) Inspector.RefreshPalette();
-            LastNote = $"AI 一句话：{outcome.adapterId} · 画布 {kernel.CanvasFor(proj).nodes.Count} 节点 · 沙盘新增 {spawned}";
+            LastNote = $"AI 设想片场：{outcome.adapterId} · 画布 {kernel.CanvasFor(proj).nodes.Count} 节点 · 沙盘新增 {spawned}";
         }
 
         int MaterializeCanvas(string prompt)

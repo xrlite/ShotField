@@ -9,6 +9,8 @@ namespace ShotField.SP01
     public sealed partial class Sp01GuideCard : MonoBehaviour
     {
         static Sp01GuideCard instance;
+        /// <summary>V5 顶栏接管后隐藏旧的顶部三键（素材库 / 保存并返回首页 / 建景提案），避免重复入口。</summary>
+        public static bool SuppressLegacyHeader;
         Transform panel, menu, browser, ideaView, settingsView;
         string[] ids = System.Array.Empty<string>();
         int selected;
@@ -150,7 +152,21 @@ namespace ShotField.SP01
                 bool seeding = visible && projectStage != null && projectStage.IsSeedingIdea;
                 if (skipSeedButton.gameObject.activeSelf != seeding) skipSeedButton.gameObject.SetActive(seeding);
             }
+            if (!Sp01Projects.Home && !lesson && panel != null)
+            {
+                bool showHeader = !SuppressLegacyHeader;
+                SetHeaderChild(panel, "home", showHeader);
+                SetHeaderChild(panel, "assets", showHeader);
+                SetHeaderChild(panel, "plan", showHeader);
+            }
             if (visible && lesson && Time.frameCount % 15 == 0) RefreshLesson();
+        }
+
+        static void SetHeaderChild(Transform parent, string name, bool active)
+        {
+            if (parent == null) return;
+            var t = parent.Find(name);
+            if (t != null && t.gameObject.activeSelf != active) t.gameObject.SetActive(active);
         }
 
         void Position()

@@ -62,7 +62,7 @@ namespace ShotField.SP01.V5
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
                 new Color32(27, 30, 36, 247), false, SpatialUiKit.CornerCard);
-            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 粗剪 · 多轨精剪", kW - 0.16f, 0.056f, 48f,
+            m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 粗剪 · 多轨精剪", kW - 0.16f, 0.056f, 46f,
                 SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, -0.025f, 0.196f).GetComponentInChildren<TextMeshPro>(true);
             m_Info = V5SpatialKit.AddLabel(m_Card, "Info", "等待 AI 粗剪", kW - 0.07f, 0.032f, 25f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.145f).GetComponentInChildren<TextMeshPro>(true);
@@ -72,7 +72,7 @@ namespace ShotField.SP01.V5
             MakeChip("RhythmPunchy", "紧凑", "ACT_V5_TL_CUT_PUNCHY", -0.285f, 0.088f, 0.13f, 0.040f);
             MakeChip("RhythmCalm", "舒缓", "ACT_V5_TL_CUT_CALM", -0.145f, 0.088f, 0.13f, 0.040f);
             MakeChip("RhythmBalanced", "叙事", "ACT_V5_TL_CUT_BALANCED", -0.005f, 0.088f, 0.13f, 0.040f);
-            MakeChip("AutoCut", "一键AI粗剪", "ACT_V5_TL_CUT_BALANCED", 0.195f, 0.088f, 0.20f, 0.040f, true);
+            MakeChip("AutoCut", "一键 AI 粗剪", "ACT_V5_TL_CUT_BALANCED", 0.195f, 0.088f, 0.20f, 0.040f, true);
 
             V5SpatialKit.AddLabel(m_Card, "TrackVideo", "视频轨", 0.10f, 0.034f, 26f, V5SpatialKit.GoldSoft,
                 TextAlignmentOptions.Left, -0.325f, kRowClipY);
@@ -131,6 +131,7 @@ namespace ShotField.SP01.V5
         {
             if (!m_Built) return;
             if (IsOpen && m_Root != null && m_Root.gameObject.activeSelf) { Refresh(); return; }
+            if (m_Shell != null) m_Shell.NotifyOverlayOpened("timeline");
             IsOpen = true;
             if (m_Root != null) m_Root.gameObject.SetActive(true);
             Refresh();
