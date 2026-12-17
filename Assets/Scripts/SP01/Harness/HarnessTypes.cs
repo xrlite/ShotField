@@ -97,6 +97,7 @@ namespace ShotField.SP01.Harness
         public string camera = "";
         public bool locked;
         public string lookTargetId;
+        public bool CanReplaceFromSummary { get; set; }
         public List<TrajKeyDto> keys = new List<TrajKeyDto>();
     }
 

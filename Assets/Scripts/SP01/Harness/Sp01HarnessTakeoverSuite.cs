@@ -5,82 +5,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using ShotField.Core;
 using UnityEngine;
 
 namespace ShotField.SP01.Harness
 {
-    public static class Sp01HarnessTakeoverSuite
+    public static partial class Sp01HarnessTakeoverSuite
     {
-        sealed class TakeoverScriptedAdapter : IHarnessModelAdapter
-        {
-            public string AdapterId => "scripted-director-takeover-v1";
-            public AdapterCapabilities Capabilities { get; } = new AdapterCapabilities { toolCall = true, structuredOutput = true };
-            readonly Func<SceneReadDataDto, List<ProposedStep>> m_Planner;
-
-            public TakeoverScriptedAdapter(Func<SceneReadDataDto, List<ProposedStep>> planner) => m_Planner = planner;
-
-            public Task<List<ProposedStep>> ProposeAsync(string userInstruction, SceneReadDataDto scene, CancellationToken ct) =>
-                Task.FromResult(m_Planner(scene));
-        }
-
-        public static void RunContractAndSeamUnitChecks()
-        {
-            // 1. 协议与入参拒绝用例（与 contract.v01.json 对齐）
-            string v = new string('a', 64);
-            AssertReject("bad-tool", new HarnessRequest { protocol = "sf.draft.1", projectId = "p1", taskId = "t1", requestId = "r1", baseVersion = v, intent = new HarnessIntent { tool = "execute_code" } });
-            AssertReject("caller-id-on-spawn", new HarnessRequest { protocol = "sf.draft.1", projectId = "p1", taskId = "t1", requestId = "r2", baseVersion = v, intent = new HarnessIntent { tool = HarnessToolNames.ObjectSpawn, assetId = "umbrella", entityId = "user.other", title = "U", position = new Point3Dto(), yawDeg = 0 } });
-            AssertReject("bad-path-asset", new HarnessRequest { protocol = "sf.draft.1", projectId = "p1", taskId = "t1", requestId = "r3", baseVersion = v, intent = new HarnessIntent { tool = HarnessToolNames.ObjectSpawn, assetId = "../model", title = "x", position = new Point3Dto(), yawDeg = 0 } });
-            AssertReject("bad-yaw", new HarnessRequest { protocol = "sf.draft.1", projectId = "p1", taskId = "t1", requestId = "r4", baseVersion = v, intent = new HarnessIntent { tool = HarnessToolNames.ObjectMove, entityId = "a", position = new Point3Dto(), yawDeg = 181f } });
-            AssertReject("reversed-time", new HarnessRequest
-            {
-                protocol = "sf.draft.1", projectId = "p1", taskId = "t1", requestId = "r5", baseVersion = v,
-                intent = new HarnessIntent
-                {
-                    tool = HarnessToolNames.CameraSetTrajectory, camera = "B",
-                    keys = new List<TrajKeyDto>
-                    {
-                        new TrajKeyDto { seconds = 0f, fovDeg = 52f },
-                        new TrajKeyDto { seconds = 4f, fovDeg = 45f },
-                        new TrajKeyDto { seconds = 1f, fovDeg = 42f }
-                    }
-                }
-            });
-            AssertReject("wide-fov", new HarnessRequest
-            {
-                protocol = "sf.draft.1", projectId = "p1", taskId = "t1", requestId = "r6", baseVersion = v,
-                intent = new HarnessIntent
-                {
-                    tool = HarnessToolNames.CameraSetTrajectory, camera = "B",
-                    keys = new List<TrajKeyDto>
-                    {
-                        new TrajKeyDto { seconds = 0f, fovDeg = 52f },
-                        new TrajKeyDto { seconds = 4f, fovDeg = 91f }
-                    }
-                }
-            });
-
-            // 2. P0-02：作品改名与布景标识解耦
-            var templeMeta = new Sp01Projects.ProjectMeta { kind = "idea", title = "山寺清晨", setKey = "temple", story = "古寺晨雾" };
-            templeMeta.title = "廊桥微光";
-            if (Sp01Projects.ResolveSetKey(templeMeta) != "temple")
-                throw new Exception("改名后 setKey 被破坏");
-
-            // 3. ModelAdapter 响应解析验证
-            string samplePlanJson = "{\"steps\":[{\"rationale\":\"放伞\",\"intent\":{\"tool\":\"object.spawn\",\"assetId\":\"umbrella\",\"title\":\"雨伞\",\"position\":{\"x\":0.2,\"y\":0.02,\"z\":0.2},\"yawDeg\":15}}]}";
-            var parsedSteps = OpenAiCompatibleToolAdapter.ParseToolPlanResponse(samplePlanJson);
-            if (parsedSteps.Count != 1 || parsedSteps[0].intent == null || parsedSteps[0].intent.assetId != "umbrella")
-                throw new Exception("OpenAiCompatibleToolAdapter 解析提案失败");
-        }
-
-        static void AssertReject(string name, HarnessRequest req)
-        {
-            if (HarnessValidator.ValidateEnvelope(req, out _, out _))
-                throw new Exception("应拒绝非法请求：" + name);
-        }
-
         public static IEnumerator RunDirectorTakeoverCoroutine()
         {
             RunContractAndSeamUnitChecks();
@@ -172,27 +103,7 @@ namespace ShotField.SP01.Harness
                 if (string.IsNullOrEmpty(umbrellaId)) throw new Exception("Phase 1 未返回宿主分配的 umbrella entityId");
                 spawnedUmbrella = Sp01EntityRegistry.Resolve(umbrellaId)?.Anchor?.GetComponent<Sp01WorldItem>();
 
-                // 幂等重放 + KEY_CONFLICT 检查
-                string reuseReq = task1.Result.receipts[1].requestId;
-                var replaySame = exec.Execute(new HarnessRequest
-                {
-                    projectId = projId, taskId = "t1", requestId = reuseReq,
-                    baseVersion = task1.Result.receipts[1].baseVersion,
-                    intent = new HarnessIntent
-                    {
-                        tool = HarnessToolNames.ObjectSpawn, assetId = "umbrella", title = "雨伞",
-                        position = ((EntitySummaryDto)task1.Result.receipts[1].resultData).position, yawDeg = 15f
-                    }
-                });
-                // Note: Land() might subtly differ from raw target y, so check KEY_CONFLICT with clearly altered assetId
-                var replayConflict = exec.Execute(new HarnessRequest
-                {
-                    projectId = projId, taskId = "t1", requestId = reuseReq,
-                    baseVersion = task1.Result.receipts[1].baseVersion,
-                    intent = new HarnessIntent { tool = HarnessToolNames.ObjectSpawn, assetId = "phone", title = "冲突", position = new Point3Dto(), yawDeg = 0f }
-                });
-                if (replayConflict.ok || replayConflict.error?.code != "KEY_CONFLICT")
-                    throw new Exception("同 requestId 异参数应返回 KEY_CONFLICT");
+                CheckReplay(exec, projId, task1.Result, phase1Adapter);
 
                 // Phase 2：人类导演手动挪伞向左，并锁住 B 机
                 Vector3 manualLeftBase = new Vector3(-0.38f, 0.02f, 0.22f);
@@ -264,24 +175,8 @@ namespace ShotField.SP01.Harness
                 // 撤销最后一笔 AI 修改（actor.set_route），确认保留了人工挪伞
                 if (!exec.UndoLastAgentStep(out string undoDetail))
                     throw new Exception("撤销最后一笔 AI 修改失败：" + undoDetail);
-                Vector3 umbAfterUndo = Sp01EntityRegistry.ToBase(Sp01EntityRegistry.Resolve(umbrellaId).Anchor.position);
-                if (Vector2.Distance(new Vector2(umbAfterUndo.x, umbAfterUndo.z), new Vector2(manualLeftBase.x, manualLeftBase.z)) > 0.03f)
-                    throw new Exception("撤销 AI 走位时破坏了人类手动挪伞");
-
-                // 间接锁验证：锁定跟拍关系后改演员走位应报 LOCKED
-                exec.State.SetFollowLock("B", true);
-                var followLockRec = exec.Execute(new HarnessRequest
-                {
-                    projectId = projId, taskId = "t4_follow", requestId = "r_follow_lock",
-                    baseVersion = exec.CurrentVersion(),
-                    intent = new HarnessIntent
-                    {
-                        tool = HarnessToolNames.ActorSetRoute, actorId = "user.actor.lead_harness",
-                        from = new Point3Dto(), to = new Point3Dto { x = 0.1f, y = 0f, z = 0.1f }
-                    }
-                });
-                if (followLockRec.ok || followLockRec.error?.code != "LOCKED")
-                    throw new Exception("锁定跟拍后改演员路线应报 LOCKED");
+                CheckManualProp(umbrellaId, manualLeftBase);
+                CheckFollowLock(exec, projId);
 
                 Debug.Log("[HARNESS_E2E] PASS DirectorTakeover full cycle verified");
             }

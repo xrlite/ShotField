@@ -12,9 +12,9 @@ namespace ShotField.SP01.Harness
 {
     public static class HarnessValidator
     {
-        static readonly Regex IdRegex = new Regex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$", RegexOptions.Compiled);
-        static readonly Regex VersionRegex = new Regex(@"^[0-9a-f]{64}$", RegexOptions.Compiled);
-        static readonly Regex TitleRegex = new Regex(@"^[^\u0000-\u001F\u007F]{1,64}$", RegexOptions.Compiled);
+        static readonly Regex IdRegex = new Regex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\z", RegexOptions.Compiled);
+        static readonly Regex VersionRegex = new Regex(@"^[0-9a-f]{64}\z", RegexOptions.Compiled);
+        static readonly Regex TitleRegex = new Regex(@"^[^\u0000-\u001F\u007F]{1,64}\z", RegexOptions.Compiled);
 
         public static bool IsValidId(string s) => !string.IsNullOrEmpty(s) && IdRegex.IsMatch(s);
         public static bool IsValidVersion(string s) => !string.IsNullOrEmpty(s) && VersionRegex.IsMatch(s);
@@ -50,6 +50,7 @@ namespace ShotField.SP01.Harness
         {
             code = HarnessErrorCode.INVALID;
             msg = "";
+            if (intent == null) { msg = "意图为空"; return false; }
             switch (intent.tool)
             {
                 case HarnessToolNames.SceneRead:
@@ -82,7 +83,7 @@ namespace ShotField.SP01.Harness
                         msg = "轨迹关键点数须在 2–64 之间";
                         return false;
                     }
-                    if (!IsFiniteRange(intent.keys[0].seconds, 0f, 0f)) { msg = "首关键点 seconds 必须为 0"; return false; }
+                    if (intent.keys[0] == null || !IsFiniteRange(intent.keys[0].seconds, 0f, 0f)) { msg = "首关键点 seconds 必须为 0"; return false; }
                     for (int i = 0; i < intent.keys.Count; i++)
                     {
                         var k = intent.keys[i];
@@ -131,6 +132,7 @@ namespace ShotField.SP01.Harness
                 for (int k = 0; k < i.keys.Count; k++)
                 {
                     var p = i.keys[k];
+                    if (p == null) { sb.Append(";null"); continue; }
                     sb.Append(';').Append(F(p.seconds)).Append(',');
                     AppendPt(sb, p.position);
                     sb.Append(F(p.yawDeg)).Append(',').Append(F(p.pitchDeg)).Append(',').Append(F(p.fovDeg));

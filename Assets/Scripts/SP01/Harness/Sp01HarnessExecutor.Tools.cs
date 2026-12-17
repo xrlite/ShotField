@@ -68,10 +68,13 @@ namespace ShotField.SP01.Harness
             return Ok(req, liveVer, data);
         }
 
-        HarnessReceipt RunObjectSpawn(HarnessRequest req)
+        HarnessReceipt RunObjectSpawn(HarnessRequest req, bool productReview)
         {
             if (!ResolveCatalogSource(req.intent.assetId, out string source, out bool isActor))
                 return Fail(req, HarnessErrorCode.NOT_FOUND, false, $"目录中找不到资产 {req.intent.assetId}");
+
+            if (productReview && (isActor || source == "ground" || source == "camera"))
+                return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "共驾新增仅支持可撤销普通道具");
 
             string hostId = "user." + (isActor ? "actor." : "prop.") + Guid.NewGuid().ToString("N").Substring(0, 12);
             var spawned = Sp01WorldItem.Spawn(source, hostId, req.intent.title);
@@ -94,16 +97,18 @@ namespace ShotField.SP01.Harness
             State.PushUndo(new HarnessUndoStep
             {
                 requestId = req.requestId,
+                taskId = req.taskId,
+                projectId = req.projectId,
                 tool = req.intent.tool,
                 targetId = hostId,
                 expectedVersionAfterAgent = afterDigest,
+                expectedVersionBeforeAgent = "missing",
                 undoAction = () =>
                 {
-                    if (spawned != null)
-                    {
-                        spawned.gameObject.SetActive(false);
-                        if (spawned.TryGetComponent<Sp01Piece>(out var p)) p.pieceId = "";
-                    }
+                    if (spawned == null) return false;
+                    spawned.gameObject.SetActive(false);
+                    if (spawned.TryGetComponent<Sp01Piece>(out var p)) p.pieceId = "";
+                    return !spawned.gameObject.activeSelf;
                 }
             });
 
@@ -119,7 +124,7 @@ namespace ShotField.SP01.Harness
             });
         }
 
-        HarnessReceipt RunObjectMove(HarnessRequest req)
+        HarnessReceipt RunObjectMove(HarnessRequest req, bool productReview)
         {
             var e = Sp01EntityRegistry.Resolve(req.intent.entityId);
             if (e == null || e.Anchor == null || !string.Equals(e.id, req.intent.entityId, StringComparison.OrdinalIgnoreCase))
@@ -129,6 +134,13 @@ namespace ShotField.SP01.Harness
             if (item == null && e.kind == Sp01EntityKind.Camera)
                 return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "摄影机轨迹请使用 camera.set_trajectory");
 
+            if (productReview)
+            {
+                var orientation = Sp01EntityRegistry.BaseRotation(e.Anchor);
+                var yawOnly = Quaternion.Euler(0f, orientation.eulerAngles.y, 0f);
+                if (Quaternion.Angle(orientation, yawOnly) > 0.05f)
+                    return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "道具含俯仰或滚转，此预览不能无损回退");
+            }
             Vector3 prevBase = Sp01EntityRegistry.ToBase(e.Anchor.position);
             float prevYaw = HarnessState.NormalizeYaw(Sp01EntityRegistry.BaseRotation(e.Anchor).eulerAngles.y);
             Vector3 targetBase = FromDto(req.intent.position);
@@ -146,10 +158,14 @@ namespace ShotField.SP01.Harness
             State.PushUndo(new HarnessUndoStep
             {
                 requestId = req.requestId,
+                taskId = req.taskId,
+                projectId = req.projectId,
                 tool = req.intent.tool,
                 targetId = e.id,
                 expectedVersionAfterAgent = ComputeTargetDigest(e.id),
-                undoAction = () => Sp01EntityRegistry.ApplyBasePose(e.id, prevBase, prevYaw)
+                undoAction = () => Sp01EntityRegistry.ApplyBasePose(e.id, prevBase, prevYaw) &&
+                    Vector3.Distance(Sp01EntityRegistry.ToBase(e.Anchor.position), prevBase) < 0.002f &&
+                    Mathf.Abs(Mathf.DeltaAngle(HarnessState.NormalizeYaw(Sp01EntityRegistry.BaseRotation(e.Anchor).eulerAngles.y), prevYaw)) < 0.1f
             });
 
             return Ok(req, CurrentVersion(), new EntitySummaryDto
@@ -164,116 +180,5 @@ namespace ShotField.SP01.Harness
             });
         }
 
-        HarnessReceipt RunActorSetRoute(HarnessRequest req)
-        {
-            if (m_Perf == null) return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "场景缺少 Sp01Performance");
-            var e = Sp01EntityRegistry.Resolve(req.intent.actorId);
-            if (e == null || e.Anchor == null || e.Anchor.GetComponentInChildren<Animator>(true) == null)
-                return Fail(req, HarnessErrorCode.NOT_FOUND, false, $"找不到带骨骼演员 {req.intent.actorId}");
-
-            Transform actor = e.Anchor;
-            Transform space = actor.parent != null ? actor.parent : Sp01EntityRegistry.Stage;
-            bool hadPrev = TryGetRoute(actor, out Vector3 prevFrom, out Vector3 prevTo);
-
-            Vector3 localFrom = space.InverseTransformPoint(Sp01EntityRegistry.FromBase(FromDto(req.intent.from)));
-            Vector3 localTo = space.InverseTransformPoint(Sp01EntityRegistry.FromBase(FromDto(req.intent.to)));
-            localFrom.y = 0f;
-            localTo.y = 0f;
-
-            if (!m_Perf.SetRoute(actor, localFrom, localTo))
-                return Fail(req, HarnessErrorCode.VERIFY_FAILED, false, "写入演员路线失败");
-            if (m_CastPath != null) m_CastPath.SaveRoutes();
-
-            string targetKey = "route:" + e.id;
-            State.PushUndo(new HarnessUndoStep
-            {
-                requestId = req.requestId,
-                tool = req.intent.tool,
-                targetId = targetKey,
-                expectedVersionAfterAgent = ComputeTargetDigest(targetKey),
-                undoAction = () =>
-                {
-                    if (hadPrev) m_Perf.SetRoute(actor, prevFrom, prevTo);
-                    else m_Perf.SetRoute(actor, localFrom, localFrom);
-                    if (m_CastPath != null) m_CastPath.SaveRoutes();
-                }
-            });
-
-            return Ok(req, CurrentVersion(), new RouteSummaryDto
-            {
-                actorId = e.id,
-                from = ToDto(ToBaseFromLocal(actor, localFrom)),
-                to = ToDto(ToBaseFromLocal(actor, localTo))
-            });
-        }
-
-        HarnessReceipt RunCameraSetTrajectory(HarnessRequest req)
-        {
-            if (m_Rig == null || m_Director == null)
-                return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "场景缺少摄影机或导演控制器");
-
-            string cam = req.intent.camera;
-            var existing = m_Rig.TrajectoryOf(cam);
-            if (HasRoll(existing))
-                return Fail(req, HarnessErrorCode.UNSUPPORTED, false, $"机位 {cam} 含滚转或复杂表演轨道，拒绝覆盖");
-
-            var beforeSnap = m_Director.Snapshot(cam);
-            var traj = new CameraTrajectory();
-            for (int i = 0; i < req.intent.keys.Count; i++)
-            {
-                var k = req.intent.keys[i];
-                var q = Quaternion.Euler(k.pitchDeg, k.yawDeg, 0f);
-                traj.AddPoint(k.seconds, FromDto(k.position), q, k.fovDeg);
-            }
-
-            if (!m_Director.ApplyDirectorTrajectory(cam, traj, true))
-                return Fail(req, HarnessErrorCode.VERIFY_FAILED, false, "写入摄影机轨迹失败");
-
-            string targetKey = "cam:" + cam;
-            State.PushUndo(new HarnessUndoStep
-            {
-                requestId = req.requestId,
-                tool = req.intent.tool,
-                targetId = targetKey,
-                expectedVersionAfterAgent = ComputeTargetDigest(targetKey),
-                undoAction = () =>
-                {
-                    if (beforeSnap?.trajectory != null)
-                        m_Director.ApplyDirectorTrajectory(cam, beforeSnap.trajectory, true);
-                }
-            });
-
-            string lookId = m_Rig.lookTarget != null ? HarnessState.TargetIdOf(m_Rig.lookTarget) : null;
-            return Ok(req, CurrentVersion(), BuildTrackSummary(cam, lookId, m_Rig.TrajectoryOf(cam)));
-        }
-
-        HarnessReceipt RunProjectSave(HarnessRequest req)
-        {
-            if (m_Director == null) return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "缺少导演控制器");
-            var report = m_Director.SaveVerified();
-            if (!report.ok)
-            {
-                var errCode = report.partialSave ? HarnessErrorCode.PARTIAL_SAVE : HarnessErrorCode.VERIFY_FAILED;
-                return Fail(req, errCode, true, report.message);
-            }
-            return Ok(req, CurrentVersion(), new SaveDataDto
-            {
-                snapshotId = report.snapshotId,
-                savedCameras = new List<string>(report.savedCameras)
-            });
-        }
-
-        HarnessReceipt RunQaVerify(HarnessRequest req, string liveVer)
-        {
-            if (m_Qa == null) return Fail(req, HarnessErrorCode.UNSUPPORTED, false, "场景缺少 Sp01ShotQa");
-            m_Qa.RunIsolatedQa(req.intent.camera, out int passed, out int failed, out int pending, out _);
-            return Ok(req, liveVer, new QaDataDto
-            {
-                camera = req.intent.camera,
-                passed = passed,
-                failed = failed,
-                pending = pending
-            });
-        }
     }
 }

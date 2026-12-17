@@ -99,12 +99,15 @@ namespace ShotField.SP01.Harness
                 lookTargetId = lookId
             };
             if (traj == null) return dto;
+            dto.CanReplaceFromSummary = traj.Count >= 2 && traj.Count <= 64 && !HasRoll(traj);
             int step = Mathf.Max(1, Mathf.CeilToInt(traj.Count / 64f));
             for (int i = 0; i < traj.Count; i += step)
             {
                 var pt = traj.points[i];
                 var e = pt.rotation.eulerAngles;
                 float pitch = HarnessState.NormalizeYaw(e.x);
+                if (Mathf.Abs(pitch) > 89f || pt.fieldOfView < 12f || pt.fieldOfView > 90f)
+                    dto.CanReplaceFromSummary = false;
                 dto.keys.Add(new TrajKeyDto
                 {
                     seconds = pt.time,

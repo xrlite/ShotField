@@ -1,25 +1,13 @@
-// Harness 宿主权限与状态账本：创作模式、实体/机位锁、审批许可、64 位版本哈希、幂等重放与批量撤销。
+// Harness 宿主权限与状态账本：创作模式、实体/机位锁、审批许可、SHA-256 版本哈希、幂等重放与批量撤销。
 // 锁定与审批只由宿主/人类导演签发，模型无权解锁或自签许可。
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
-using ShotField.Core;
 using UnityEngine;
 
 namespace ShotField.SP01.Harness
 {
-    public sealed class HarnessUndoStep
-    {
-        public string requestId = "";
-        public string tool = "";
-        public string targetId = "";
-        public string expectedVersionAfterAgent = "";
-        public Action undoAction;
-    }
-
-    public sealed class HarnessState
+    public sealed partial class HarnessState
     {
         public HarnessMode Mode = HarnessMode.Assist;
 
@@ -50,11 +38,9 @@ namespace ShotField.SP01.Harness
         readonly Dictionary<string, (string digest, HarnessReceipt receipt)> m_Journal =
             new Dictionary<string, (string, HarnessReceipt)>(StringComparer.Ordinal);
         readonly List<ApprovalGrant> m_Approvals = new List<ApprovalGrant>();
-        readonly List<HarnessUndoStep> m_UndoSteps = new List<HarnessUndoStep>();
         readonly Dictionary<string, string> m_LastAgentTouchedDigest =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public int UndoCount => m_UndoSteps.Count;
         public void SetMode(HarnessMode mode) => Mode = mode;
         public void SetEntityLock(string id, bool locked) { if (locked) m_LockedEntities.Add(id); else m_LockedEntities.Remove(id); }
         public void SetCameraLock(string cam, bool locked) { if (locked) m_LockedCameras.Add(cam); else m_LockedCameras.Remove(cam); }
@@ -81,6 +67,8 @@ namespace ShotField.SP01.Harness
             m_Approvals.Add(g);
             return g;
         }
+
+        internal void RevokeApproval(ApprovalGrant grant) => m_Approvals.Remove(grant);
 
         public bool ConsumeApproval(string projectId, string baseVersion, HarnessIntent intent)
         {
@@ -117,11 +105,6 @@ namespace ShotField.SP01.Harness
             m_Journal[projectId + "|" + requestId] = (HarnessValidator.IntentDigest(intent), receipt);
         }
 
-        public void PushUndo(HarnessUndoStep step)
-        {
-            if (step != null && step.undoAction != null) m_UndoSteps.Add(step);
-        }
-
         public void RecordAgentTouch(string targetId, string stateDigest)
         {
             if (!string.IsNullOrEmpty(targetId)) m_LastAgentTouchedDigest[targetId] = stateDigest ?? "";
@@ -129,24 +112,6 @@ namespace ShotField.SP01.Harness
 
         public bool TryGetAgentTouchDigest(string targetId, out string digest) =>
             m_LastAgentTouchedDigest.TryGetValue(targetId ?? "", out digest);
-
-        public void ClearUndo() => m_UndoSteps.Clear();
-
-        public bool UndoLastStep(Func<string, string> currentTargetDigest, out string detail)
-        {
-            if (m_UndoSteps.Count == 0) { detail = "无 AI 修改可撤销"; return false; }
-            var step = m_UndoSteps[m_UndoSteps.Count - 1];
-            string cur = currentTargetDigest != null ? currentTargetDigest(step.targetId) : "";
-            if (!string.IsNullOrEmpty(step.expectedVersionAfterAgent) && cur != step.expectedVersionAfterAgent)
-            {
-                detail = $"目标 {step.targetId} 已被人类导演手动修改，拒绝覆盖并保留人工编辑";
-                return false;
-            }
-            m_UndoSteps.RemoveAt(m_UndoSteps.Count - 1);
-            step.undoAction();
-            detail = $"已撤销 {step.tool} ({step.targetId})";
-            return true;
-        }
 
         public bool IsBlockedByLock(HarnessIntent intent, Sp01ShotRig rig, out string why)
         {
@@ -187,75 +152,5 @@ namespace ShotField.SP01.Harness
             return Sp01EntityRegistry.Resolve(t.name)?.id;
         }
 
-        /// <summary>计算覆盖项目代次、实体、路线、双机轨道、锁与目录的 64 位十六进制版本标识（只读无副作用）。</summary>
-        public string ComputeVersionHash(string projectId, Sp01Performance perf, Sp01ShotRig rig)
-        {
-            var sb = new StringBuilder();
-            sb.Append(projectId).Append('|').Append(UnifiedProjectState.Current.SceneRevision).Append('|')
-              .Append(Sp01AssetCatalog.Count).Append('|');
-
-            var sortedEntities = new List<Sp01Entity>(Sp01EntityRegistry.All);
-            sortedEntities.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
-            for (int i = 0; i < sortedEntities.Count; i++)
-            {
-                var e = sortedEntities[i];
-                var a = e.Anchor;
-                if (a == null) continue;
-                var bp = Sp01EntityRegistry.ToBase(a.position);
-                float yaw = NormalizeYaw(Sp01EntityRegistry.BaseRotation(a).eulerAngles.y);
-                sb.Append(e.id).Append(':').Append(e.kind).Append(':')
-                  .Append(IsEntityLocked(e.id) ? '1' : '0').Append(':')
-                  .Append(a.gameObject.activeSelf ? '1' : '0').Append(':')
-                  .Append(bp.x.ToString("F4", CultureInfo.InvariantCulture)).Append(',')
-                  .Append(bp.y.ToString("F4", CultureInfo.InvariantCulture)).Append(',')
-                  .Append(bp.z.ToString("F4", CultureInfo.InvariantCulture)).Append(',')
-                  .Append(yaw.ToString("F2", CultureInfo.InvariantCulture)).Append(';');
-            }
-            sb.Append('|');
-            if (perf != null)
-            {
-                if (perf.lead != null && perf.leadRouteSet) AppendRoute(sb, TargetIdOf(perf.lead), perf.lead, perf.leadFrom, perf.leadTo);
-                for (int i = 0; i < perf.routes.Count; i++)
-                {
-                    var r = perf.routes[i];
-                    if (r != null && r.actor != null) AppendRoute(sb, TargetIdOf(r.actor), r.actor, r.from, r.to);
-                }
-            }
-            sb.Append('|');
-            if (rig != null)
-            {
-                AppendTraj(sb, "A", IsCameraLocked("A"), rig.TrajectoryOf("A"));
-                AppendTraj(sb, "B", IsCameraLocked("B"), rig.TrajectoryOf("B"));
-            }
-            return HarnessValidator.Sha256Hex(sb.ToString());
-        }
-
-        public static float NormalizeYaw(float y) => Mathf.Repeat(y + 180f, 360f) - 180f;
-
-        static void AppendRoute(StringBuilder sb, string id, Transform actor, Vector3 localFrom, Vector3 localTo)
-        {
-            var space = actor.parent;
-            Vector3 wf = space != null ? space.TransformPoint(localFrom) : localFrom;
-            Vector3 wt = space != null ? space.TransformPoint(localTo) : localTo;
-            Vector3 bf = Sp01EntityRegistry.ToBase(wf);
-            Vector3 bt = Sp01EntityRegistry.ToBase(wt);
-            sb.Append(id).Append(':').Append(bf.ToString("F4")).Append("->").Append(bt.ToString("F4")).Append(';');
-        }
-
-        static void AppendTraj(StringBuilder sb, string cam, bool locked, CameraTrajectory traj)
-        {
-            sb.Append(cam).Append(':').Append(locked ? '1' : '0').Append(':');
-            if (traj == null) { sb.Append("0;"); return; }
-            sb.Append(traj.Count).Append(':').Append(traj.totalDuration.ToString("F3", CultureInfo.InvariantCulture)).Append(':');
-            for (int i = 0; i < traj.Count; i++)
-            {
-                var p = traj.points[i];
-                sb.Append(p.time.ToString("F3", CultureInfo.InvariantCulture)).Append(',')
-                  .Append(p.position.ToString("F4")).Append(',')
-                  .Append(p.rotation.eulerAngles.ToString("F2")).Append(',')
-                  .Append(p.fieldOfView.ToString("F2", CultureInfo.InvariantCulture)).Append('/');
-            }
-            sb.Append(';');
-        }
     }
 }
