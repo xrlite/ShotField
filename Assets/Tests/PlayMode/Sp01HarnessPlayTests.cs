@@ -41,5 +41,34 @@ namespace ShotField.Tests.PlayMode
             Assert.IsNotNull(routine, "Coroutine handle null");
             yield return routine;
         }
+        [Test]
+        public void Harness_ProposalProtocol_DecodesOpenAIAndRejectsMalformedInputs()
+        {
+            var type = FindSuiteType();
+            Assert.IsNotNull(type);
+            type.GetMethod("RunProposalProtocolChecks").Invoke(null, null);
+        }
+
+        [Test]
+        public void Harness_ProposalLogic_OfflineDiffApprovalAndUndoGuards()
+        {
+            var type = FindSuiteType();
+            Assert.IsNotNull(type);
+            int count = (int)type.GetMethod("RunPureProposalChecks").Invoke(null, null);
+            Assert.AreEqual(14, count);
+        }
+
+        [UnityTest]
+        public IEnumerator Harness_BusProposalReview_SingleChoice_TakeoverAndScopedUndo()
+        {
+            var load = SceneManager.LoadSceneAsync("Assets/Scenes/SP01_Studio.unity", LoadSceneMode.Single);
+            while (load != null && !load.isDone) yield return null;
+            yield return null;
+            var type = FindSuiteType();
+            Assert.IsNotNull(type);
+            var routine = type.GetMethod("RunBusProposalReviewCoroutine").Invoke(null, null) as IEnumerator;
+            Assert.IsNotNull(routine);
+            yield return routine;
+        }
     }
 }

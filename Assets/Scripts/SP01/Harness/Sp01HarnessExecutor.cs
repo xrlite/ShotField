@@ -16,6 +16,7 @@ namespace ShotField.SP01.Harness
         readonly Sp01TakeDirector m_Director;
         readonly Sp01CastPath m_CastPath;
         readonly Sp01ShotQa m_Qa;
+        readonly int m_SceneHandle = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
 
         public Sp01HarnessExecutor(
             Sp01Performance perf = null,
@@ -41,7 +42,7 @@ namespace ShotField.SP01.Harness
         {
             get
             {
-                if (s_Shared == null || !s_Shared.Alive) s_Shared = new Sp01HarnessExecutor();
+                if (s_Shared == null || !s_Shared.ProposalAlive) s_Shared = new Sp01HarnessExecutor();
                 return s_Shared;
             }
         }
@@ -52,7 +53,10 @@ namespace ShotField.SP01.Harness
         public string ActiveProjectId() => !string.IsNullOrEmpty(Sp01Projects.CurrentId) ? Sp01Projects.CurrentId : "legacy";
         public string CurrentVersion() => State.ComputeVersionHash(ActiveProjectId(), m_Perf, m_Rig);
 
-        public HarnessReceipt Execute(HarnessRequest req)
+        public HarnessReceipt Execute(HarnessRequest req) => ExecuteCore(req, false);
+        internal HarnessReceipt ExecuteProposal(HarnessRequest req) => ExecuteCore(req, true);
+
+        HarnessReceipt ExecuteCore(HarnessRequest req, bool productReview)
         {
             if (req == null)
                 return Fail(null, HarnessErrorCode.INVALID, false, "请求不能为空");
@@ -70,7 +74,7 @@ namespace ShotField.SP01.Harness
                 return cached;
             }
 
-            if (Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy)
+            if (ProposalBusy)
                 return Fail(req, HarnessErrorCode.BUSY, true, "正在拍摄、回看或导出中");
 
             string liveVer = CurrentVersion();
@@ -90,21 +94,21 @@ namespace ShotField.SP01.Harness
                     return Fail(req, HarnessErrorCode.APPROVAL_REQUIRED, true, "需要人类导演明确确认本次修改或保存");
             }
 
-            HarnessReceipt receipt = DispatchTool(req, liveVer);
+            HarnessReceipt receipt = DispatchTool(req, liveVer, productReview);
             if (receipt.ok || receipt.error == null || !receipt.error.retryable)
                 State.RecordJournal(req.projectId, req.requestId, req.intent, receipt);
             return receipt;
         }
 
-        HarnessReceipt DispatchTool(HarnessRequest req, string beforeVer)
+        HarnessReceipt DispatchTool(HarnessRequest req, string beforeVer, bool productReview)
         {
             switch (req.intent.tool)
             {
                 case HarnessToolNames.SceneRead: return RunSceneRead(req, beforeVer);
-                case HarnessToolNames.ObjectSpawn: return RunObjectSpawn(req);
-                case HarnessToolNames.ObjectMove: return RunObjectMove(req);
-                case HarnessToolNames.ActorSetRoute: return RunActorSetRoute(req);
-                case HarnessToolNames.CameraSetTrajectory: return RunCameraSetTrajectory(req);
+                case HarnessToolNames.ObjectSpawn: return RunObjectSpawn(req, productReview);
+                case HarnessToolNames.ObjectMove: return RunObjectMove(req, productReview);
+                case HarnessToolNames.ActorSetRoute: return RunActorSetRoute(req, productReview);
+                case HarnessToolNames.CameraSetTrajectory: return RunCameraSetTrajectory(req, productReview);
                 case HarnessToolNames.ProjectSave: return RunProjectSave(req);
                 case HarnessToolNames.QaVerify: return RunQaVerify(req, beforeVer);
                 default: return Fail(req, HarnessErrorCode.INVALID, false, "未知工具");
@@ -140,8 +144,13 @@ namespace ShotField.SP01.Harness
             }
         };
 
-        public bool UndoLastAgentStep(out string detail) =>
-            State.UndoLastStep(ComputeTargetDigest, out detail);
+        public bool UndoLastAgentStep(out string detail)
+        {
+            if (ProposalBusy) { detail = "拍摄、回看或导出中"; return false; }
+            return State.UndoOwnedStep(null, null, ComputeTargetDigest,
+                step => step.projectId != ActiveProjectId() ? "不能跨项目撤销" : UndoLockReason(step),
+                out detail) == null;
+        }
 
         string ComputeTargetDigest(string targetId)
         {
@@ -154,7 +163,7 @@ namespace ShotField.SP01.Harness
                 if (!TryGetRoute(ent.Anchor, out var f, out var t)) return "none";
                 var bf = ToBaseFromLocal(ent.Anchor, f);
                 var bt = ToBaseFromLocal(ent.Anchor, t);
-                return HarnessValidator.Sha256Hex($"{bf.ToString("F4")}->{bt.ToString("F4")}");
+                return HarnessValidator.Sha256Hex($"{ent.Anchor.GetInstanceID()}|{ent.Anchor.parent?.GetInstanceID()}|{m_Perf.lead == ent.Anchor}|{Exact(bf)}->{Exact(bt)}");
             }
             if (targetId.StartsWith("cam:", StringComparison.Ordinal))
             {
@@ -165,15 +174,19 @@ namespace ShotField.SP01.Harness
                 for (int i = 0; i < traj.Count; i++)
                 {
                     var p = traj.points[i];
-                    sb.Append($"{p.time:F3},{p.position.ToString("F4")},{p.rotation.eulerAngles.ToString("F2")},{p.fieldOfView:F2};");
+                    sb.Append(FormattableString.Invariant($"{p.time:R},{Exact(p.position)},{p.rotation.x:R},{p.rotation.y:R},{p.rotation.z:R},{p.rotation.w:R},{p.fieldOfView:R};"));
                 }
                 return HarnessValidator.Sha256Hex(sb.ToString());
             }
             var e = Sp01EntityRegistry.Resolve(targetId);
             if (e == null || e.Anchor == null) return "missing";
-            var pos = Sp01EntityRegistry.ToBase(e.Anchor.position);
-            float yaw = HarnessState.NormalizeYaw(Sp01EntityRegistry.BaseRotation(e.Anchor).eulerAngles.y);
-            return HarnessValidator.Sha256Hex($"{e.Anchor.gameObject.activeSelf}:{pos.ToString("F4")}:{yaw:F2}");
+            var anchor = e.Anchor;
+            var pos = Sp01EntityRegistry.ToBase(anchor.position);
+            var rot = Sp01EntityRegistry.BaseRotation(anchor);
+            return HarnessValidator.Sha256Hex(FormattableString.Invariant(
+                $"{anchor.GetInstanceID()}|{anchor.parent?.GetInstanceID()}|{anchor.name}|{anchor.childCount}|{anchor.gameObject.activeSelf}|{Exact(pos)}|{Exact(anchor.localScale)}|{rot.x:R},{rot.y:R},{rot.z:R},{rot.w:R}"));
         }
+
+        static string Exact(Vector3 v) => FormattableString.Invariant($"{v.x:R},{v.y:R},{v.z:R}");
     }
 }
