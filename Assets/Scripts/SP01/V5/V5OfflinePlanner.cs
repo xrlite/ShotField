@@ -194,7 +194,7 @@ namespace ShotField.SP01.V5
 
         static List<V5ShotInput> BuildShots(V5IdeaAnalysis a)
         {
-            float avg = a.rhythm == "Punchy" ? 2.0f : (a.rhythm == "Calm" ? 4.5f : 3.0f);
+            float avg = a.rhythm == "Punchy" ? 2.0f : (a.rhythm == "Calm" ? 4.5f : 4.0f);
             int count = Mathf.Clamp(Mathf.RoundToInt(a.targetDurationSeconds / avg), 2, 6);
             string[] names = { "建立镜头", "人物中景", "动作跟拍", "细节特写", "关系双人", "收束远景" };
             string lead = a.subjects.Count > 0 ? a.subjects[0].displayName : "主体";
