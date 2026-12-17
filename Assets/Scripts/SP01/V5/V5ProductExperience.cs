@@ -34,7 +34,7 @@ namespace ShotField.SP01.V5
         Transform m_Root, m_HighRoot, m_HighBack, m_PhoneRoot, m_ProRoot, m_TopRoot;
         Transform m_BtnShutter, m_BtnReview, m_BtnUndo, m_BtnSite, m_BtnSnap;
         TextMeshPro m_ShutterLabel, m_ReviewLabel, m_UndoLabel, m_SiteLabel, m_SnapLabel;
-        Transform m_PhoneCard, m_ProCard, m_TopCard;
+        Transform m_PhoneCard, m_ProCard, m_TopCard, m_CanvasWingRoot, m_CanvasWingCard;
         Transform m_PhoneFollow, m_PhoneAi, m_PhoneRetake;
         readonly Transform[] m_MoodChips = new Transform[3];
         TextMeshPro m_ProVerdict, m_ProNumbers;
@@ -86,6 +86,7 @@ namespace ShotField.SP01.V5
         public Transform ProRoot => m_ProRoot;
         public Transform TopRoot => m_TopRoot;
         public Transform TopCard => m_TopCard;
+        public Transform CanvasWingRoot => m_CanvasWingRoot;
         public Transform ShutterRoot => m_BtnShutter;
 
         public void Build(V5StudioShellBridge shell)
@@ -101,6 +102,7 @@ namespace ShotField.SP01.V5
             BuildPhone();
             BuildPro();
             BuildTop();
+            BuildCanvasWing();
             m_Built = true;
         }
 
@@ -266,6 +268,23 @@ namespace ShotField.SP01.V5
             V5SpatialKit.EnsureDeviceRegistered(m_TopRoot.gameObject);
         }
 
+        void BuildCanvasWing()
+        {
+            var rootGo = new GameObject("[V5CanvasWing]");
+            rootGo.transform.SetParent(m_Root, false);
+            m_CanvasWingRoot = rootGo.transform;
+            m_CanvasWingCard = V5SpatialKit.CreateCard(m_CanvasWingRoot, "Card", "", new Vector2(0.26f, 0.20f),
+                new Color32(27, 30, 36, 245), false, SpatialUiKit.CornerCard);
+            V5SpatialKit.AddLabel(m_CanvasWingCard, "Hint", "画布 · 机位", 0.23f, 0.030f, 24f,
+                V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.070f);
+            AddChip(m_CanvasWingCard, "Btn_Cam", "机位 A/B", "ACT_V5_CW_CAM", 0f, 0.034f, 0.22f, 0.040f);
+            AddChip(m_CanvasWingCard, "Btn_Cut", "AI 帮我剪", "ACT_V5_CW_CUT", 0f, -0.016f, 0.22f, 0.040f, true);
+            AddChip(m_CanvasWingCard, "Btn_Retake", "帮我改这一镜", "ACT_V5_CW_RETAKE", 0f, -0.066f, 0.22f, 0.040f);
+            V5SpatialKit.SetLayer(m_CanvasWingRoot.gameObject, 5);
+            V5SpatialKit.EnsureDeviceRegistered(m_CanvasWingRoot.gameObject);
+            m_CanvasWingRoot.gameObject.SetActive(false);
+        }
+
         void Update()
         {
             if (!m_Built) return;
@@ -282,12 +301,14 @@ namespace ShotField.SP01.V5
             if (!ready)
             {
                 Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false); Show(m_TopRoot, false);
+                Show(m_CanvasWingRoot, false);
                 if (ModelPanel != null) ModelPanel.SetVisible(false);
                 return;
             }
             if (ModelPanel != null && ModelPanel.IsOpen)
             {
                 Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false); Show(m_TopRoot, false);
+                Show(m_CanvasWingRoot, false);
                 ModelPanel.SetVisible(true);
                 return;
             }
@@ -303,6 +324,7 @@ namespace ShotField.SP01.V5
                 Show(m_BtnReview, false); Show(m_BtnUndo, false); Show(m_BtnSite, false); Show(m_BtnSnap, false);
                 Show(m_BtnShutter, true);
                 Show(m_PhoneRoot, false); Show(m_ProRoot, false); Show(m_TopRoot, false);
+                Show(m_CanvasWingRoot, false);
                 RefreshShutterAndLabels(recording, inside);
                 Place(m_HighRoot, 0.98f, 0f, -0.25f);
                 return;
@@ -314,6 +336,7 @@ namespace ShotField.SP01.V5
                 Show(m_BtnReview, true); Show(m_BtnUndo, true); Show(m_BtnSite, true); Show(m_BtnSnap, true);
                 Show(m_BtnShutter, true);
                 Show(m_PhoneRoot, false); Show(m_ProRoot, false); Show(m_TopRoot, false);
+                Show(m_CanvasWingRoot, false);
                 RefreshShutterAndLabels(recording, inside);
                 Place(m_HighRoot, 0.98f, 0f, -0.25f);
                 return;
@@ -329,6 +352,10 @@ namespace ShotField.SP01.V5
             Show(m_ProRoot, !beginner);
             Show(m_TopRoot, true);
             Show(m_TopCard, m_TopExpanded);
+            bool wing = m_Shell != null && m_Shell.Canvas != null && m_Shell.Canvas.IsOpen
+                        && !(m_Shell.Inspector != null && m_Shell.Inspector.Visible) && !m_TopExpanded;
+            Show(m_CanvasWingRoot, wing);
+            if (wing) Place(m_CanvasWingRoot, 0.98f, 0.40f, 0.06f);
             RefreshShutterAndLabels(recording, inside);
             RefreshPhoneState();
             RefreshTopState();
@@ -469,6 +496,7 @@ namespace ShotField.SP01.V5
             if (cmd.StartsWith("ACT_V5_HF_", StringComparison.Ordinal)) return Feedback(HandleHighFreq(cmd));
             if (cmd.StartsWith("ACT_V5_PH_", StringComparison.Ordinal)) return Feedback(HandlePhone(cmd));
             if (cmd.StartsWith("ACT_V5_PRO_", StringComparison.Ordinal)) return Feedback(HandlePro(cmd));
+            if (cmd.StartsWith("ACT_V5_CW_", StringComparison.Ordinal)) return Feedback(HandleCanvasWing(cmd));
             return Feedback("V5：未知操作 " + cmd);
         }
 
@@ -555,6 +583,22 @@ namespace ShotField.SP01.V5
                     return "磁吸：" + (next == V5SnapLevel.Grid ? "网格" : next == V5SnapLevel.Surface ? "贴面" : "贴地");
             }
             return "高频：未知操作 " + cmd;
+        }
+
+        string HandleCanvasWing(string cmd)
+        {
+            if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+            if (m_Director == null) m_Director = FindAnyObjectByType<Sp01TakeDirector>();
+            switch (cmd)
+            {
+                case "ACT_V5_CW_CAM":
+                    if (m_Rig == null || m_Director == null) return "画布机位：未就绪";
+                    string other = m_Rig.ActiveCamera == "A" ? "B" : "A";
+                    return SwitchCamera(other);
+                case "ACT_V5_CW_CUT": return PhoneAiCut();
+                case "ACT_V5_CW_RETAKE": return PhoneRetake();
+            }
+            return "画布侧翼：未知操作 " + cmd;
         }
 
         string HandlePhone(string cmd)

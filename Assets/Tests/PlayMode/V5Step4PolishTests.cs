@@ -155,6 +155,27 @@ namespace ShotField.Tests.PlayMode
             }
         }
 
+        static void AuditNoTextOverflow()
+        {
+            var roots = new List<Transform>();
+            foreach (var name in new[]
+                     {
+                         "[V5ProductExperience]", "[V5SpatialCanvasArc]", "[V5ObjectInspectorCard]",
+                         "[V5TimelineAutoCutPanel]", "[V5TargetedRetakeFlow]", "[V5WristMenuAndViewpoint]",
+                         "[V5ModelConfigPanel]"
+                     })
+            {
+                var r = FindRoot(name);
+                if (r != null) roots.Add(r);
+            }
+            foreach (var tmp in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude))
+            {
+                if (tmp == null || !tmp.enabled || string.IsNullOrWhiteSpace(tmp.text)) continue;
+                if (!IsUnderAny(tmp.transform, roots)) continue;
+                Assert.IsFalse(tmp.isTextOverflowing, "V5 文案溢出：" + tmp.text + " @ " + tmp.transform.parent?.name);
+            }
+        }
+
         static void AuditHotZonesAndOverlap(params string[] rootNames)
         {
             var polys = new List<(string name, Vector2[] poly)>();
@@ -390,6 +411,32 @@ namespace ShotField.Tests.PlayMode
             // 生成画布/主体/时间线，再收起画布，保持手机模式极简主视图
             yield return Click("ACT_V5_AI");
             yield return WaitFrames(6);
+            Assert.IsTrue((bool)Get(canvasT, canvas, "IsOpen"), "AI one-sentence opens canvas");
+            var wing = (Transform)Get(expT, exp, "CanvasWingRoot");
+            Assert.IsTrue(wing != null && wing.gameObject.activeInHierarchy, "canvas side wing visible when canvas open");
+            Assert.IsNotNull(FindPiece("ACT_V5_CW_CAM"), "wing camera button exists");
+            Assert.IsNotNull(FindPiece("ACT_V5_CW_RETAKE"), "wing retake button exists");
+
+            // 选中沙盘参数体 → 属性卡弹出；点空白 → 属性卡收起；再收画布进入手机极简主视图
+            var entT = T("V5ParametricEntity");
+            var stageEnt = UnityEngine.Object.FindAnyObjectByType(entT) as Component;
+            Assert.IsNotNull(stageEnt, "parametric stage entity missing");
+            var pointerT = T("Sp01PointerInput");
+            var pointer = UnityEngine.Object.FindAnyObjectByType(pointerT);
+            Assert.IsNotNull(pointer, "pointer missing");
+            Assert.IsTrue((bool)Call(pointerT, pointer, "BeginAt", stageEnt.gameObject), "select parametric entity");
+            yield return null;
+            Call(pointerT, pointer, "CancelDrag");
+            yield return WaitFrames(3);
+            var inspT = T("V5ObjectInspectorCard");
+            var insp = Get(shellT, shell, "Inspector");
+            Assert.IsTrue((bool)Get(inspT, insp, "Visible"), "inspector opens on selected object");
+            Assert.IsFalse(wing.gameObject.activeInHierarchy, "wing yields while inspector visible");
+            Call(pointerT, pointer, "TryBegin", new Vector2(6f, 1074f));
+            yield return WaitFrames(3);
+            Assert.IsFalse((bool)Get(inspT, insp, "Visible"), "blank click closes inspector");
+            Assert.IsTrue(wing.gameObject.activeInHierarchy, "wing returns after inspector closes");
+
             if ((bool)Get(canvasT, canvas, "IsOpen")) { yield return Click("ACT_V5_CANVAS"); yield return WaitFrames(3); }
             Assert.IsFalse((bool)Get(canvasT, canvas, "IsOpen"), "canvas closed for phone minimal view");
 
@@ -428,8 +475,9 @@ namespace ShotField.Tests.PlayMode
             yield return Click("ACT_V5_RT_CLOSE");
             yield return WaitFrames(2);
 
-            // 新手模式术语检查 + 高频热区/不重叠体检
+            // 新手模式术语检查 + 高频热区/不重叠体检 + 文案不溢出
             AuditNoForbiddenPhoneTerms();
+            AuditNoTextOverflow();
             AuditHotZonesAndOverlap("[V5HighFreqBar]", "[V5PhonePanel]", "[V5WristMenuAndViewpoint]");
             yield return WaitFrames(3);
             yield return Capture("20261217_2340_V5Step4_01_手机傻瓜模式.png");
@@ -515,6 +563,7 @@ namespace ShotField.Tests.PlayMode
             yield return WaitFrames(2);
 
             yield return WaitFrames(3);
+            AuditNoTextOverflow();
             yield return Capture("20261217_2340_V5Step4_02_专业扛机模式.png");
 
             yield return Click("ACT_V5_PRO_PASSPORT");

@@ -17,6 +17,9 @@ namespace ShotField.SP01
     public sealed partial class Sp01PointerInput
     {
         public Sp01Piece Dragging => m_Dragging;
+        int m_BlankTapSerial;
+        public int BlankTapSerial => m_BlankTapSerial;
+        public void NotifyBlankTap() => m_BlankTapSerial++;
 
         const string TablePath = "Stage/SP01Root/SP01Static/Tabletop";
         const float TableMargin = 0.03f;

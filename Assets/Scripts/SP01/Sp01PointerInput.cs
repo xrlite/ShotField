@@ -146,7 +146,7 @@ namespace ShotField.SP01
 
             var ray = cam.ScreenPointToRay(screen);
             var piece = PickThroughGlass(ray, maxRayDistance, out var tapPoint);
-            if (piece == null) return false;
+            if (piece == null) { NotifyBlankTap(); return false; }
 
             // ACT_* / TRK_* / WIN_* 控制热区：点是「执行/选中」不是拖动，桌面必须与设备同链。
             if (IsCommandId(piece.pieceId))

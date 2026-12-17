@@ -46,6 +46,7 @@ namespace ShotField.SP01.V5
         Sp01ToolRail m_Rail;
         Sp01ObjectContext m_ObjectContext;
         bool m_HidRailByV5;
+        int m_LastBlankTapSerial;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Spawn()
@@ -241,6 +242,12 @@ namespace ShotField.SP01.V5
         void UpdateSelection()
         {
             if (Inspector == null) return;
+            if (m_Pointer != null && m_Pointer.BlankTapSerial != m_LastBlankTapSerial)
+            {
+                m_LastBlankTapSerial = m_Pointer.BlankTapSerial;
+                if (Inspector.Visible) Inspector.Hide();
+                m_LastBound = null;
+            }
             Sp01Piece cur = m_Pointer != null ? m_Pointer.Current : null;
             if (cur != null && (IsUiPiece(cur.pieceId) || cur.GetComponent<Sp01CamBody>() != null)) cur = null;
             if (cur != null)
@@ -340,6 +347,7 @@ namespace ShotField.SP01.V5
                     || commandId.StartsWith("ACT_V5_HF_", StringComparison.Ordinal)
                     || commandId.StartsWith("ACT_V5_PH_", StringComparison.Ordinal)
                     || commandId.StartsWith("ACT_V5_PRO_", StringComparison.Ordinal)
+                    || commandId.StartsWith("ACT_V5_CW_", StringComparison.Ordinal)
                     || commandId == "ACT_V5_MC" || commandId.StartsWith("ACT_V5_MC_", StringComparison.Ordinal)))
                 return Feedback(Experience != null ? Experience.HandleCommand(commandId) : "V5：产品体验层未就绪");
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_TL_", StringComparison.Ordinal))
