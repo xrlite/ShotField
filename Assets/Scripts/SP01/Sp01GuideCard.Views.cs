@@ -38,8 +38,8 @@ namespace ShotField.SP01
             Button(menu, "idea", "从想法开始 · AI 建景", 0f, 0.078f, 0.78f, true);
             Button(menu, "blank", "+ 新建空白作品", -0.20f, -0.004f, 0.38f);
             Button(menu, "demo", "示例 · 五毛便利店", 0.20f, -0.004f, 0.38f);
-            Button(menu, "learn", "新手教程 · 拍第一镜", -0.20f, -0.086f, 0.38f);
-            Button(menu, "settings", "设置 · AI 与声音", 0.20f, -0.086f, 0.38f);
+            Button(menu, "learn", "30秒上手 · 拍第一镜", -0.20f, -0.086f, 0.38f);
+            Button(menu, "settings", "设置 · 模型与声音", 0.20f, -0.086f, 0.38f);
             ids = Sp01Projects.List();
             if (ids.Length > 0) Button(menu, "list", "继续创作 · 我的作品", 0f, -0.172f, 0.78f);
             else Text(menu, "创作自动保存至本机 · 无网无 Key 均可使用", -0.172f, 0.82f, Sp01RailGfx.Role.Caption);
@@ -79,18 +79,18 @@ namespace ShotField.SP01
         void ShowClearPrompt(bool pending)
         {
             clearPending = pending;
-            offlineButton.GetComponentInChildren<TMPro.TextMeshPro>(true).text = pending ? "确认清除两项" : "本次离线 / 联网";
+            offlineButton.GetComponentInChildren<TMPro.TextMeshPro>(true).text = pending ? "确认清除两项" : "联网 / 离线模式";
             clearKeyButton.GetComponentInChildren<TMPro.TextMeshPro>(true).text = pending ? "取消" : "清除本机 Key";
         }
 
         void BuildSettingsView()
         {
             settingsView = Child(panel, "Settings", 0f);
-            Text(settingsView, "AI 与凭据设置（仅存本机，不打进安装包）", 0.245f, 0.84f, Sp01RailGfx.Role.Section);
+            Text(settingsView, "AI 模型与偏好（密钥仅存本机，不随包分发）", 0.245f, 0.84f, Sp01RailGfx.Role.Section);
             settingsCaption = Text(settingsView, "", 0.150f, 0.84f, Sp01RailGfx.Role.Caption);
-            Button(settingsView, "keyllm", "贴入 DeepSeek Key", -0.20f, 0.055f, 0.38f);
-            Button(settingsView, "keytripo", "贴入 Tripo Key", 0.20f, 0.055f, 0.38f);
-            offlineButton = Button(settingsView, "offline", "本次离线 / 联网", -0.20f, -0.025f, 0.38f);
+            Button(settingsView, "keyllm", "配置大模型 Key", -0.20f, 0.055f, 0.38f);
+            Button(settingsView, "keytripo", "配置 Tripo 3D Key", 0.20f, 0.055f, 0.38f);
+            offlineButton = Button(settingsView, "offline", "联网 / 离线模式", -0.20f, -0.025f, 0.38f);
             clearKeyButton = Button(settingsView, "clearkeys", "清除本机 Key", 0.20f, -0.025f, 0.38f);
             Button(settingsView, "net", "联机同场", -0.20f, -0.105f, 0.38f);
             Button(settingsView, "lab", "实验室 · 观众试看", 0.20f, -0.105f, 0.38f);

@@ -154,18 +154,18 @@ namespace ShotField.SP01.V5
             go.transform.SetParent(m_Root, false);
             m_HighRoot = go.transform;
             m_HighBack = V5SpatialKit.CreateCard(m_HighRoot, "Back", "", new Vector2(0.60f, 0.076f),
-                new Color32(24, 27, 32, 238), false, SpatialUiKit.CornerCard);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             m_BtnReview = AddChip(m_HighRoot, "Btn_Review", "回看", "ACT_V5_HF_REVIEW", -0.2425f, 0f, 0.085f, 0.048f);
             m_BtnUndo = AddChip(m_HighRoot, "Btn_Undo", "撤销", "ACT_V5_HF_UNDO", -0.1485f, 0f, 0.075f, 0.048f);
             m_BtnSite = AddChip(m_HighRoot, "Btn_Site", "进片场", "ACT_V5_HF_SITE", -0.0395f, 0f, 0.115f, 0.048f);
             m_BtnSnap = AddChip(m_HighRoot, "Btn_Snap", "磁吸·贴地", "ACT_V5_HF_SNAP", 0.0845f, 0f, 0.105f, 0.048f);
             m_BtnShutter = V5SpatialKit.CreateCard(m_HighRoot, "Shutter", "ACT_V5_HF_REC",
-                new Vector2(0.106f, 0.106f), V5SpatialKit.Gold, true, 60f);
-            m_BtnShutter.localPosition = new Vector3(0.225f, 0f, 0f);
+                new Vector2(0.106f, 0.106f), SpatialUiKit.Recording, true, 60f);
+            m_BtnShutter.localPosition = new Vector3(0.225f, 0f, -0.005f);
             var sbc = m_BtnShutter.GetComponent<BoxCollider>();
             if (sbc != null) sbc.size = new Vector3(0.106f * 1.09f, 0.106f * 1.09f, 0.012f);
             var sh = V5SpatialKit.AddLabel(m_BtnShutter, "T", "拍", 0.076f, 0.054f, 58f,
-                new Color32(24, 20, 12, 255), TextAlignmentOptions.Center, 0f, 0f);
+                Color.white, TextAlignmentOptions.Center, 0f, 0f);
             m_ShutterLabel = sh != null ? sh.GetComponentInChildren<TextMeshPro>(true) : null;
             m_ReviewLabel = V5SpatialKit.LabelOf(m_BtnReview);
             m_UndoLabel = V5SpatialKit.LabelOf(m_BtnUndo);
@@ -181,9 +181,9 @@ namespace ShotField.SP01.V5
             rootGo.transform.SetParent(m_Root, false);
             m_PhoneRoot = rootGo.transform;
             m_PhoneCard = V5SpatialKit.CreateCard(m_PhoneRoot, "Card", "", new Vector2(0.32f, 0.20f),
-                new Color32(28, 31, 37, 244), false, SpatialUiKit.CornerCard);
-            V5SpatialKit.AddLabel(m_PhoneCard, "Hint", "手机拍故事 · 一键上手", 0.29f, 0.028f, 24f,
-                V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.077f);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
+            V5SpatialKit.AddLabel(m_PhoneCard, "Hint", "随手拍 · 轻创作", 0.29f, 0.028f, 24f,
+                Color.white, TextAlignmentOptions.Left, 0f, 0.077f);
             m_PhoneFollow = AddChip(m_PhoneCard, "Btn_Follow", "跟拍主角", "ACT_V5_PH_FOLLOW", -0.076f, 0.046f, 0.140f, 0.042f);
             m_PhoneAi = AddChip(m_PhoneCard, "Btn_AiCut", "AI 帮我剪", "ACT_V5_PH_AICUT", 0.076f, 0.046f, 0.140f, 0.042f, true);
             m_MoodChips[0] = AddChip(m_PhoneCard, "Btn_Rain", "雨夜", "ACT_V5_PH_MOOD_0", -0.100f, 0.000f, 0.088f, 0.038f);
@@ -200,9 +200,9 @@ namespace ShotField.SP01.V5
             rootGo.transform.SetParent(m_Root, false);
             m_ProRoot = rootGo.transform;
             m_ProCard = V5SpatialKit.CreateCard(m_ProRoot, "Card", "", new Vector2(0.54f, 0.40f),
-                new Color32(27, 30, 36, 247), false, SpatialUiKit.CornerCard);
-            V5SpatialKit.AddLabel(m_ProCard, "Title", "专业扛机", 0.30f, 0.042f, 38f,
-                V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, -0.10f, 0.166f);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
+            V5SpatialKit.AddLabel(m_ProCard, "Title", "专业导演机", 0.30f, 0.042f, 38f,
+                Color.white, TextAlignmentOptions.Left, -0.10f, 0.166f);
             m_ProVerdict = V5SpatialKit.AddLabel(m_ProCard, "Verdict", "越轴/遮挡：正常", 0.50f, 0.028f, 22f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.134f).GetComponentInChildren<TextMeshPro>(true);
             m_ProNumbers = V5SpatialKit.AddLabel(m_ProCard, "Numbers", "A · 高 0.00m · 俯仰 0° · 平移 0° · 焦段 35mm",
@@ -390,9 +390,9 @@ namespace ShotField.SP01.V5
         {
             SetLabel(m_ShutterLabel, recording ? "停" : "拍");
             if (m_BtnShutter != null)
-                V5SpatialKit.SetCardColor(m_BtnShutter, recording ? SpatialUiKit.Recording : V5SpatialKit.Gold);
+                V5SpatialKit.SetCardColor(m_BtnShutter, recording ? new Color32(215, 38, 46, 255) : SpatialUiKit.Recording);
             if (m_ShutterLabel != null)
-                m_ShutterLabel.color = recording ? new Color(1f, 0.96f, 0.9f, 1f) : new Color32(24, 20, 12, 255);
+                m_ShutterLabel.color = Color.white;
             SetLabel(m_ReviewLabel, "回看");
             SetLabel(m_UndoLabel, "撤销");
             SetLabel(m_SiteLabel, inside ? "回沙盘" : "进片场");

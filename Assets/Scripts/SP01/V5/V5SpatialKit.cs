@@ -11,26 +11,26 @@ namespace ShotField.SP01.V5
 {
     public static class V5SpatialKit
     {
-        public static readonly Color Gold = new Color32(201, 169, 97, 255);
-        public static readonly Color GoldSoft = new Color(0.91f, 0.78f, 0.49f, 1f);
-        public static readonly Color Muted = new Color(0.62f, 0.65f, 0.70f, 1f);
-        public static readonly Color TextSoft = new Color(0.76f, 0.78f, 0.81f, 1f);
-        public static readonly Color CardDark = new Color32(30, 33, 39, 236);
-        public static readonly Color CardSelected = new Color32(50, 44, 33, 242);
-        public static readonly Color CardWarm = new Color32(41, 37, 31, 236);
+        public static readonly Color Gold = new Color32(10, 132, 255, 255);
+        public static readonly Color GoldSoft = new Color32(110, 188, 255, 255);
+        public static readonly Color Muted = new Color32(162, 162, 170, 255);
+        public static readonly Color TextSoft = new Color32(198, 204, 214, 255);
+        public static readonly Color CardDark = new Color32(28, 28, 30, 208);
+        public static readonly Color CardSelected = new Color32(36, 54, 78, 232);
+        public static readonly Color CardWarm = new Color32(44, 44, 46, 204);
 
-        /// <summary>节点类型 → 暗色影院玻璃底色（保持低饱和暗底，让文字与金线清晰）。</summary>
+        /// <summary>节点类型 → Apple visionOS 冷中性玻璃底色（微冷偏置，通透克制，杜绝泛褐死黑）。</summary>
         public static Color KindColor(string kind, bool selected = false)
         {
             if (selected) return CardSelected;
             switch (kind)
             {
-                case V5NodeKinds.Idea: return new Color32(44, 38, 29, 236);
-                case V5NodeKinds.Script: return new Color32(32, 37, 45, 236);
-                case V5NodeKinds.Subject: return new Color32(29, 42, 43, 236);
-                case V5NodeKinds.Stage: return new Color32(31, 42, 35, 236);
-                case V5NodeKinds.CameraShot: return new Color32(35, 33, 46, 236);
-                case V5NodeKinds.RoughCut: return new Color32(45, 36, 31, 236);
+                case V5NodeKinds.Idea: return new Color32(34, 42, 54, 212);
+                case V5NodeKinds.Script: return new Color32(32, 38, 48, 212);
+                case V5NodeKinds.Subject: return new Color32(30, 44, 48, 212);
+                case V5NodeKinds.Stage: return new Color32(30, 44, 40, 212);
+                case V5NodeKinds.CameraShot: return new Color32(36, 36, 52, 212);
+                case V5NodeKinds.RoughCut: return new Color32(42, 36, 48, 212);
                 default: return CardDark;
             }
         }
@@ -39,12 +39,12 @@ namespace ShotField.SP01.V5
         {
             switch (kind)
             {
-                case V5NodeKinds.Idea: return new Color(0.92f, 0.76f, 0.42f, 1f);
-                case V5NodeKinds.Script: return new Color(0.62f, 0.74f, 0.88f, 1f);
-                case V5NodeKinds.Subject: return new Color(0.52f, 0.80f, 0.78f, 1f);
-                case V5NodeKinds.Stage: return new Color(0.60f, 0.82f, 0.64f, 1f);
-                case V5NodeKinds.CameraShot: return new Color(0.74f, 0.68f, 0.92f, 1f);
-                case V5NodeKinds.RoughCut: return new Color(0.92f, 0.66f, 0.50f, 1f);
+                case V5NodeKinds.Idea: return new Color32(92, 184, 255, 255);
+                case V5NodeKinds.Script: return new Color32(142, 194, 255, 255);
+                case V5NodeKinds.Subject: return new Color32(60, 211, 254, 255);
+                case V5NodeKinds.Stage: return new Color32(48, 209, 88, 255);
+                case V5NodeKinds.CameraShot: return new Color32(125, 138, 255, 255);
+                case V5NodeKinds.RoughCut: return new Color32(255, 100, 130, 255);
                 default: return Gold;
             }
         }
