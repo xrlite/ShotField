@@ -392,22 +392,28 @@ namespace ShotField.SP01
         {
             var cam = m_Rig != null ? m_Rig.filmCamera : null;
             if (cam == null || tex == null) return false;
-            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 16);
             var prev = cam.targetTexture; bool was = cam.enabled; int mask = cam.cullingMask;
-            cam.targetTexture = rt; cam.cullingMask = mask & ~(1 << kUiLayer);
-            cam.enabled = true; cam.Render();
-            cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
             var before = RenderTexture.active;
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 16);
             try
             {
+                cam.targetTexture = rt;
+                cam.cullingMask = mask & ~(1 << kUiLayer);
+                cam.enabled = true;
+                cam.Render();
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
                 tex.Apply(false);
             }
             finally
             {
-                // 先把 active 让出来再归还临时纹理：顺序反了，Unity 会刷
-                // 「Releasing render texture that is set to be RenderTexture.active!」，异常路径还会漏掉归还。
+                // 无论渲染还是读回失败，先解除相机和 active 对临时纹理的引用。
+                if (cam != null)
+                {
+                    cam.enabled = was;
+                    cam.targetTexture = prev;
+                    cam.cullingMask = mask;
+                }
                 RenderTexture.active = before == rt ? null : before;
                 RenderTexture.ReleaseTemporary(rt);
             }
