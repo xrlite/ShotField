@@ -122,7 +122,7 @@ namespace ShotField.SP01.V5
         }
 
         // ── 斜穿木栈桥 + 6 间水上别墅 ──
-        void BuildBoardwalkAndVillas()
+        void ConfigureBridge()
         {
             m_BoardA = new Vector2(-0.23f, 0.25f);
             m_BoardB = new Vector2(0.40f, -0.27f);
@@ -132,6 +132,11 @@ namespace ShotField.SP01.V5
             m_BoardDir = new Vector3(d2.x, 0f, d2.y);
             m_BoardPerp = new Vector3(-d2.y, 0f, d2.x);
             m_BoardYaw = Mathf.Atan2(d2.x, d2.y) * Mathf.Rad2Deg;
+        }
+
+        void BuildBoardwalkAndVillas()
+        {
+            ConfigureBridge();
             Vector3 mid = new Vector3((m_BoardA.x + m_BoardB.x) * .5f, .070f, (m_BoardA.y + m_BoardB.y) * .5f);
             var rot = Quaternion.Euler(0f, m_BoardYaw, 0f);
             m_BoardwalkRoot = MakeHost(m_World, "Boardwalk", mid, rot).transform;
@@ -206,6 +211,11 @@ namespace ShotField.SP01.V5
             var lgo = new GameObject("WarmLight");
             lgo.transform.SetParent(r, false);
             lgo.transform.localPosition = new Vector3(0f, .085f, frontZ - .025f);
+            AddVillaLamp(lgo);
+        }
+
+        void AddVillaLamp(GameObject lgo)
+        {
             var l = lgo.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = kWarm;
@@ -253,15 +263,20 @@ namespace ShotField.SP01.V5
             VisualBox(br, "Bench", new Vector3(0f, .028f, 0f), new Vector3(.050f, .004f, .018f), kWoodLight);
             VisualBox(br, "Mast", new Vector3(0f, .060f, -.02f), new Vector3(.006f, .070f, .006f), kWoodDark);
             VisualBox(br, "Sail", new Vector3(.005f, .068f, -.02f), new Vector3(.003f, .050f, .060f), kCream);
+            SetupBoatRoute(boat.transform);
+
+            BuildFishSchool("FishSchoolA", new Vector3(-0.42f, 0.035f, -0.40f), 0.17f, 0.34f, 0.3f, kFishOrange, 4);
+            BuildFishSchool("FishSchoolB", new Vector3(0.46f, 0.035f, 0.26f), 0.10f, 0.28f, 1.4f, kFishYellow, 3);
+        }
+
+        void SetupBoatRoute(Transform boat)
+        {
             var boatRoute = new[]
             {
                 new Vector3(.06f, .052f, -.46f), new Vector3(.14f, .052f, -.39f),
                 new Vector3(.22f, .052f, -.46f), new Vector3(.14f, .052f, -.53f)
             };
-            m_Life.SetupBoat(boat.transform, boatRoute, .15f);
-
-            BuildFishSchool("FishSchoolA", new Vector3(-0.42f, 0.035f, -0.40f), 0.17f, 0.34f, 0.3f, kFishOrange, 4);
-            BuildFishSchool("FishSchoolB", new Vector3(0.46f, 0.035f, 0.26f), 0.10f, 0.28f, 1.4f, kFishYellow, 3);
+            m_Life.SetupBoat(boat, boatRoute, .15f);
         }
 
         void BuildFishSchool(string name, Vector3 center, float radius, float speed, float phase, Color color, int count)

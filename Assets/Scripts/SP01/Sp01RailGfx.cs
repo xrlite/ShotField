@@ -169,7 +169,12 @@ namespace ShotField.SP01
         static void SpawnPad(Transform chip, string name, Vector2 size, Emphasis emphasis, bool selected)
         {
             int mode = emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0;
-            string hex = NearestUiPlateHex(Sp01NativeLabel.BackgroundFor(mode));
+            SpawnPad(chip, name, size, Sp01NativeLabel.BackgroundFor(mode));
+        }
+
+        internal static void SpawnPad(Transform chip, string name, Vector2 size, Color background)
+        {
+            string hex = NearestUiPlateHex(background);
             var padPrefab = Resources.Load<GameObject>("UI/UIPlate" + hex)
                 ?? Resources.Load<GameObject>("UI/UIPlate1C1C1E")
                 ?? Resources.Load<GameObject>("UI/ModelBlock173C43");
@@ -193,7 +198,7 @@ namespace ShotField.SP01
             var mr = pad.GetComponent<MeshRenderer>();
             if (mr != null)
             {
-                var mat = UiPlateMaterial(Sp01NativeLabel.BackgroundFor(mode));
+                var mat = UiPlateMaterial(background);
                 if (mat != null) mr.sharedMaterial = mat;
                 if (mr.sharedMaterial != null) Sp01DeviceMaterial.EnsureAssetMapped(mr.sharedMaterial);
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -153,7 +153,17 @@ namespace ShotField.SP01
             var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
             if (vol == null) return;
             if (Application.isMobilePlatform && !switchWindowOnDevice) return;
-            bool wantUnconstrained = immersive || studio;
+            // Android v114: keep the live shared window during the on-site scale transition.
+            // Closing it and reopening Full Space left no visible stage or input on OS 6.3.
+            bool sharedSite = Application.isMobilePlatform && immersive && !studio;
+            bool wantUnconstrained = studio || (immersive && !sharedSite);
+            if (sharedSite && vol.WindowOpen && vol.CurrentConfiguration != null &&
+                vol.CurrentConfiguration.mode == SpatialCamera.CameraMode.Constrained)
+            {
+                Debug.Log("[SP01] on-site scale 1:1, retaining shared window");
+                RefreshWindowAnchors(true);
+                return;
+            }
             var expectedMode = wantUnconstrained
                 ? SpatialCamera.CameraMode.Unconstrained
                 : SpatialCamera.CameraMode.Constrained;

@@ -174,10 +174,22 @@ namespace ShotField.SP01.V5
             m_SiteReadout = V5SpatialKit.AddLabel(m_SiteStatus, "State", "", .272f, .043f, 23f,
                 V5SpatialKit.GoldSoft).GetComponentInChildren<TextMeshPro>(true);
             V5SpatialKit.EnsureDeviceRegistered(m_SiteStatus.gameObject);
-            m_BtnShutter = V5SpatialKit.CreateCard(m_HighRoot, "Shutter", "ACT_V5_HF_REC",
-                new Vector2(.082f, .082f), SpatialUiKit.Recording, true, 42f);
-            var sbc = m_BtnShutter.GetComponent<BoxCollider>();
-            if (sbc != null) sbc.size = new Vector3(.09f, .09f, .012f);
+            const string record = "ACT_V5_HF_REC";
+            if (Application.isMobilePlatform)
+            {
+                // Use the same exported hit mesh as Site and Review. The parent routes the command.
+                m_BtnShutter = new GameObject("Shutter").transform;
+                m_BtnShutter.SetParent(m_HighRoot, false);
+                Sp01RailGfx.SpawnPad(m_BtnShutter, "Shutter", new Vector2(.096f, .094f), SpatialUiKit.Recording);
+                m_BtnShutter.gameObject.AddComponent<Sp01Piece>().pieceId = record;
+                EnlargeHotZone(m_BtnShutter, kHotZone);
+            }
+            else
+            {
+                m_BtnShutter = V5SpatialKit.CreateCard(m_HighRoot, "Shutter", record,
+                    new Vector2(.082f, .082f), SpatialUiKit.Recording, true, 42f);
+                m_BtnShutter.GetComponent<BoxCollider>().size = new Vector3(.09f, .09f, .012f);
+            }
             var sh = V5SpatialKit.AddLabel(m_BtnShutter, "T", "拍", .063f, .05f, 38f,
                 Color.white, TextAlignmentOptions.Center, 0f, 0f);
             m_ShutterLabel = sh != null ? sh.GetComponentInChildren<TextMeshPro>(true) : null;
@@ -482,7 +494,7 @@ namespace ShotField.SP01.V5
         void RefreshShutterAndLabels(bool recording, bool inside)
         {
             SetLabel(m_ShutterLabel, recording ? "停" : "拍");
-            if (m_BtnShutter != null)
+            if (m_BtnShutter != null && !Application.isMobilePlatform)
                 V5SpatialKit.SetCardColor(m_BtnShutter, SpatialUiKit.Recording);
             if (m_ShutterLabel != null)
                 m_ShutterLabel.color = Color.white;

@@ -102,14 +102,14 @@ namespace ShotField.SP01.V5
         void BuildInternal(Transform stage)
         {
             Built = true;
-            m_World = new GameObject("ProjectPreview").transform;
-            m_World.SetParent(stage, false);
             m_Life = gameObject.AddComponent<V5AtollLife>();
-            BuildBaseAndWater();
-            BuildIslandAndProps();
-            BuildBoardwalkAndVillas();
-            BuildPlaneBoatAndFish();
-            BuildCoralReefs();
+            if (Application.isMobilePlatform) LoadDeviceSet(stage);
+            else
+            {
+                m_World = new GameObject("ProjectPreview").transform;
+                m_World.SetParent(stage, false);
+                BuildScenery();
+            }
             SpawnActors();
             if (FindAnyObjectByType<Sp01PropStage>() == null) gameObject.AddComponent<Sp01PropStage>();
             V5WaterRippleAndBounce.Ensure();
@@ -241,6 +241,7 @@ namespace ShotField.SP01.V5
                 {
                     bool old=lamp.enabled;
                     inst.SetVilla(lamp,!old);
+                    Debug.Log("[ATOLL] tap "+id+" lit="+lamp.enabled);
                     V5StudioShellBridge.Instance?.PushUndo(id,()=>inst.SetVilla(lamp,old));
                 }
                 V5WaterRippleAndBounce.Bounce(piece.transform);
@@ -289,6 +290,7 @@ namespace ShotField.SP01.V5
 
         public void OnWaterTapped(Vector3 world)
         {
+            Debug.Log("[ATOLL] water tap at "+world+" ripple="+V5WaterRippleAndBounce.RippleSerial);
             if (m_Life == null) return;
             var ctx = FindAnyObjectByType<Sp01ObjectContext>();
             var sel = ctx != null ? ctx.Bound : null;
@@ -335,7 +337,8 @@ namespace ShotField.SP01.V5
 
         void OnDestroy()
         {
-            foreach (var mesh in shapes.Values) if (mesh) Destroy(mesh);
+            foreach (var mesh in shapes.Values)
+                if (mesh) { if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh); }
             if (Instance == this) Instance = null;
         }
     }

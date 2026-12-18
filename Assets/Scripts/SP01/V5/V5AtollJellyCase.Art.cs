@@ -20,6 +20,55 @@ namespace ShotField.SP01.V5
             return mat;
         }
 
+        void BuildScenery()
+        {
+            BuildBaseAndWater();
+            BuildIslandAndProps();
+            BuildBoardwalkAndVillas();
+            BuildPlaneBoatAndFish();
+            BuildCoralReefs();
+        }
+
+        // Mesh vertices in the prefab already include the source parts' transforms.
+        // Only independent animation/interaction pivots remain live on SpatialAdapter.
+        void LoadDeviceSet(Transform stage)
+        {
+            var asset = Resources.Load<GameObject>("Atoll/LagoonSet");
+            if (!asset) throw new System.InvalidOperationException("Missing baked LagoonSet");
+            m_World = Instantiate(asset, stage, false).transform;
+            m_World.name = "ProjectPreview";
+            m_BoardwalkRoot = m_World.Find("Boardwalk");
+            m_MainPlatformRoot = m_World.Find("Walk_MainDeck");
+            ConfigureBridge();
+            m_WalkColliders.Add(m_World.Find("Walk_Sand").GetComponent<BoxCollider>());
+            m_WalkColliders.Add(m_BoardwalkRoot.GetComponent<BoxCollider>());
+            m_WalkColliders.Add(m_MainPlatformRoot.GetComponent<BoxCollider>());
+            m_Water=m_World.Find("LagoonWater").gameObject.AddComponent<V5WaterSurface>();
+            foreach (Transform child in m_World)
+            {
+                if (!child.name.StartsWith(Prefix,System.StringComparison.Ordinal)) continue;
+                var piece=child.gameObject.AddComponent<Sp01Piece>();
+                piece.pieceId=child.name;
+                EntityCount++;
+                if (child.name.StartsWith("atoll.palm.")) PalmCount++;
+                var lamp=child.Find("WarmLight");
+                if (lamp)
+                {
+                    VillaCount++;
+                    AddVillaLamp(lamp.gameObject);
+                    m_Windows.Add(child.Find("Window").GetComponent<MeshRenderer>());
+                }
+            }
+            var plane=m_World.Find("atoll.plane");
+            m_Life.Propeller=plane.Find("Propeller");
+            m_Life.SetupPlane(plane);
+            SetupBoatRoute(m_World.Find("atoll.boat"));
+            Transform a=m_World.Find("FishSchoolA"), b=m_World.Find("FishSchoolB");
+            m_Life.AddFishGroup(a,a.localPosition,.17f,.34f,.3f);
+            m_Life.AddFishGroup(b,b.localPosition,.10f,.28f,1.4f);
+            Debug.Log("[ATOLL] baked set ready, editable="+EntityCount+" walk="+m_WalkColliders.Count);
+        }
+
         Mesh Shape(string id, Vector3[] v, int[] indices)
         {
             if (shapes.TryGetValue(id, out var cached)) return cached;
@@ -38,11 +87,7 @@ namespace ShotField.SP01.V5
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = Paint(color);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (Application.isMobilePlatform)
-            {
-                Sp01DeviceRegister.Ensure(go);
-                Sp01DeviceMesh.Attach(go);
-            }
+
             return go.transform;
         }
 
@@ -186,5 +231,101 @@ namespace ShotField.SP01.V5
                     .localRotation = Quaternion.Euler(0,0,sign*48);
             }
         }
+#if UNITY_EDITOR
+        // Bake once in an isolated preview scene. Keep an independent pivot for each
+        // movable object, the propeller and the fish schools. No live scene edits.
+        public static string BakeDeviceSet()
+        {
+            const string path = "Assets/SP01/Resources/Atoll/LagoonSet.prefab";
+            const string library = "Assets/SP01/AtollGeometry.asset";
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                GameObject Root(string label)
+                {
+                    var go = new GameObject(label);
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                    return go;
+                }
+                var src = Root("Source").AddComponent<V5AtollJellyCase>();
+                src.m_World = src.transform;
+                src.m_Life = src.gameObject.AddComponent<V5AtollLife>();
+                src.BuildScenery();
+                var dst = Root("LagoonSet");
+                var groups = new Dictionary<Transform,Transform>();
+                groups[src.transform] = dst.transform;
+                foreach (Transform t in src.transform)
+                {
+                    var piece = t.GetComponent<Sp01Piece>();
+                    bool fish = t.name.StartsWith("FishSchool");
+                    if (!piece && !fish && !t.TryGetComponent<BoxCollider>(out _)) continue;
+                    string label = piece ? piece.pieceId : t.name;
+                    var child = MakeHost(dst.transform,label,t.localPosition,t.localRotation);
+                    groups[t] = child.transform;
+                    if (t.TryGetComponent<BoxCollider>(out var col))
+                    {
+                        var hit = child.AddComponent<BoxCollider>();
+                        hit.center = Vector3.Scale(col.center,t.localScale);
+                        hit.size = Vector3.Scale(col.size,t.localScale);
+                    }
+                    if (t.Find("WarmLight") is Transform lamp)
+                        MakeHost(child.transform,"WarmLight",lamp.localPosition,Quaternion.identity);
+                }
+                var blade = src.m_Life.Propeller;
+                groups[blade] = MakeHost(groups[blade.parent],"Propeller",blade.localPosition,Quaternion.identity).transform;
+                var batches = new Dictionary<(Transform parent, string role, Material mat),List<CombineInstance>>();
+                var filters = src.GetComponentsInChildren<MeshFilter>();
+                foreach (var filter in filters)
+                {
+                    var t=filter.transform;
+                    var root=t;
+                    while (!groups.ContainsKey(root)) root=root.parent;
+                    var parent=groups[root];
+                    string role=t.name;
+                    if (role.StartsWith("Window")) role="Window";
+                    else if (role!="Roof" && role!="Canopy" && role!="Cushion" && role!="Hull" &&
+                             role!="WingTop" && role!="Frond") role="Body";
+                    var material=filter.GetComponent<MeshRenderer>().sharedMaterial;
+                    if (!UnityEditor.AssetDatabase.Contains(material)) throw new System.Exception("Missing palette asset: "+t.name);
+                    var key=(parent,role,material);
+                    if (!batches.TryGetValue(key,out var batch)) batches[key]=batch=new List<CombineInstance>();
+                    batch.Add(new CombineInstance { mesh=filter.sharedMesh,
+                        transform=parent.worldToLocalMatrix*t.localToWorldMatrix });
+                }
+                var saved = new Dictionary<string,Mesh>();
+                foreach (var o in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(library))
+                    if (o is Mesh m) saved[m.name]=m;
+                bool hasLibrary = saved.Count>0;
+                int count=0;
+                foreach (var pair in batches)
+                {
+                    var (parent,role,material) = pair.Key;
+                    string name="Lagoon_"+parent.name+"_"+role+"_"+material.name;
+                    if (!saved.TryGetValue(name,out var mesh))
+                    {
+                        mesh = new Mesh { name=name };
+                        if (!hasLibrary) { UnityEditor.AssetDatabase.CreateAsset(mesh,library); hasLibrary=true; }
+                        else UnityEditor.AssetDatabase.AddObjectToAsset(mesh,library);
+                    }
+                    mesh.Clear();
+                    mesh.CombineMeshes(pair.Value.ToArray(),true,true,false);
+                    mesh.RecalculateBounds();
+                    UnityEditor.EditorUtility.SetDirty(mesh);
+                    var part = MakeHost(parent,role,Vector3.zero,Quaternion.identity);
+                    part.AddComponent<MeshFilter>().sharedMesh=mesh;
+                    var render=part.AddComponent<MeshRenderer>();
+                    render.sharedMaterial=material;
+                    render.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    render.receiveShadows=false;
+                    count++;
+                }
+                UnityEditor.AssetDatabase.SaveAssets();
+                UnityEditor.PrefabUtility.SaveAsPrefabAsset(dst,path,out bool success);
+                if (!success) throw new System.Exception("Lagoon prefab save failed");
+                return "Atoll baked: "+filters.Length+" parts -> "+count+" batches, "+src.EntityCount+" editable";
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+        }
+#endif
     }
 }
