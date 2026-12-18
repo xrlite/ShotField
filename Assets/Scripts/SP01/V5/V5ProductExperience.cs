@@ -562,6 +562,21 @@ namespace ShotField.SP01.V5
             }
         }
 
+        /// <summary>窗口从 Shared Space 切到 Full Space（或反向）后立即重摆当前 HUD，保证切窗瞬间 UI 不丢、射线可点。</summary>
+        public void RefreshAnchorsNow()
+        {
+            if (!m_Built) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            Sp01UiAnchor.RefreshAll(cam);
+            if (m_HighRoot != null && m_HighRoot.gameObject.activeSelf) Place(m_HighRoot, 1.10f, 0f, -.32f);
+            if (m_PhoneRoot != null && m_PhoneRoot.gameObject.activeSelf) Place(m_PhoneRoot, 1.16f, -.607f, -.10f);
+            if (m_ProRoot != null && m_ProRoot.gameObject.activeSelf) Place(m_ProRoot, 1.38f, -.71f, -.118f);
+            if (m_TopRoot != null && m_TopRoot.gameObject.activeSelf) Place(m_TopRoot, 1.37f, 0f, .442f);
+            if (m_SiteStatus != null && m_SiteStatus.gameObject.activeSelf) Place(m_SiteStatus, 1.08f, 0f, .338f);
+            if (m_ClearRoot != null && m_ClearRoot.gameObject.activeSelf) PlaceClear();
+        }
+
         void Place(Transform root, float fwd, float right, float up)
         {
             if (root == null) return;

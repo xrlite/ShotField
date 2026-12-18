@@ -143,6 +143,17 @@ namespace ShotField.SP01
         bool PoseTo(PropPose pose, string reason)
         {
             string id = string.IsNullOrEmpty(pose.propId) ? propId : pose.propId;
+            if (id != null && id.StartsWith("coastal."))
+            {
+                foreach (var p in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include))
+                {
+                    if (p == null || p.pieceId != id) continue;
+                    p.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    return true;
+                }
+                LastNote = "道具：找不到 " + id;
+                return false;
+            }
             if (id != null && id.StartsWith("user.prop."))
             {
                 var target = Sp01EntityRegistry.Resolve(id)?.Anchor;

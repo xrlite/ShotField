@@ -28,9 +28,8 @@ namespace ShotField.SP01
         [Header("SpatialAdapter 空间模式")]
         public SpatialCameraConfiguration sharedSpaceConfig;
         public SpatialCameraConfiguration fullSpaceConfig;
-        [Tooltip("设备端是否真的把窗口切到 Full Space。模拟器上 OpenWindow 会新建一个不可见 stage 容器并把输入焦点带走，" +
-                 "1:1 之后整个应用点不动（2026-12-15 实测），默认关闭；真机验证通过后再打开。")]
-        public bool switchWindowOnDevice;
+        [Tooltip("设备端把窗口切到 Full Space（1:1 全沉浸，由 PICO OS 6 系统安全边界接管）；退出 1:1 切回 Shared Space。")]
+        public bool switchWindowOnDevice = true;
         // 沙盘期专有的视觉补丁：假接地影、展品投影（SpatialPanel 已由 Sp01World 永久隐藏，切回沙盘也不再复活）。
         // 舞台地面与沙盘台面同理：1:1 时舞台放大 20 倍，它们会变成盖住房间下半部的一块大板
         // （2026-12-15 模拟器实测：1:1 视口下半被深色板占满，房间地面与界面全被挡住）。
@@ -60,6 +59,8 @@ namespace ShotField.SP01
         void Awake()
         {
             if (targetCamera == null) targetCamera = Camera.main;
+            // 旧场景里该字段序列化为 0；本轮起设备端 1:1 必须真切 Full Space，这里统一开启。
+            switchWindowOnDevice = true;
             CaptureLights();
             ApplyInstant(false);
         }
@@ -124,14 +125,51 @@ namespace ShotField.SP01
         {
             var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
             if (vol == null) return;
-            // 设备端默认不切窗：1:1 仍在原 Shared Space 窗口里渲染，界面与输入都还能用（见 switchWindowOnDevice）。
             if (Application.isMobilePlatform && !switchWindowOnDevice) return;
             var cfg = immersive || studio
                 ? (fullSpaceConfig != null ? fullSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Unconstrained Spatial Camera Configuration"))
                 : (sharedSpaceConfig != null ? sharedSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Spatial Camera Configuration"));
-            if (cfg == null || vol.OutputConfiguration == cfg) return;
-            vol.OutputConfiguration = cfg;
-            if (Application.isPlaying && SpatialAdapterRuntime.Instance != null) vol.OpenWindow();
+            if (cfg == null) return;
+            bool changed = vol.OutputConfiguration != cfg;
+            if (changed)
+            {
+                vol.OutputConfiguration = cfg;
+                if (Application.isPlaying && SpatialAdapterRuntime.Instance != null) vol.OpenWindow();
+            }
+            // 切窗后立即刷新代理头与 1:1 HUD 锚定，并在下一帧再刷一次（容器切换是异步的），确保 UI 在 Full Space 可见可点。
+            RefreshWindowAnchors(immersive);
+            if (changed && Application.isPlaying) StartCoroutine(RefreshAfterWindowSwitch(immersive));
+        }
+
+        void RefreshWindowAnchors(bool immersive)
+        {
+            var cam = targetCamera != null ? targetCamera : Camera.main;
+            Sp01UiAnchor.RefreshAll(cam);
+            var exp = V5.V5StudioShellBridge.Instance != null ? V5.V5StudioShellBridge.Instance.Experience : null;
+            if (exp != null) exp.RefreshAnchorsNow();
+            if (Application.isMobilePlatform)
+            {
+                var ch = FindAnyObjectByType<Sp01SpatialChannel>();
+                if (ch != null) ch.RearmInputAfterWindowSwitch();
+                Debug.Log("[SP01] window switch immersive=" + immersive + " vol=" + volMode());
+            }
+        }
+
+        string volMode()
+        {
+            var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
+            return vol != null && vol.CurrentConfiguration != null ? vol.CurrentConfiguration.mode.ToString() : "unknown";
+        }
+
+        System.Collections.IEnumerator RefreshAfterWindowSwitch(bool immersive)
+        {
+            yield return null;
+            yield return null;
+            if (this == null) yield break;
+            RefreshWindowAnchors(immersive);
+            var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
+            if (Application.isMobilePlatform && vol != null && vol.CurrentConfiguration != null)
+                Debug.Log("[SP01] window switched mode=" + vol.CurrentConfiguration.mode);
         }
         /// <summary>由外部（录制/时间轴）给定时插值进度 0..1，本组件不再自己掺和。</summary>
         public void ApplyBlend(float k)

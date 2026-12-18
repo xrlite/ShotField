@@ -17,19 +17,21 @@ namespace ShotField.SP01
         int lastMode = -1;
         float width, height, size;
         int budget = 300;
+        bool interactive;
+        Color lastTextColor;
 
         public bool HasNative => native != null;
 
-        /// <summary>按钮底色：0 普通 / 1 主操作 / 2 选中 / 3 禁用 / 4 录制中。中性黑曜石 + 铂金白 + 香槟金，禁青绿底。</summary>
+        /// <summary>按钮底色：0 普通 / 1 主操作 / 2 选中 / 3 禁用 / 4 录制中。冷银石墨 + 星河蓝主按钮 + 影院红。</summary>
         public static Color BackgroundFor(int mode)
         {
             if (mode == 4) return SpatialUiKit.Recording;
-            if (mode == 1) return SpatialUiKit.IsDark ? SpatialUiKit.Gold : new Color(1f, .72f, .31f);
+            if (mode == 1) return SpatialUiKit.Accent;
             if (SpatialUiKit.IsDark)
             {
                 if (mode == 2) return SpatialUiKit.SelectedFill;
-                if (mode == 3) return new Color32(32, 32, 36, 255);
-                return SpatialUiKit.Control;
+                if (mode == 3) return new Color32(44, 44, 46, 255);
+                return new Color32(58, 58, 60, 255);
             }
             if (mode == 2) return new Color(.95f, .88f, .70f);
             if (mode == 3) return new Color(.84f, .86f, .88f);
@@ -38,8 +40,8 @@ namespace ShotField.SP01
 
         public static Color TextFor(int mode)
         {
-            if (mode == 4) return Color.white;
-            if (mode == 1) return new Color32(20, 20, 23, 255);
+            if (mode == 4) return new Color32(245, 245, 247, 255);
+            if (mode == 1) return new Color32(245, 245, 247, 255);
             if (SpatialUiKit.IsDark)
             {
                 if (mode == 2) return SpatialUiKit.SelectedAccent;
@@ -78,6 +80,12 @@ namespace ShotField.SP01
             source.gameObject.SetActive(false);
             width = w; height = h; size = sizeMm;
             last = text.text;
+            lastTextColor = text.color;
+            var piece = GetComponent<Sp01Piece>();
+            // 只有真正可点击的按钮才垫实心底板；标题/副标题等展示文字走透明背景，避免设备端出现“一排灰砖块”。
+            interactive = GetComponent<Sp01ChipState>() != null
+                || (piece != null && !string.IsNullOrEmpty(piece.pieceId)
+                    && (piece.pieceId.StartsWith("ACT_") || piece.pieceId.StartsWith("Btn_") || piece.pieceId.StartsWith("Nav_")));
             TryCreate();
         }
 
@@ -90,8 +98,8 @@ namespace ShotField.SP01
             native.BackgroundSize = new Vector2(Mathf.Max(0.04f, width), Mathf.Max(0.025f, height));
             native.TextSize = FitTextSize(last, width, height, size);
             native.Justification = TextJustification.Center;
-            native.TextColor = TextFor(0);
-            native.BackgroundColor = BackgroundFor(0);
+            native.TextColor = interactive ? TextFor(0) : lastTextColor;
+            native.BackgroundColor = interactive ? BackgroundFor(0) : new Color(0f, 0f, 0f, 0f);
             native.Text = last;
             lastMode = -1;
         }
@@ -109,6 +117,18 @@ namespace ShotField.SP01
                 last = source.text;
                 native.TextSize = FitTextSize(last, width, height, size);
                 native.Text = last;
+            }
+            if (!interactive)
+            {
+                if (!Mathf.Approximately(lastTextColor.r, source.color.r)
+                    || !Mathf.Approximately(lastTextColor.g, source.color.g)
+                    || !Mathf.Approximately(lastTextColor.b, source.color.b)
+                    || !Mathf.Approximately(lastTextColor.a, source.color.a))
+                {
+                    lastTextColor = source.color;
+                    native.TextColor = lastTextColor;
+                }
+                return;
             }
             var chip = GetComponent<Sp01ChipState>();
             int mode = chip == null ? 0

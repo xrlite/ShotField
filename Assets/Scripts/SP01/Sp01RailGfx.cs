@@ -164,11 +164,15 @@ namespace ShotField.SP01
             return go.transform;
         }
 
-        // 设备端垫片：热区 + 兜底底色。压在原生文字之后（本地 +z），文字背景正常时它被完全盖住；
-        // 原生文字万一没登记上，至少按钮本体还看得见、点得到。材质必须是登记过的运行时实例，否则是棋盘格。
+        // 设备端垫片：热区 + 预导出 UI 底板。压在原生文字之后（本地 +z），文字背景正常时它被完全盖住；
+        // 原生文字万一没登记上，至少按钮本体还看得见、点得到。用 Unlit UI 底板池，不受设备端灯光曝光影响。
         static void SpawnPad(Transform chip, string name, Vector2 size, Emphasis emphasis, bool selected)
         {
-            var padPrefab = Resources.Load<GameObject>("UI/ModelBlock173C43");
+            int mode = emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0;
+            string hex = NearestUiPlateHex(Sp01NativeLabel.BackgroundFor(mode));
+            var padPrefab = Resources.Load<GameObject>("UI/UIPlate" + hex)
+                ?? Resources.Load<GameObject>("UI/UIPlate1C1C1E")
+                ?? Resources.Load<GameObject>("UI/ModelBlock173C43");
             if (padPrefab == null)
             {
                 var box = chip.gameObject.AddComponent<BoxCollider>();
@@ -189,8 +193,8 @@ namespace ShotField.SP01
             var mr = pad.GetComponent<MeshRenderer>();
             if (mr != null)
             {
-                int mode = emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0;
-                mr.sharedMaterial = BlockMaterial(Sp01NativeLabel.BackgroundFor(mode));
+                var mat = UiPlateMaterial(Sp01NativeLabel.BackgroundFor(mode));
+                if (mat != null) mr.sharedMaterial = mat;
                 if (mr.sharedMaterial != null) Sp01DeviceMaterial.EnsureAssetMapped(mr.sharedMaterial);
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;

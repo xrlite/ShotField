@@ -103,6 +103,17 @@ namespace ShotField.SP01
         // 本文件只留输入设备轮询，避免越过 200 行红线。
 
 
+        /// <summary>切 Full Space / Shared Space 后重新绑定空间输入设备，避免窗口容器重建导致设备句柄失效。</summary>
+        public void RearmInputAfterWindowSwitch()
+        {
+            try { SpatialInputDevice.Initialize(); }
+            catch (System.Exception e) { Debug.LogWarning("[SP01] rearm input failed: " + e.Message); }
+            m_Dev = InputSystem.GetDevice<SpatialInputDevice>();
+            m_Ready = true;
+            m_LastPrimary = TouchPhase.None;
+            m_LastSecondary = TouchPhase.None;
+        }
+
         void Update()
         {
             if (!m_Ready) return;
@@ -158,7 +169,8 @@ namespace ShotField.SP01
                     Debug.Log($"[SP01] began id={id} type={type} hit={(hit == null ? "null" : hit.name)}");
                     var tapPiece = hit != null ? hit.GetComponentInParent<Sp01Piece>() : null;
                     if (IsCmd(tapPiece)) { m_TapTarget = hit; m_Interaction = id; m_StartPos = pos; m_Moved = false; TrySeek(hit, phase, pos); break; }
-                    if (target.BeginAt(hit)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; }
+                    if (target.BeginAt(hit)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; break; }
+                    if (target.HandleWorldHit(hit, pos)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; }
                     break;
                 case TouchPhase.Moved:
                 case TouchPhase.Stationary:
@@ -193,7 +205,12 @@ namespace ShotField.SP01
                         m_TapTarget = null; m_Interaction = int.MinValue; break;
                     }
                     if (phase == TouchPhase.Ended && m_Moved) target.EndDrag();
-                    else target.CancelDrag();
+                    else
+                    {
+                        if (phase == TouchPhase.Ended && !m_Moved && target.Current != null)
+                            V5.V5CoastalIslandCase.OnPieceTapped(target.Current);
+                        target.CancelDrag();
+                    }
                     m_Interaction = int.MinValue;
                     break;
             }

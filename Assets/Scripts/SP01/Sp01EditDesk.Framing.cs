@@ -30,7 +30,7 @@ namespace ShotField.SP01
             Sp01RailGfx.Plate("Backing", monitor, new Vector2(.826f, .488f), DeskWindowColor, .008f, 25);
             image = Sp01RailGfx.Quad("Live", monitor, new Vector2(Width, Height), kSlot, -.002f);
             guideRoot = Child(monitor, "Crop", Vector3.zero);
-            var gold = new Color32(229, 184, 92, 255);
+            var gold = new Color32(10, 132, 255, 255);
             var guideGray = new Color32(190, 190, 200, 255);
             for (int i = 0; i < guides.Length; i++)
                 guides[i] = Sp01RailGfx.Quad("Guide" + i, guideRoot, Vector2.one,
@@ -47,7 +47,7 @@ namespace ShotField.SP01
                 if (Application.isMobilePlatform)
                 {
                     // Spatial Input targets a registered mesh. Keep the two luminous strokes in front of it.
-                    var prefab = Resources.Load<GameObject>("UI/ModelBlock173C43");
+                    var prefab = Resources.Load<GameObject>("UI/UIPlate1C1C1E") ?? Resources.Load<GameObject>("UI/ModelBlock173C43");
                     if (prefab)
                     {
                         var hit = Instantiate(prefab, grip, false);
@@ -89,10 +89,10 @@ namespace ShotField.SP01
             var row = Child(studio, "FormatRing", new Vector3(0, -.239f, -.018f));
             Sp01RailGfx.Plate("RingPlate", row, new Vector2(.79f, .077f), DeskWindowColor, .005f, 36);
             Sp01RailGfx.Plate("SelectedFormat", row, new Vector2(.185f, .056f),
-                new Color32(229, 184, 92, 255), 0, 28).localPosition = Vector3.left * .202f;
+                new Color32(10, 132, 255, 255), 0, 28).localPosition = Vector3.left * .202f;
             Key(row, "PREV", "<", -.340f, 0, .064f);
             ratioText = Caption(row, "Format", "", .19f, -.202f, 0);
-            if (ratioText) ratioText.color = new Color32(20, 20, 23, 255);
+            if (ratioText) ratioText.color = new Color32(245, 245, 247, 255);
             Key(row, "NEXT", ">", -.063f, 0, .064f);
             Key(row, "CUSTOM", "粘贴尺寸", .072f, 0, .160f);
             previewLabel = Kit.LabelOf(Key(row, "180", "180° 空间", .264f, 0, .184f));

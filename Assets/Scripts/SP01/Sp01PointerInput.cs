@@ -150,7 +150,12 @@ namespace ShotField.SP01
 
             var ray = cam.ScreenPointToRay(screen);
             var piece = PickThroughGlass(ray, maxRayDistance, out var tapPoint);
-            if (piece == null) { NotifyBlankTap(); return false; }
+            if (piece == null)
+            {
+                if (TryWorldTap(ray)) return false;
+                NotifyBlankTap();
+                return false;
+            }
 
             // ACT_* / TRK_* / WIN_* 控制热区：点是「执行/选中」不是拖动，桌面必须与设备同链。
             if (IsCommandId(piece.pieceId))
@@ -219,11 +224,13 @@ namespace ShotField.SP01
             {
                 // 纯点选：保持选中，不落盘、不发「已放置」，也不进撤销流水。
                 placed.SetSelected(true);
+                V5.V5CoastalIslandCase.OnPieceTapped(placed);
                 Debug.Log($"[SP01] select-only id={placed.pieceId}");
                 return;
             }
             m_HasMoved = false;
             placed.SetSelected(false);
+            V5.V5CoastalIslandCase.OnPiecePlaced(placed);
 
             // 机位机身拖的是机位、不是道具：拍摄中算手持运镜，非拍摄时把位移写回轨迹（走导演链，可撤销）。
             if (placed.TryGetComponent<Sp01CamBody>(out var body) && body.CommitDrag()) return;

@@ -238,6 +238,10 @@ namespace ShotField.SP01
                     }
                     else { RememberBase(rl); FeedbackText = "亮度：未改动，已是 " + rl.intensity.ToString("F2"); }
                     break;
+                case "ACT_COASTAL_LIGHT":
+                    FeedbackText = V5.V5CoastalIslandCase.RouteCommand("light"); break;
+                case "ACT_COASTAL_DUSK":
+                    FeedbackText = V5.V5CoastalIslandCase.RouteCommand("dusk"); break;
                 case "ACT_FOV_CYCLE":
                     var camRig = FindAnyObjectByType<Sp01ShotRig>();
                     if (camRig == null || camRig.filmCamera == null) { FeedbackText = "焦距：无机位"; break; }

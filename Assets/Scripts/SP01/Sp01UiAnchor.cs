@@ -37,6 +37,25 @@ namespace ShotField.SP01
             return s_Instance.transform;
         }
 
+        /// <summary>窗口切换到 Full Space（Unconstrained）时为 true：此时不裁剪，代理头直接跟随真实头。</summary>
+        public static bool IsFullSpace
+        {
+            get { var vol = Volume(); return vol != null && !Clamps(vol); }
+        }
+
+        /// <summary>切窗后立即刷新代理头：让 HUD/Clamp 立刻按新窗口模式重新计算。</summary>
+        public static void RefreshAll(Camera cam)
+        {
+            if (cam == null) cam = Camera.main;
+            if (s_Instance == null)
+            {
+                if (cam != null) Of(cam);
+                return;
+            }
+            if (cam != null) s_Instance.m_Cam = cam;
+            s_Instance.Tick();
+        }
+
         /// <summary>把一个世界坐标夹进窗口立方体；Full Space 或拿不到窗口时原样返回。</summary>
         public static Vector3 Clamp(Vector3 world, float margin = 0.05f)
         {

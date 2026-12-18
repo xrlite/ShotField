@@ -21,6 +21,37 @@ namespace ShotField.SP01
         public int BlankTapSerial => m_BlankTapSerial;
         public void NotifyBlankTap() => m_BlankTapSerial++;
 
+        /// <summary>射线点中非 Sp01Piece 的世界面：水面 → 波纹；选中演员时点地面/台面 → 立即走位。</summary>
+        bool TryWorldTap(Ray ray)
+        {
+            var hits = Physics.RaycastAll(ray, maxRayDistance, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (col == null || col.gameObject.layer == 5) continue;
+                if (col.GetComponentInParent<Sp01Piece>() != null) continue;
+                if (V5.V5WaterSurface.HandleTap(col, hits[i].point)) return true;
+                if (Sp01ActorWalk.SelectedActorPiece() != null && Sp01ActorWalk.TryMoveSelectedTo(hits[i].point, out var note))
+                {
+                    NotifyFeedback(note);
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        /// <summary>空间通道命中非 Sp01Piece 物体（水面/地面）时同样走波纹与点哪走哪。</summary>
+        public bool HandleWorldHit(GameObject hit, Vector3 worldPoint)
+        {
+            if (hit != null && V5.V5WaterSurface.HandleTap(hit.GetComponentInParent<Collider>(), worldPoint)) return true;
+            if (Sp01ActorWalk.SelectedActorPiece() == null) return false;
+            if (!Sp01ActorWalk.TryMoveSelectedTo(worldPoint, out var note)) return false;
+            NotifyFeedback(note);
+            return true;
+        }
+
         const string TablePath = "Stage/SP01Root/SP01Static/Tabletop";
         const float TableMargin = 0.03f;
 

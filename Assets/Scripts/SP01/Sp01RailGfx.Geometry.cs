@@ -18,6 +18,16 @@ namespace ShotField.SP01
         static readonly string[] s_PresetHex = { "173C43", "276F77", "E26E36", "F9E6BC", "80B9AE" };
         static readonly Material[] s_PresetMats = new Material[5];
 
+        // 设备端 UI 专用「冷银石墨 + 语义色」预导出底板池：深石墨 / 卡片灰 / 控件灰 / 选中纯白 / 星河蓝主按钮 / 影院红。
+        // 材质为 URP/Unlit（不参与设备端动态灯光），因此不会被场景曝光冲成白板；编辑器仍走云晶玻璃 shader。
+        internal static readonly string[] UiPlateHex = { "1C1C1E", "2C2C2E", "3A3A3C", "F5F5F7", "0A84FF", "FF3B30" };
+        static readonly Material[] s_UiPlateMats = new Material[UiPlateHex.Length];
+        static readonly HashSet<string> s_UiLogged = new HashSet<string>();
+        // 设备端 SDK 会把材质 BaseColor 做一次 gamma 编码后再送给后端（后端按线性解读）；
+        // 因此给 5 份 Lit 彩色块各建一份「线性化 BaseColor」的运行时登记实例，让后端拿到原本的 sRGB 色值，
+        // 既保住沙盘的道具本色，也避免颜色被抬亮后再叠加灯光直接冲成白块。
+        static readonly Dictionary<Material, Material> s_DeviceLinear = new Dictionary<Material, Material>();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetBlockCache()
         {
@@ -27,7 +37,80 @@ namespace ShotField.SP01
             s_LabelFont = null;
             s_BlockMats.Clear();
             s_PresetLogged.Clear();
+            s_UiLogged.Clear();
+            s_DeviceLinear.Clear();
             for (int i = 0; i < s_PresetMats.Length; i++) s_PresetMats[i] = null;
+            for (int i = 0; i < s_UiPlateMats.Length; i++) s_UiPlateMats[i] = null;
+        }
+
+        /// <summary>把设备端预导出彩色块的材质换成线性化 BaseColor 的登记实例；编辑器返回原材质不变。</summary>
+        internal static Material DeviceLinearMaterial(Material src)
+        {
+            if (!Application.isMobilePlatform || src == null) return src;
+            if (s_DeviceLinear.TryGetValue(src, out var cached) && cached != null) return cached;
+            var mat = new Material(src) { name = src.name + "_Linear" };
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", src.GetColor("_BaseColor").linear);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", src.GetColor("_Color").linear);
+            Sp01DeviceMaterial.Register(mat, src);
+            s_DeviceLinear[src] = mat;
+            return mat;
+        }
+
+        /// <summary>把任意 UI 请求色吸附到 6 色 UI 底板池；半透发丝线归中性控件灰，防止在设备端变成刺眼白块。</summary>
+        internal static string NearestUiPlateHex(Color c)
+        {
+            if (c.a < 0.35f) return "3A3A3C";
+            string bestHex = UiPlateHex[0];
+            float bestD = float.MaxValue;
+            for (int i = 0; i < UiPlateHex.Length; i++)
+            {
+                if (!ColorUtility.TryParseHtmlString("#" + UiPlateHex[i], out var pc)) continue;
+                float dr = c.r - pc.r, dg = c.g - pc.g, db = c.b - pc.b;
+                float d = dr * dr + dg * dg + db * db;
+                if (d < bestD) { bestD = d; bestHex = UiPlateHex[i]; }
+            }
+            return bestHex;
+        }
+
+        internal static Material UiPlateMaterial(Color c)
+        {
+            string hex = NearestUiPlateHex(c);
+            int idx = System.Array.IndexOf(UiPlateHex, hex);
+            if (idx < 0) return null;
+            if (s_UiPlateMats[idx] == null)
+            {
+                var go = Resources.Load<GameObject>("UI/UIPlate" + hex);
+                s_UiPlateMats[idx] = go != null && go.GetComponent<MeshRenderer>() != null
+                    ? go.GetComponent<MeshRenderer>().sharedMaterial
+                    : Resources.Load<Material>("UI/UIPlate" + hex);
+            }
+            return s_UiPlateMats[idx];
+        }
+
+        /// <summary>移动端 UI 底板：实例化预导出 Unlit 底板（颜色烘焙在 GLB 材质里，不依赖运行时改色与场景灯光）。</summary>
+        internal static GameObject SpawnUiPlate(string name, Transform parent, Color color)
+        {
+            string hex = NearestUiPlateHex(color);
+            var src = Resources.Load<GameObject>("UI/UIPlate" + hex);
+            if (src == null) src = Resources.Load<GameObject>("UI/UIPlate1C1C1E");
+            if (src == null) return null;
+            var go = Object.Instantiate(src, parent, false);
+            go.name = name;
+            go.layer = 2;
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.Destroy(col);
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            Sp01DeviceMaterial.MapHierarchyMaterials(go);
+            if (s_UiLogged.Add(hex) && mr != null)
+                Debug.Log("[SP01IP] uiplate " + go.name + " #" + hex + " req=" + ColorUtility.ToHtmlStringRGBA(color)
+                    + " mat=" + (mr.sharedMaterial != null ? mr.sharedMaterial.name : "NULL")
+                    + " shader=" + (mr.sharedMaterial != null && mr.sharedMaterial.shader != null ? mr.sharedMaterial.shader.name : "NULL"));
+            return go;
         }
 
         internal static string NearestMobilePresetHex(Color c)
@@ -75,6 +158,7 @@ namespace ShotField.SP01
             {
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
+                if (mr.sharedMaterial != null) mr.sharedMaterial = DeviceLinearMaterial(mr.sharedMaterial);
             }
             Sp01DeviceMaterial.MapHierarchyMaterials(go);
             if (Application.isMobilePlatform && s_PresetLogged.Add(src.name))
@@ -90,6 +174,13 @@ namespace ShotField.SP01
         {
             if (Application.isMobilePlatform)
             {
+                var ui = SpawnUiPlate(name, parent, color);
+                if (ui != null)
+                {
+                    ui.transform.localScale = new Vector3(Mathf.Max(0.002f, size.x), Mathf.Max(0.002f, size.y), depth);
+                    ui.transform.localPosition = new Vector3(0f, 0f, z);
+                    return ui.transform;
+                }
                 var preset = SpawnPresetBlock(name, parent, color);
                 if (preset != null)
                 {
@@ -123,7 +214,7 @@ namespace ShotField.SP01
             if (Application.isMobilePlatform)
             {
                 var preset = NearestMobilePreset(c);
-                if (preset != null) return preset;
+                if (preset != null) return DeviceLinearMaterial(preset);
             }
             var key = new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f),
                                   (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f),

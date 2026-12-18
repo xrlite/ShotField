@@ -37,6 +37,12 @@ namespace ShotField.SP01
             bool busIdea = Sp01Projects.Idea && IsBusStory(Sp01Projects.ReadMeta(Sp01Projects.CurrentId));
             ConfigureStudioLight(busIdea);
 
+            if (Sp01Projects.Coastal)
+            {
+                V5.V5CoastalIslandCase.Build(stage);
+                return;
+            }
+
             preview = new GameObject("ProjectPreview").transform;
             preview.SetParent(stage, false);
             var deckColor = busIdea ? new Color(0.14f, 0.16f, 0.20f) : new Color(0.16f, 0.36f, 0.39f);

@@ -45,6 +45,7 @@ namespace ShotField.SP01
         public static string CurrentId => current;
         public static bool Home => current == null;
         public static bool Example => current == Legacy || current?.StartsWith("demo-") == true;
+        public static bool Coastal => current?.StartsWith("coastal-") == true;
         public static bool Tutorial => current?.StartsWith("learn-") == true;
         public static bool Idea => current?.StartsWith("idea-") == true;
         static string Library => Path.Combine(SceneEditStateStore.DefaultFolder(), "Projects");
@@ -115,7 +116,7 @@ namespace ShotField.SP01
             if (id == Legacy) return "历史便利店作品";
             var meta = ReadMeta(id);
             if (meta != null && !string.IsNullOrEmpty(meta.title)) return meta.title;
-            string label = id.StartsWith("demo-") ? "便利店" : id.StartsWith("learn-") ? "新手练习" : id.StartsWith("idea-") ? "故事创作" : "空白作品";
+            string label = id.StartsWith("coastal-") ? "海岸果冻岛" : id.StartsWith("demo-") ? "便利店" : id.StartsWith("learn-") ? "新手练习" : id.StartsWith("idea-") ? "故事创作" : "空白作品";
             int dash = id.IndexOf('-');
             return label + " · " + (dash >= 0 ? id.Substring(dash + 1) : id);
         }
@@ -189,7 +190,7 @@ namespace ShotField.SP01
             try
             {
                 string next = null;
-                bool isNew = action == "blank" || action == "learn" || action == "demo" || action == "idea";
+                bool isNew = action == "blank" || action == "learn" || action == "demo" || action == "coastal" || action == "idea";
                 if (isNew)
                 {
                     next = action + "-" + DateTime.Now.ToString("MMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 4);
@@ -233,7 +234,7 @@ namespace ShotField.SP01
             }
         }
 
-        static string KindOf(string id) => id.StartsWith("demo-") ? "demo" : id.StartsWith("learn-") ? "learn" : id.StartsWith("idea-") ? "idea" : "blank";
-        static string DefaultTitle(string action) => action == "demo" ? "五毛便利店示例" : action == "learn" ? "新手第一镜" : "空白创作 " + DateTime.Now.ToString("HH:mm");
+        static string KindOf(string id) => id.StartsWith("coastal-") ? "coastal" : id.StartsWith("demo-") ? "demo" : id.StartsWith("learn-") ? "learn" : id.StartsWith("idea-") ? "idea" : "blank";
+        static string DefaultTitle(string action) => action == "coastal" ? "海岸果冻岛" : action == "demo" ? "五毛便利店示例" : action == "learn" ? "新手第一镜" : "空白创作 " + DateTime.Now.ToString("HH:mm");
     }
 }

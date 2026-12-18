@@ -57,7 +57,8 @@ namespace ShotField.SP01
             {
                 int id = InstanceIdOf(instance);
                 object rc = s_Map.Invoke(null, new object[] { id, BackendPath(path) });
-                SyncColorAndRoughness(id, instance);
+                // 颜色 / 粗糙度由 SDK 自带 MaterialManager 统一同步（gamma 空间）；这里不再手写颜色参数，
+                // 避免与 SDK 的 UpdateColorMaterialParameter 相互覆盖。
                 if (!s_Reported)
                 {
                     s_Reported = true;
@@ -125,36 +126,6 @@ namespace ShotField.SP01
         }
 
         public static int PendingCount => s_Pending.Count;
-
-        static void SyncColorAndRoughness(int id, Material instance)
-        {
-            if (id == 0 || instance == null) return;
-            EnsureParamMethods();
-            if (s_UpdateColor != null)
-            {
-                var baseVal = Enum.ToObject(s_UpdateColor.GetParameters()[2].ParameterType, 0); // ColorMaterialParameterType.BASE
-                if (instance.HasProperty("_BaseColor"))
-                    s_UpdateColor.Invoke(null, new object[] { id, instance.GetColor("_BaseColor").linear, baseVal });
-                else if (instance.HasProperty("_Color"))
-                    s_UpdateColor.Invoke(null, new object[] { id, instance.GetColor("_Color").linear, baseVal });
-            }
-            if (s_UpdateFloat != null && instance.HasProperty("_Smoothness"))
-            {
-                var roughVal = Enum.ToObject(s_UpdateFloat.GetParameters()[2].ParameterType, 4); // FloatMaterialParameterType.ROUGHNESS
-                s_UpdateFloat.Invoke(null, new object[] { id, Mathf.Clamp01(1f - instance.GetFloat("_Smoothness")), roughVal });
-            }
-        }
-
-        static MethodInfo s_UpdateColor, s_UpdateFloat;
-        static bool s_ParamProbed;
-        static void EnsureParamMethods()
-        {
-            if (s_ParamProbed) return;
-            s_ParamProbed = true;
-            var flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-            s_UpdateColor = typeof(SpatialAdapterRuntime).GetMethod("UpdateColorMaterialParameter", flags);
-            s_UpdateFloat = typeof(SpatialAdapterRuntime).GetMethod("UpdateFloatMaterialParameter", flags);
-        }
 
         static string PathOf(List<PathLookUp<Material>> lookups, Material asset)
         {

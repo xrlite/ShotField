@@ -16,15 +16,14 @@ namespace ShotField.SP01.V5
             mount.gameObject.layer = 5;
             mount.localPosition = new Vector3(offset.x, offset.y, panel ? .0015f : -.012f);
             var art = mount.gameObject.AddComponent<V5RailArtwork>();
-            art.image = panel ? Panel(size) : Glyph(key);
             if (Application.isMobilePlatform)
             {
-                // Existing safe dynamic texture bridge. Keep the registered block behind it on failure.
-                mount.localScale = new Vector3(size.x, size.y, .0001f);
-                var still = Sp01DeviceStill.EnsureWorld(mount, size, art.image);
-                if (still && !still.HasImage) still.gameObject.SetActive(false);
+                // 设备端动态纹理会把深石墨底图再抬亮一层（实测 1C1C1E → 浅灰），像一排灰砖；
+                // 底板已由 UIPlate 冷银石墨块承担、按钮文字由原生文本渲染，这里不再叠加动态底图/图标贴片。
+                Destroy(mount.gameObject);
                 return;
             }
+            art.image = panel ? Panel(size) : Glyph(key);
             var quad = Sp01RailGfx.Quad("Ink", mount, size, art.image, -.002f);
             quad.gameObject.layer = 5;
             art.editorMaterial = quad.GetComponent<MeshRenderer>().sharedMaterial;
@@ -52,14 +51,14 @@ namespace ShotField.SP01.V5
             var pixels = new Color32[w*h];
             for (int y = 0; y < h; y++)
             {
-                Color c = Color.Lerp(new Color32(20,20,23,255), new Color32(34,34,39,255), (float)y/h);
+                Color c = Color.Lerp(new Color32(28,28,30,255), new Color32(44,44,46,255), (float)y/h);
                 for (int x = 0; x < w; x++)
                 {
                     float d = Mathf.Min(x,w-1-x);
                     float edge = Mathf.Min(y, h-1-y);
                     var p = new Vector2(Mathf.Max(0, 23-d), Mathf.Max(0, 23-edge));
-                    pixels[y*w+x] = p.sqrMagnitude > 23*23 ? new Color32(12,12,14,255) :
-                        p.sqrMagnitude > 21*21 ? new Color32(110,110,118,255) : (Color32)c;
+                    pixels[y*w+x] = p.sqrMagnitude > 23*23 ? new Color32(18,18,20,255) :
+                        p.sqrMagnitude > 21*21 ? new Color32(120,120,128,255) : (Color32)c;
                 }
             }
             return Bake(pixels,w,h);
@@ -84,7 +83,7 @@ namespace ShotField.SP01.V5
             bool mobile = Application.isMobilePlatform;
             for (int y = 0; y < n; y++)
             {
-                var bg = Color.Lerp(new Color32(32,32,36,255), new Color32(48,48,54,255), (float)y/n);
+                var bg = Color.Lerp(new Color32(44,44,46,255), new Color32(58,58,60,255), (float)y/n);
                 for (int x = 0; x < n; x++) pixels[y*n+x] = mobile ? bg : new Color32(245,245,247,0);
             }
 
