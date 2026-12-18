@@ -129,6 +129,7 @@ namespace ShotField.SP01
         /// </summary>
         private void ShowReturn(bool on)
         {
+            if (V5.V5StudioShellBridge.OwnsOnSiteHud) on = false;
             if (!on) { if (_exitBtn != null) _exitBtn.gameObject.SetActive(false); return; }
             // 设备端退出口由工具条自己的「回沙盘」槽位承担：独立按钮的碰撞体不跟着移动，实测点不到。
             if (Application.isMobilePlatform) return;
@@ -202,7 +203,8 @@ namespace ShotField.SP01
             ProbeIfDue();
             if (Inside && _exitBtn != null)
             {
-                bool enabledNow = !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;
+                bool enabledNow = !V5.V5StudioShellBridge.OwnsOnSiteHud &&
+                    !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;
                 if (_exitBtn.gameObject.activeSelf != enabledNow) _exitBtn.gameObject.SetActive(enabledNow);
             }
             var kb = UnityEngine.InputSystem.Keyboard.current;

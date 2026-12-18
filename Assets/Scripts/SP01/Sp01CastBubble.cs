@@ -140,7 +140,10 @@ namespace ShotField.SP01
             if (_desk == null) _desk = FindAnyObjectByType<Sp01EditDesk>();
             if (_site == null) _site = FindAnyObjectByType<Sp01OnSite>();
             if (_assets == null) _assets = FindAnyObjectByType<Sp01AssetPanel>();
-            bool blocked = Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy
+            var shell = V5.V5StudioShellBridge.Instance;
+            bool blocked = (shell && (shell.IsFocusOverlayOpen || shell.ChromeCleared ||
+                (shell.Inspector && shell.Inspector.Visible)))
+                || Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy
                 || Sp01CaptureIsolation.Suppressed
                 || (_desk != null && _desk.IsOpen) || (_site != null && _site.Inside)
                 || (_assets != null && _assets.Requested);

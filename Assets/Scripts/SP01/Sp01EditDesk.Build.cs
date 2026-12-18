@@ -33,7 +33,7 @@ namespace ShotField.SP01
         static readonly Vector3 kInsp = new Vector3(0.545f, 0.035f, 0f);
         static readonly Vector2 kInspSize = new Vector2(0.320f, 0.560f);
         static readonly Vector3 kBar = new Vector3(-0.105f, -0.328f, 0f);
-        static readonly Vector2 kBarSize = new Vector2(0.660f, 0.062f);
+        static readonly Vector2 kBarSize = new Vector2(0.832f, 0.082f);
 
         const float kLaneX0 = -0.320f, kLaneW = 0.720f;
         static readonly float[] kRowY = { -0.128f, -0.160f, -0.192f, -0.224f, -0.256f };
@@ -220,9 +220,9 @@ namespace ShotField.SP01
             var b = Child(m_Content, "Toolbar", kBar);
             Sp01RailGfx.Plate("Plate", b, kBarSize, SpatialUiKit.Window, 0.004f, kBarSize.y * 500f);
             // 「回放成片」原先只在 1:1 片场里有入口，剪辑台出完片在沙盘里没法就地回看。
-            string[] ids = { "ACT_DESK_START", "ACT_DESK_PLAY", "ACT_DESK_END", "ACT_UNDO", "ACT_ONSITE", "ACT_FILM_REVIEW" };
-            string[] labels = { "起点", "播放", "终点", "撤销", "片场", "回放成片" };
-            float[] widths = { 0.088f, 0.094f, 0.088f, 0.088f, 0.088f, 0.118f };
+            string[] ids = { "ACT_DESK_START", "ACT_DESK_PLAY", "ACT_DESK_END", "ACT_UNDO", "ACT_ONSITE", "ACT_FILM_REVIEW", "ACT_DESK_FRAME" };
+            string[] labels = { "起点", "播放", "终点", "撤销", "片场", "回放成片", "裁幅出片" };
+            float[] widths = { 0.088f, 0.094f, 0.088f, 0.088f, 0.088f, 0.118f, 0.130f };
             float gap = 0.014f;
             float totalW = gap * (ids.Length - 1);
             for (int i = 0; i < widths.Length; i++) totalW += widths[i];
@@ -230,7 +230,7 @@ namespace ShotField.SP01
             for (int i = 0; i < ids.Length; i++)
             {
                 float cx = cursor + widths[i] * 0.5f;
-                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(cx, 0f, 0f), new Vector2(widths[i], 0.042f),
+                Sp01RailGfx.Chip(b, "Btn" + i, new Vector3(cx, 0f, 0f), new Vector2(widths[i], 0.060f),
                                  labels[i], ids[i], Sp01RailGfx.Role.Caption,
                                  i == 1 ? Sp01RailGfx.Emphasis.Primary : Sp01RailGfx.Emphasis.Secondary,
                                  false, 20f);

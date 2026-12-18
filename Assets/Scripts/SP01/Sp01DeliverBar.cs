@@ -36,7 +36,8 @@ namespace ShotField.SP01
         void PlaceShotTools()
         {
             var cam = Camera.main;
-            bool show = cam && site && site.Inside && !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;
+            bool show = cam && site && site.Inside && !V5.V5StudioShellBridge.OwnsOnSiteHud &&
+                !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;
             if (!shotTools && show)
             {
                 shotTools = new GameObject("Sp01ShotTools").transform;
@@ -92,7 +93,8 @@ namespace ShotField.SP01
             bool modalOpen = (m_EditDesk != null && m_EditDesk.IsOpen)
                           || (m_NetPanel != null && m_NetPanel.IsOpen)
                           || (m_LabPanel != null && m_LabPanel.IsOpen);
-            bool hide = Sp01Projects.Home || Sp01CaptureIsolation.Suppressed
+            var shell = V5.V5StudioShellBridge.Instance;
+            bool hide = (shell && (shell.IsFocusOverlayOpen || shell.ChromeCleared)) || Sp01Projects.Home || Sp01CaptureIsolation.Suppressed
                      || Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review
                      || Sp01ExportBridge.FilmBusy || Sp01AudienceLab.ActiveReviewing
                      || (site && site.Inside) || Sp01ToolRail.Recording || modalOpen

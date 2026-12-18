@@ -61,18 +61,18 @@ namespace ShotField.SP01.V5
             rootGo.transform.SetParent(transform, false);
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
-                new Color32(27, 30, 36, 247), false, SpatialUiKit.CornerCard);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 粗剪 · 多轨精剪", kW - 0.16f, 0.056f, 46f,
                 SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, -0.025f, 0.196f).GetComponentInChildren<TextMeshPro>(true);
             m_Info = V5SpatialKit.AddLabel(m_Card, "Info", "等待 AI 粗剪", kW - 0.07f, 0.032f, 25f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.145f).GetComponentInChildren<TextMeshPro>(true);
             m_BtnClose = V5SpatialKit.AddChip(m_Card, "Btn_Close", new Vector3(0.31f, 0.192f, 0f),
-                new Vector2(0.11f, 0.040f), "关闭", "ACT_V5_TL_CLOSE");
+                new Vector2(.11f, .058f), "关闭", "ACT_V5_TL_CLOSE");
 
-            MakeChip("RhythmPunchy", "紧凑", "ACT_V5_TL_CUT_PUNCHY", -0.285f, 0.088f, 0.13f, 0.040f);
-            MakeChip("RhythmCalm", "舒缓", "ACT_V5_TL_CUT_CALM", -0.145f, 0.088f, 0.13f, 0.040f);
-            MakeChip("RhythmBalanced", "叙事", "ACT_V5_TL_CUT_BALANCED", -0.005f, 0.088f, 0.13f, 0.040f);
-            MakeChip("AutoCut", "一键 AI 粗剪", "ACT_V5_TL_CUT_BALANCED", 0.195f, 0.088f, 0.20f, 0.040f, true);
+            MakeChip("RhythmPunchy", "紧凑", "ACT_V5_TL_CUT_PUNCHY", -.285f, .079f, .13f, .056f);
+            MakeChip("RhythmCalm", "舒缓", "ACT_V5_TL_CUT_CALM", -.135f, .079f, .13f, .056f);
+            MakeChip("RhythmBalanced", "叙事粗剪", "ACT_V5_TL_CUT_BALANCED", .023f, .079f, .15f, .056f);
+            MakeChip("Frame", "剪辑与构图", "ACT_V5_TL_FRAME", .245f, .079f, .21f, .056f, true);
 
             V5SpatialKit.AddLabel(m_Card, "TrackVideo", "视频轨", 0.10f, 0.034f, 26f, V5SpatialKit.GoldSoft,
                 TextAlignmentOptions.Left, -0.325f, kRowClipY);
@@ -160,6 +160,11 @@ namespace ShotField.SP01.V5
 
         public string HandleCommand(string cmd)
         {
+            if (cmd == "ACT_V5_TL_FRAME")
+            {
+                Close();
+                return Sp01CommandMap.Route("ACT_DESK_FRAME");
+            }
             if (cmd == "ACT_V5_TL_CLOSE") { Close(); return LastNote; }
             if (cmd == "ACT_V5_TL_CUT_PUNCHY") return OneClickAutoCut("Punchy");
             if (cmd == "ACT_V5_TL_CUT_CALM") return OneClickAutoCut("Calm");

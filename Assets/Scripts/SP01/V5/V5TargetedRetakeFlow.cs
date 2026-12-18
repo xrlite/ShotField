@@ -87,7 +87,7 @@ namespace ShotField.SP01.V5
             rootGo.transform.SetParent(transform, false);
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
-                new Color32(27, 30, 36, 247), false, SpatialUiKit.CornerCard);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 帮我调这镜", kW - 0.08f, 0.052f, 48f,
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.158f).GetComponentInChildren<TextMeshPro>(true);
             m_Source = V5SpatialKit.AddLabel(m_Card, "Source", "选中一段后再点「AI 帮我调这镜」", kW - 0.08f, 0.032f, 26f,

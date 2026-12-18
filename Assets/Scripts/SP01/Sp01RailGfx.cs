@@ -124,7 +124,17 @@ namespace ShotField.SP01
                 0.01f / Mathf.Max(1e-4f, p.x), 0.01f / Mathf.Max(1e-4f, p.y), 1f);
             go.transform.localPosition = new Vector3(0f, 0f, -0.006f);
             if (Application.isMobilePlatform)
-                parent.gameObject.AddComponent<Sp01NativeLabel>().Bind(tmp, w, h, fontMm);
+                {
+                bool dock = parent.parent && parent.parent.name == "[V5HighFreqBar]";
+                var host = parent;
+                if (dock)
+                {
+                    host = new GameObject("DockCaption").transform;
+                    host.SetParent(parent, false);
+                    host.localPosition = new Vector3(0, -.021f, -.004f);
+                }
+                host.gameObject.AddComponent<Sp01NativeLabel>().Bind(tmp, w, dock ? .031f : h, fontMm);
+            }
         }
         /// <summary>统一按钮：玻璃面 + 文字 + 热区 + 三态。Primary 全页只应有一个（金色只给重点）。</summary>
         public static Transform Chip(Transform parent, string name, Vector3 pos, Vector2 size, string text,

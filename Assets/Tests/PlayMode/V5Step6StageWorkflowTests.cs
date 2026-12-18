@@ -351,6 +351,8 @@ namespace ShotField.Tests.PlayMode
             Vector3 beforePos = prop.transform.position;
             Quaternion beforeRot = prop.transform.rotation;
             Debug.Log("[V5STEP6] prop=" + propId + " source=" + (GetString(prop, prop.GetType(), "Source") ?? "") + " pos=" + beforePos.ToString("F3"));
+            yield return WaitFrames(4);
+            yield return Capture(_stamp + "_Editor_沙盘正常态.png");
 
             yield return SelectPiece(prop);
             string opened = Route("ACT_V5_ACT_EDIT");
@@ -842,7 +844,7 @@ namespace ShotField.Tests.PlayMode
             var panelRoot = (Transform)Get(motionT, motion, "root");
             Assert.IsNotNull(panelRoot, "V5Production 面板根缺失");
             Assert.IsTrue(panelRoot.gameObject.activeInHierarchy, "V5Production 面板未激活");
-            AuditPanelLayout(panelRoot, "V5Production", 0.345f, 0.32f);
+            AuditPanelLayout(panelRoot, "V5Production", .25f, .22f);
             yield return Capture(_stamp + "_Editor_动作编辑面板.png");
             Route("ACT_V5_ACT_CLOSE");
             yield return WaitFrames(2);
@@ -973,14 +975,14 @@ namespace ShotField.Tests.PlayMode
             var exp = Get(shellT, shell, "Experience");
             var siteMotion = (Transform)Get(expT, exp, "m_SiteMotion");
             Assert.IsNotNull(siteMotion, "V5ProductExperience.m_SiteMotion 缺失");
-            Assert.AreEqual("表演与画幅", V5SpatialKitLabel(siteMotion), "m_SiteMotion 文案不符");
+            Assert.AreEqual("表演", V5SpatialKitLabel(siteMotion), "m_SiteMotion 文案不符");
             string topOpen = Route("ACT_V5_TOP");
             yield return WaitFrames(3);
             Assert.IsTrue((bool)Get(expT, exp, "IsTopExpanded"), "设置面板未展开: " + topOpen);
             var topCard = (Transform)Get(expT, exp, "TopCard");
             Assert.IsNotNull(topCard, "TopCard missing");
             Assert.IsTrue(topCard.gameObject.activeInHierarchy, "TopCard 未显示");
-            AuditPanelLayout(topCard, "V5TopCard", 0.15f, 0.15f);
+            AuditPanelLayout(topCard, "V5TopCard", .167f, .208f);
             yield return Capture(_stamp + "_Editor_设置面板底行.png");
             Route("ACT_V5_TOP");
             yield return WaitFrames(2);
@@ -1097,6 +1099,10 @@ namespace ShotField.Tests.PlayMode
             Assert.IsNotNull(smPiece, "m_SiteMotion 缺少可点击热区");
             var smBox = siteMotion.GetComponent<BoxCollider>();
             Assert.IsNotNull(smBox, "m_SiteMotion 缺少 BoxCollider");
+            Assert.GreaterOrEqual(smBox.size.y, .056f);
+            Assert.IsNull(GameObject.Find("Sp01ShotTools"), "旧出片条不应遮住轻控坞");
+            Assert.IsNull(GameObject.Find("OnSite_Return"), "片场不应重复显示回沙盘");
+            AuditPanelLayout(siteMotion.parent, "SiteDock", .231f, .0575f);
             Vector3 smWorld = smBox.transform.TransformPoint(smBox.center);
             Assert.IsTrue(Viewport169(cam, smWorld, out var smVp) && smVp.x >= 0f && smVp.x <= 1f && smVp.y >= 0f && smVp.y <= 1f,
                 "1:1 内 m_SiteMotion 超出 16:9 视口: " + smVp);
@@ -1104,6 +1110,47 @@ namespace ShotField.Tests.PlayMode
             string exit = Route("ACT_V5_W_SCALE");
             yield return WaitFrames(4);
             Assert.IsFalse((bool)Get(siteT, site, "Inside"), "退出 1:1 失败: " + exit);
+
+            // This take must remain editable after capture. A drag previews without saving until release.
+            string Desk(string id) => (string)Call(T("Sp01CommandMap"), null, "Route", "ACT_DESK_" + id);
+            Route("ACT_V5_HF_FRAME");
+            yield return WaitFrames(5);
+            Assert.IsTrue(Desk("FRAME_NEXT").StartsWith("画幅 "));
+            AssertAspect("reframe", 1080, 1920);
+            var grip = GameObject.Find("FrameGrip3");
+            Assert.IsNotNull(grip);
+            var handle = grip.GetComponent(T("Sp01ControlDrag"));
+            Assert.IsNotNull(handle);
+            Vector3 start = grip.transform.position;
+            Vector3 end = start + .10f * grip.transform.right;
+            void Feed(UnityEngine.InputSystem.TouchPhase phase, Vector3 world) =>
+                Call(handle.GetType(), handle, "Feed", phase, world);
+            Feed(UnityEngine.InputSystem.TouchPhase.Began, start);
+            Feed(UnityEngine.InputSystem.TouchPhase.Moved, end);
+            AssertAspect("drag-preview", 1080, 1920);
+            Feed(UnityEngine.InputSystem.TouchPhase.Canceled, end);
+            AssertAspect("drag-cancel", 1080, 1920);
+            Feed(UnityEngine.InputSystem.TouchPhase.Began, start);
+            Feed(UnityEngine.InputSystem.TouchPhase.Ended, end);
+            int width = (int)Get(prodT, null, "Width");
+            int height = (int)Get(prodT, null, "Height");
+            Assert.Greater(width / (float)height, 1f);
+            AssertAspect("drag-commit", width, height);
+            yield return WaitFrames(3);
+            yield return Capture(_stamp + "_Editor_剪辑台裁幅.png");
+            float fovBefore = FilmCam().fieldOfView;
+            Assert.IsTrue(Desk("FRAME_180").Contains("单目"));
+            yield return WaitFrames(5);
+            var deskT = T("Sp01EditDesk");
+            var desk = UnityEngine.Object.FindAnyObjectByType(deskT);
+            foreach (var sector in (Texture2D[])Get(deskT, desk, "sectors")) Assert.IsNotNull(sector);
+            Assert.AreEqual(fovBefore, FilmCam().fieldOfView, .001f);
+            AssertAspect("180-preview", width, height);
+            yield return Capture(_stamp + "_Editor_剪辑台裁幅180.png");
+            Desk("FRAME_FLAT");
+            Desk("CLOSE");
+            Assert.IsFalse((bool)Get(deskT, desk, "IsOpen"));
+            Assert.IsFalse((bool)Get(motionT, motion, "IsOpen"), "裁幅不得唤起表演卡");
         }
 
         static string V5SpatialKitLabel(Transform chip)

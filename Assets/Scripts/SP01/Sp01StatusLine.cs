@@ -90,7 +90,8 @@ namespace ShotField.SP01
             if (_desk == null) _desk = FindAnyObjectByType<Sp01EditDesk>(FindObjectsInactive.Include);
             if (_netPanel == null) _netPanel = FindAnyObjectByType<Sp01NetworkPanel>(FindObjectsInactive.Include);
             if (_labPanel == null) _labPanel = FindAnyObjectByType<Sp01LabPanel>(FindObjectsInactive.Include);
-            if ((_desk != null && _desk.IsOpen) || (_netPanel != null && _netPanel.IsOpen) || (_labPanel != null && _labPanel.IsOpen)
+            if ((V5.V5StudioShellBridge.OwnsOnSiteHud && Sp01Root.Instance && Sp01Root.Instance.IsOneToOne)
+                || (_desk != null && _desk.IsOpen) || (_netPanel != null && _netPanel.IsOpen) || (_labPanel != null && _labPanel.IsOpen)
                 || (V5.V5StudioShellBridge.Instance != null && V5.V5StudioShellBridge.Instance.Motion != null
                     && V5.V5StudioShellBridge.Instance.Motion.IsOpen))
             {

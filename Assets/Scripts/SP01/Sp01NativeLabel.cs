@@ -20,16 +20,16 @@ namespace ShotField.SP01
 
         public bool HasNative => native != null;
 
-        /// <summary>按钮底色：0 普通 / 1 主操作 / 2 选中 / 3 禁用 / 4 录制中。深色影院玻璃风与亮色主题统一联动。</summary>
+        /// <summary>按钮底色：0 普通 / 1 主操作 / 2 选中 / 3 禁用 / 4 录制中。中性黑曜石 + 铂金白 + 香槟金，禁青绿底。</summary>
         public static Color BackgroundFor(int mode)
         {
             if (mode == 4) return SpatialUiKit.Recording;
-            if (mode == 1) return SpatialUiKit.IsDark ? new Color(0.84f, 0.67f, 0.34f) : new Color(1f, .72f, .31f);
+            if (mode == 1) return SpatialUiKit.IsDark ? SpatialUiKit.Gold : new Color(1f, .72f, .31f);
             if (SpatialUiKit.IsDark)
             {
-                if (mode == 2) return new Color(0.30f, 0.27f, 0.20f);
-                if (mode == 3) return new Color(0.14f, 0.15f, 0.18f);
-                return new Color(0.16f, 0.18f, 0.22f);
+                if (mode == 2) return SpatialUiKit.SelectedFill;
+                if (mode == 3) return new Color32(32, 32, 36, 255);
+                return SpatialUiKit.Control;
             }
             if (mode == 2) return new Color(.95f, .88f, .70f);
             if (mode == 3) return new Color(.84f, .86f, .88f);
@@ -39,14 +39,15 @@ namespace ShotField.SP01
         public static Color TextFor(int mode)
         {
             if (mode == 4) return Color.white;
-            if (mode == 1) return new Color(0.10f, 0.08f, 0.05f);
+            if (mode == 1) return new Color32(20, 20, 23, 255);
             if (SpatialUiKit.IsDark)
             {
-                if (mode == 2) return new Color(0.95f, 0.84f, 0.54f);
-                if (mode == 3) return new Color(0.50f, 0.53f, 0.58f);
-                return new Color(0.95f, 0.94f, 0.91f);
+                if (mode == 2) return SpatialUiKit.SelectedAccent;
+                if (mode == 3) return new Color32(120, 120, 128, 255);
+                return SpatialUiKit.TextPrimary;
             }
-            return mode == 3 ? new Color(.45f, .48f, .52f) : new Color(.04f, .08f, .12f);
+            if (mode == 2) return new Color(.08f, .07f, .05f);
+            return mode == 3 ? new Color(.45f, .48f, .52f) : new Color(.08f, .08f, .10f);
         }
 
         static int FitTextSize(string text, float w, float h, float baseMm)

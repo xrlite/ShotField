@@ -21,6 +21,7 @@ namespace ShotField.SP01
         Material m_Mat;
         int m_WaitFrames = 300;
         bool m_Pushed;
+        internal bool HasImage => m_Pushed;
         bool m_MirrorX;
         Vector2 m_Size;
         int m_TextureId = -1;

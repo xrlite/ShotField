@@ -90,7 +90,10 @@ namespace ShotField.SP01
             if (!m_Built || !m_Visible) return;
             if (_netPanel == null) _netPanel = FindAnyObjectByType<Sp01NetworkPanel>(FindObjectsInactive.Include);
             if (_labPanel == null) _labPanel = FindAnyObjectByType<Sp01LabPanel>(FindObjectsInactive.Include);
+            var shell = V5.V5StudioShellBridge.Instance;
             bool hideForModal = Sp01ExportBridge.FilmBusy
+                || (shell && (shell.IsFocusOverlayOpen || shell.ChromeCleared))
+                || (_onSite && V5.V5StudioShellBridge.OwnsOnSiteHud)
                              || (_netPanel != null && _netPanel.IsOpen)
                              || (_labPanel != null && _labPanel.IsOpen);
             if (m_Root.gameObject.activeSelf == hideForModal)

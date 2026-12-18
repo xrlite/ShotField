@@ -32,6 +32,7 @@ namespace ShotField.SP01
         public bool spatialDriven;
 
         Sp01Piece m_Dragging;
+        Sp01ControlDrag m_Control;
         Vector3 m_GrabOffset;
         Plane m_Plane;
         int m_ActiveFinger = -1;
@@ -56,6 +57,8 @@ namespace ShotField.SP01
         {
 #if ENABLE_INPUT_SYSTEM
             EnhancedTouchSupport.Disable();
+            if (m_Control) m_Control.Cancel();
+            m_Control = null;
 #endif
             if (m_Dragging != null) { m_Dragging.SetSelected(false); m_Dragging = null; }
         }
@@ -97,11 +100,12 @@ namespace ShotField.SP01
                 var t = touches[i];
                 if (t.phase == TouchPhase.Began)
                 {
-                    if (m_Dragging == null && TryBegin(t.screenPosition)) m_ActiveFinger = t.touchId;
+                    if (!m_Control && m_Dragging == null && TryBegin(t.screenPosition)) m_ActiveFinger = t.touchId;
                 }
-                else if (m_Dragging != null && m_ActiveFinger == t.touchId)
+                else if ((m_Control || m_Dragging != null) && m_ActiveFinger == t.touchId)
                 {
                     if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary) Drag(t.screenPosition);
+                    else if (t.phase == TouchPhase.Canceled && m_Control) { m_Control.Cancel(); m_Control = null; m_ActiveFinger = -1; }
                     else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) Drop();
                 }
             }
@@ -151,6 +155,11 @@ namespace ShotField.SP01
             // ACT_* / TRK_* / WIN_* 控制热区：点是「执行/选中」不是拖动，桌面必须与设备同链。
             if (IsCommandId(piece.pieceId))
             {
+                if (piece.TryGetComponent<Sp01ControlDrag>(out m_Control))
+                {
+                    m_Control.FeedRay(UnityEngine.InputSystem.TouchPhase.Began, ray);
+                    return true;
+                }
                 if (piece.pieceId.StartsWith("ACT_ASSET_")) { BeginLibraryPending(piece, screen); return true; }
                 var ch = FindAnyObjectByType<Sp01SpatialChannel>();
                 if (ch != null) { ch.LastTapPoint = tapPoint; ch.HandleActionTap(piece.pieceId); }
@@ -177,6 +186,12 @@ namespace ShotField.SP01
 
         void Drag(Vector2 screen)
         {
+            if (m_Control)
+            {
+                var view = Cam();
+                if (view) m_Control.FeedRay(UnityEngine.InputSystem.TouchPhase.Moved, view.ScreenPointToRay(screen));
+                return;
+            }
             if (m_PendingLibrary != null && LibraryDrag(screen)) return;
             if (m_Dragging == null) return;
             var cam = Cam();
@@ -193,6 +208,7 @@ namespace ShotField.SP01
 
         void Drop()
         {
+            if (m_Control) { m_Control.Finish(); m_Control = null; m_ActiveFinger = -1; return; }
             if (m_PendingLibrary != null) { LibraryDrop(); return; }
             if (m_Dragging == null) return;
 

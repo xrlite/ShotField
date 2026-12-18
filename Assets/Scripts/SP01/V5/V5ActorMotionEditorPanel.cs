@@ -19,39 +19,107 @@ namespace ShotField.SP01.V5
         public bool IsOpen { get; private set; }
         static readonly float[] Speeds = { .5f, .75f, 1f, 1.25f, 1.5f, 2f };
 
+        Transform tools, edit, wing, thumb, pass;
+        TextMeshPro lockText, speedText, edgeText, grabText, handText;
+        Sp01ChipState recordState, lockState;
+        bool trimming, trimEnd, advanced, placed;
+        int hand, cutFrames;
+        const float TrackRadius = .134f;
+
         public void Build(V5StudioShellBridge owner)
         {
             shell = owner;
             recorder = gameObject.AddComponent<V5ActorPerformanceRecorder>();
-            root = V5SpatialKit.CreateCard(transform, "V5Production", "", new Vector2(.69f,.64f),
+            root = V5SpatialKit.CreateCard(transform, "V5Production", "", new Vector2(.50f,.44f),
                 V5SpatialKit.CardDark, false);
-            info = V5SpatialKit.AddLabel(root, "Actor", "", .65f, .044f, 29f, Color.white,
-                TextAlignmentOptions.Center, 0, .282f).GetComponentInChildren<TextMeshPro>(true);
-            status = V5SpatialKit.AddLabel(root, "Note", "", .65f, .045f, 24f, V5SpatialKit.GoldSoft,
-                TextAlignmentOptions.Center, 0, -.28f).GetComponentInChildren<TextMeshPro>(true);
-            void Row(int row, string labels, string commands)
+            Transform Button(Transform group, string command, string caption, float x, float y, float width, float h=.06f)
+                => V5SpatialKit.AddChip(group, command, new Vector3(x,y,-.006f), new Vector2(width,h),
+                    caption, "ACT_V5_" + command, false, false, h*500f);
+            TextMeshPro Label(Transform group, string key, string text, float x, float y, float width, float h, Color color)
+                => V5SpatialKit.LabelOf(V5SpatialKit.AddLabel(group,key,text,width,h,28f,color,
+                    TextAlignmentOptions.Center,x,y));
+            TextMeshPro Action(string id, string caption, string icon, float x, out Sp01ChipState state)
             {
-                var words = labels.Split('|');
-                var ids = commands.Split('|');
-                float step = .65f / words.Length;
-                for (int i = 0; i < words.Length; i++)
-                {
-                    float x = (i - (words.Length - 1) * .5f) * step;
-                    var chip = V5SpatialKit.AddChip(root, ids[i], new Vector3(x,.226f-row*.056f,-.005f),
-                        new Vector2(step-.011f,.043f), words[i], "ACT_V5_" + ids[i], ids[i]=="ACT_REC");
-                    if (ids[i]=="ACT_REC") record = V5SpatialKit.LabelOf(chip);
-                }
+                var chip = Button(root,id,"",x,.079f,.084f,.084f);
+                state = chip.GetComponent<Sp01ChipState>();
+                V5SpatialKit.Icon(chip,icon,0,0,.047f);
+                return Label(root,icon,caption,x,.015f,.133f,.035f,Color.white);
             }
-            Row(0,"下一演员|换人物 GLB|换内置人物|锁定/解锁","ACT_NEXT|SWAP_CHAR|SWAP_BUILTIN|ACT_LOCK");
-            Row(1,"左手拿|右手拿|握力拿|传给下一位|松手|撤回","PROP_LEFT|PROP_GRAB|PROP_GRIP|PROP_PASS|PROP_DROP|PROP_UNDO");
-            Row(2,"录表演|回放|剪开头|剪结尾|去抖|原稿","ACT_REC|ACT_PLAY|ACT_IN|ACT_OUT|ACT_SMOOTH|ACT_RESET");
-            Row(3,"0.5×|0.75×|1×|1.25×|1.5×|2×","ACT_RATE0|ACT_RATE1|ACT_RATE2|ACT_RATE3|ACT_RATE4|ACT_RATE5");
-            Row(4,"16:9|9:16|2.39:1|4:3|1:1|自定义","ASPECT_WIDE|ASPECT_TALL|ASPECT_FILM|ASPECT_TV|ASPECT_SQUARE|ASPECT_CUSTOM");
-            Row(5,"粘贴场次与备注|导出混合交接包|导出动作","ACT_NOTE|ACT_DELIVER|ACT_ANIM");
-            Row(6,"设为走位起点|设为走位终点|进入 / 返回片场","ACT_FROM|ACT_TO|ACT_SITE");
-            Row(7,"复制格式说明|一键清场|收起","ACT_HELP|CLEAR|ACT_CLOSE");
+            Button(root,"ACT_PREV","<",-.198f,.171f,.064f);
+            info = Label(root,"Actor","演员",-.036f,.171f,.236f,.052f,Color.white);
+            Button(root,"ACT_NEXT",">",.119f,.171f,.064f);
+            Button(root,"ACT_CLOSE","收起",.197f,.171f,.07f);
+            record = Action("ACT_REC","录制","record",-.155f,out recordState);
+            Action("ACT_PLAY","回放","play",0,out _);
+            lockText = Action("ACT_LOCK","锁轨","lock",.155f,out lockState);
+
+            edit = new GameObject("Trim").transform;
+            edit.SetParent(root,false);
+            Button(edit,"ACT_TOOLS","精修",-.169f,-.047f,.117f);
+            Button(edit,"ACT_SLOW","-",-.054f,-.047f,.078f);
+            speedText = Label(edit,"Rate","1.0×",.065f,-.047f,.126f,.046f,Color.white);
+            Button(edit,"ACT_FAST","+",.184f,-.047f,.078f);
+            edgeText = V5SpatialKit.LabelOf(Button(edit,"ACT_EDGE","裁开头",-.169f,-.12f,.117f));
+            var rail = Button(edit,"ACT_TRIM","",.065f,-.12f,.306f);
+            rail.gameObject.AddComponent<Sp01ControlDrag>().Bind(rail,OnTrim);
+            var line = V5SpatialKit.CreateCard(rail,"Rail","",new Vector2(TrackRadius*2,.006f),V5SpatialKit.Muted,false,3);
+            line.localPosition = Vector3.back*.012f;
+            thumb = V5SpatialKit.CreateCard(rail,"Thumb","",new Vector2(.025f,.025f),V5SpatialKit.GoldSoft,false,13);
+            tools = new GameObject("Refine").transform;
+            tools.SetParent(root,false);
+            Button(tools,"ACT_TOOLS","返回",-.155f,-.047f,.137f);
+            Button(tools,"ACT_SMOOTH","去抖",0,-.047f,.137f);
+            Button(tools,"ACT_RESET","还原原稿",.155f,-.047f,.137f);
+            handText = V5SpatialKit.LabelOf(Button(tools,"PROP_HAND","右手拿",-.155f,-.12f,.137f));
+            Button(tools,"PROP_UNDO","撤回持物",0,-.12f,.137f);
+            Button(tools,"ACT_ANIM","导出动作",.155f,-.12f,.137f);
+            status = Label(root,"Note","",0,-.184f,.467f,.044f,V5SpatialKit.GoldSoft);
+            wing = V5SpatialKit.CreateCard(transform,"AtProp","",new Vector2(.293f,.088f),V5SpatialKit.CardDark,false);
+            grabText = V5SpatialKit.LabelOf(Button(wing,"PROP_TOGGLE","拿起",-.069f,0,.126f));
+            pass = Button(wing,"PROP_PASS","传给",.069f,0,.126f);
             V5SpatialKit.EnsureDeviceRegistered(root.gameObject);
-            root.gameObject.SetActive(false);
+            V5SpatialKit.EnsureDeviceRegistered(wing.gameObject);
+            Close();
+        }
+
+        void UpdateControls()
+        {
+            bool locked = actor && recorder.IsLocked(actor.Id);
+            var take = actor ? recorder.Take(actor.Id) : null;
+            record.text = recorder.Recording ? "停录" : "录制";
+            recordState.tint = recorder.Recording ? ShotField.RuntimeUI.SpatialUiKit.Recording : (Color?)null;
+            lockText.text = locked ? "解锁" : "锁轨";
+            lockState.selected = locked;
+            info.text = actor ? actor.name : "未选演员";
+            speedText.text = (actor ? recorder.Speed(actor.Id) : 1).ToString("0.0#") + "×";
+            edgeText.text = trimEnd ? "裁结尾" : "裁开头";
+            handText.text = hand == 0 ? "右手拿" : hand == 1 ? "左手拿" : "握力拿";
+            thumb.localPosition = new Vector3(trimEnd ? TrackRadius : -TrackRadius,0,-.019f);
+            tools.gameObject.SetActive(advanced && !recorder.Recording);
+            edit.gameObject.SetActive(!advanced && !recorder.Recording);
+            if (!recorder.Recording && take != null && !watching)
+                info.text += $" · {take.duration:0.0}s";
+        }
+
+        void OnTrim(UnityEngine.InputSystem.TouchPhase phase, Vector3 local)
+        {
+            if (!IsOpen || !actor || recorder.Recording) return;
+            if (phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+            {
+                trimming = false; UpdateControls(); status.text = "已取消裁剪"; return;
+            }
+            var take = recorder.Take(actor.Id);
+            int count = take?.performanceFrames?.Count ?? 0;
+            if (count < 3 || recorder.IsLocked(actor.Id)) { status.text = "请先录制并解锁表演"; return; }
+            float t = Mathf.InverseLerp(-TrackRadius,TrackRadius,local.x);
+            cutFrames = Mathf.RoundToInt((trimEnd ? 1-t : t)*(count-2));
+            thumb.localPosition = new Vector3(Mathf.Lerp(-TrackRadius,TrackRadius,t),0,-.019f);
+            status.text = (trimEnd ? "片尾" : "片头") + $" · 松手裁掉 {cutFrames} 帧";
+            trimming = phase != UnityEngine.InputSystem.TouchPhase.Ended;
+            if (trimming) return;
+            if (cutFrames > 0) HandleCommand("ACT_V5_ACT_TRIM");
+            else { status.text = "保留全部帧"; UpdateControls(); }
+            cutFrames = 0;
         }
 
         public void ResetProject()
@@ -59,48 +127,82 @@ namespace ShotField.SP01.V5
             Close();
             prop = null;
             actor = null;
+            hand = 0; trimEnd = false;
             recorder.ResetProject();
             if (!Sp01Projects.Home) Production.LoadProject();
         }
 
-        public void Close() { IsOpen = false; root.gameObject.SetActive(false); }
+        public void Close()
+        {
+            IsOpen = trimming = placed = advanced = false;
+            root.gameObject.SetActive(false);
+            wing.gameObject.SetActive(false);
+        }
         public void SetVisible(bool visible, bool onSite)
         {
+            if (inside != onSite || !visible) { placed = false; trimming = false; }
             allowed = visible;
             inside = onSite;
             root.gameObject.SetActive(visible && IsOpen);
+            if (!visible || !IsOpen) wing.gameObject.SetActive(false);
         }
 
         void LateUpdate()
         {
             if (!allowed || !IsOpen || !UnityEngine.Camera.main) return;
-            var eye = V5SpatialKit.Head(UnityEngine.Camera.main) ?? UnityEngine.Camera.main.transform;
-            var axis = Quaternion.AngleAxis(inside ? 30 : -18, eye.up) * eye.forward;
-            var pos = eye.position + axis * 1.04f - eye.up * .015f;
+            var cam = UnityEngine.Camera.main;
+            var eye = Application.isMobilePlatform ? V5SpatialKit.Head(cam) : cam.transform;
+            // Keep the card stationary during reach. Re-anchor only after a large head turn.
+            var axis = Quaternion.AngleAxis(inside ? 20 : -24, eye.up) * eye.forward;
+            var pos = eye.position + axis * (inside ? 1.12f : 1.28f) - eye.up * .015f;
             if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, .10f);
-            root.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye.position, eye.up));
+            if (!trimming && (!placed || Vector3.Distance(pos,root.position) > .21f))
+            {
+                root.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye.position, eye.up));
+                placed = true;
+            }
+            bool show = prop && prop.isActiveAndEnabled && actor;
+            wing.gameObject.SetActive(show);
+            if (show)
+            {
+                var local = eye.InverseTransformPoint(prop.transform.position);
+                var dx = Mathf.Clamp((inside ? -1 : 1)*local.x,.18f,.46f);
+                var p = eye.position + eye.forward * 1.02f + eye.right * (inside ? -dx : dx)
+                    + eye.up * Mathf.Clamp(local.y+.10f,-.19f,.19f);
+                if (Application.isMobilePlatform) p = Sp01UiAnchor.Clamp(p,.10f);
+                if (Vector3.Distance(p,wing.position) > .09f)
+                    wing.SetPositionAndRotation(p,Quaternion.LookRotation(p-eye.position,eye.up));
+                grabText.text = prop.Holder ? "放下" : "拿起";
+                pass.GetComponent<Sp01ChipState>().disabled = !prop.Holder;
+            }
             if (watching && actor && status.text != actor.Status) status.text = actor.Status;
+        }
+
+        public void RememberSelection(Sp01Piece piece)
+        {
+            if (!piece || recorder.Recording) return;
+            var entity = Sp01EntityRegistry.Resolve(piece.pieceId);
+            if (entity?.kind == Sp01EntityKind.Actor)
+            {
+                actor = V5CharacterSwapper.Bind(entity.Anchor, entity.id);
+                if (prop && prop.Holder != actor) prop = null;
+            }
+            else prop = V5PhysicalPropInteract.For(piece);
         }
 
         void Select()
         {
-            var piece = shell.SelectedPiece;
-            if (piece)
-            {
-                var entity = Sp01EntityRegistry.Resolve(piece.pieceId);
-                if (entity?.kind == Sp01EntityKind.Actor) actor = V5CharacterSwapper.Bind(entity.Anchor, entity.id);
-                else if (V5PhysicalPropInteract.For(piece) is V5PhysicalPropInteract selected) prop = selected;
-            }
+            RememberSelection(shell.SelectedPiece);
             if (!actor || !actor.isActiveAndEnabled) actor = Next(null);
         }
 
-        static V5CharacterSwapper Next(V5CharacterSwapper current)
+        static V5CharacterSwapper Next(V5CharacterSwapper current, int step = 1)
         {
             var cast = Sp01EntityRegistry.All.Where(e => e.kind == Sp01EntityKind.Actor && e.Anchor &&
                 e.Anchor.gameObject.activeInHierarchy).OrderBy(e => e.id, StringComparer.Ordinal).ToList();
             if (cast.Count == 0) return null;
             int i = current ? cast.FindIndex(e => e.id == current.Id) : -1;
-            var next = cast[(i+1) % cast.Count];
+            var next = cast[(i+step+cast.Count) % cast.Count];
             return V5CharacterSwapper.Bind(next.Anchor,next.id);
         }
 
@@ -110,7 +212,13 @@ namespace ShotField.SP01.V5
             {
                 string key = command.Substring("ACT_V5_".Length);
                 watching = false;
+                if (key == "ACT_CLOSE" && recorder.Recording) return status.text = "请先停录表演";
                 if (key == "ACT_CLOSE") { Close(); return "已收起片场工具"; }
+                if (key.StartsWith("ASPECT_") || key == "ACT_NOTE" || key == "ACT_DELIVER" || key == "ACT_ANIM")
+                {
+                    if (!actor && key != "ACT_NOTE" && !key.StartsWith("ASPECT_")) Select();
+                    return status.text = Run(key);
+                }
                 if (!IsOpen || key == "ACT_EDIT")
                 {
                     Select();
@@ -118,12 +226,7 @@ namespace ShotField.SP01.V5
                     IsOpen = true;
                 }
                 string result = Run(key);
-                record.text = recorder.Recording ? "停录" : "录表演";
-                var take = actor ? recorder.Take(actor.Id) : null;
-                string label = actor ? V5SpatialKit.Shorten(actor.name, 9) : "未选演员";
-                if (take != null) label += $" · {take.duration:0.00}s {recorder.Speed(actor.Id):0.##}×" +
-                    (recorder.IsLocked(actor.Id) ? " 已锁" : "");
-                info.text = label + "  /  " + Production.Format;
+                UpdateControls();
                 status.text = result;
                 return result;
             }
@@ -151,12 +254,18 @@ namespace ShotField.SP01.V5
             var bridge = FindAnyObjectByType<Sp01ExportBridge>();
             if (key == "ACT_NOTE") return Production.SaveNote(bridge, GUIUtility.systemCopyBuffer);
             if (key == "ACT_DELIVER") return Production.Deliver(bridge, actor ? recorder.Take(actor.Id) : null);
-            if (key == "ACT_NEXT") actor = Next(actor);
+            if (key == "ACT_NEXT" || key == "ACT_PREV") actor = Next(actor,key == "ACT_NEXT" ? 1 : -1);
             if (!actor) return "请先从素材库加入演员";
             var id = actor.Id;
             switch (key)
             {
-                case "ACT_NEXT": return "当前演员 · " + actor.name;
+                case "ACT_TOOLS": advanced = !advanced; return advanced ? "动作精修 · 原稿可恢复" : "拖动滑块裁剪";
+                case "ACT_EDGE": trimEnd = !trimEnd; return trimEnd ? "向左拖动裁片尾" : "向右拖动裁片头";
+                case "ACT_FAST": case "ACT_SLOW":
+                    int rate = Array.IndexOf(Speeds,recorder.Speed(id)) + (key == "ACT_FAST" ? 1 : -1);
+                    if (rate < 0 || rate >= Speeds.Length) return "已到速度边界";
+                    return Edit(id, "ACT_RATE" + rate);
+                case "ACT_PREV": case "ACT_NEXT": return "当前演员 · " + actor.name;
                 case "ACT_REC": return recorder.Begin(actor);
                 case "ACT_PLAY": return recorder.Preview(actor);
                 case "ACT_LOCK": return recorder.ToggleLock(id);
@@ -186,6 +295,7 @@ namespace ShotField.SP01.V5
 
         string PropCommand(string key)
         {
+            if (key == "PROP_HAND") { hand = (hand+1)%3; return "拿取方式已切换"; }
             if (key == "PROP_UNDO")
             {
                 if (prop && prop.CancelHold()) return "已还原拿取前位置";
@@ -194,12 +304,15 @@ namespace ShotField.SP01.V5
                 return stage && stage.RecallProp() ? "已撤回道具移动" : "没有可撤回的移动";
             }
             if (!prop) return "先选中沙盘道具，再打开片场工具";
+            if (key == "PROP_TOGGLE") key = prop.Holder ? "PROP_DROP" :
+                hand == 1 ? "PROP_LEFT" : hand == 2 ? "PROP_GRIP" : "PROP_GRAB";
             if (key == "PROP_DROP") { if (!prop.Holder) return "还未持物"; prop.Drop(); return "已松手"; }
             if (key == "PROP_PASS")
             {
+                if (!prop.Holder) return "请先拿起道具";
                 var next = Next(prop.Holder);
                 if (!next || next == prop.Holder || !prop.Handover(next,false)) return "请确认另一位演员右手空闲";
-                actor = next;
+                if (!recorder.Recording) actor = next;
                 return "已传给 " + next.name;
             }
             return prop.Grab(actor,key == "PROP_LEFT",1,key == "PROP_GRIP") ? "已持物" : "检查演员、持物状态和锁定";
@@ -213,6 +326,12 @@ namespace ShotField.SP01.V5
             var src = take.performanceFrames;
             if (src == null || src.Count < 2) return "没有可编辑的头手帧";
             int trim = Mathf.Clamp(Mathf.RoundToInt(.1f / (src[1].time - src[0].time)),1,src.Count-1);
+            if (key == "ACT_TRIM")
+            {
+                if (cutFrames <= 0) return "拖动滑块裁剪";
+                trim = cutFrames;
+                key = trimEnd ? "ACT_OUT" : "ACT_IN";
+            }
             int first = key == "ACT_IN" ? trim : 0;
             int end = src.Count - (key == "ACT_OUT" ? trim : 0);
             if (end-first < 2) return "至少保留两帧";

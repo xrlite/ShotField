@@ -13,11 +13,13 @@ namespace ShotField.SP01.V5
     public sealed class V5ObjectInspectorCard : MonoBehaviour
     {
         const float kW = 0.46f;
-        const float kH = 0.72f;
+        const float kH = 0.642f;
         const float kBh = 0.056f;
 
         V5StudioShellBridge m_Shell;
-        Transform m_Root, m_Card;
+        Transform m_Root, m_Card, m_Context, m_CastActions, m_PropActions, m_Grab, m_Pass;
+        V5PhysicalPropInteract m_Prop;
+        TextMeshPro m_ContextTitle;
         V5SpatialLine m_Leader;
         Transform m_BtnBevel, m_BtnExtrude, m_BtnSize, m_BtnArray, m_BtnMirror, m_BtnLock;
         Transform m_BtnUndo, m_BtnClose;
@@ -34,7 +36,7 @@ namespace ShotField.SP01.V5
         public string LastNote { get; private set; } = "属性卡：待运行";
         public Sp01Piece BoundPiece => m_BoundPiece;
         public V5ParametricEntity Target => m_Target;
-        public Transform CardRoot => m_Card;
+        public Transform CardRoot => m_Context && m_Context.gameObject.activeSelf ? m_Context : m_Card;
 
         public void Build(V5StudioShellBridge shell)
         {
@@ -44,7 +46,7 @@ namespace ShotField.SP01.V5
             rootGo.transform.SetParent(transform, false);
             m_Root = rootGo.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH),
-                new Color32(28, 31, 37, 246), false, SpatialUiKit.CornerCard);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "手边建模", kW - 0.06f, 0.066f, 58f,
                 SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, 0f, 0.246f).GetComponentInChildren<TextMeshPro>(true);
             m_Info = V5SpatialKit.AddLabel(m_Card, "Info", "选中沙盘物体", kW - 0.06f, 0.042f, 32f,
@@ -57,9 +59,9 @@ namespace ShotField.SP01.V5
             m_BtnMirror = MakeBtn("镜像", "ACT_V5_MIRROR", -0.106f, -0.004f, 0.202f, kBh);
             m_BtnLock = MakeBtn("锁定实体", "ACT_V5_LOCK", 0.106f, -0.004f, 0.202f, kBh);
 
-            m_SnapBtns[0] = MakeBtn("网格", "ACT_V5_SNAP_GRID", -0.140f, -0.074f, 0.132f, 0.052f);
-            m_SnapBtns[1] = MakeBtn("贴地", "ACT_V5_SNAP_GROUND", 0f, -0.074f, 0.132f, 0.052f);
-            m_SnapBtns[2] = MakeBtn("贴面", "ACT_V5_SNAP_SURFACE", 0.140f, -0.074f, 0.132f, 0.052f);
+            m_SnapBtns[0] = MakeBtn("网格", "ACT_V5_SNAP_GRID", -0.140f, -0.074f, 0.132f, kBh);
+            m_SnapBtns[1] = MakeBtn("贴地", "ACT_V5_SNAP_GROUND", 0f, -0.074f, 0.132f, kBh);
+            m_SnapBtns[2] = MakeBtn("贴面", "ACT_V5_SNAP_SURFACE", 0.140f, -0.074f, 0.132f, kBh);
 
             m_PaletteLabel = V5SpatialKit.AddLabel(m_Card, "PaletteInfo", "色板 · 待选择", kW - 0.06f, 0.036f, 30f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.124f).GetComponentInChildren<TextMeshPro>(true);
@@ -67,7 +69,7 @@ namespace ShotField.SP01.V5
             {
                 float x = -0.154f + i * 0.103f;
                 var sw = V5SpatialKit.CreateCard(m_Card, "Swatch_" + i, "ACT_V5_COLOR_" + i,
-                    new Vector2(0.096f, 0.046f), V5SpatialKit.Gold, true, SpatialUiKit.CornerControl);
+                    new Vector2(0.096f, kBh), V5SpatialKit.Gold, true, SpatialUiKit.CornerControl);
                 sw.localPosition = new Vector3(x, -0.172f, -0.002f);
                 m_Swatches[i] = sw;
                 var lab = V5SpatialKit.AddLabel(sw, "Idx", (i + 1).ToString(), 0.074f, 0.032f, 26f,
@@ -76,15 +78,41 @@ namespace ShotField.SP01.V5
             }
             m_BtnUndo = MakeBtn("撤销", "ACT_V5_UNDO", -0.144f, -0.238f, 0.132f, kBh);
             MakeBtn("删除", "ACT_V5_DELETE", 0f, -0.238f, 0.132f, kBh);
-            MakeBtn("持物 · 换人 · 表演", "ACT_V5_ACT_EDIT", 0f, -.305f, .42f, .047f);
+            BuildContext();
             m_BtnClose = MakeBtn("关闭", "ACT_V5_INSP_CLOSE", 0.144f, -0.238f, 0.132f, kBh);
 
             m_Leader = V5SpatialKit.CreateLine(m_Root, "Leader", V5SpatialKit.GoldSoft, 0.003f);
             m_Leader.gameObject.SetActive(false);
             V5SpatialKit.SetLayer(m_Root.gameObject, 5);
+            V5SpatialKit.EnsureDeviceRegistered(m_Root.gameObject);
+            m_Context.gameObject.SetActive(false);
             m_Card.gameObject.SetActive(false);
             Visible = false;
             m_Built = true;
+        }
+
+        void BuildContext()
+        {
+            m_Context = V5SpatialKit.CreateCard(m_Root,"NearObject","",new Vector2(.388f,.306f),
+                V5SpatialKit.CardDark,false);
+            m_ContextTitle = V5SpatialKit.LabelOf(V5SpatialKit.AddLabel(m_Context,"Object","",.34f,.048f,
+                29f,Color.white,TextAlignmentOptions.Center,0,.114f));
+            Transform Action(Transform parent,string text,string cmd,float x,float y,float w=.163f) =>
+                V5SpatialKit.AddChip(parent,cmd,new Vector3(x,y,-.005f),new Vector2(w,.06f),text,"ACT_V5_"+cmd);
+            m_CastActions = new GameObject("CastActions").transform;
+            m_CastActions.SetParent(m_Context,false);
+            Action(m_CastActions,"换内置人物","SWAP_BUILTIN",-.089f,.048f);
+            Action(m_CastActions,"换 GLB","SWAP_CHAR",.089f,.048f);
+            Action(m_CastActions,"走位起点","ACT_FROM",-.089f,-.026f);
+            Action(m_CastActions,"走位终点","ACT_TO",.089f,-.026f);
+            m_PropActions = new GameObject("PropActions").transform;
+            m_PropActions.SetParent(m_Context,false);
+            m_Grab = Action(m_PropActions,"拿起","PROP_TOGGLE",-.089f,.048f);
+            m_Pass = Action(m_PropActions,"传给","PROP_PASS",.089f,.048f);
+            Action(m_PropActions,"撤回持物","PROP_UNDO",-.089f,-.026f);
+            Action(m_PropActions,"建模","INSP_MODEL",.089f,-.026f);
+            Action(m_Context,"表演","ACT_EDIT",-.089f,-.102f);
+            Action(m_Context,"关闭","INSP_CLOSE",.089f,-.102f);
         }
 
         Transform MakeBtn(string label, string id, float x, float y, float w, float h)
@@ -98,7 +126,18 @@ namespace ShotField.SP01.V5
             m_BoundPiece = piece;
             m_Target = entity;
             Visible = piece != null;
-            if (m_Card != null && m_Card.gameObject.activeSelf != Visible) m_Card.gameObject.SetActive(Visible);
+            bool cast = piece && Sp01EntityRegistry.Resolve(piece.pieceId)?.kind == Sp01EntityKind.Actor;
+            m_Prop = piece && !cast && !entity ? V5PhysicalPropInteract.For(piece) : null;
+            bool context = Visible && (cast || m_Prop);
+            m_Context.gameObject.SetActive(context);
+            m_Card.gameObject.SetActive(Visible && !context);
+            if (context)
+            {
+                m_Shell.Motion?.RememberSelection(piece);
+                m_ContextTitle.text = piece.name;
+                m_CastActions.gameObject.SetActive(cast);
+                m_PropActions.gameObject.SetActive(!cast);
+            }
             if (!Visible)
             {
                 if (m_Leader != null) m_Leader.gameObject.SetActive(false);
@@ -173,7 +212,7 @@ namespace ShotField.SP01.V5
             }
             if (list.Count == 0)
             {
-                list.Add("#C9A961"); list.Add("#E2B37A"); list.Add("#5C8A8A"); list.Add("#D9D2C5");
+                list.Add("#E5B85C"); list.Add("#F0D08A"); list.Add("#A8A8B2"); list.Add("#F5F5F7");
             }
             for (int i = 0; i < 4; i++)
             {
@@ -184,7 +223,7 @@ namespace ShotField.SP01.V5
                     V5SpatialKit.SetCardColor(m_Swatches[i], c);
                     float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
                     if (m_SwatchLabels[i] != null)
-                        m_SwatchLabels[i].color = lum > 0.55f ? new Color32(30, 27, 20, 255) : SpatialUiKit.TextPrimary;
+                        m_SwatchLabels[i].color = lum > 0.55f ? SpatialUiKit.SelectedAccent : SpatialUiKit.TextPrimary;
                 }
             }
         }
@@ -193,6 +232,13 @@ namespace ShotField.SP01.V5
         {
             if (cmd == "ACT_V5_INSP_CLOSE") { Hide(); LastNote = "属性卡：已关闭"; return LastNote; }
             if (m_BoundPiece == null || !Visible) { LastNote = "属性卡：先选中沙盘物体"; return LastNote; }
+            if (cmd == "ACT_V5_INSP_MODEL")
+            {
+                m_Context.gameObject.SetActive(false);
+                m_Card.gameObject.SetActive(true);
+                LayoutNow();
+                return LastNote = "选择建模操作以创建参数体";
+            }
             if (cmd == "ACT_V5_UNDO")
             {
                 string detail = m_Shell != null ? m_Shell.UndoLastStep() : "撤销：未就绪";
@@ -299,7 +345,28 @@ namespace ShotField.SP01.V5
 
         void LateUpdate()
         {
-            if (!m_Built || !Visible || m_Card == null || m_BoundPiece == null) return;
+            if (!m_Built) return;
+            // 时间轴/重拍/表演卡/语音/实验室/设置展开/清场时属性卡必须退场，避免残影热区挡住浮层按钮；
+            // 弧面画布支持直接编辑实体，画布打开时属性卡仍可跟随选中物体显示。
+            bool blocking = m_Shell != null && (
+                m_Shell.ChromeCleared
+                || (m_Shell.Motion != null && m_Shell.Motion.IsOpen)
+                || (m_Shell.TimelinePanel != null && m_Shell.TimelinePanel.IsOpen)
+                || (m_Shell.RetakeFlow != null && m_Shell.RetakeFlow.IsOpen)
+                || (m_Shell.Voice != null && m_Shell.Voice.IsOpen)
+                || (m_Shell.LabEntrances != null && m_Shell.LabEntrances.IsOpen)
+                || (m_Shell.Experience != null && m_Shell.Experience.IsModalOpen));
+            if (blocking && (Visible || m_Card.gameObject.activeSelf || m_Context.gameObject.activeSelf))
+            {
+                Hide();
+                return;
+            }
+            // Capture isolation can restore the previous card after the selected object has changed.
+            if (!Visible || !m_BoundPiece)
+            {
+                if (m_Card.gameObject.activeSelf || m_Context.gameObject.activeSelf || Visible) Hide();
+                return;
+            }
             LayoutNow();
         }
 
@@ -311,14 +378,21 @@ namespace ShotField.SP01.V5
             if (head == null) head = cam.transform;
             Vector3 eye = head.position;
             Vector3 anchor = AnchorOf(m_BoundPiece);
-            Vector3 pos = anchor + head.right * 0.40f + Vector3.up * 0.04f;
+            var card = CardRoot;
+            bool micro = card == m_Context;
+            if (micro && m_Prop)
+            {
+                SetText(V5SpatialKit.LabelOf(m_Grab),m_Prop.Holder ? "放下" : "拿起");
+                m_Pass.GetComponent<Sp01ChipState>().disabled = !m_Prop.Holder;
+            }
+            Vector3 pos = anchor + head.right * (micro ? .285f : .40f) + Vector3.up * .04f;
             pos = ClampCard(cam, pos);
             pos = Sp01UiAnchor.Clamp(pos, 0.12f);
-            m_Card.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye, Vector3.up));
-            m_Card.localScale = Vector3.one;
+            card.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye, Vector3.up));
+            card.localScale = Vector3.one;
             if (m_Leader != null)
             {
-                Vector3 from = m_Card.TransformPoint(new Vector3(-0.18f, -0.25f, -0.01f));
+                Vector3 from = card.TransformPoint(new Vector3(-.18f, micro ? -.135f : -.25f, -.01f));
                 Vector3 to = anchor - Vector3.up * 0.02f;
                 V5SpatialKit.SetLine(m_Leader, from, to);
                 if (!m_Leader.gameObject.activeSelf) m_Leader.gameObject.SetActive(true);

@@ -92,6 +92,7 @@ namespace ShotField.SP01
         void CancelInteraction()
         {
             if (m_Interaction != int.MinValue && target != null) target.CancelDrag();
+            if (m_TapTarget) m_TapTarget.GetComponentInParent<Sp01ControlDrag>()?.Cancel();
             m_Interaction = int.MinValue;
             m_TapTarget = null;
             m_LastPrimary = TouchPhase.None;
@@ -124,6 +125,11 @@ namespace ShotField.SP01
         static bool TrySeek(GameObject go, TouchPhase phase, Vector3 pos)
         {
             var p = go != null ? go.GetComponentInParent<Sp01Piece>() : null;
+            if (p && p.TryGetComponent<Sp01ControlDrag>(out var drag))
+            {
+                drag.Feed(phase, pos);
+                return true;
+            }
             return p != null && p.pieceId == "ACT_SEEKBAR"
                 && (FindAnyObjectByType<Sp01TimelinePanel>()?.TrySpatialSeek(phase, pos) ?? false);
         }
@@ -136,6 +142,7 @@ namespace ShotField.SP01
             bool entered = phase != last;
             last = phase;
             if ((phase == TouchPhase.Began || phase == TouchPhase.Ended || phase == TouchPhase.Canceled) && !entered) return;
+            if (phase == TouchPhase.Began && m_TapTarget && m_TapTarget.GetComponentInParent<Sp01ControlDrag>()) return;
             if (c == m_Dev.secondary && phase == TouchPhase.Began && entered) ToggleScaleRequested?.Invoke(true);
             int id = c.interactionId.ReadValue();
             int type = c.type.ReadValue();

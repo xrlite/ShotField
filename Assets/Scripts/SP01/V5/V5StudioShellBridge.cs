@@ -36,6 +36,8 @@ namespace ShotField.SP01.V5
         Transform m_EntryRoot;
         TextMeshPro m_CanvasLabel;
         bool m_Built;
+        public static bool OwnsOnSiteHud => Instance && Instance.isActiveAndEnabled &&
+            Instance.m_Built && Instance.Experience && !Sp01Projects.Home && !Sp01GuideCard.LessonVisible;
         string m_LastProject = "";
         Sp01Piece m_LastBound;
         V5ParametricEntity m_StageEntity;
@@ -162,14 +164,23 @@ namespace ShotField.SP01.V5
             if (proj != m_LastProject)
             {
                 m_LastProject = proj;
+                // The shell survives scene reloads. Never carry a modal, overlay or cleared HUD into a different project.
+                m_OverlayNotifyDepth = 0;
+                ChromeCleared = false;
+                NotifyOverlayOpened("project");
+                if (Canvas != null && Canvas.IsOpen) Canvas.SetOpen(false);
+                if (TimelinePanel != null && TimelinePanel.IsOpen) TimelinePanel.Close();
+                if (RetakeFlow != null && RetakeFlow.IsOpen) RetakeFlow.Close();
+                if (Voice != null && Voice.IsOpen) Voice.Close();
+                if (LabEntrances != null && LabEntrances.IsOpen) LabEntrances.Close();
+                if (Motion != null && Motion.IsOpen) Motion.Close();
+                if (Inspector != null) Inspector.Hide();
                 Motion.ResetProject();
                 CanvasOpen = false;
-                if (Canvas.IsOpen) Canvas.SetOpen(false);
-                if (Inspector != null) Inspector.Hide();
                 if (TimelinePanel != null) TimelinePanel.OnProjectChanged();
                 if (RetakeFlow != null) RetakeFlow.OnProjectChanged();
                 if (Wrist != null) Wrist.OnProjectChanged();
-                if (Experience != null) Experience.ModelPanel?.Close();
+                if (Experience != null) { Experience.CloseModelPanel(); Experience.CollapseTop(); }
                 m_LastBound = null;
                 m_StageEntity = null;
                 m_SubjectBindings.Clear();
@@ -228,7 +239,14 @@ namespace ShotField.SP01.V5
                 SyncObjectContext(false);
                 return;
             }
-            if (!Motion.IsOpen && !ChromeCleared) UpdateSelection();
+            // The canvas supports direct entity editing. Timeline, retake and stage controls own their input.
+            bool exclusive = polishModal || Motion.IsOpen || TimelinePanel.IsOpen || RetakeFlow.IsOpen ||
+                Voice.IsOpen || LabEntrances.IsOpen || ChromeCleared;
+            if (exclusive)
+            {
+                if (Inspector.Visible) Inspector.Hide();
+            }
+            else UpdateSelection();
             UpdateHover();
             SyncObjectContext((Inspector != null && Inspector.Visible) || CanvasOpen || modalV5);
         }

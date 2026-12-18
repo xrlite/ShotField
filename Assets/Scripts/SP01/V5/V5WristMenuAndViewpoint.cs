@@ -116,7 +116,7 @@ namespace ShotField.SP01.V5
     public sealed class V5WristMenuAndViewpoint : MonoBehaviour
     {
         const float kWristW = 0.285f;
-        const float kWristH = 0.175f;
+        const float kWristH = .227f;
         const float kCtxW = 0.44f;
         const float kCtxH = 0.24f;
 
@@ -150,9 +150,9 @@ namespace ShotField.SP01.V5
             m_Root = rootGo.transform;
 
             m_WristCard = V5SpatialKit.CreateCard(m_Root, "WristCard", "", new Vector2(kWristW, kWristH),
-                new Color32(25, 28, 34, 247), false, SpatialUiKit.CornerCard);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             // 腕表专注高价值动作，不再重复底部高频条的「磁吸」「撤销」。
-            float bx = 0.070f, by = 0.052f, bw = 0.124f, bh = 0.043f;
+            float bx = 0.070f, by = .069f, bw = .124f, bh = .056f;
             var canvas = V5SpatialKit.AddChip(m_WristCard, "Btn_Canvas", new Vector3(-bx, by, 0f),
                 new Vector2(bw, bh), "空间画布", "ACT_V5_W_CANVAS");
             var scale = V5SpatialKit.AddChip(m_WristCard, "Btn_Scale", new Vector3(bx, by, 0f),
@@ -174,7 +174,7 @@ namespace ShotField.SP01.V5
             V5SpatialKit.SetLayer(m_WristCard.gameObject, 5);
 
             m_CtxCard = V5SpatialKit.CreateCard(m_Root, "ViewpointCard", "", new Vector2(kCtxW, kCtxH),
-                new Color32(25, 28, 34, 247), false, SpatialUiKit.CornerCard);
+                V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             m_CtxTitle = V5SpatialKit.AddLabel(m_CtxCard, "Title", "实体视点相机", kCtxW - 0.05f, 0.044f, 40f,
                 V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, 0.086f).GetComponentInChildren<TextMeshPro>(true);
             m_CtxFov = V5SpatialKit.AddLabel(m_CtxCard, "Fov", "FOV 52°", kCtxW - 0.05f, 0.030f, 27f,
@@ -604,7 +604,7 @@ namespace ShotField.SP01.V5
             {
                 Transform basis = Application.isMobilePlatform ? (V5SpatialKit.Head(cam) ?? cam.transform) : cam.transform;
                 // 右上角紧凑靠边，与底部中央快门/高频条彻底错开（原先会压住红色快门）。
-                pos = basis.position + basis.forward * 0.90f + basis.right * 0.42f + basis.up * 0.15f;
+                pos = basis.position + basis.forward * 1.16f + basis.right * .599f + basis.up * .061f;
                 if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, 0.10f);
                 rot = Quaternion.LookRotation(pos - basis.position, basis.up);
             }

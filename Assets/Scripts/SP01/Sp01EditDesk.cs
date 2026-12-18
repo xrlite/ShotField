@@ -49,9 +49,7 @@ namespace ShotField.SP01
         static void Spawn()
         {
             if (FindAnyObjectByType<Sp01EditDesk>() != null) return;
-            // 视觉参考（PICO Vibe Lab 分享会的视频编辑界面）是中性浅色材质 + 深石墨字，
-            // 镜场保留暖米白品牌底；这里把令牌切到亮色主题，SP01 全部界面统一取同一套。
-            SpatialUiKit.ApplyMode(false);
+            // Inherit the studio palette. Opening a desk must not retheme other windows.
             new GameObject("[Sp01EditDesk]").AddComponent<Sp01EditDesk>();
         }
 
@@ -78,7 +76,7 @@ namespace ShotField.SP01
                 m_DeviceEnsured = true;
                 EnsureDeviceTree();
             }
-            Follow();
+            if (!draggingFrame) Follow();
             Tick();
         }
 
@@ -112,18 +110,26 @@ namespace ShotField.SP01
             }
             var cam = Camera.main;
             if (cam == null) return;
-            var eye = Sp01UiAnchor.Of(cam);
-            Vector3 want = eye.position + eye.forward * distance + Vector3.down * drop;
+            var eye = cam.transform;
+            if (framing)
+            {
+                // Leave headroom for both the title and the scrub bar in a 45-degree view.
+                var center = eye.position + eye.forward * 1.21f - eye.right * (spatial ? 0f : .098f);
+                m_Root.SetPositionAndRotation(center, eye.rotation);
+                return;
+            }
+            Vector3 want = eye.position + eye.forward * distance + -eye.up * drop;
             m_Root.position = Vector3.Lerp(m_Root.position, want, 0.45f);
             var dir = m_Root.position - eye.position;
             if (dir.sqrMagnitude < 0.0001f) return;
             m_Root.rotation = Quaternion.Slerp(m_Root.rotation,
-                Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(-pitch, 0f, 0f), 0.35f);
+                Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(-pitch * .25f, 0f, 0f), 0.35f);
         }
 
         /// <summary>开/关剪辑台。打开时收起工具条把整屏让给四张卡，并重抓关键帧与胶片条。</summary>
         public string Toggle()
         {
+            if (framing) SetFraming(false);
             m_Open = !m_Open;
             LastNote = m_Open ? "剪辑台：已打开" : "剪辑台：已收起";
             SyncRail();
@@ -140,7 +146,8 @@ namespace ShotField.SP01
 
         public string Handle(string commandId)
         {
-            if (commandId == "ACT_DESK_CLOSE") { m_Open = false; Sp01Session.Playing = false; FindAnyObjectByType<Sp01Performance>()?.Restore(); SyncRail(); LastNote = "剪辑台：已收起"; return LastNote; }
+            if (commandId.StartsWith("ACT_DESK_FRAME")) return LastNote = FrameCommand(commandId);
+            if (commandId == "ACT_DESK_CLOSE") { if (framing) SetFraming(false); m_Open = false; Sp01Session.Playing = false; FindAnyObjectByType<Sp01Performance>()?.Restore(); SyncRail(); LastNote = "剪辑台：已收起"; return LastNote; }
             if (commandId.StartsWith("ACT_DESK_TAB_"))
             {
                 int i;
@@ -318,6 +325,7 @@ namespace ShotField.SP01
                 if (m_Rig != null) m_Rig.PlayTo(u);
             }
             float k = Mathf.Clamp01(Sp01Session.Playhead / dur);
+            if (framing) { TickFrame(k); return; }
             if (m_Playhead != null) m_Playhead.localPosition = new Vector3(kLaneX0 + k * kLaneW, Application.isMobilePlatform ? -0.164f : -0.190f, -0.003f);
             if (m_Fill != null)
             {
@@ -357,12 +365,14 @@ namespace ShotField.SP01
             // 动态纹理（把 RenderTexture 直接贴到材质）在设备端已实证崩溃（见 Sp01MonitorFeed 注释），
             // 所以这里抓成静态 Texture2D 再贴，播放时 10Hz、平时按需。
             if (m_PreviewTex == null) m_PreviewTex = new Texture2D(640, 360, TextureFormat.RGBA32, false);
-            if (!SnapInto(m_PreviewTex)) return;
+            var fit = V5.V5ProductionAspectAndDeliver.Fit(kFillW, .191f);
+            if (!SnapInto(m_PreviewTex, V5.V5ProductionAspectAndDeliver.Aspect)) return;
+            Sp01RailGfx.Resize(m_Preview, fit);
             if (Application.isMobilePlatform)
             {
                 // Runtime quad material changes are not propagated by SpatialAdapter.
                 // Sp01DeviceStill owns RegisterDynamicTexture + mesh registration.
-                Sp01DeviceStill.EnsureWorld(m_Preview, new Vector2(kFillW, 0.191f), m_PreviewTex);
+                Sp01DeviceStill.EnsureWorld(m_Preview, fit, m_PreviewTex);
                 return;
             }
             Apply(m_Preview, m_PreviewTex);
@@ -388,27 +398,39 @@ namespace ShotField.SP01
         }
 
         /// <summary>把拍摄机当前画面抓进一张已有纹理（不新开纹理，避免播放时反复分配）。</summary>
-        bool SnapInto(Texture2D tex)
+        bool SnapInto(Texture2D tex, float aspect = 0f, int sector = -1)
         {
             var cam = m_Rig != null ? m_Rig.filmCamera : null;
             if (cam == null || tex == null) return false;
             var rt = RenderTexture.GetTemporary(tex.width, tex.height, 16);
             var prev = cam.targetTexture; bool was = cam.enabled; int mask = cam.cullingMask;
-            cam.targetTexture = rt; cam.cullingMask = mask & ~(1 << kUiLayer);
-            cam.enabled = true; cam.Render();
-            cam.enabled = was; cam.targetTexture = prev; cam.cullingMask = mask;
             var before = RenderTexture.active;
+            var rotation = cam.transform.rotation;
+            float oldAspect = cam.aspect, oldFov = cam.fieldOfView;
             try
             {
+                cam.targetTexture = rt;
+                cam.cullingMask = mask & ~(1 << kUiLayer);
+                cam.aspect = aspect > 0 ? aspect : tex.width / (float)tex.height;
+                if (sector >= 0)
+                {
+                    // Three rectilinear 60 degree square views about the same optical centre.
+                    cam.transform.rotation = rotation * Quaternion.Euler(0, 60f * (sector - 1), 0);
+                    cam.fieldOfView = 60f;
+                }
+                cam.Render();
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
                 tex.Apply(false);
             }
             finally
             {
-                // 先把 active 让出来再归还临时纹理：顺序反了，Unity 会刷
-                // 「Releasing render texture that is set to be RenderTexture.active!」，异常路径还会漏掉归还。
-                RenderTexture.active = before == rt ? null : before;
+                if (sector >= 0) { cam.transform.rotation = rotation; cam.fieldOfView = oldFov; }
+                cam.targetTexture = prev;
+                cam.aspect = oldAspect;
+                cam.cullingMask = mask;
+                cam.enabled = was;
+                RenderTexture.active = before;
                 RenderTexture.ReleaseTemporary(rt);
             }
             return true;

@@ -11,40 +11,42 @@ namespace ShotField.SP01.V5
 {
     public static class V5SpatialKit
     {
-        public static readonly Color Gold = new Color32(10, 132, 255, 255);
-        public static readonly Color GoldSoft = new Color32(110, 188, 255, 255);
-        public static readonly Color Muted = new Color32(162, 162, 170, 255);
-        public static readonly Color TextSoft = new Color32(198, 204, 214, 255);
-        public static readonly Color CardDark = new Color32(28, 28, 30, 208);
-        public static readonly Color CardSelected = new Color32(36, 54, 78, 232);
+        public static readonly Color Gold = new Color32(229, 184, 92, 255);
+        public static readonly Color GoldSoft = new Color32(240, 208, 138, 255);
+        public static readonly Color Muted = new Color32(168, 168, 178, 255);
+        public static readonly Color TextSoft = new Color32(198, 198, 208, 255);
+        public static readonly Color CardDark = new Color32(20, 20, 23, 228);
+        public static readonly Color CardSelected = new Color32(48, 48, 54, 232);
         public static readonly Color CardWarm = new Color32(44, 44, 46, 204);
+        public static readonly Color Card = SpatialUiKit.Card;
 
-        /// <summary>节点类型 → Apple visionOS 冷中性玻璃底色（微冷偏置，通透克制，杜绝泛褐死黑）。</summary>
+        /// <summary>节点类型 → 中性黑曜石玻璃底色（R≈G≈B 深灰石墨，去青绿偏色）。</summary>
         public static Color KindColor(string kind, bool selected = false)
         {
             if (selected) return CardSelected;
             switch (kind)
             {
-                case V5NodeKinds.Idea: return new Color32(34, 42, 54, 212);
-                case V5NodeKinds.Script: return new Color32(32, 38, 48, 212);
-                case V5NodeKinds.Subject: return new Color32(30, 44, 48, 212);
-                case V5NodeKinds.Stage: return new Color32(30, 44, 40, 212);
-                case V5NodeKinds.CameraShot: return new Color32(36, 36, 52, 212);
-                case V5NodeKinds.RoughCut: return new Color32(42, 36, 48, 212);
+                case V5NodeKinds.Idea: return new Color32(32, 32, 36, 218);
+                case V5NodeKinds.Script: return new Color32(28, 28, 32, 218);
+                case V5NodeKinds.Subject: return new Color32(34, 34, 38, 218);
+                case V5NodeKinds.Stage: return new Color32(30, 30, 34, 218);
+                case V5NodeKinds.CameraShot: return new Color32(36, 36, 40, 218);
+                case V5NodeKinds.RoughCut: return new Color32(38, 38, 42, 218);
                 default: return CardDark;
             }
         }
 
+        /// <summary>节点强调条 → 克制香槟金 / 铂金白 / 中性灰，不再使用彩青蓝紫。</summary>
         public static Color KindAccent(string kind)
         {
             switch (kind)
             {
-                case V5NodeKinds.Idea: return new Color32(92, 184, 255, 255);
-                case V5NodeKinds.Script: return new Color32(142, 194, 255, 255);
-                case V5NodeKinds.Subject: return new Color32(60, 211, 254, 255);
-                case V5NodeKinds.Stage: return new Color32(48, 209, 88, 255);
-                case V5NodeKinds.CameraShot: return new Color32(125, 138, 255, 255);
-                case V5NodeKinds.RoughCut: return new Color32(255, 100, 130, 255);
+                case V5NodeKinds.Idea: return Gold;
+                case V5NodeKinds.Script: return TextSoft;
+                case V5NodeKinds.Subject: return GoldSoft;
+                case V5NodeKinds.Stage: return Muted;
+                case V5NodeKinds.CameraShot: return Gold;
+                case V5NodeKinds.RoughCut: return TextSoft;
                 default: return Gold;
             }
         }
@@ -142,6 +144,9 @@ namespace ShotField.SP01.V5
             SetLayer(holder, 5);
             return holder.transform;
         }
+
+        public static void Icon(Transform parent, string key, float x, float y, float size) =>
+            V5RailArtwork.Place(parent, key, new Vector2(x, y), new Vector2(size, size));
 
         public static Transform AddChip(Transform parent, string name, Vector3 pos, Vector2 size, string text,
             string pieceId, bool primary = false, bool selected = false, float radiusMm = -1f)
