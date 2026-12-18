@@ -20,7 +20,9 @@ namespace ShotField.SP01
         public string LastNote { get; private set; } = "监视器：实时";
         public int Captured { get; private set; }
         public readonly string[] SlotLabels = new string[4];
-        const int kW = 1024, kH = 576, kUiLayer = 5;
+        const int kUiLayer = 5;
+        static int kW => V5.V5ProductionAspectAndDeliver.PreviewSize(1024).x;
+        static int kH => V5.V5ProductionAspectAndDeliver.PreviewSize(1024).y;
         static RenderTexture s_Rt;
 
         RectTransform _deck;
@@ -126,6 +128,7 @@ namespace ShotField.SP01
             _tex[slot] = tex;
             if (_thumb[slot] != null)
             {
+                _thumb[slot].rectTransform.sizeDelta = V5.V5ProductionAspectAndDeliver.Fit(280, 144);
                 _thumb[slot].texture = tex;
                 var cam = _rig != null ? _rig.filmCamera : null;
                 bool mirrorX = cam != null && cam.transform.lossyScale.x < 0f;
@@ -162,6 +165,13 @@ namespace ShotField.SP01
         {
             var cam = _rig != null ? _rig.filmCamera : null;
             if (cam == null) return null;
+            cam.aspect = V5.V5ProductionAspectAndDeliver.Aspect;
+            if (s_Rt && (s_Rt.width != kW || s_Rt.height != kH))
+            {
+                s_Rt.Release();
+                Destroy(s_Rt);
+                s_Rt = null;
+            }
             if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); s_Rt.Create(); }
             var prev = cam.targetTexture; bool was = cam.enabled; int mask = cam.cullingMask;
             var before = RenderTexture.active;

@@ -12,9 +12,9 @@ namespace ShotField.SP01
 {
     internal static class Sp01MonitorStill
     {
-        // Preview only. Keep synchronous readback small on the spatial display.
-        static int kW => Application.isMobilePlatform ? 384 : 1024;
-        static int kH => Application.isMobilePlatform ? 216 : 576;
+        static int kW => V5.V5ProductionAspectAndDeliver.PreviewSize(Application.isMobilePlatform ? 384 : 1024).x;
+        static int kH => V5.V5ProductionAspectAndDeliver.PreviewSize(Application.isMobilePlatform ? 384 : 1024).y;
+
 
         static Texture2D s_Tex;
         static RenderTexture s_Rt;
@@ -27,6 +27,16 @@ namespace ShotField.SP01
             var cam = ShotCamera();
             if (cam == null) return false;
 
+            var size = V5.V5ProductionAspectAndDeliver.Fit(656f, 368f);
+            cam.aspect = V5.V5ProductionAspectAndDeliver.Aspect;
+            if (s_Rt && (s_Rt.width != kW || s_Rt.height != kH))
+            {
+                s_Rt.Release();
+                Object.Destroy(s_Rt);
+                Object.Destroy(s_Tex);
+                s_Rt = null;
+                s_Tex = null;
+            }
             if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
             if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); s_Rt.Create(); }
 
@@ -66,10 +76,11 @@ namespace ShotField.SP01
                 cam.targetTexture = prev;
                 cam.cullingMask = prevMask;
             }
+            SafeFrame(cardRoot, size);
             bool mirrorX = cam.transform.lossyScale.x < 0f;
             // 设备端：RawImage 在 SDK 里不同步网格，画不出来，改走 quad + 动态纹理。
             if (Application.isMobilePlatform)
-                return Sp01DeviceStill.Ensure(cardRoot, new Vector2(656f, 368f), s_Tex, mirrorX) != null;
+                return Sp01DeviceStill.Ensure(cardRoot, size, s_Tex, mirrorX) != null;
             var slot = cardRoot.Find("Still");
             if (slot == null)
             {
@@ -78,10 +89,11 @@ namespace ShotField.SP01
                 var rt2 = (RectTransform)go.transform;
                 rt2.anchorMin = rt2.anchorMax = new Vector2(0.5f, 0.5f);
                 rt2.anchoredPosition = Vector2.zero;
-                rt2.sizeDelta = new Vector2(656f, 368f);
+                rt2.sizeDelta = size;
                 go.GetComponent<RawImage>().raycastTarget = false;
                 slot = go.transform;
             }
+            ((RectTransform)slot).sizeDelta = size;
             var rawImg = slot.GetComponent<RawImage>();
             rawImg.texture = Application.isEditor ? (Texture)rt : s_Tex;
             rawImg.uvRect = mirrorX ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f);
@@ -91,6 +103,26 @@ namespace ShotField.SP01
         }
 
         // One probe per camera. Report geometry crossing the centre of the optical axis.
+        static void SafeFrame(RectTransform root, Vector2 size)
+        {
+            // Guides are on the monitor's UI layer only. They never enter the output frame.
+            for (int i = 0; i < 4; i++)
+            {
+                bool vertical = i < 2;
+                string name = "SafeEdge" + i;
+                var edge = root.Find(name);
+                if (!edge)
+                {
+                    edge = Sp01RailGfx.Quad(name, root, Vector2.one, new Color(.83f,.87f,.92f,.45f), -1f);
+                    edge.gameObject.layer = 5;
+                }
+                float offset = (i % 2 == 0 ? -1 : 1) * .45f;
+                edge.localPosition = new Vector3(vertical ? size.x * offset : 0, vertical ? 0 : size.y * offset, -1);
+                edge.localScale = new Vector3(vertical ? 1 : size.x * .9f, vertical ? size.y * .9f : 1, 1);
+                edge.gameObject.SetActive(Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review);
+            }
+        }
+
         static void InspectView(UnityEngine.Camera cam)
         {
             var ray = cam.ViewportPointToRay(new Vector3(.5f, .5f, 0f));

@@ -54,6 +54,7 @@ namespace ShotField.SP01.V5
         Transform m_TopNormal, m_TopConfirm;
         TextMeshPro m_ModeBtnLabel;
         TextMeshPro m_AnimLabel;
+        Transform m_SiteMotion;
         bool m_Built;
         bool m_TopExpanded;
         ConfirmKind m_PendingConfirm = ConfirmKind.None;
@@ -170,6 +171,8 @@ namespace ShotField.SP01.V5
             m_BtnUndo = AddChip(m_HighRoot, "Btn_Undo", "撤销", "ACT_V5_HF_UNDO", -0.1485f, 0f, 0.075f, 0.048f);
             m_BtnSite = AddChip(m_HighRoot, "Btn_Site", "进片场", "ACT_V5_HF_SITE", -0.0395f, 0f, 0.115f, 0.048f);
             m_BtnSnap = AddChip(m_HighRoot, "Btn_Snap", "磁吸·贴地", "ACT_V5_HF_SNAP", 0.0845f, 0f, 0.105f, 0.048f);
+            m_SiteMotion = AddChip(m_HighRoot, "SiteMotion", "表演与画幅", "ACT_V5_ACT_EDIT",
+                0, .083f, .18f, .045f);
             m_BtnShutter = V5SpatialKit.CreateCard(m_HighRoot, "Shutter", "ACT_V5_HF_REC",
                 new Vector2(0.106f, 0.106f), SpatialUiKit.Recording, true, 60f);
             m_BtnShutter.localPosition = new Vector3(0.225f, 0f, -0.005f);
@@ -271,7 +274,8 @@ namespace ShotField.SP01.V5
             AddChip(m_TopNormal, "Btn_DelProj", "删作品", "ACT_V5_LF_REQ_DELPROJ", 0.070f, -0.010f, 0.132f, 0.038f, false, false);
             AddChip(m_TopNormal, "Btn_Voice", "语音导演", "ACT_V5_VOICE", -0.070f, -0.054f, 0.132f, 0.038f, false, false);
             AddChip(m_TopNormal, "Btn_Lab", "实验室能力", "ACT_V5_LAB", 0.070f, -0.054f, 0.132f, 0.038f, false, false);
-            var animToggle = AddChip(m_TopNormal, "Btn_Anim", "随导出 .anim：开", "ACT_V5_LF_ANIM", 0f, -0.100f, 0.264f, 0.036f, false, false);
+            var animToggle = AddChip(m_TopNormal, "Btn_Anim", "随导出 .anim：开", "ACT_V5_LF_ANIM", -.070f, -0.100f, 0.132f, 0.036f, false, false);
+            AddChip(m_TopNormal, "Motion", "表演与画幅", "ACT_V5_ACT_EDIT", .070f, -.100f, .132f, .036f, false, false);
             m_AnimLabel = V5SpatialKit.LabelOf(animToggle);
 
             var confirm = new GameObject("ConfirmRows").transform;
@@ -364,6 +368,7 @@ namespace ShotField.SP01.V5
                 if (ModelPanel != null) ModelPanel.SetVisible(false);
                 return;
             }
+            Show(m_SiteMotion, inside && !recording);
             bool cleared = m_Shell != null && m_Shell.ChromeCleared;
             if (cleared)
             {
@@ -384,7 +389,7 @@ namespace ShotField.SP01.V5
             bool voiceOpen = m_Shell != null && m_Shell.Voice != null && m_Shell.Voice.IsOpen;
             bool labOpen = m_Shell != null && m_Shell.LabEntrances != null && m_Shell.LabEntrances.IsOpen;
             // 聚焦浮层互斥：大面板占屏时自动收起左卡、画布侧翼、顶栏、腕表与底部高频条。
-            if (modelOpen || canvasOpen || timelineOpen || retakeOpen || voiceOpen || labOpen)
+            if (modelOpen || canvasOpen || timelineOpen || retakeOpen || voiceOpen || labOpen || (m_Shell && m_Shell.Motion && m_Shell.Motion.IsOpen))
             {
                 Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false);
                 Show(m_TopRoot, false); Show(m_CanvasWingRoot, false);
@@ -502,7 +507,7 @@ namespace ShotField.SP01.V5
             {
                 var ex = FindAnyObjectByType<Sp01ExportBridge>();
                 bool on = ex == null || ex.exportAnimWithDeliverables;
-                SetLabel(m_AnimLabel, "随导出 .anim：" + (on ? "开" : "关"));
+                SetLabel(m_AnimLabel, "附动作：" + (on ? "开" : "关"));
             }
             bool pending = m_PendingConfirm != ConfirmKind.None;
             if (m_TopNormal != null) m_TopNormal.gameObject.SetActive(!pending);

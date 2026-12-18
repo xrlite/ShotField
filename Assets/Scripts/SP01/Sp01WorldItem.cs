@@ -61,39 +61,56 @@ namespace ShotField.SP01
                     variants.Add(source, view);
                 }
             }
-            foreach (var pair in variants) pair.Value.gameObject.SetActive(pair.Key == source);
-            Source = source;
+            Activate(source);
             return true;
         }
 
-        /// <summary>外部 / AI 生成的 GLB：异步导入到 Visual，高度按目录给的沙盘高度归一。</summary>
+        string loading;
         bool UseGlb(string path)
         {
-            // 同一份 GLB 只导入一次：存档恢复会连续调用 Use（Spawn 一次 + Apply 再一次），
-            // 不去重的话模型会被导三遍（2026-12-12 实测三角面 4836 → 14508）。
+            if (loading == path) return true;
             if (variants.ContainsKey(path)) { Activate(path); return true; }
+            if (!System.IO.File.Exists(path)) return false;
             var view = new GameObject("Visual").transform;
             view.SetParent(transform, false);
-            variants.Add(path, view);
-            Source = path;
-            float h = 0.18f;
+            loading = path;
+            bool replacing = !string.IsNullOrEmpty(Source);
+            if (!replacing) Source = path;
+            var project = Sp01Root.SaveDirOverride;
             var e = Sp01AssetCatalog.FindBySource(path);
-            if (e != null && e.sandboxHeight > 0f) h = e.sandboxHeight;
-            ShotField.RuntimeUI.RuntimeGltfImporter.ImportAsync(path, view, Vector3.zero,
-                model =>
+            float h = e != null && e.sandboxHeight > 0f ? e.sandboxHeight : .18f;
+            void Failed(System.Exception error)
+            {
+                if (view) view.gameObject.SetActive(false);
+                if (!this || loading != path) return;
+                loading = null;
+                GetComponent<V5.V5CharacterSwapper>()?.Failed(path);
+                Debug.LogWarning("[SP01] GLB 未切换 " + error.GetType().Name);
+            }
+            try
+            {
+                ShotField.RuntimeUI.RuntimeGltfImporter.ImportAsync(path, view, Vector3.zero, model =>
                 {
-                    if (model == null) return;
+                    if (!this || !view || loading != path || project != Sp01Root.SaveDirOverride ||
+                        (replacing && Actor && V5.V5CharacterSwapper.Locked(Id)))
+                    {
+                        if (model) model.SetActive(false);
+                        Failed(new System.OperationCanceledException());
+                        return;
+                    }
                     model.name = "Glb";
-                    // 导入器把模型钉在导入那一刻的世界坐标上，而此时物件早被摆位/拖走了：
-                    // 重新接地到物件原点，再按真实包围盒落回桌面（否则模型会留在舞台中心、悬空 5cm）。
                     ShotField.RuntimeUI.RuntimeGltfImporter.SnapToParentOrigin(model);
-                    Sp01WorldPlacement.Land(this, FindObjectsByType<Sp01WorldItem>());
-                    // 导入是异步的：落位时还没有包围盒，尺寸到位后再夹一次，避免大件伸出桌沿。
-                    Sp01WorldPlacement.ClampToTable(this);
-                },
-                ex => { Debug.LogWarning("[SP01] GLB 导入失败：" + ex.GetType().Name + " " + ex.Message); },
-                h, "sp01_lib");
-            return true;
+                    variants[path] = view;
+                    Activate(path);
+                    if (!Actor)
+                    {
+                        Sp01WorldPlacement.Land(this, FindObjectsByType<Sp01WorldItem>());
+                        Sp01WorldPlacement.ClampToTable(this);
+                    }
+                }, Failed, h, "sp01_lib");
+                return loading == path || variants.ContainsKey(path);
+            }
+            catch (System.Exception ex) { Failed(ex); return false; }
         }
 
         /// <summary>相机：机身 + 按需渲染的 Camera + 轨迹记录器；尺寸固定，不走 Fit。</summary>
@@ -113,8 +130,10 @@ namespace ShotField.SP01
         /// <summary>只让当前 source 的那份外观亮着，其余收起来。</summary>
         void Activate(string source)
         {
+            loading = null;
             foreach (var pair in variants) pair.Value.gameObject.SetActive(pair.Key == source);
             Source = source;
+            if (Actor) V5.V5CharacterSwapper.Bind(transform, Id).Rebind(source);
         }
 
         /// <summary>目录里标了带骨骼就走骨骼复制；老 source（actor/extra）保持原判据。</summary>

@@ -39,6 +39,13 @@ namespace ShotField.Export
         public event Action<VideoExportResult> OnCompleted;
         public event Action<string> OnFailed;
 
+        public void SetOutputSize(int w, int h)
+        {
+            if (IsRecording || _state == VideoExportState.Processing || w <= 0 || h <= 0) return;
+            width = w;
+            height = h;
+        }
+
         public void ExportTimeline(Camera camera, float seconds, Action<float> seek,
             Action<bool, string> completed, TimelineAudioCue[] audioCues = null)
         {

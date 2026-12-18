@@ -24,6 +24,7 @@ namespace ShotField.SP01.V5
         public V5WristMenuAndViewpoint Wrist { get; private set; }
         public V5ProductExperience Experience { get; private set; }
         public V5VoiceDirector Voice { get; private set; }
+        public V5ActorMotionEditorPanel Motion { get; private set; }
         public V5LabEntrances LabEntrances { get; private set; }
         public V5SnapLevel SnapMode { get; private set; } = V5SnapLevel.Ground;
         public string LastNote { get; private set; } = "V5：待运行";
@@ -60,6 +61,7 @@ namespace ShotField.SP01.V5
             || (RetakeFlow != null && RetakeFlow.IsOpen)
             || (Voice != null && Voice.IsOpen)
             || (LabEntrances != null && LabEntrances.IsOpen)
+            || (Motion != null && Motion.IsOpen)
             || (Experience != null && Experience.IsModalOpen);
 
         /// <summary>聚焦浮层互斥：打开任一浮层时自动收起其它浮层并退掉属性卡，避免多层面板撞车。</summary>
@@ -80,6 +82,7 @@ namespace ShotField.SP01.V5
                 if (which != "model" && Experience != null) Experience.CloseModelPanel();
                 if (which != "top" && Experience != null) Experience.CollapseTop();
                 if (which != "voice" && Voice != null && Voice.IsOpen) Voice.Close();
+                if (which != "motion" && Motion && Motion.IsOpen) Motion.Close();
                 if (which != "lab" && LabEntrances != null && LabEntrances.IsOpen) LabEntrances.Close();
                 if (Inspector != null && Inspector.Visible) Inspector.Hide();
             }
@@ -125,6 +128,8 @@ namespace ShotField.SP01.V5
             Voice.Build(this);
             LabEntrances = gameObject.AddComponent<V5LabEntrances>();
             LabEntrances.Build(this);
+            Motion = gameObject.AddComponent<V5ActorMotionEditorPanel>();
+            Motion.Build(this);
             V5HarnessKernel.Shared.OnlineAdapterProvider = () => V5ModelSlots.BuildAdapter();
             // Step 4 三层频率 HUD 合并去重：空间画布/撤销/AI 已并入高频条与左腕表，不再创建旧四键入口条。
         }
@@ -157,6 +162,7 @@ namespace ShotField.SP01.V5
             if (proj != m_LastProject)
             {
                 m_LastProject = proj;
+                Motion.ResetProject();
                 CanvasOpen = false;
                 if (Canvas.IsOpen) Canvas.SetOpen(false);
                 if (Inspector != null) Inspector.Hide();
@@ -184,7 +190,7 @@ namespace ShotField.SP01.V5
                 if (m_Rail != null) m_Rail.SetVisible(true);
                 m_HidRailByV5 = false;
             }
-            bool modalV5 = (TimelinePanel != null && TimelinePanel.IsOpen)
+            bool modalV5 = Motion.IsOpen || (TimelinePanel != null && TimelinePanel.IsOpen)
                            || (RetakeFlow != null && RetakeFlow.IsOpen)
                            || (Canvas != null && Canvas.IsOpen)
                            || (Voice != null && Voice.IsOpen)
@@ -210,6 +216,11 @@ namespace ShotField.SP01.V5
             if (Wrist != null) Wrist.SetVisible(wristShow);
             if (Voice != null) Voice.SetVisible(!hide && !polishModal);
             if (LabEntrances != null) LabEntrances.SetVisible(!hide && !polishModal);
+            bool inside = m_Site && m_Site.Inside;
+            Motion.SetVisible(!ChromeCleared && !polishModal && !Sp01GuideCard.LessonVisible &&
+                !Sp01Projects.Home && !Sp01ToolRail.Recording && !Sp01Session.Replaying &&
+                !Sp01ExportBridge.FilmBusy && !Sp01CaptureIsolation.Suppressed && !Sp01AudienceLab.ActiveReviewing &&
+                (!hide || inside), inside);
             if (hide)
             {
                 if (Inspector != null && Inspector.Visible) Inspector.Hide();
@@ -217,7 +228,7 @@ namespace ShotField.SP01.V5
                 SyncObjectContext(false);
                 return;
             }
-            UpdateSelection();
+            if (!Motion.IsOpen && !ChromeCleared) UpdateSelection();
             UpdateHover();
             SyncObjectContext((Inspector != null && Inspector.Visible) || CanvasOpen || modalV5);
         }
@@ -373,6 +384,11 @@ namespace ShotField.SP01.V5
             if (!m_Built) EnsureBuilt();
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_NODE_", StringComparison.Ordinal))
                 return Feedback(HandleNodeClick(commandId.Substring("ACT_V5_NODE_".Length)));
+            if (commandId != null && (commandId.StartsWith("ACT_V5_ACT_", StringComparison.Ordinal) ||
+                commandId.StartsWith("ACT_V5_PROP_", StringComparison.Ordinal) ||
+                commandId.StartsWith("ACT_V5_ASPECT_", StringComparison.Ordinal) ||
+                commandId.StartsWith("ACT_V5_SWAP_", StringComparison.Ordinal)))
+                return Feedback(Motion.HandleCommand(commandId));
             switch (commandId)
             {
                 case "ACT_V5_CANVAS":

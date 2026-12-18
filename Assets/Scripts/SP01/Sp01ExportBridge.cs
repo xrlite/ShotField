@@ -65,8 +65,9 @@ namespace ShotField.SP01
         {
             var cam = FilmCamera;
             if (cam == null) return null;
-            int w = Mathf.Clamp(clayWidth, 64, 1920);
-            int h = Mathf.Clamp(clayHeight, 36, 1080);
+            int w = Mathf.Clamp(clayWidth, 1, SystemInfo.maxTextureSize);
+            int h = Mathf.Clamp(clayHeight, 1, SystemInfo.maxTextureSize);
+            float oldAspect = cam.aspect;
             var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
             var prevTarget = cam.targetTexture;
             var prevActive = RenderTexture.active;
@@ -74,6 +75,7 @@ namespace ShotField.SP01
             try
             {
                 cam.targetTexture = rt;
+                cam.aspect = (float)w / h;
                 PrevisCameraRender.RenderScene(cam);
                 RenderTexture.active = rt;
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -87,6 +89,7 @@ namespace ShotField.SP01
             {
                 RenderTexture.active = prevActive;
                 cam.targetTexture = prevTarget;
+                cam.aspect = oldAspect;
                 if (tex != null) Destroy(tex);
                 RenderTexture.ReleaseTemporary(rt);
             }
@@ -162,6 +165,9 @@ namespace ShotField.SP01
                 if (shot?.take != null && shot.take.keyframes != null && shot.take.keyframes.Count > 0)
                     take = shot.take;
             }
+            var recorder = V5.V5ActorPerformanceRecorder.Instance;
+            string actor = recorder?.ActiveId ?? take?.actorId;
+            if (actor != null && string.IsNullOrEmpty(cam)) take = recorder?.Take(actor) ?? take;
             if (take == null && perf != null) take = perf.BuildTake();
             if (take == null || take.keyframes == null || take.keyframes.Count == 0)
             {
@@ -185,6 +191,60 @@ namespace ShotField.SP01
             {
                 Note("[SP01EXP] .anim 导出失败：" + e.GetType().Name + " " + e.Message);
                 return null;
+            }
+        }
+
+        internal void WriteBookends(ShotPassportDto dto, string first, string last)
+        {
+            ResolveRefs();
+            var shot = dto.ToShot();
+            var camera = FilmCamera;
+            if (!camera || shot?.trajectory == null || shot.trajectory.Count == 0)
+                throw new InvalidDataException("缺少镜头轨迹");
+            var pose = new Pose(camera.transform.position, camera.transform.rotation);
+            float fov = camera.fieldOfView;
+            var stage = Sp01EntityRegistry.Stage;
+            var saved = CaptureCast(stage);
+            var props = FindObjectsByType<V5.V5PhysicalPropInteract>();
+            using var isolation = Sp01CaptureIsolation.Hide(camera);
+            try
+            {
+                void Capture(float u, string path)
+                {
+                    float t = shot.trajectory.totalDuration * u;
+                    perf?.ApplyAt(u);
+                    V5.V5ActorPerformanceRecorder.Instance?.ApplyTracks(t);
+                    if (shot.take != null)
+                    {
+                        var actor = Sp01EntityRegistry.Resolve(shot.take.actorId)?.Anchor;
+                        if (actor && shot.take.TrySamplePose(t, out var frame))
+                            V5.V5CharacterSwapper.Bind(actor, shot.take.actorId).Pose(frame);
+                        else if (actor && shot.take.Count > 0 && shot.take.takeId?.StartsWith("SP01_") == true)
+                        {
+                            var key = shot.take.Evaluate(t);
+                            actor.SetLocalPositionAndRotation(key.position, key.rotation);
+                        }
+                    }
+                    foreach (var prop in props) prop.Follow();
+                    var point = shot.trajectory.Evaluate(t);
+                    if (camera.GetComponent<Sp01CameraItem>())
+                    {
+                        camera.transform.SetPositionAndRotation(point.position, point.rotation);
+                        camera.fieldOfView = point.fieldOfView;
+                    }
+                    else rig.ApplyPlacement(point.position, point.rotation, point.fieldOfView);
+                    var bytes = GrabClayFrame();
+                    if (bytes == null || bytes.Length == 0) throw new IOException("抓帧失败");
+                    File.WriteAllBytes(path, bytes);
+                }
+                Capture(0, first);
+                Capture(1, last);
+            }
+            finally
+            {
+                RestoreCast(stage, saved);
+                camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                camera.fieldOfView = fov;
             }
         }
 

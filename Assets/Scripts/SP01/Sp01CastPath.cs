@@ -43,10 +43,12 @@ namespace ShotField.SP01
             if (m_Perf == null) return LastNote = "路径：没有表演组件";
             var ctx = FindAnyObjectByType<Sp01ObjectContext>();
             var bound = ctx != null ? ctx.Bound : null;
+            if (!bound && V5.V5StudioShellBridge.Instance) bound = V5.V5StudioShellBridge.Instance.SelectedPiece;
             if (bound == null) return LastNote = "路径：先选中一位演员";
             var actor = bound.transform;
-            // 只有带骨骼的演员能排走位：道具与相机没有步态，排了也走不起来。
-            if (actor.GetComponentInChildren<Animator>(true) == null) return LastNote = "路径：这个对象不是演员";
+            if (!actor.GetComponentInChildren<Animator>() && !actor.GetComponent<V5.V5CharacterSwapper>()
+                && !(bound.pieceId?.StartsWith("user.actor.") ?? false))
+                return LastNote = "路径：这个对象不是演员";
             // 走位是「当前这一位」的：选中谁就排谁，不写死主演。
             m_Perf.SetLead(actor);
             // 相机锁定的拍摄主体要跟着走位的人走：否则排了朋友的走位，
@@ -60,7 +62,11 @@ namespace ShotField.SP01
             return LastNote;
         }
 
-        public void SaveRoutes() => Save();
+        public void SaveRoutes()
+        {
+            if (!m_Perf) m_Perf = FindAnyObjectByType<Sp01Performance>();
+            Save();
+        }
 
         static string EntityIdOf(Transform t)
         {

@@ -18,8 +18,8 @@ namespace ShotField.SP01
         {
             if (actor == null || gaitClip == null) return null;
             if (m_Gaits.TryGetValue(actor, out var g) && g != null && g.IsValid) return g;
-            var anim = actor.GetComponentInChildren<Animator>(true);
-            if (anim == null) return null;
+            var anim = actor.GetComponentInChildren<Animator>();
+            if (anim == null || (gaitClip.isHumanMotion && !anim.isHuman)) return null;
             g = new Sp01CastGait(anim, gaitClip);
             m_Gaits[actor] = g;
             return g;
@@ -37,6 +37,13 @@ namespace ShotField.SP01
         {
             foreach (var kv in m_Gaits)
                 if (kv.Value != null && kv.Value.IsValid) kv.Value.Sample(0f);
+        }
+
+        internal void RebindActor(Transform actor)
+        {
+            if (m_Gaits.TryGetValue(actor, out var gait)) gait?.Dispose();
+            m_Gaits.Remove(actor);
+            if (actor == lead || HasRoute(actor)) GaitOf(actor);
         }
 
         void DisposeGaits()

@@ -122,6 +122,7 @@ namespace ShotField.SP01
                     }
                 }
             }
+            V5.V5ActorPerformanceRecorder.Instance?.ApplyTracks(t);
             if (m_ReplayCam == "A" || m_ReplayCam == "B") rig.PlaceAt(m_ReplayCam, t);
             else if (rig.filmCamera != null)
             {

@@ -73,7 +73,7 @@ namespace ShotField.SP01
                 }
                 if (best > 0.5f)
                 {
-                    duration = Mathf.Clamp(best, 3f, 120f);
+                    duration = Mathf.Max(best, 3f);
                     Debug.Log($"[SP01] 恢复表演时长 {duration:F2}s");
                 }
             }
@@ -189,6 +189,7 @@ namespace ShotField.SP01
                         t.localRotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
                 }
             }
+            V5.V5ActorPerformanceRecorder.Instance?.ApplyTracks(u * duration);
             return true;
         }
 
@@ -198,6 +199,7 @@ namespace ShotField.SP01
         /// <summary>恢复全员原位：演出结束必须调用，否则布局会被表演污染。</summary>
         public void Restore()
         {
+            V5.V5ActorPerformanceRecorder.Instance?.Restore();
             if (!m_HomeCaptured) return;
             for (int i = 0; i < m_HomeTargets.Count; i++)
             {
@@ -218,6 +220,9 @@ namespace ShotField.SP01
                 var wi = lead.GetComponent<Sp01WorldItem>();
                 stableActorId = (wi != null && !string.IsNullOrEmpty(wi.Id)) ? wi.Id : lead.name;
             }
+            var active = lead ? lead.GetComponent<V5.V5CharacterSwapper>() : null;
+            var recorded = V5.V5ActorPerformanceRecorder.Instance?.Take(active ? active.Id : stableActorId);
+            if (recorded != null) return recorded.Clone();
             var take = new ActorTake
             {
                 takeId = "SP01_AB_Perf01",

@@ -22,6 +22,12 @@ namespace ShotField.SP01
         int m_WaitFrames = 300;
         bool m_Pushed;
         bool m_MirrorX;
+        Vector2 m_Size;
+        int m_TextureId = -1;
+        void OnDestroy()
+        {
+            if (m_TextureId >= 0) SpatialAdapterRuntime.RemoveTextureResource(m_TextureId);
+        }
 
         public static Sp01DeviceStill Ensure(RectTransform cardRoot, Vector2 sizePx, Texture2D tex, bool mirrorX = false)
         {
@@ -52,12 +58,14 @@ namespace ShotField.SP01
                     SetCleanOverlays(cardRoot, true);
                 Sp01DeviceDiag.Dump(cardRoot, go.transform);
             }
-            else if (still.m_MirrorX != mirrorX && still.m_Filter != null)
+            else if ((still.m_MirrorX != mirrorX || still.m_Size != sizePx) && still.m_Filter != null)
             {
                 still.m_MirrorX = mirrorX;
+                Destroy(still.m_Filter.sharedMesh);
                 still.m_Filter.sharedMesh = Quad(sizePx, mirrorX);
                 still.m_WaitFrames = Mathf.Max(still.m_WaitFrames, 2);
             }
+            still.m_Size = sizePx;
             still.Push(tex);
             return still;
         }
@@ -104,6 +112,12 @@ namespace ShotField.SP01
             bool ok = id >= 0 && SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex");
             if (!m_Pushed)
                 Debug.Log("[SP01STILL] push tex=" + tex.width + "x" + tex.height + " id=" + id + " ok=" + ok);
+            if (ok)
+            {
+                if (m_TextureId >= 0 && m_TextureId != id) SpatialAdapterRuntime.RemoveTextureResource(m_TextureId);
+                m_TextureId = id;
+            }
+            else if (id >= 0 && id != m_TextureId) SpatialAdapterRuntime.RemoveTextureResource(id);
             m_Pushed = ok;
         }
 

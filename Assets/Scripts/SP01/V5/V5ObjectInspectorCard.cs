@@ -13,7 +13,7 @@ namespace ShotField.SP01.V5
     public sealed class V5ObjectInspectorCard : MonoBehaviour
     {
         const float kW = 0.46f;
-        const float kH = 0.60f;
+        const float kH = 0.72f;
         const float kBh = 0.056f;
 
         V5StudioShellBridge m_Shell;
@@ -76,6 +76,7 @@ namespace ShotField.SP01.V5
             }
             m_BtnUndo = MakeBtn("撤销", "ACT_V5_UNDO", -0.144f, -0.238f, 0.132f, kBh);
             MakeBtn("删除", "ACT_V5_DELETE", 0f, -0.238f, 0.132f, kBh);
+            MakeBtn("持物 · 换人 · 表演", "ACT_V5_ACT_EDIT", 0f, -.305f, .42f, .047f);
             m_BtnClose = MakeBtn("关闭", "ACT_V5_INSP_CLOSE", 0.144f, -0.238f, 0.132f, kBh);
 
             m_Leader = V5SpatialKit.CreateLine(m_Root, "Leader", V5SpatialKit.GoldSoft, 0.003f);
