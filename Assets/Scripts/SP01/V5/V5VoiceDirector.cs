@@ -22,8 +22,8 @@ namespace ShotField.SP01.V5
         readonly Transform[] m_Quick = new Transform[QuickText.Length];
         bool m_Built;
         ISpeechService m_Speech;
-        string m_LastTranscript = "（还没有语音指令）";
-        string m_LastResult = "就绪：点快捷口令，或由文本槽/真机麦克风送入一句话";
+        string m_LastTranscript = "等待指令";
+        string m_LastResult = "点下方口令试试";
         bool m_MicListening;
 
         public bool IsOpen { get; private set; }
@@ -75,8 +75,8 @@ namespace ShotField.SP01.V5
             catch { hasMic = false; }
             if (Application.isMobilePlatform && !hasMic) hasMic = false;
             ModeLabel = hasMic
-                ? "麦克风已发现 · 拾音链路 pending-真机（当前仍可离线文本指令）"
-                : "离线文本指令模式 · 真机麦克风拾音 pending-真机";
+                ? "已检测到麦克风 · 语音识别待验证"
+                : "离线文本指令模式 · 未检测到麦克风";
         }
 
         public void SetVisible(bool visible)
@@ -101,19 +101,19 @@ namespace ShotField.SP01.V5
             if (m_Root != null) m_Root.gameObject.SetActive(true);
             Refresh();
             LayoutNow();
-            LastNote = "语音导演：已打开 · " + ModeLabel;
+            LastNote = ModeLabel;
         }
 
         public void Close()
         {
             IsOpen = false;
             if (m_Root != null) m_Root.gameObject.SetActive(false);
-            LastNote = "语音导演：已收起";
+            LastNote = "已收起语音导演";
         }
 
         public string HandleCommand(string cmd)
         {
-            if (!m_Built) return "语音导演：未就绪";
+            if (!m_Built) return "语音导演暂不可用";
             if (cmd == "ACT_V5_VOICE") { Toggle(); return LastNote; }
             if (cmd == "ACT_V5_VOICE_CLOSE") { Close(); return LastNote; }
             if (!IsOpen) Open();
@@ -125,14 +125,14 @@ namespace ShotField.SP01.V5
             }
             if (!string.IsNullOrEmpty(cmd) && cmd.StartsWith("ACT_V5_VOICE_TEXT:", System.StringComparison.Ordinal))
                 return ExecuteTranscript(cmd.Substring("ACT_V5_VOICE_TEXT:".Length));
-            LastNote = "语音导演：未知操作 " + cmd;
+            LastNote = "请选择快捷口令";
             return LastNote;
         }
 
         /// <summary>三源合一入口：真机转写 / 模拟注入 / 离线文本槽，统一从这句话路由。</summary>
         public string ExecuteTranscript(string text)
         {
-            if (string.IsNullOrWhiteSpace(text)) return SetResult("语音：没有听到内容");
+            if (string.IsNullOrWhiteSpace(text)) return SetResult("未收到指令，请重试");
             string t = text.Trim();
             m_LastTranscript = t;
             Debug.Log("[SP01IP] voice transcript=\"" + t + "\" mode=" + ModeLabel);
@@ -140,7 +140,7 @@ namespace ShotField.SP01.V5
             {
                 StartMicAttempt();
                 Refresh();
-                return SetResult(m_MicListening ? "麦克风监听中（真机拾音 pending-真机）" : "未检测到可用麦克风，已落到离线文本指令模式");
+                return SetResult(m_MicListening ? "已请求试音，识别待验证" : "麦克风不可用，请点快捷口令");
             }
             if (t == "关闭") { Close(); return LastNote; }
             string r = RouteParsed(t);
@@ -193,39 +193,39 @@ namespace ShotField.SP01.V5
                     channel.HandleActionTap("ACT_UNDO");
                     d = "撤销：已执行";
                 }
-                return "语音·撤销 → " + d;
+                return d;
             }
             if (Contains(t, "@剧本", "改这镜", "改近景", "改镜头", "改稿", "这镜"))
                 return VoiceRetake(raw);
             if (Contains(t, "停拍", "停止", "停下来", "结束拍摄") || t == "停")
             {
-                if (channel == null) return "语音·停：片场控制器未就绪";
+                if (channel == null) return "暂时无法停拍";
                 channel.HandleActionTap("ACT_STOP");
-                return "语音·停 → 已发送";
+                return "已发送停拍指令";
             }
             if (Contains(t, "开拍", "开始拍摄", "开始录制", "开始录", "开机"))
             {
-                if (channel == null) return "语音·开拍：片场控制器未就绪";
+                if (channel == null) return "暂时无法开拍";
                 channel.HandleActionTap("ACT_START");
-                return "语音·开拍 → 已发送";
+                return "已发送开拍指令";
             }
             if (Contains(t, "机位b", "机位 b", "切到b", "切换b", "切b", "b机位", "机位二", "机位乙"))
-                return "语音·切机位B → " + Route("ACT_V5_PRO_CAM_B");
+                return Route("ACT_V5_PRO_CAM_B");
             if (Contains(t, "机位a", "机位 a", "切到a", "切换a", "切a", "a机位", "机位一"))
-                return "语音·切机位A → " + Route("ACT_V5_PRO_CAM_A");
+                return Route("ACT_V5_PRO_CAM_A");
             if (Contains(t, "粗剪", "帮我剪", "自动剪"))
-                return "语音·AI 粗剪 → " + Route("ACT_V5_PH_AICUT");
+                return Route("ACT_V5_PH_AICUT");
             if (Contains(t, "推近", "拉近", "推进", "特写", "近一点"))
             {
-                if (channel == null) return "语音·推近：片场控制器未就绪";
+                if (channel == null) return "暂时无法推近";
                 channel.HandleActionTap("ACT_NUDGE");
-                return "语音·推近 → 已推近一格";
+                return "已推近一格";
             }
             if (Contains(t, "拉远", "广角", "退一点", "退后"))
             {
                 var dir = FindAnyObjectByType<Sp01TakeDirector>();
-                if (dir == null) return "语音·拉远：导演链未就绪";
-                return "语音·拉远 → " + dir.Adjust("wide");
+                if (dir == null) return "暂时无法拉远";
+                return dir.Adjust("wide");
             }
             if (Contains(t, "角色乙", "配角", "第二个演员", "演员二"))
                 return VoiceMoveSecond(raw, t);
@@ -239,7 +239,7 @@ namespace ShotField.SP01.V5
                 return VoiceMoveActor(0, -1, "向后");
             if (Contains(t, "演员", "主角") && Contains(t, "右", "挪", "移动", "走"))
                 return VoiceMoveActor(1, 0, "向右");
-            return "语音：没听懂「" + raw + "」。可说：开拍 / 停 / 切机位 B / 推近 / 演员右移 / 改近景 / 撤销";
+            return "没听懂，试试「开拍」或「演员右移」";
         }
 
         string Route(string cmd) => Sp01CommandMap.Route(cmd) ?? "未识别";
@@ -253,7 +253,7 @@ namespace ShotField.SP01.V5
 
         string VoiceRetake(string raw)
         {
-            if (m_Shell == null || m_Shell.RetakeFlow == null) return "语音·改这镜：未就绪";
+            if (m_Shell == null || m_Shell.RetakeFlow == null) return "暂时无法调整镜头";
             string nodeId = m_Shell.Canvas != null ? m_Shell.Canvas.SelectedNodeId : "";
             if (string.IsNullOrEmpty(nodeId))
             {
@@ -266,11 +266,11 @@ namespace ShotField.SP01.V5
                     if (all != null && all.Count > 0) nodeId = all[0].id;
                 }
             }
-            if (string.IsNullOrEmpty(nodeId)) return "语音·改这镜：画布还没有可改的节点（先点「AI 设想片场」）";
+            if (string.IsNullOrEmpty(nodeId)) return "先点「AI 设想片场」生成镜头";
             string r = m_Shell.RetakeFlow.OpenForNode(nodeId);
             if (m_Shell.RetakeFlow.Ticket != null) m_Shell.RetakeFlow.Ticket.instruction = raw;
             string preview = m_Shell.RetakeFlow.StartPreview();
-            return "语音·改这镜 → " + r + " / " + preview;
+            return r + " · " + preview;
         }
 
         Sp01WorldItem[] Actors()
@@ -289,7 +289,7 @@ namespace ShotField.SP01.V5
         string VoiceMoveActor(int dx, int dz, string dirLabel)
         {
             var arr = Actors();
-            if (arr.Length == 0) return "语音·移动演员：场景里还没有演员";
+            if (arr.Length == 0) return "请先添加演员";
             var target = arr[0];
             for (int i = 0; i < arr.Length; i++)
                 if (arr[i].Source == "actor") { target = arr[i]; break; }
@@ -299,7 +299,7 @@ namespace ShotField.SP01.V5
         string VoiceMoveSecond(string raw, string lower)
         {
             var arr = Actors();
-            if (arr.Length < 2) return "语音·角色乙：场景里没有第二个演员";
+            if (arr.Length < 2) return "请先添加第二位演员";
             Sp01WorldItem target = null;
             for (int i = 0; i < arr.Length; i++)
             {
@@ -318,26 +318,26 @@ namespace ShotField.SP01.V5
 
         string MoveItem(Sp01WorldItem item, int dx, int dz, string who, string dirLabel)
         {
-            if (item == null) return "语音·移动：目标不存在";
+            if (item == null) return "未找到演员";
             var piece = item.GetComponent<Sp01Piece>();
             string id = piece != null ? piece.pieceId : "";
-            if (string.IsNullOrEmpty(id)) return "语音·移动：目标没有实体编号";
+            if (string.IsNullOrEmpty(id)) return "无法移动，请重新选择演员";
             Vector3 before = Sp01EntityRegistry.ToBase(item.transform.position);
             float yaw = item.transform.eulerAngles.y - (Sp01EntityRegistry.Stage != null ? Sp01EntityRegistry.Stage.eulerAngles.y : 0f);
             Vector3 after = before + new Vector3(dx * 0.08f, 0f, dz * 0.08f);
             if (!Sp01EntityRegistry.ApplyBasePose(id, after, yaw))
-                return "语音·移动：实体未登记（" + id + "）";
+                return "演员暂时无法移动";
             Sp01ProjectDocument.SaveFromScene();
             if (m_Shell != null)
                 m_Shell.PushUndo(id, () => Sp01EntityRegistry.ApplyBasePose(id, before, yaw));
-            return "语音·" + who + dirLabel + " → 已挪动 0.08m（可撤销）";
+            return who + dirLabel + "移动 8 厘米（可撤销）";
         }
 
         void Refresh()
         {
             if (!m_Built) return;
             if (m_Status != null) m_Status.text = ModeLabel;
-            if (m_Transcript != null) m_Transcript.text = "听到：「" + m_LastTranscript + "」";
+            if (m_Transcript != null) m_Transcript.text = "指令 · " + m_LastTranscript;
             if (m_Result != null) m_Result.text = V5SpatialKit.Shorten(m_LastResult, 34);
         }
 

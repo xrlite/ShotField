@@ -23,7 +23,8 @@ namespace ShotField.SP01.V5
 
         V5StudioShellBridge m_Shell;
         Sp01Piece m_Piece;
-        Transform m_Tag;
+        Transform m_Tag, m_Tally;
+        Sp01ShotRig m_Rig;
         TextMeshPro m_TagLabel;
 
         public Sp01Piece Piece => m_Piece != null ? m_Piece : (m_Piece = GetComponent<Sp01Piece>());
@@ -50,29 +51,12 @@ namespace ShotField.SP01.V5
             var visual = new GameObject("Visual");
             visual.transform.SetParent(go.transform, false);
             visual.transform.localScale = Vector3.one * 1.55f;
-            Sp01CameraItem.BuildBody(visual.transform, 0);
-            foreach (var col in visual.GetComponentsInChildren<Collider>(true)) if (col != null) col.enabled = false;
-            Color bodyColor = copy ? new Color(0.55f, 0.70f, 0.86f, 1f)
-                : (camId == "A" ? new Color(0.86f, 0.75f, 0.50f, 1f) : new Color(0.58f, 0.70f, 0.86f, 1f));
-            foreach (var r in visual.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if (r == null) continue;
-                r.sharedMaterial = Sp01RailGfx.BlockMaterial(r.name == "Lens"
-                    ? new Color(0.08f, 0.09f, 0.10f, 1f) : bodyColor);
-            }
-            var baseDisc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            baseDisc.name = "BaseDisc";
-            baseDisc.transform.SetParent(go.transform, false);
-            baseDisc.transform.localScale = new Vector3(0.19f, 0.006f, 0.19f);
-            baseDisc.transform.localPosition = new Vector3(0f, 0.006f, 0f);
-            var baseCol = baseDisc.GetComponent<Collider>();
-            if (baseCol != null) baseCol.enabled = false;
-            var baseMr = baseDisc.GetComponent<MeshRenderer>();
-            if (baseMr != null) baseMr.sharedMaterial = Sp01RailGfx.BlockMaterial(bodyColor);
+            visual.transform.localPosition = Vector3.up * .0093f;
+            vp.m_Tally = Sp01CamBody.BuildCinemaBody(visual.transform, camId, true);
 
             var tag = V5SpatialKit.CreateCard(go.transform, "Tag", "", new Vector2(0.24f, 0.055f),
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerControl);
-            tag.localPosition = new Vector3(0f, 0.155f, 0f);
+            tag.localPosition = new Vector3(0f, 0.168f, 0f);
             var lab = V5SpatialKit.AddLabel(tag, "Label", vp.displayName + (V5ProductExperience.IsProMode ? " · FOV " : " · 视角 ") + vp.fovDeg.ToString("0") + "°",
                 0.22f, 0.040f, 28f, V5SpatialKit.GoldSoft, TextAlignmentOptions.Center, 0f, 0f);
             vp.m_Tag = tag;
@@ -82,6 +66,7 @@ namespace ShotField.SP01.V5
             go.transform.position = world;
             var stageRot = stage != null ? stage.rotation : Quaternion.identity;
             go.transform.rotation = stageRot * Quaternion.Euler(0f, yawDeg, 0f);
+            V5SpatialKit.EnsureDeviceRegistered(go);
             return vp;
         }
 
@@ -101,6 +86,13 @@ namespace ShotField.SP01.V5
 
         void LateUpdate()
         {
+            if (m_Tally)
+            {
+                bool capturing = !isCopy && Sp01ToolRail.Recording;
+                if (capturing && !m_Rig) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
+                bool lit = capturing && m_Rig && m_Rig.filmCamera && m_Rig.filmCamera == m_Rig.CameraOf(cameraId);
+                if (m_Tally.gameObject.activeSelf != lit) m_Tally.gameObject.SetActive(lit);
+            }
             if (m_Tag == null) return;
             if (m_TagLabel != null)
             {

@@ -37,6 +37,11 @@ namespace ShotField.SP01
             bool busIdea = Sp01Projects.Idea && IsBusStory(Sp01Projects.ReadMeta(Sp01Projects.CurrentId));
             ConfigureStudioLight(busIdea);
 
+            if (Sp01Projects.Atoll)
+            {
+                V5.V5AtollJellyCase.Build(stage);
+                return;
+            }
             if (Sp01Projects.Coastal)
             {
                 V5.V5CoastalIslandCase.Build(stage);

@@ -23,6 +23,7 @@ namespace ShotField.SP01.V5
             V5WaterRippleAndBounce.PlayWater();
             var island = V5CoastalIslandCase.Instance;
             if (island != null) island.OnWaterTapped(world);
+            V5AtollJellyCase.Instance?.OnWaterTapped(world);
         }
 
         public static bool HandleTap(Collider c, Vector3 world)

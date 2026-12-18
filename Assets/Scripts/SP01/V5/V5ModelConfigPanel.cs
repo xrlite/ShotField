@@ -39,7 +39,7 @@ namespace ShotField.SP01.V5
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
             m_Title = V5SpatialKit.AddLabel(m_Card, "Title", "AI 与 3D 模型配置", kW - 0.07f, 0.044f, 40f,
                 Color.white, TextAlignmentOptions.Left, 0f, 0.194f).GetComponentInChildren<TextMeshPro>(true);
-            m_Summary = V5SpatialKit.AddLabel(m_Card, "Info", "三条能力轨独立配 Key，随时可换任意开放模型", kW - 0.07f, 0.026f, 22f,
+            m_Summary = V5SpatialKit.AddLabel(m_Card, "Info", "导演、建模和生图可分别设置密钥", kW - 0.07f, 0.026f, 22f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, 0.158f).GetComponentInChildren<TextMeshPro>(true);
 
             // 顶部三轨独立切换（导演 AI / 3D 建模 / 生图视觉）
@@ -69,7 +69,7 @@ namespace ShotField.SP01.V5
 
             m_Key = V5SpatialKit.AddLabel(m_Card, "KeyInfo", "", kW - 0.07f, 0.028f, 21f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.110f).GetComponentInChildren<TextMeshPro>(true);
-            V5SpatialKit.AddLabel(m_Card, "FormatHint", "粘贴格式：直接贴 Key，或 地址|模型|Key（只存本机）", kW - 0.07f, 0.024f, 18f,
+            V5SpatialKit.AddLabel(m_Card, "FormatHint", "粘贴 Key 或 地址|模型|Key · 仅存本机", kW - 0.07f, 0.024f, 18f,
                 V5SpatialKit.TextSoft, TextAlignmentOptions.Left, 0f, -0.140f);
 
             MakeBtn("Sync", "粘贴 Key", "ACT_V5_MC_SYNC", -0.190f, 0.130f);
@@ -109,18 +109,18 @@ namespace ShotField.SP01.V5
         {
             IsOpen = false;
             if (m_Root != null) m_Root.gameObject.SetActive(false);
-            LastNote = "模型配置：已关闭";
+            LastNote = "已收起模型设置";
         }
 
         public string Toggle()
         {
-            if (IsOpen) Close(); else { Open(); LastNote = "模型配置：已打开"; }
+            if (IsOpen) Close(); else { Open(); LastNote = "已打开模型设置"; }
             return LastNote;
         }
 
         public string HandleCommand(string cmd)
         {
-            if (!m_Built) return "模型配置：未就绪";
+            if (!m_Built) return "模型设置暂不可用";
             if (cmd == "ACT_V5_MC_CLOSE") { Close(); return LastNote; }
             if (!IsOpen) Open();
             if (cmd.StartsWith("ACT_V5_MC_TRACK_"))
@@ -128,7 +128,7 @@ namespace ShotField.SP01.V5
                 m_ActiveTrack = cmd.Substring("ACT_V5_MC_TRACK_".Length);
                 var cur = V5ModelSlots.ActiveOfTrack(m_ActiveTrack);
                 if (cur != null) V5ModelSlots.SetActiveSlot(cur.id);
-                LastNote = "已切至 " + TrackName(m_ActiveTrack) + " 独立配置";
+                LastNote = "正在设置 " + TrackName(m_ActiveTrack);
                 Refresh();
                 return LastNote;
             }
@@ -144,27 +144,27 @@ namespace ShotField.SP01.V5
             var slot = V5ModelSlots.ActiveOfTrack(m_ActiveTrack);
             if (cmd == "ACT_V5_MC_SYNC")
             {
-                LastNote = slot != null ? V5ModelSlots.PasteFromClipboardOrSync(slot.id) : "请先选定模型";
+                LastNote = slot != null ? V5ModelSlots.PasteFromClipboardOrSync(slot.id) : "先选一个模型";
                 Refresh();
                 return LastNote;
             }
             if (cmd == "ACT_V5_MC_TEST")
             {
-                LastNote = slot != null ? V5ModelSlots.TestSlot(slot.id) : "请先选定模型";
+                LastNote = slot != null ? V5ModelSlots.TestSlot(slot.id) : "先选一个模型";
                 Refresh();
                 return LastNote;
             }
             if (cmd == "ACT_V5_MC_CLEAR")
             {
-                if (slot == null) { LastNote = "请先选定模型"; return LastNote; }
+                if (slot == null) { LastNote = "先选一个模型"; return LastNote; }
                 int cleared = V5ModelSlots.ClearTrackKeys(slot.track);
-                LastNote = cleared > 0 ? "已清空本轨密钥 " + cleared + " 项（其它轨不受影响）" : TrackName(slot.track) + " 轨暂无可清空的密钥";
+                LastNote = cleared > 0 ? "已清空本轨密钥 " + cleared + " 项" : TrackName(slot.track) + " 暂无密钥";
                 Refresh();
                 return LastNote;
             }
             if (cmd == "ACT_V5_MC_PRESET")
             {
-                LastNote = slot != null ? V5ModelSlots.CycleEndpointPreset(slot.id) : "请先选定模型";
+                LastNote = slot != null ? V5ModelSlots.CycleEndpointPreset(slot.id) : "先选一个模型";
                 Refresh();
                 return LastNote;
             }
@@ -176,7 +176,7 @@ namespace ShotField.SP01.V5
                 Refresh();
                 return LastNote;
             }
-            LastNote = "模型配置：未知操作 " + cmd;
+            LastNote = "暂不支持此操作";
             return LastNote;
         }
 
@@ -192,13 +192,13 @@ namespace ShotField.SP01.V5
             }
             var list = V5ModelSlots.SlotsOfTrack(m_ActiveTrack);
             var active = V5ModelSlots.ActiveOfTrack(m_ActiveTrack);
-            if (m_Summary != null) m_Summary.text = V5ModelSlots.StatusSummary() + "（各轨独立 Key）";
+            if (m_Summary != null) m_Summary.text = V5ModelSlots.StatusSummary() + " · 密钥独立";
             if (m_Cap != null && active != null)
                 m_Cap.text = active.displayName + " · " + V5SpatialKit.Shorten(active.capabilityNote, 24);
             if (m_Key != null && active != null)
             {
                 string ep = string.IsNullOrEmpty(active.endpoint) ? "本地运行" : V5SpatialKit.Shorten(active.endpoint.Replace("https://", ""), 20);
-                m_Key.text = "接口：" + ep + " · 模型：" + active.model + " · " + V5ModelSlots.KeyStatus(active);
+                m_Key.text = "地址：" + ep + " · 模型：" + active.model + " · " + V5ModelSlots.KeyStatus(active);
             }
             for (int i = 0; i < m_Chips.Count; i++)
             {

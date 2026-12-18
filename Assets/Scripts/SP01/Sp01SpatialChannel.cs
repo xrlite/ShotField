@@ -208,7 +208,10 @@ namespace ShotField.SP01
                     else
                     {
                         if (phase == TouchPhase.Ended && !m_Moved && target.Current != null)
+                        {
                             V5.V5CoastalIslandCase.OnPieceTapped(target.Current);
+                            V5.V5AtollJellyCase.OnPieceTapped(target.Current);
+                        }
                         target.CancelDrag();
                     }
                     m_Interaction = int.MinValue;

@@ -35,6 +35,12 @@ namespace ShotField.SP01
             if (source == "block" || source == "block1" || source == "block2")
                 return UseBlock(source, source == "block" ? 0 : source == "block1" ? 1 : 2);
             if (source == "camera") return UseCamera();
+            if (!Actor && V5.V5OutdoorKit.Contains(source))
+            {
+                if (!variants.ContainsKey(source)) variants.Add(source, V5.V5OutdoorKit.Attach(gameObject, source));
+                Activate(source);
+                return true;
+            }
             if (source.EndsWith(".glb", System.StringComparison.OrdinalIgnoreCase)) return UseGlb(source);
             if (!variants.TryGetValue(source, out var view))
             {

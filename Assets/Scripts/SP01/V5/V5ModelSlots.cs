@@ -173,14 +173,14 @@ namespace ShotField.SP01.V5
                 {
                     id = "offline", displayName = "本地离线规划（免费）", shortName = "本地免费", tier = "免 Key",
                     track = "llm", kind = "offline", endpoint = "", model = "offline-rule", supportsToolCall = true,
-                    capabilityNote = "无需联网与 Key，完整跑通建景、拍摄与 AI 粗剪"
+                    capabilityNote = "离线搭景、拍摄和粗剪"
                 },
                 new V5ModelSlot
                 {
                     id = "custom_llm", displayName = "自定义开放接口（OpenAI 兼容）", shortName = "自定义 AI", tier = "开放接入",
                     track = "llm", kind = "openai-compatible", endpoint = "https://api.deepseek.com/v1/chat/completions",
                     model = "deepseek-chat", keyEnv = "SHOTFIELD_LLM_KEY", supportsToolCall = true, supportsMultimodal = true,
-                    capabilityNote = "支持任意厂商与本地 Ollama：剪贴板粘贴 地址|模型|Key"
+                    capabilityNote = "可用本地 Ollama，粘贴 地址|模型|Key"
                 },
                 new V5ModelSlot
                 {
@@ -217,21 +217,21 @@ namespace ShotField.SP01.V5
                     id = "custom_3d", displayName = "自定义 3D 模型接口", shortName = "自定义 3D", tier = "开放接入",
                     track = "3d", kind = "mesh-api", endpoint = "https://your-3d-api.example/v1/mesh", model = "custom-3d-v1",
                     keyEnv = "SHOTFIELD_3D_KEY", supports3D = true,
-                    capabilityNote = "自由接入任意 3D 生成服务，独立 Key，不与对话 AI 冲突"
+                    capabilityNote = "3D 生成服务单独使用密钥"
                 },
                 new V5ModelSlot
                 {
                     id = "hunyuan3d", displayName = "混元 3D（预设）", shortName = "混元 3D", tier = "预设参考",
                     track = "3d", kind = "mesh-api", endpoint = "https://api.hunyuan.cloud.tencent.com/v1/3d", model = "hunyuan3d-2",
                     keyEnv = "SHOTFIELD_HUNYUAN_KEY", supports3D = true,
-                    capabilityNote = "独立 3D Key；生成角色/道具 GLB 回流资产库"
+                    capabilityNote = "生成角色和道具，导入素材库"
                 },
                 new V5ModelSlot
                 {
                     id = "tripo", displayName = "Tripo 3D（预设）", shortName = "Tripo 3D", tier = "预设参考",
                     track = "3d", kind = "mesh-api", endpoint = "https://openapi.tripo3d.ai/v3", model = "tripo-v3.1",
                     keyEnv = "SHOTFIELD_TRIPO_KEY", supports3D = true,
-                    capabilityNote = "独立 3D Key；图生 3D 与角色资产"
+                    capabilityNote = "用图片生成模型与角色"
                 },
                 // ── 生图与视觉轨（与对话 AI / 3D 独立 Key）──
                 new V5ModelSlot
@@ -239,14 +239,14 @@ namespace ShotField.SP01.V5
                     id = "custom_image", displayName = "自定义生图 / 视频接口", shortName = "自定义生图", tier = "开放接入",
                     track = "image", kind = "image-api", endpoint = "http://127.0.0.1:7860/sdapi/v1/txt2img", model = "flux-or-sdxl",
                     keyEnv = "SHOTFIELD_IMG_KEY", supportsImage = true,
-                    capabilityNote = "自由接入本地 SD / ComfyUI / 即梦 3.0 等任意视觉接口"
+                    capabilityNote = "设置本地或在线生图服务"
                 },
                 new V5ModelSlot
                 {
                     id = "sd", displayName = "Stable Diffusion（本地/API）", shortName = "SD 生图", tier = "预设参考",
                     track = "image", kind = "image-api", endpoint = "http://127.0.0.1:7860/sdapi/v1/txt2img", model = "sdxl-local",
                     keyEnv = "SHOTFIELD_SD_KEY", supportsImage = true,
-                    capabilityNote = "配合镜场多视角参考图锁风格与构图一致性"
+                    capabilityNote = "用多视角参考图统一风格和构图"
                 }
             };
         }
@@ -302,22 +302,22 @@ namespace ShotField.SP01.V5
         public static string SetActiveSlot(string id)
         {
             var slot = Find(id);
-            if (slot == null) return "模型：未知项";
+            if (slot == null) return "未找到模型";
             Data.activeId = slot.id;
             if (slot.track == "3d") Data.active3DId = slot.id;
             else if (slot.track == "image") Data.activeImageId = slot.id;
             else Data.activeLlmId = slot.id;
             Save();
             return "已切换：" + slot.shortName
-                   + (IsConfigured(slot) ? "（已就绪）" : "（未贴 Key，暂走本地免费）");
+                   + (IsConfigured(slot) ? "（已就绪）" : "（请粘贴 Key）");
         }
 
         /// <summary>开放接入：支持剪贴板粘贴纯 Key，或粘贴「接口地址|模型名|Key」自定义任意未来模型。</summary>
         public static string PasteFromClipboardOrSync(string slotId)
         {
             var slot = Find(slotId);
-            if (slot == null) return "未找到当前模型项";
-            if (slot.kind == "offline") return slot.shortName + " 无需配置 Key，直接使用即可";
+            if (slot == null) return "未找到当前模型";
+            if (slot.kind == "offline") return slot.shortName + " 无需密钥";
             string raw = (GUIUtility.systemCopyBuffer ?? "").Trim();
             if (!string.IsNullOrEmpty(raw) && !raw.Contains("\n"))
             {
@@ -327,13 +327,13 @@ namespace ShotField.SP01.V5
                     if (parts.Length >= 3)
                     {
                         ConfigureSlot(slot.id, parts[0], parts[1], parts[2]);
-                        return "已绑定自定义接口与 Key（" + slot.model + "）";
+                        return "已保存模型设置（" + slot.model + "）";
                     }
                 }
                 if (raw.Length >= 12 && !raw.Contains(" "))
                 {
                     ConfigureSlot(slot.id, null, null, raw);
-                    return "已将剪贴板 Key 存入本机（仅存本地，不上传）";
+                    return "密钥已存入本机";
                 }
             }
             return SyncLegacyCredential(slot.id);
@@ -395,48 +395,48 @@ namespace ShotField.SP01.V5
         public static string TestSlot(string slotId)
         {
             var slot = Find(slotId);
-            if (slot == null) return "连接检查：未知模型项";
-            if (slot.id == "offline" || slot.kind == "offline") return "连接检查：" + slot.shortName + " 本地运行，无需 Key";
-            if (!HasKey(slot)) return "连接检查：还缺 Key，先点「粘贴 Key」";
+            if (slot == null) return "未找到模型";
+            if (slot.id == "offline" || slot.kind == "offline") return slot.shortName + " · 无需联网";
+            if (!HasKey(slot)) return "请先点「粘贴 Key」";
             if (string.IsNullOrWhiteSpace(slot.endpoint) || !slot.endpoint.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                return "连接检查：接口地址需以 http(s):// 开头";
-            if (string.IsNullOrWhiteSpace(slot.model)) return "连接检查：还缺模型名（粘贴 地址|模型|Key）";
-            return "连接检查：配置完整可用（仅本地校验，未发起付费调用）";
+                return "地址应以 https:// 或 http:// 开头";
+            if (string.IsNullOrWhiteSpace(slot.model)) return "缺少模型名，请粘贴 地址|模型|Key";
+            return "配置完整 · 仅检查本机设置，未联网";
         }
 
         public static string SyncLegacyCredential(string slotId)
         {
             var slot = Find(slotId);
-            if (slot == null) return "模型：未知槽位";
-            if (slot.id == "offline") return "模型：离线保底无需密钥";
+            if (slot == null) return "未找到模型";
+            if (slot.id == "offline") return "离线模式无需密钥";
             if (slot.id == "tripo")
             {
                 var t = LocalAiConfig.LoadTripo();
-                if (t == null || string.IsNullOrWhiteSpace(t.ApiKey)) return "模型：未发现本机 Tripo 凭据";
+                if (t == null || string.IsNullOrWhiteSpace(t.ApiKey)) return "未找到 Tripo 密钥";
                 slot.apiKey = t.ApiKey;
                 if (!string.IsNullOrWhiteSpace(t.Endpoint)) slot.endpoint = t.Endpoint;
                 Save();
-                return "模型：已同步本机 Tripo 凭据（不回显密钥）";
+                return "已导入本机 Tripo 密钥";
             }
             if (slot.supportsToolCall)
             {
                 var c = LocalAiConfig.LoadDeepSeek();
-                if (c == null || string.IsNullOrWhiteSpace(c.ApiKey)) return "模型：未发现本机大模型凭据";
+                if (c == null || string.IsNullOrWhiteSpace(c.ApiKey)) return "未找到本机 AI 密钥";
                 slot.apiKey = c.ApiKey;
                 if (!string.IsNullOrWhiteSpace(c.Endpoint)) slot.endpoint = c.Endpoint;
                 if (!string.IsNullOrWhiteSpace(c.Model)) slot.model = c.Model;
                 Save();
-                return "模型：已同步本机大模型凭据（不回显密钥）";
+                return "已导入本机 AI 密钥";
             }
-            return "模型：该槽位请使用对应外置凭据";
+            return "请粘贴此模型的密钥";
         }
 
         public static string CycleEndpointPreset(string slotId)
         {
             var slot = Find(slotId);
-            if (slot == null) return "模型：未知槽位";
+            if (slot == null) return "未找到模型";
             if (!EndpointPresets.TryGetValue(slot.id, out var list) || list == null || list.Length == 0)
-                return "模型：" + slot.shortName + " 使用固定示例端点";
+                return slot.shortName + " 仅有一个预设";
             PresetIndex.TryGetValue(slot.id, out int idx);
             idx = (idx + 1) % list.Length;
             PresetIndex[slot.id] = idx;
@@ -444,7 +444,7 @@ namespace ShotField.SP01.V5
             slot.endpoint = parts[0];
             if (parts.Length > 1) slot.model = parts[1];
             Save();
-            return "模型：" + slot.shortName + " 端点模板已切换（" + slot.model + "）";
+            return slot.shortName + " 已切换预设（" + slot.model + "）";
         }
 
         /// <summary>按导演 AI 轨构造标准适配器（与 3D/生图轨独立）；未配置时回退离线规则。</summary>

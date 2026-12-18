@@ -143,7 +143,7 @@ namespace ShotField.SP01
         bool PoseTo(PropPose pose, string reason)
         {
             string id = string.IsNullOrEmpty(pose.propId) ? propId : pose.propId;
-            if (id != null && id.StartsWith("coastal."))
+            if (id != null && (id.StartsWith("coastal.") || id.StartsWith("atoll.")))
             {
                 foreach (var p in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include))
                 {

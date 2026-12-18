@@ -16,13 +16,21 @@ namespace ShotField.SP01.V5
         public const string Cylinder = "Cylinder";
         public const string Arch = "Arch";
         public const string Wall = "Wall";
-        public static readonly string[] All = { Box, Cylinder, Arch, Wall };
+        public const string Cabin = "outdoor.cabin";
+        public const string Boardwalk = "outdoor.boardwalk";
+        public const string Parasol = "outdoor.parasol";
+        public const string Lamp = "outdoor.lamp";
+        public const string Shrub = "outdoor.shrub";
+        public const string Palm = "outdoor.palm";
+        public const string Bench = "outdoor.bench";
+        public static readonly string[] All = { Box, Cylinder, Arch, Wall, Cabin, Boardwalk, Parasol, Lamp, Shrub, Palm, Bench };
 
         public static string Normalize(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return Box;
             string s = raw.Trim();
-            if (s == Box || s == Cylinder || s == Arch || s == Wall) return s;
+            foreach (string name in All)
+                if (string.Equals(name, s, StringComparison.OrdinalIgnoreCase)) return name;
             string lower = s.ToLowerInvariant();
             if (lower == "cylinder" || s.Contains("柱") || s.Contains("圆柱")) return Cylinder;
             if (lower == "arch" || s.Contains("拱")) return Arch;
@@ -59,6 +67,8 @@ namespace ShotField.SP01.V5
         public List<Vector2> uvs = new List<Vector2>();
         public List<int> triangles = new List<int>();
 
+        // A repeatable pattern of palette indices per triangle. Array and mirror preserve triangle order.
+        internal List<int> palette;
         public Mesh ToMesh(string name = null)
         {
             var mesh = new Mesh { name = string.IsNullOrEmpty(name) ? "V5ParametricMesh" : name };
@@ -66,7 +76,15 @@ namespace ShotField.SP01.V5
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             if (uvs.Count == vertices.Count) mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(triangles, 0);
+            if (palette == null || palette.Count == 0) mesh.SetTriangles(triangles, 0);
+            else
+            {
+                mesh.subMeshCount = 3;
+                var groups = new[] { new List<int>(), new List<int>(), new List<int>() };
+                for (int i = 0; i < triangles.Count; i++)
+                    groups[palette[i / 3 % palette.Count]].Add(triangles[i]);
+                for (int i = 0; i < groups.Length; i++) mesh.SetTriangles(groups[i], i, false);
+            }
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -153,7 +171,9 @@ namespace ShotField.SP01.V5
             var spec = Sanitize(raw);
             var mb = new V5MeshBuilder();
             string prim = V5MeshPrimitives.Normalize(spec.primitive);
-            if (prim == V5MeshPrimitives.Cylinder) BuildCylinder(mb, spec);
+            List<int> palette = null;
+            if (V5OutdoorKit.Contains(prim)) palette = V5OutdoorKit.Build(mb, spec);
+            else if (prim == V5MeshPrimitives.Cylinder) BuildCylinder(mb, spec);
             else BuildPrism(mb, prim, spec);
 
             if (spec.arrayCount > 1)
@@ -166,6 +186,7 @@ namespace ShotField.SP01.V5
                 vertices = mb.vertices,
                 normals = mb.normals,
                 uvs = mb.uvs,
+                palette = palette,
                 triangles = mb.triangles
             };
             string specJson = JsonUtility.ToJson(spec);
@@ -260,7 +281,7 @@ namespace ShotField.SP01.V5
 
         // ── 棱柱类体块：Box / Wall / Arch（XY 剖面沿 Z 居中挤出）──
 
-        static void BuildPrism(V5MeshBuilder mb, string prim, V5ParametricSpec spec)
+        internal static void BuildPrism(V5MeshBuilder mb, string prim, V5ParametricSpec spec)
         {
             float depth = spec.sizeZ;
             List<Vector2> outer, inset;

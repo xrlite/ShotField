@@ -131,6 +131,8 @@ namespace ShotField.SP01
             float height = entry != null && entry.sandboxHeight > 0f ? entry.sandboxHeight
                 : source switch { "shop"=>.38f,"ground"=>.012f,"phone"=>.07f,
                     "actor"=>.178f,"extra"=>.17f,"umbrella"=>.19f,_=>.085f };
+            if (Sp01Projects.Atoll && (source == "actor" || source == "extra"))
+                height = V5.V5AtollJellyCase.ActorSandboxHeight;
             if (!any || bounds.size.y < .00001f) return false;
             float scale = height / bounds.size.y;
             if (source == "ground" || source == "phone")

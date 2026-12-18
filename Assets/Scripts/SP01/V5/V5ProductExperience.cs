@@ -255,7 +255,7 @@ namespace ShotField.SP01.V5
             AddChip(m_ProCard, "Right", "右", "ACT_V5_PRO_RIGHT", 0.175f, -.057f, .060f, .056f);
             m_ProPassport = AddChip(m_ProCard, "Passport", "镜头记录单", "ACT_V5_PRO_PASSPORT", -0.148f, -.126f, .134f, .056f);
             m_ProCut = AddChip(m_ProCard, "Cut", "多轨精剪", "ACT_V5_PRO_CUT", 0f, -.126f, .134f, .056f);
-            m_ProGrab = AddChip(m_ProCard, "GrabCam", "大摄影机", "ACT_V5_PRO_GRAB", 0.148f, -.126f, .134f, .056f);
+            m_ProGrab = AddChip(m_ProCard, "GrabCam", "肩扛机", "ACT_V5_PRO_GRAB", 0.148f, -.126f, .134f, .056f);
             V5SpatialKit.SetLayer(m_ProRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_ProRoot.gameObject);
         }
@@ -584,7 +584,7 @@ namespace ShotField.SP01.V5
             if (cmd == "ACT_V5_LF_ANIM")
             {
                 var ex = FindAnyObjectByType<Sp01ExportBridge>();
-                if (ex == null) return Feedback("导出 .anim：导出桥未就绪");
+                if (ex == null) return Feedback("动画暂时无法导出");
                 ex.exportAnimWithDeliverables = !ex.exportAnimWithDeliverables;
                 RefreshTopState();
                 return Feedback("随导出 .anim：" + (ex.exportAnimWithDeliverables ? "开" : "关"));
@@ -613,7 +613,7 @@ namespace ShotField.SP01.V5
             if (cmd.StartsWith("ACT_V5_PH_", StringComparison.Ordinal)) return Feedback(HandlePhone(cmd));
             if (cmd.StartsWith("ACT_V5_PRO_", StringComparison.Ordinal)) return Feedback(HandlePro(cmd));
             if (cmd.StartsWith("ACT_V5_CW_", StringComparison.Ordinal)) return Feedback(HandleCanvasWing(cmd));
-            return Feedback("V5：未知操作 " + cmd);
+            return Feedback("暂不支持此操作");
         }
 
         /// <summary>供语音导演 / 实验室入口把回执写回状态行。</summary>
@@ -623,9 +623,12 @@ namespace ShotField.SP01.V5
         {
             LastNote = msg ?? "";
             if (m_Channel == null) m_Channel = FindAnyObjectByType<Sp01SpatialChannel>();
-            if (m_Channel != null) m_Channel.FeedbackText = LastNote;
+            // Keep the legacy command receipt for integrations, and use the button name in the HUD.
+            string display = LastNote.StartsWith("大摄影机", StringComparison.Ordinal)
+                ? "肩扛机" + LastNote.Substring("大摄影机".Length) : LastNote;
+            if (m_Channel != null) m_Channel.FeedbackText = display;
             Debug.Log("[V5STEP4] " + LastNote);
-            return LastNote;
+            return display;
         }
 
         public string ToggleMode()
@@ -718,7 +721,7 @@ namespace ShotField.SP01.V5
                     if (m_Shell.Inspector != null && m_Shell.Inspector.Target != null) m_Shell.Inspector.Target.ApplySnap(next);
                     return "磁吸：" + (next == V5SnapLevel.Grid ? "网格" : next == V5SnapLevel.Surface ? "贴面" : "贴地");
             }
-            return "高频：未知操作 " + cmd;
+            return "暂不支持此操作";
         }
 
         string HandleCanvasWing(string cmd)
@@ -734,7 +737,7 @@ namespace ShotField.SP01.V5
                 case "ACT_V5_CW_CUT": return PhoneAiCut();
                 case "ACT_V5_CW_RETAKE": return PhoneRetake();
             }
-            return "画布侧翼：未知操作 " + cmd;
+            return "暂不支持此操作";
         }
 
         string HandlePhone(string cmd)
@@ -748,7 +751,7 @@ namespace ShotField.SP01.V5
                 case "ACT_V5_PH_AICUT": return PhoneAiCut();
                 case "ACT_V5_PH_RETAKE": return PhoneRetake();
             }
-            return "手机模式：未知操作 " + cmd;
+            return "暂不支持此操作";
         }
 
         Transform FindFollowTarget()
@@ -853,7 +856,7 @@ namespace ShotField.SP01.V5
                 return ApplyFocal(mm);
             if (m_Director == null) m_Director = FindAnyObjectByType<Sp01TakeDirector>();
             if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
-            if (m_Director == null) return "专业模式：导演链未就绪";
+            if (m_Director == null) return "专业模式暂不可用";
             switch (cmd)
             {
                 case "ACT_V5_PRO_CAM_A": return SwitchCamera("A");
@@ -877,7 +880,7 @@ namespace ShotField.SP01.V5
                     return "多轨精剪：未就绪";
                 case "ACT_V5_PRO_GRAB": return EnsureBigCamera();
             }
-            return "专业模式：未知操作 " + cmd;
+            return "暂不支持此操作";
         }
 
         string SwitchCamera(string cam)
@@ -921,15 +924,15 @@ namespace ShotField.SP01.V5
             if (existing.Length > 0 && existing[0] != null)
             {
                 m_BigCam = existing[0].GetComponent<Sp01WorldItem>();
-                return "大摄影机：已就绪（可抓取 / 切换握持形态）";
+                return "大摄影机已就绪，可抓取";
             }
-            var item = Sp01WorldItem.Spawn("camera", "user.prop.cam_big_" + Guid.NewGuid().ToString("N").Substring(0, 6), "大摄影机");
-            if (item == null) return "大摄影机：素材不可用";
+            var item = Sp01WorldItem.Spawn("camera", "user.prop.cam_big_" + Guid.NewGuid().ToString("N").Substring(0, 6), "肩扛机");
+            if (item == null) return "大摄影机暂不可用";
             Sp01EntityRegistry.ApplyBasePose(item.Id, new Vector3(0.30f, 0.02f, -0.28f), 0f);
             Sp01ProjectDocument.SaveFromScene();
             m_BigCam = item;
             if (m_Shell != null) m_Shell.PushUndo(item.Id, () => { if (item != null) item.gameObject.SetActive(false); });
-            return "大摄影机：已放入沙盘，可抓取 / 肩扛操控";
+            return "大摄影机已放入沙盘，可抓取";
         }
 
         void RefreshProReadout(bool force)
@@ -995,10 +998,10 @@ namespace ShotField.SP01.V5
         string ExportFilmAndPassport()
         {
             var dir = FindAnyObjectByType<Sp01TakeDirector>();
-            string msg = dir != null ? dir.SaveBoth() : "无导演链";
+            string msg = dir != null ? dir.SaveBoth() : "镜头暂时无法保存";
             Sp01ProjectDocument.SaveFromScene();
             var ex = FindAnyObjectByType<Sp01ExportBridge>();
-            string report = "未挂载导出桥";
+            string report = "暂时无法导出";
             if (ex != null)
             {
                 ex.ExportAllDeliverables();

@@ -190,10 +190,10 @@ namespace ShotField.SP01
             }
             if (stage != null)
             {
-                var s = Mathf.Lerp(sandboxStageScale, oneToOneStageScale, k);
+                var s = Sp01Projects.Atoll ? Mathf.Lerp(1f, 20f, k) : Mathf.Lerp(sandboxStageScale, oneToOneStageScale, k);
                 stage.localScale = new Vector3(s, s, s);
-                float ratio = s / Mathf.Max(0.01f, sandboxStageScale);
-                SetLightingRig(k > 0.5f);
+                float ratio = Sp01Projects.Atoll ? s : s / Mathf.Max(0.01f, sandboxStageScale);
+                if (!Sp01Projects.Atoll) SetLightingRig(k > 0.5f);
                 SyncBrokenRenderers(k > 0.5f);
                 ScaleLights(ratio); ApplyLightCaps();
                 SetSandboxOnlyVisible(k <= 0.5f);

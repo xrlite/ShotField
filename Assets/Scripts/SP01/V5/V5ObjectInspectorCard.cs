@@ -17,7 +17,7 @@ namespace ShotField.SP01.V5
         const float kBh = 0.056f;
 
         V5StudioShellBridge m_Shell;
-        Transform m_Root, m_Card, m_Context, m_CastActions, m_PropActions, m_Grab, m_Pass;
+        Transform m_Root, m_Card, m_Context, m_CastActions, m_PropActions, m_IslandActions, m_Grab, m_Pass;
         V5PhysicalPropInteract m_Prop;
         TextMeshPro m_ContextTitle;
         V5SpatialLine m_Leader;
@@ -99,6 +99,12 @@ namespace ShotField.SP01.V5
                 29f,Color.white,TextAlignmentOptions.Center,0,.114f));
             Transform Action(Transform parent,string text,string cmd,float x,float y,float w=.163f) =>
                 V5SpatialKit.AddChip(parent,cmd,new Vector3(x,y,-.005f),new Vector2(w,.06f),text,"ACT_V5_"+cmd);
+            m_IslandActions = new GameObject("IslandActions").transform;
+            m_IslandActions.SetParent(m_Context,false);
+            Action(m_IslandActions,"换色","ATOLL_COLOR",-.089f,.048f);
+            Action(m_IslandActions,"锁定 / 解锁","ATOLL_LOCK",.089f,.048f);
+            Action(m_IslandActions,"移除","ATOLL_HIDE",-.089f,-.026f);
+            Action(m_IslandActions,"撤销","UNDO",.089f,-.026f);
             m_CastActions = new GameObject("CastActions").transform;
             m_CastActions.SetParent(m_Context,false);
             Action(m_CastActions,"换内置人物","SWAP_BUILTIN",-.089f,.048f);
@@ -127,8 +133,9 @@ namespace ShotField.SP01.V5
             m_Target = entity;
             Visible = piece != null;
             bool cast = piece && Sp01EntityRegistry.Resolve(piece.pieceId)?.kind == Sp01EntityKind.Actor;
-            m_Prop = piece && !cast && !entity ? V5PhysicalPropInteract.For(piece) : null;
-            bool context = Visible && (cast || m_Prop);
+            bool island = piece && piece.pieceId != null && piece.pieceId.StartsWith(V5AtollJellyCase.Prefix);
+            m_Prop = piece && !island && !cast && !entity ? V5PhysicalPropInteract.For(piece) : null;
+            bool context = Visible && (cast || island || m_Prop);
             m_Context.gameObject.SetActive(context);
             m_Card.gameObject.SetActive(Visible && !context);
             if (context)
@@ -136,7 +143,8 @@ namespace ShotField.SP01.V5
                 m_Shell.Motion?.RememberSelection(piece);
                 m_ContextTitle.text = piece.name;
                 m_CastActions.gameObject.SetActive(cast);
-                m_PropActions.gameObject.SetActive(!cast);
+                m_PropActions.gameObject.SetActive(!cast && !island);
+                m_IslandActions.gameObject.SetActive(island);
             }
             if (!Visible)
             {
@@ -232,6 +240,12 @@ namespace ShotField.SP01.V5
         {
             if (cmd == "ACT_V5_INSP_CLOSE") { Hide(); LastNote = "属性卡：已关闭"; return LastNote; }
             if (m_BoundPiece == null || !Visible) { LastNote = "属性卡：先选中沙盘物体"; return LastNote; }
+            if (cmd != null && cmd.StartsWith("ACT_V5_ATOLL_") && V5AtollJellyCase.Instance is { } island)
+            {
+                LastNote = island.Edit(m_BoundPiece,cmd);
+                if (!m_BoundPiece.gameObject.activeSelf) Hide();
+                return LastNote;
+            }
             if (cmd == "ACT_V5_INSP_MODEL")
             {
                 m_Context.gameObject.SetActive(false);

@@ -225,12 +225,15 @@ namespace ShotField.SP01
                 // 纯点选：保持选中，不落盘、不发「已放置」，也不进撤销流水。
                 placed.SetSelected(true);
                 V5.V5CoastalIslandCase.OnPieceTapped(placed);
+                V5.V5AtollJellyCase.OnPieceTapped(placed);
                 Debug.Log($"[SP01] select-only id={placed.pieceId}");
                 return;
             }
             m_HasMoved = false;
             placed.SetSelected(false);
             V5.V5CoastalIslandCase.OnPiecePlaced(placed);
+            V5.V5AtollJellyCase.OnPiecePlaced(placed);
+            V5.V5OutdoorKit.Land(placed);
 
             // 机位机身拖的是机位、不是道具：拍摄中算手持运镜，非拍摄时把位移写回轨迹（走导演链，可撤销）。
             if (placed.TryGetComponent<Sp01CamBody>(out var body) && body.CommitDrag()) return;

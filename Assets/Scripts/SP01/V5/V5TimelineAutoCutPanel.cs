@@ -32,7 +32,7 @@ namespace ShotField.SP01.V5
         string m_SelectedClipId = "";
 
         public bool IsOpen { get; private set; }
-        public string LastNote { get; private set; } = "粗剪：未打开";
+        public string LastNote { get; private set; } = "请选择剪辑节奏";
         public string Rhythm { get; private set; } = "Balanced";
         public RoughCutTimelineDto Timeline => V5HarnessKernel.Shared.GetTimeline(ActiveProject());
         public int SelectedIndex => m_SelectedIndex;
@@ -71,7 +71,7 @@ namespace ShotField.SP01.V5
 
             MakeChip("RhythmPunchy", "紧凑", "ACT_V5_TL_CUT_PUNCHY", -.285f, .079f, .13f, .056f);
             MakeChip("RhythmCalm", "舒缓", "ACT_V5_TL_CUT_CALM", -.135f, .079f, .13f, .056f);
-            MakeChip("RhythmBalanced", "叙事粗剪", "ACT_V5_TL_CUT_BALANCED", .023f, .079f, .15f, .056f);
+            MakeChip("RhythmBalanced", "叙事", "ACT_V5_TL_CUT_BALANCED", .023f, .079f, .15f, .056f);
             MakeChip("Frame", "剪辑与构图", "ACT_V5_TL_FRAME", .245f, .079f, .21f, .056f, true);
 
             V5SpatialKit.AddLabel(m_Card, "TrackVideo", "视频轨", 0.10f, 0.034f, 26f, V5SpatialKit.GoldSoft,
@@ -94,9 +94,9 @@ namespace ShotField.SP01.V5
             MakeChip("MoveLeft", "左移", "ACT_V5_TL_MOVE_LEFT", 0.18f, -0.143f, 0.112f, 0.040f);
             MakeChip("MoveRight", "右移", "ACT_V5_TL_MOVE_RIGHT", 0.30f, -0.143f, 0.112f, 0.040f);
 
-            MakeChip("SwapCam", "A/B机位", "ACT_V5_TL_CAM", -0.30f, -0.196f, 0.112f, 0.040f);
+            MakeChip("SwapCam", "切机位", "ACT_V5_TL_CAM", -0.30f, -0.196f, 0.112f, 0.040f);
             MakeChip("EditSub", "字幕", "ACT_V5_TL_SUB", -0.18f, -0.196f, 0.112f, 0.040f);
-            MakeChip("DeleteClip", "删减", "ACT_V5_TL_DEL", -0.06f, -0.196f, 0.112f, 0.040f);
+            MakeChip("DeleteClip", "删除", "ACT_V5_TL_DEL", -0.06f, -0.196f, 0.112f, 0.040f);
             MakeChip("LockClip", "锁定", "ACT_V5_TL_LOCK", 0.06f, -0.196f, 0.112f, 0.040f);
             MakeChip("SavePassport", "保存", "ACT_V5_TL_SAVE", 0.18f, -0.196f, 0.112f, 0.040f);
             MakeChip("ExportRef", "导出", "ACT_V5_TL_EXPORT", 0.30f, -0.196f, 0.112f, 0.040f);
@@ -142,7 +142,7 @@ namespace ShotField.SP01.V5
         {
             IsOpen = false;
             if (m_Root != null) m_Root.gameObject.SetActive(false);
-            LastNote = "粗剪：面板已收起";
+            LastNote = "已收起时间轴";
         }
 
         public string Toggle()
@@ -193,7 +193,7 @@ namespace ShotField.SP01.V5
                 case "ACT_V5_TL_SAVE": return SavePassports();
                 case "ACT_V5_TL_EXPORT": return ExportReference();
             }
-            LastNote = "粗剪：未知命令 " + cmd;
+            LastNote = "暂不支持此操作";
             return LastNote;
         }
 
@@ -216,7 +216,7 @@ namespace ShotField.SP01.V5
             string proj = ActiveProject();
             var graph = kernel.CanvasFor(proj);
             var shots = graph.NodesOfKind(V5NodeKinds.CameraShot);
-            if (shots.Count == 0) { LastNote = "AI 粗剪：画布中没有镜头节点，先生成一句话画布"; return LastNote; }
+            if (shots.Count == 0) { LastNote = "暂无镜头，先点「AI 设想片场」"; return LastNote; }
             var prev = kernel.GetTimeline(proj);
             string prevJson = prev != null ? JsonUtility.ToJson(prev) : "";
             string norm = V5AutoCutEngine.NormalizeRhythm(rhythm);
@@ -237,16 +237,16 @@ namespace ShotField.SP01.V5
                 requestId = "v5autocut_" + Guid.NewGuid().ToString("N").Substring(0, 10),
                 baseVersion = ver, intent = intent
             });
-            if (!rec.ok) { LastNote = "AI 粗剪失败：" + (rec.error != null ? rec.error.code + " " + rec.error.message : "未知"); return LastNote; }
+            if (!rec.ok) { LastNote = "AI 粗剪失败，请检查镜头后重试"; return LastNote; }
             var tl = rec.resultData as RoughCutTimelineDto ?? kernel.GetTimeline(proj);
-            if (tl == null) { LastNote = "AI 粗剪失败：无时间线"; return LastNote; }
+            if (tl == null) { LastNote = "AI 粗剪失败，未生成时间轴"; return LastNote; }
             if (prev != null) PreserveLocked(prev, tl);
             Reflow(tl);
             SaveTimelineFile(proj, tl);
             m_SelectedIndex = 0;
             m_SelectedClipId = tl.VideoTrack != null && tl.VideoTrack.clips.Count > 0 ? tl.VideoTrack.clips[0].clipId : "";
             Open();
-            LastNote = $"AI 粗剪：{RhythmLabel(norm)} · {tl.VideoTrack.clips.Count} 段 · {tl.durationSeconds:0.##}s（可无损精剪）";
+            LastNote = $"AI 粗剪 · {RhythmLabel(norm)} · {tl.VideoTrack.clips.Count} 段 · {tl.durationSeconds:0.##} 秒";
             return LastNote;
         }
 
@@ -285,8 +285,8 @@ namespace ShotField.SP01.V5
         string TrimSelected(bool trimIn, float delta, RoughCutTimelineDto tl)
         {
             var clip = SelectedClip;
-            if (clip == null || tl == null) { LastNote = "粗剪：没有选中片段"; return LastNote; }
-            if (clip.locked) { LastNote = "粗剪：片段已锁定，先解锁再裁剪"; return LastNote; }
+            if (clip == null || tl == null) { LastNote = "先选一个片段"; return LastNote; }
+            if (clip.locked) { LastNote = "片段已锁定，解锁后可裁剪"; return LastNote; }
             if (!trimIn && delta < 0f) delta = -Mathf.Min(0.2f, Mathf.Max(0f, clip.duration - 0.3f));
             if (trimIn && delta > 0f) delta = Mathf.Min(0.2f, Mathf.Max(0f, clip.duration - 0.3f));
             if (trimIn)
@@ -305,20 +305,20 @@ namespace ShotField.SP01.V5
             Reflow(tl);
             SaveTimelineFile(ActiveProject(), tl);
             Refresh();
-            LastNote = $"精剪：{(trimIn ? "入点" : "出点")} {clip.clipId} IN {clip.sourceIn:0.##} OUT {clip.sourceOut:0.##}";
+            LastNote = $"片段 {m_SelectedIndex + 1} · 入点 {clip.sourceIn:0.##} 秒 · 出点 {clip.sourceOut:0.##} 秒";
             return LastNote;
         }
 
         string MoveSelected(int dir, RoughCutTimelineDto tl)
         {
             var vt = tl != null ? tl.VideoTrack : null;
-            if (vt == null || vt.clips.Count < 2) { LastNote = "粗剪：片段不足，无法移动"; return LastNote; }
+            if (vt == null || vt.clips.Count < 2) { LastNote = "至少需要两个片段才能调序"; return LastNote; }
             int i = Mathf.Clamp(m_SelectedIndex, 0, vt.clips.Count - 1);
             int j = i + dir;
-            if (j < 0 || j >= vt.clips.Count) { LastNote = "粗剪：已到轨道边界"; return LastNote; }
+            if (j < 0 || j >= vt.clips.Count) { LastNote = "已到时间轴边缘"; return LastNote; }
             var a = vt.clips[i];
             var b = vt.clips[j];
-            if (a.locked || b.locked) { LastNote = "粗剪：锁定片段不可移动"; return LastNote; }
+            if (a.locked || b.locked) { LastNote = "片段已锁定，解锁后可移动"; return LastNote; }
             vt.clips[i] = b;
             vt.clips[j] = a;
             m_SelectedIndex = j;
@@ -327,7 +327,7 @@ namespace ShotField.SP01.V5
             Reflow(tl);
             SaveTimelineFile(ActiveProject(), tl);
             Refresh();
-            LastNote = $"精剪：{a.clipId} 已{(dir < 0 ? "左" : "右")}移";
+            LastNote = $"已移到第 {m_SelectedIndex + 1} 段";
             return LastNote;
         }
 
@@ -338,7 +338,7 @@ namespace ShotField.SP01.V5
             clip.humanEdited = true;
             SaveTimelineFile(ActiveProject(), tl);
             Refresh();
-            LastNote = $"精剪：{clip.clipId} 切到机位 {clip.camera}";
+            LastNote = $"片段 {m_SelectedIndex + 1} · 已切到 {clip.camera} 机位";
             return LastNote;
         }
 
@@ -347,7 +347,7 @@ namespace ShotField.SP01.V5
             var st = tl != null ? tl.SubtitleTrack : null;
             if (st == null) { LastNote = "粗剪：无字幕轨"; return LastNote; }
             var sub = st.subtitles.Find(x => x.clipId == clip.clipId);
-            if (sub == null) { LastNote = "粗剪：片段没有字幕条目"; return LastNote; }
+            if (sub == null) { LastNote = "当前片段暂无字幕"; return LastNote; }
             if (sub.locked) { LastNote = "粗剪：字幕已锁定"; return LastNote; }
             string[] samples =
             {
@@ -362,7 +362,7 @@ namespace ShotField.SP01.V5
             sub.humanEdited = true;
             SaveTimelineFile(ActiveProject(), tl);
             Refresh();
-            LastNote = "精剪：字幕 → " + sub.text;
+            LastNote = "字幕已更新 · " + sub.text;
             return LastNote;
         }
 
@@ -372,7 +372,7 @@ namespace ShotField.SP01.V5
             if (vt == null || vt.clips.Count <= 1) { LastNote = "粗剪：至少保留 1 个片段"; return LastNote; }
             int i = Mathf.Clamp(m_SelectedIndex, 0, vt.clips.Count - 1);
             var clip = vt.clips[i];
-            if (clip.locked) { LastNote = "粗剪：片段已锁定，拒绝删减"; return LastNote; }
+            if (clip.locked) { LastNote = "片段已锁定，解锁后可删除"; return LastNote; }
             vt.clips.RemoveAt(i);
             var st = tl.SubtitleTrack;
             if (st != null) st.subtitles.RemoveAll(x => x.clipId == clip.clipId);
@@ -381,7 +381,7 @@ namespace ShotField.SP01.V5
             Reflow(tl);
             SaveTimelineFile(ActiveProject(), tl);
             Refresh();
-            LastNote = "精剪：已删减片段 " + clip.clipId;
+            LastNote = "已删除片段";
             return LastNote;
         }
 
@@ -392,7 +392,7 @@ namespace ShotField.SP01.V5
             if (st != null) foreach (var s in st.subtitles) if (s.clipId == clip.clipId) s.locked = clip.locked;
             SaveTimelineFile(ActiveProject(), tl);
             Refresh();
-            LastNote = clip.locked ? "精剪：已锁定 " + clip.clipId : "精剪：已解锁 " + clip.clipId;
+            LastNote = clip.locked ? "片段已锁定" : "片段已解锁";
             return LastNote;
         }
 
@@ -400,7 +400,7 @@ namespace ShotField.SP01.V5
         {
             SaveTimelineFile(ActiveProject(), Timeline);
             var dir = FindAnyObjectByType<Sp01TakeDirector>();
-            string msg = dir != null ? dir.SaveBoth() : "无导演链";
+            string msg = dir != null ? dir.SaveBoth() : "镜头暂时无法保存";
             string path = Sp01ProjectDocument.SaveFromScene();
             LastNote = "保存：" + msg + (string.IsNullOrEmpty(path) ? "" : " · 场景已保存");
             return LastNote;
@@ -410,7 +410,7 @@ namespace ShotField.SP01.V5
         {
             SaveTimelineFile(ActiveProject(), Timeline);
             var ex = FindAnyObjectByType<Sp01ExportBridge>();
-            if (ex == null) { LastNote = "导出：未挂载 Sp01ExportBridge"; return LastNote; }
+            if (ex == null) { LastNote = "导出暂不可用"; return LastNote; }
             ex.ExportAllDeliverables();
             string last = ex.LastReport.Count > 0 ? ex.LastReport[ex.LastReport.Count - 1] : "导出已执行";
             LastNote = "参考导出：" + last;
@@ -439,9 +439,9 @@ namespace ShotField.SP01.V5
             m_SubLabels.Clear();
             if (tl == null || vt == null || vt.clips.Count == 0)
             {
-                if (m_Info != null) m_Info.text = "等待「一键AI粗剪」· 无Key离线规则引擎可用";
+                if (m_Info != null) m_Info.text = "选择节奏开始粗剪，离线也可用";
                 if (m_SubtitleInfo != null) m_SubtitleInfo.text = "字幕：—";
-                if (m_AudioInfo != null) m_AudioInfo.text = "BGM：等待粗剪";
+                if (m_AudioInfo != null) m_AudioInfo.text = "配乐待定";
                 return;
             }
             int n = vt.clips.Count;
@@ -464,7 +464,7 @@ namespace ShotField.SP01.V5
                 V5SpatialKit.AddLabel(card, "T", V5SpatialKit.Shorten(clip.title, 7), cw - 0.016f, 0.034f, 34f,
                     SpatialUiKit.TextPrimary, TextAlignmentOptions.Left, -0.002f, 0.016f);
                 V5SpatialKit.AddLabel(card, "S", clip.camera + " · " + clip.duration.ToString("0.0") + "s"
-                    + (clip.humanEdited ? " ·手改" : "") + (clip.locked ? " ·锁" : ""),
+                    + (clip.humanEdited ? " ·已调" : "") + (clip.locked ? " ·锁" : ""),
                     cw - 0.016f, 0.026f, 24f, V5SpatialKit.TextSoft, TextAlignmentOptions.Left, -0.002f, -0.02f);
                 V5SpatialKit.SetLayer(card.gameObject, 5);
                 m_ClipCards.Add(card);
@@ -487,7 +487,7 @@ namespace ShotField.SP01.V5
                 string rhythmLabel = tl.rhythm == "Punchy" ? "紧凑" : tl.rhythm == "Calm" ? "舒缓" : "叙事";
                 m_Info.text = V5ProductExperience.IsProMode
                     ? $"{rhythmLabel} · {tl.durationSeconds:0.##}s · {n} 段"
-                      + (selClip != null ? $" · 选中 {selClip.clipId} {selClip.camera} IN {selClip.sourceIn:0.##} OUT {selClip.sourceOut:0.##}" : "")
+                      + (selClip != null ? $" · 第 {m_SelectedIndex + 1} 段 · {selClip.camera} 机 · {selClip.sourceIn:0.##}–{selClip.sourceOut:0.##} 秒" : "")
                     : $"{rhythmLabel} · {tl.durationSeconds:0.##}s · {n} 段" + (selClip != null ? $" · 镜头 {m_SelectedIndex + 1}" : "");
             }
             if (m_SubtitleInfo != null)
@@ -500,7 +500,7 @@ namespace ShotField.SP01.V5
                 var at = tl.AudioTrack;
                 int beats = at != null ? at.beats.Count : 0;
                 m_AudioInfo.text = at != null
-                    ? (V5ProductExperience.IsProMode ? $"BGM：{tl.bpm:0} BPM · {beats} 拍 · 可编辑多轨" : $"配乐：{beats} 个节拍 · 可编辑")
+                    ? (V5ProductExperience.IsProMode ? $"{tl.bpm:0} BPM · {beats} 拍" : $"共 {beats} 拍")
                     : "配乐：—";
             }
             V5SpatialKit.SetLayer(m_ClipRow.gameObject, 5);

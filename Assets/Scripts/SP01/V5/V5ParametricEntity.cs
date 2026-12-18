@@ -76,6 +76,23 @@ namespace ShotField.SP01.V5
             return entity;
         }
 
+        internal Transform OutdoorView { get; private set; }
+
+        internal void BindOutdoor(Transform view, string title, V5ParametricSpec initialSpec, string hex)
+        {
+            OutdoorView = view;
+            m_Filter = view.GetComponent<MeshFilter>();
+            m_Renderer = view.GetComponent<MeshRenderer>();
+            m_Collider = view.GetComponent<BoxCollider>();
+            displayName = title;
+            RestoreSnapshot(initialSpec, hex, false);
+        }
+
+        void OnDestroy()
+        {
+            if (m_Mesh) Destroy(m_Mesh);
+        }
+
         void CaptureBaseSize()
         {
             m_BaseSize = new Vector3(spec.sizeX, spec.sizeY, spec.sizeZ);
@@ -106,7 +123,9 @@ namespace ShotField.SP01.V5
             EnsureParts();
             if (spec == null) spec = new V5ParametricSpec();
             if (!m_HasBase) CaptureBaseSize();
-            spec.arraySpacing = Mathf.Max(0.12f, spec.sizeX * 0.95f);
+            spec.arraySpacing = V5OutdoorKit.Contains(spec.primitive)
+                ? spec.sizeX * (spec.primitive == V5MeshPrimitives.Boardwalk ? 1f : 1.08f)
+                : Mathf.Max(0.12f, spec.sizeX * 0.95f);
             spec.mirrorOffset = spec.sizeX * 0.5f + (Mathf.Max(1, spec.arrayCount) - 1) * spec.arraySpacing;
             var result = V5ParametricMeshCore.Build(spec);
             if (result == null || !result.finite) return m_Result;
@@ -118,14 +137,16 @@ namespace ShotField.SP01.V5
             Vector3 size = result.boundsSize.sqrMagnitude > 1e-8f ? result.boundsSize : Vector3.one * 0.1f;
             m_Collider.center = result.boundsCenter;
             m_Collider.size = size;
-            if (Application.isMobilePlatform) Sp01DeviceMesh.Attach(gameObject);
+            if (Application.isMobilePlatform) Sp01DeviceMesh.Attach(m_Filter.gameObject);
             return m_Result;
         }
 
         void ApplyMaterial()
         {
             if (m_Renderer == null) return;
-            m_Renderer.sharedMaterial = Sp01RailGfx.BlockMaterial(CurrentColor);
+            if (spec != null && V5OutdoorKit.Contains(spec.primitive))
+                m_Renderer.sharedMaterials = V5OutdoorKit.Materials(spec.primitive, CurrentColor);
+            else m_Renderer.sharedMaterial = Sp01RailGfx.BlockMaterial(CurrentColor);
             m_Renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             m_Renderer.receiveShadows = true;
         }
@@ -190,6 +211,21 @@ namespace ShotField.SP01.V5
 
         public V5SnapLevel ApplySnap(V5SnapLevel level)
         {
+            if (OutdoorView)
+            {
+                // Outdoor dimensions and ground contact are stage-local, even while walking at 1:1.
+                var p = transform.localPosition;
+                if (level == V5SnapLevel.Surface)
+                {
+                    Physics.SyncTransforms();
+                    var world = Sp01EntityRegistry.FromBase(ResolveSurface(Sp01EntityRegistry.ToBase(transform.position)));
+                    p.y = transform.parent.InverseTransformPoint(world).y;
+                }
+                else p = V5SnapCore.Resolve(level, p, new V5SnapSettings { groundY = .018f, gridSize = .08f });
+                transform.localPosition = p;
+                V5WaterRippleAndBounce.Bounce(OutdoorView);
+                return level;
+            }
             const float GroundY = 0.018f;
             Vector3 basePos = Sp01EntityRegistry.ToBase(transform.position);
             float yaw = transform.eulerAngles.y;
@@ -223,7 +259,7 @@ namespace ShotField.SP01.V5
             for (int i = 0; i < hits.Length; i++)
             {
                 var col = hits[i].collider;
-                if (col == null || col.gameObject == gameObject) continue;
+                if (col == null || col.gameObject == gameObject || col.transform.IsChildOf(transform)) continue;
                 if (col.gameObject.layer == 5) continue;
                 if (col.GetComponentInParent<Sp01Piece>() is Sp01Piece p && p.pieceId != null && p.pieceId.StartsWith("ACT_")) continue;
                 Vector3 hitBase = Sp01EntityRegistry.ToBase(hits[i].point);
@@ -231,6 +267,9 @@ namespace ShotField.SP01.V5
                     new Vector3(basePos.x, hitBase.y, basePos.z), hitBase, Vector3.up, 0f);
                 return new Vector3(basePos.x, snapped.y, basePos.z);
             }
+            if (OutdoorView)
+                return Sp01EntityRegistry.ToBase(transform.parent.TransformPoint(new Vector3(
+                    transform.localPosition.x, .018f, transform.localPosition.z)));
             return new Vector3(basePos.x, 0.018f, basePos.z);
         }
 

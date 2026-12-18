@@ -70,22 +70,23 @@ namespace ShotField.SP01
             var actor = piece.transform;
             var space = actor.parent;
             Vector3 local = space != null ? space.InverseTransformPoint(world) : world;
-            ClampToWalkArea(actor, ref local);
+            var atoll = V5.V5AtollJellyCase.Instance;
+            if (!atoll) ClampToWalkArea(actor, ref local);
             Vector3 startLocal = actor.localPosition;
             local.y = startLocal.y;
             // 贴地：在落点向下打到地面碰撞体（非 Sp01Piece）时采用该高度。
             Vector3 probe = space != null ? space.TransformPoint(local) : local;
-            if (Physics.Raycast(probe + Vector3.up * 0.45f, Vector3.down, out var ground, 1.2f, ~0, QueryTriggerInteraction.Ignore)
+            if (!atoll && Physics.Raycast(probe + Vector3.up * 0.45f, Vector3.down, out var ground, 1.2f, ~0, QueryTriggerInteraction.Ignore)
                 && ground.collider.GetComponentInParent<Sp01Piece>() == null
                 && !ground.collider.transform.IsChildOf(actor))
             {
                 local.y = space != null ? space.InverseTransformPoint(ground.point).y : ground.point.y;
             }
             // 障碍避让：沿起点→目标线段检查其它可选中/道具碰撞体，最早命中前 4.5cm 停住。
-            local = StopBeforeObstacle(actor, startLocal, local);
+            local = atoll ? atoll.WalkPoint(local) : StopBeforeObstacle(actor, startLocal, local);
             float dist = Vector3.Distance(new Vector3(startLocal.x, 0f, startLocal.z), new Vector3(local.x, 0f, local.z));
             if (dist < 0.015f) { note = "走位：目标太近或被挡住"; return false; }
-            float speed = 0.22f;
+            float speed = atoll ? .082f : .22f;
             float duration = Mathf.Clamp(dist / speed, 0.35f, 6f);
             var state = new MoveState { actor = actor, startLocal = startLocal, targetLocal = local, duration = duration, dist = dist };
             walk.m_Moves[actor] = state;
@@ -191,7 +192,8 @@ namespace ShotField.SP01
                 st.t += Time.deltaTime / Mathf.Max(0.05f, st.duration);
                 float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(st.t));
                 Vector3 pos = Vector3.Lerp(st.startLocal, st.targetLocal, u);
-                st.actor.localPosition = pos;
+                var island = V5.V5AtollJellyCase.Instance;
+                st.actor.localPosition = island ? island.WalkRoute(st.startLocal, st.targetLocal, u) : pos;
                 Vector3 d = st.targetLocal - st.startLocal;
                 d.y = 0f;
                 if (d.sqrMagnitude > 1e-6f)

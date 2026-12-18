@@ -18,7 +18,7 @@ namespace ShotField.SP01
     [DisallowMultipleComponent]
     public sealed class Sp01CameraItem : MonoBehaviour
     {
-        const float kBodyW = 0.060f, kBodyH = 0.045f, kBodyD = 0.075f;
+        Transform m_Tally;
         const float kMinSample = 0.004f;
 
         [Header("专业参数")]
@@ -44,25 +44,29 @@ namespace ShotField.SP01
         public UnityEngine.Camera Camera => m_Cam;
         public int PathCount => m_Path.Count;
 
-        /// <summary>机身：按握持形态拼。0 = 大相机（机身盒 + 镜头筒），1 = 手机（竖持薄板 + 镜头凸起）；底部对齐原点。</summary>
+        /// <summary>机身：按握持形态拼。0 = 电影机，1 = 手机（竖持薄板 + 镜头凸起）；底部对齐原点。</summary>
         public static void BuildBody(Transform view, int form = 0)
         {
-            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            body.name = "Body";
-            body.transform.SetParent(view, false);
+            string name = form == 0 ? "CinemaBody" : "PhoneBody";
+            var existing = view.Find(name);
+            if (existing) { existing.gameObject.SetActive(true); return; }
+            var visual = new GameObject(name).transform;
+            visual.SetParent(view,false);
             if (form == 0)
             {
-                body.transform.localScale = new Vector3(kBodyW, kBodyH, kBodyD);
-                body.transform.localPosition = new Vector3(0f, kBodyH * 0.5f, 0f);
-                AddLens(view, new Vector3(0f, kBodyH * 0.5f, kBodyD * 0.5f + 0.016f), 0.022f, 0.018f);
+                var hit = visual.gameObject.AddComponent<BoxCollider>();
+                hit.center = new Vector3(-.011f,.037f,.017f);
+                hit.size = new Vector3(.106f,.076f,.14f);
+                Sp01CamBody.BuildCinemaBody(visual,"custom");
+                return;
             }
-            else
-            {
-                body.transform.localScale = new Vector3(0.052f, 0.105f, 0.008f);
-                body.transform.localPosition = new Vector3(0f, 0.0525f, 0f);
-                AddLens(view, new Vector3(0.014f, 0.088f, 0.008f), 0.008f, 0.004f);
-            }
-            Tint(body.transform, form == 0 ? new Color(0.10f, 0.11f, 0.13f) : new Color(0.16f, 0.17f, 0.20f));
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name = "Body";
+            body.transform.SetParent(visual, false);
+            body.transform.localScale = new Vector3(0.052f, 0.105f, 0.008f);
+            body.transform.localPosition = new Vector3(0f, 0.0525f, 0f);
+            AddLens(visual, new Vector3(0.014f, 0.088f, 0.008f), 0.008f, 0.004f);
+            Tint(body.transform, new Color(0.16f, 0.17f, 0.20f));
         }
 
         static void AddLens(Transform view, Vector3 pos, float radius, float half)
@@ -107,6 +111,8 @@ namespace ShotField.SP01
             }
             ApplyLens();
         }
+
+        void Start() => m_Tally = transform.Find("Visual/CinemaBody/Tally");
 
         void Update()
         {
@@ -179,6 +185,11 @@ namespace ShotField.SP01
         /// <summary>跟随在 LateUpdate 里做：演员先走完这一帧，相机再贴上去，不差一帧。</summary>
         void LateUpdate()
         {
+            if (m_Tally)
+            {
+                bool lit = form == 0 && Sp01ToolRail.Recording && m_Rig && m_Rig.filmCamera == m_Cam;
+                if (m_Tally.gameObject.activeSelf != lit) m_Tally.gameObject.SetActive(lit);
+            }
             if (followTarget == null || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy) return;
             if (!followTarget.gameObject.activeInHierarchy) { followTarget = null; return; }
             transform.position = followTarget.position + m_FollowOffset;
@@ -219,8 +230,10 @@ namespace ShotField.SP01
             form = 1 - form;
             var view = transform.Find("Visual");
             if (view == null) return;
-            for (int i = view.childCount - 1; i >= 0; i--) Destroy(view.GetChild(i).gameObject);
+            var previous = view.Find(form == 0 ? "PhoneBody" : "CinemaBody");
+            if (previous) previous.gameObject.SetActive(false);
             BuildBody(view, form);
+            m_Tally = view.Find("CinemaBody/Tally");
         }
 
         /// <summary>

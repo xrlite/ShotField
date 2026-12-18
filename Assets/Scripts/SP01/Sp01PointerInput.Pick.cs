@@ -154,6 +154,14 @@ namespace ShotField.SP01
             var rec = new PropMoveRecord(m_DragStartPose, after);
             if (rec.IsMeaningful(0.001f))
             {
+                if (placed.pieceId.StartsWith("atoll.") && V5.V5StudioShellBridge.Instance is { } shell)
+                {
+                    var tr = placed.transform;
+                    var start = tr.parent.InverseTransformPoint(m_DragStartPose.position);
+                    var rot = Quaternion.Inverse(tr.parent.rotation) * m_DragStartPose.rotation;
+                    shell.PushUndo(placed.pieceId, () => { if (tr) tr.SetLocalPositionAndRotation(start, rot); });
+                    return;
+                }
                 ScenePropGrab.History.Push(rec);
                 EditHistory.Push(EditKind.Prop);
             }
@@ -201,6 +209,23 @@ namespace ShotField.SP01
         void ApplyClampedWorld(Vector3 world)
         {
             if (m_Dragging == null) return;
+            if (V5.V5AtollJellyCase.Instance is { } island)
+            {
+                var piece = m_Dragging;
+                if (Harness.HarnessState.IsHostEntityLocked(piece.pieceId)) return;
+                if (piece.pieceId.StartsWith("user.actor."))
+                {
+                    piece.transform.localPosition = island.WalkPoint(piece.transform.parent.InverseTransformPoint(world));
+                    return;
+                }
+                if (piece.pieceId.StartsWith("atoll."))
+                {
+                    island.Life.Hold(piece.transform);
+                    var at = piece.transform.parent.InverseTransformPoint(world);
+                    piece.transform.localPosition = new Vector3(Mathf.Clamp(at.x,-.65f,.65f), at.y, Mathf.Clamp(at.z,-.65f,.65f));
+                    return;
+                }
+            }
             if (!m_TableResolved) ResolveTable();
 
             // 桌面包围盒必须真的有效才夹持。2026-12-13 实测：SP01Static/Tabletop 在本场景是退化盒

@@ -102,7 +102,27 @@ namespace ShotField.SP01
 
         /// <summary>项目绑定（Sp01Root.Awake → Sp01Projects.Bind）之后才读得到正确的存档目录，
         /// 所以 B 轨恢复放在 Start 而不是 Awake；DefaultExecutionOrder(-35) 确保早于 TakeDirector/SpatialChannel。</summary>
-        void Start() => RestoreBFromPassport();
+        void Start()
+        {
+            // Two opening shots only on a fresh lagoon. Existing takes always win.
+            if (Sp01Projects.Atoll && !m_PassportRestored &&
+                LoadShot("A")?.cameraTrajectory == null && LoadShot("B")?.cameraTrajectory == null)
+            {
+                aEye = new Vector3(-.14f,1.12f,-1.40f) * BaseScale;
+                aTo = new Vector3(.24f,.78f,-.98f) * BaseScale;
+                aLookAt = new Vector3(0,.10f,0) * BaseScale;
+                aFov = 55f;
+                aFovTo = 46f;
+                bFrom = new Vector3(-.105f,.24f,.05f) * BaseScale;
+                bTo = new Vector3(-.19f,.151f,.165f) * BaseScale;
+                bFovFrom = 48f;
+                bFovTo = 36f;
+                RebuildTrajectories();
+                DefaultA = TrajectoryA.Clone();
+                DefaultB = TrajectoryB.Clone();
+            }
+            RestoreBFromPassport();
+        }
 
         /// <summary>重开后把 B 机推镜轨从存档读回来：否则 bFrom/bTo/bDuration 停在 Inspector 默认值，
         /// 剪辑台与回看播的是默认轨而不是实拍轨（2026-12-14 实测 bDuration 回落到 3 秒）。

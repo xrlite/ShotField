@@ -32,15 +32,19 @@ namespace ShotField.SP01
             var oneLook = oneToOneLookAt;
 
             var lead = Sp01EntityRegistry.FindLeadActor();
-            if (lead != null) TryLeadPose(lead, out onePos, out oneLook);
+            var lagoon = V5.V5AtollJellyCase.Instance;
+            if (lagoon != null) lagoon.BridgeView(out onePos, out oneLook);
+            else if (lead != null) TryLeadPose(lead, out onePos, out oneLook);
             else if (TryStoreFrontPose(out var storePos, out var storeLook))
             {
                 onePos = storePos;
                 oneLook = storeLook;
             }
 
-            var pos = Vector3.Lerp(sandboxCameraPosition, onePos, k);
-            var sandboxRot = Quaternion.Euler(sandboxCameraEuler);
+            var home = Sp01Projects.Atoll && stage ? stage.position + new Vector3(-.22f, 1.12f, -1.48f) : sandboxCameraPosition;
+            var pos = Vector3.Lerp(home, onePos, k);
+            var sandboxRot = Sp01Projects.Atoll && stage
+                ? Quaternion.LookRotation(stage.position + Vector3.up * .07f - home) : Quaternion.Euler(sandboxCameraEuler);
             var toLook = oneLook - onePos;
             var oneRot = toLook.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toLook, Vector3.up) : sandboxRot;
             targetCamera.transform.SetPositionAndRotation(pos, Quaternion.Slerp(sandboxRot, oneRot, k));

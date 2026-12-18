@@ -128,6 +128,7 @@ namespace ShotField.SP01
 
         Vector3 OnDeck(Vector3 local, Transform space)
         {
+            if (V5.V5AtollJellyCase.Instance is { } island) return island.WalkPoint(local);
             if (!TryDeckRange(space, out var minX, out var maxX, out var minZ, out var maxZ)) return local;
             local.x = Mathf.Clamp(local.x, minX, maxX);
             local.z = Mathf.Clamp(local.z, minZ, maxZ);
@@ -138,7 +139,7 @@ namespace ShotField.SP01
         public void SampleLead(float u, out Vector3 pos, out Quaternion rot)
         {
             u = Mathf.Clamp01(u);
-            pos = Vector3.Lerp(leadFrom, leadTo, u);
+            pos = V5.V5AtollJellyCase.Instance is { } island ? island.WalkRoute(leadFrom, leadTo, u) : Vector3.Lerp(leadFrom, leadTo, u);
 
             // 前 60% 朝走位方向，后 40% 转向 leadFaceDir —— 观众注意力从"走过去"转到"看着你"。
             var walkDir = (leadTo - leadFrom);
@@ -169,7 +170,7 @@ namespace ShotField.SP01
             {
                 var r = routes[i];
                 if (r == null || r.actor == null || r.actor == lead) continue;
-                var p = Vector3.Lerp(r.from, r.to, u);
+                var p = V5.V5AtollJellyCase.Instance is { } island ? island.WalkRoute(r.from, r.to, u) : Vector3.Lerp(r.from, r.to, u);
                 r.actor.localPosition = OnDeck(p, r.actor.parent);
                 var walk = r.to - r.from;
                 if (walk.sqrMagnitude > 0.0001f)

@@ -34,7 +34,8 @@ namespace ShotField.SP01
             Text(menu, "一张桌子，一座片场 · 走进你想拍的故事", 0.180f, 0.84f, Sp01RailGfx.Role.Caption);
             Sp01RailGfx.Quad("BrandRule", menu, new Vector2(0.24f, 0.0025f), SpatialUiKit.Gold, -0.001f)
                 .localPosition = new Vector3(0f, 0.142f, -0.001f);
-            Button(menu, "idea", "从想法开始 · AI 建景", 0f, 0.078f, 0.78f, true);
+            Button(menu, "idea", "从想法开始", -0.20f, 0.078f, 0.38f, true);
+            Button(menu, "atoll", "果冻泻湖岛", 0.20f, 0.078f, 0.38f, true);
             Button(menu, "blank", "+ 新建空白作品", -0.265f, -0.004f, 0.25f);
             Button(menu, "demo", "示例 · 五毛便利店", 0f, -0.004f, 0.25f);
             Button(menu, "coastal", "示例 · 海岸果冻岛", 0.265f, -0.004f, 0.25f);
@@ -42,7 +43,7 @@ namespace ShotField.SP01
             Button(menu, "settings", "设置", 0.20f, -0.086f, 0.38f);
             ids = Sp01Projects.List();
             if (ids.Length > 0) Button(menu, "list", "继续创作 · 我的作品", 0f, -0.172f, 0.78f);
-            else Text(menu, "创作自动保存至本机 · 无网无 Key 均可使用", -0.172f, 0.82f, Sp01RailGfx.Role.Caption);
+            else Text(menu, "作品自动保存在本机 · 支持离线创作", -0.172f, 0.82f, Sp01RailGfx.Role.Caption);
             if (Application.isMobilePlatform)
                 Text(menu, "冷启后请待空间通道预热完成再点选", -0.245f, 0.82f, Sp01RailGfx.Role.Caption);
         }

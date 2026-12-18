@@ -64,7 +64,7 @@ namespace ShotField.SP01.V5
         public bool IsOpen => m_Open;
         public string SelectedNodeId => m_Selected;
         public string HoveredNodeId => m_Hovered;
-        public string LastNote { get; private set; } = "画布：收起";
+        public string LastNote { get; private set; } = "已收起画布";
         public int NodeCount => m_Views.Count;
         public bool TetherActive => m_Tether != null && m_Tether.gameObject.activeSelf;
         public bool IsBuilt => m_Built;
@@ -102,7 +102,7 @@ namespace ShotField.SP01.V5
             if (m_Root != null) m_Root.gameObject.SetActive(open);
             if (open) RefreshGraph();
             else if (m_Tether != null) m_Tether.gameObject.SetActive(false);
-            LastNote = open ? "画布：展开" : "画布：收起";
+            LastNote = open ? "已展开画布" : "已收起画布";
         }
 
         public void SetVisible(bool visible)
@@ -240,16 +240,16 @@ namespace ShotField.SP01.V5
             switch (node.kind)
             {
                 case V5NodeKinds.Subject:
-                    return string.IsNullOrEmpty(node.subjectId) ? "待登记主体" : "已登记 · " + node.subjectId;
+                    return string.IsNullOrEmpty(node.subjectId) ? "等待添加" : "点按放入沙盘";
                 case V5NodeKinds.CameraShot:
                     return "机位 " + (string.IsNullOrEmpty(node.camera) ? "A" : node.camera)
                         + " · " + node.durationSeconds.ToString("0.#") + "s";
                 case V5NodeKinds.Stage:
-                    return string.IsNullOrEmpty(node.resultRef) ? "等待参数化建景" : "网格 " + node.resultRef;
+                    return string.IsNullOrEmpty(node.resultRef) ? "等待搭景" : "已生成场景";
                 case V5NodeKinds.RoughCut:
                     return string.IsNullOrEmpty(node.body) ? "等待 AI 粗剪" : node.body;
                 default:
-                    return string.IsNullOrEmpty(node.body) ? "画布节点" : node.body;
+                    return string.IsNullOrEmpty(node.body) ? "点按选择" : node.body;
             }
         }
 
@@ -271,7 +271,7 @@ namespace ShotField.SP01.V5
         public void SelectNode(string nodeId)
         {
             m_Selected = string.IsNullOrEmpty(nodeId) ? "" : nodeId;
-            LastNote = string.IsNullOrEmpty(m_Selected) ? "画布：取消选中" : "画布：选中 " + m_Selected;
+            LastNote = string.IsNullOrEmpty(m_Selected) ? "已取消选择" : "已选中画布内容";
         }
 
         public void SetHoverNode(string nodeId) => m_Hovered = string.IsNullOrEmpty(nodeId) ? "" : nodeId;
