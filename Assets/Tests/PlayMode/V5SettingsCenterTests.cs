@@ -382,13 +382,13 @@ namespace ShotField.Tests.PlayMode
             Call(chanT, channel, "HandleActionTap", "ACT_V5_MC_SEL_jimeng");
             yield return WaitFrames(2);
             Assert.AreEqual("jimeng", (string)Get(slotsT, null, "ActiveId"), "slot selected");
-            GUIUtility.systemCopyBuffer = "https://example.invalid/v1/chat/completions|unit-model-llm|unit-test-secret-key-0001";
+            GUIUtility.systemCopyBuffer = "https://example.invalid/v1/chat/completions|unit-model-llm|unit-test-dummy-token-0001";
             Call(chanT, channel, "HandleActionTap", "ACT_V5_MC_SYNC");
             yield return WaitFrames(2);
             var jimeng = Call(slotsT, null, "Find", "jimeng");
             Assert.AreEqual("unit-model-llm", Get(jimeng.GetType(), jimeng, "model") as string, "clipboard 地址|模型|Key binds model");
-            string secret = "unit-test-secret-key-0001";
-            Assert.IsFalse(HasText(CollectTexts(root), secret), "secret must never appear in UI");
+            string probeToken = "unit-test-dummy-token-0001";
+            Assert.IsFalse(HasText(CollectTexts(root), probeToken), "credential must never appear in UI");
             Assert.IsTrue(HasText(CollectTexts(root), "本地已配置"), "configured status visible");
             Call(chanT, channel, "HandleActionTap", "ACT_V5_MC_TEST");
             yield return null;

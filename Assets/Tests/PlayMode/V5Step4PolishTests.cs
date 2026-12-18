@@ -686,7 +686,7 @@ namespace ShotField.Tests.PlayMode
             AuditVisibleV5ButtonsClickable("定点重拍浮层");
             yield return RealClick("ACT_V5_RT_CLOSE");
             yield return WaitFrames(4);
-            Assert.AreEqual("就绪 · 选演员或点“拍”开始录制", Get(shellT, shell, "LastNote") as string, "retake close shows next-step status");
+            Assert.AreEqual("已返回片场", Get(shellT, shell, "LastNote") as string, "retake close shows next-step status");
             Assert.IsTrue(((Transform)Get(expT, exp, "HighFreqRoot")).gameObject.activeInHierarchy, "high-freq bar returns after retake closes");
             Assert.IsTrue(((Transform)Get(expT, exp, "PhoneRoot")).gameObject.activeInHierarchy, "phone card returns after retake closes");
 
