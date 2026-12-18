@@ -179,7 +179,14 @@ namespace ShotField.SP01
                 rb.gameObject.SetActive(on && review);
             }
             var rail = GetComponent<Sp01ToolRail>();
-            if (rail != null) rail.PresentOnSite(!on);
+            if (rail != null)
+            {
+                rail.PresentOnSite(!on);
+                // V5 产品体验接管后，1:1 的高频条已自带「回沙盘 / 表演与画幅」，旧九键工具条退场，避免压在底部高频条上。
+                bool v5 = V5.V5StudioShellBridge.Instance != null && V5.V5StudioShellBridge.Instance.Experience != null
+                          && !Sp01Projects.Home;
+                if (v5) rail.SetVisible(false);
+            }
         }
 
         /// <summary>片中机优先取 Sp01ShotRig 当前拍摄机，再兜底找 SP01ShotCam。</summary>
