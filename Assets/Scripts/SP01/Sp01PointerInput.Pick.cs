@@ -21,7 +21,12 @@ namespace ShotField.SP01
         public int BlankTapSerial => m_BlankTapSerial;
         public void NotifyBlankTap() => m_BlankTapSerial++;
 
-        /// <summary>射线点中非 Sp01Piece 的世界面：水面 → 波纹；选中演员时点地面/台面 → 立即走位。</summary>
+        static bool IsSandboxMode() => Sp01Root.Instance == null || !Sp01Root.Instance.IsOneToOne;
+
+        static bool ShouldRouteGroundToWalk(Sp01Piece piece) =>
+            piece != null && IsSandboxMode() && Sp01ActorWalk.IsGroundPiece(piece) && Sp01ActorWalk.SelectedActorPiece() != null;
+
+        /// <summary>射线点中可行走地面（含 "ground" Sp01Piece）：水面 → 波纹；沙盘模式下选中演员时点地面/台面 → 立即走位。</summary>
         bool TryWorldTap(Ray ray)
         {
             var hits = Physics.RaycastAll(ray, maxRayDistance, ~0, QueryTriggerInteraction.Ignore);
@@ -30,26 +35,41 @@ namespace ShotField.SP01
             {
                 var col = hits[i].collider;
                 if (col == null || col.gameObject.layer == 5) continue;
-                if (col.GetComponentInParent<Sp01Piece>() != null) continue;
                 if (V5.V5WaterSurface.HandleTap(col, hits[i].point)) return true;
-                if (Sp01ActorWalk.SelectedActorPiece() != null && Sp01ActorWalk.TryMoveSelectedTo(hits[i].point, out var note))
+                if (!Sp01ActorWalk.IsWalkableGroundCollider(col))
                 {
-                    NotifyFeedback(note);
-                    return true;
+                    if (IsSeeThrough(col)) continue;
+                    return false;
                 }
-                return false;
+                if (!IsSandboxMode() || Sp01ActorWalk.SelectedActorPiece() == null) return false;
+                bool ok = Sp01ActorWalk.TryMoveSelectedTo(hits[i].point, out var note);
+                if (!string.IsNullOrEmpty(note)) NotifyFeedback(note);
+                return ok || !string.IsNullOrEmpty(note);
             }
             return false;
         }
 
-        /// <summary>空间通道命中非 Sp01Piece 物体（水面/地面）时同样走波纹与点哪走哪。</summary>
+        /// <summary>空间通道命中非激活物件或可行走地面（水面/地面）时走波纹与点哪走哪。</summary>
         public bool HandleWorldHit(GameObject hit, Vector3 worldPoint)
         {
-            if (hit != null && V5.V5WaterSurface.HandleTap(hit.GetComponentInParent<Collider>(), worldPoint)) return true;
+            var col = hit != null ? hit.GetComponentInParent<Collider>() : null;
+            if (col != null && V5.V5WaterSurface.HandleTap(col, worldPoint)) return true;
+            if (!IsSandboxMode()) return false;
             if (Sp01ActorWalk.SelectedActorPiece() == null) return false;
-            if (!Sp01ActorWalk.TryMoveSelectedTo(worldPoint, out var note)) return false;
-            NotifyFeedback(note);
-            return true;
+            if (col == null || !Sp01ActorWalk.IsWalkableGroundCollider(col)) return false;
+            worldPoint = ProjectPointOntoCollider(col, worldPoint);
+            bool ok = Sp01ActorWalk.TryMoveSelectedTo(worldPoint, out var note);
+            if (!string.IsNullOrEmpty(note)) NotifyFeedback(note);
+            return ok;
+        }
+
+        static Vector3 ProjectPointOntoCollider(Collider col, Vector3 worldPoint)
+        {
+            if (col == null) return worldPoint;
+            var b = col.bounds;
+            var ray = new Ray(new Vector3(worldPoint.x, b.max.y + 0.5f, worldPoint.z), Vector3.down);
+            if (col.Raycast(ray, out var hitInfo, b.size.y + 1f)) return hitInfo.point;
+            return new Vector3(worldPoint.x, b.max.y, worldPoint.z);
         }
 
         const string TablePath = "Stage/SP01Root/SP01Static/Tabletop";
@@ -85,7 +105,12 @@ namespace ShotField.SP01
             for (int i = 0; i < hits.Length; i++)
             {
                 var piece = hits[i].collider.GetComponentInParent<Sp01Piece>();
-                if (piece != null) { point = hits[i].point; return piece; }
+                if (piece != null)
+                {
+                    if (ShouldRouteGroundToWalk(piece)) return null;
+                    point = hits[i].point;
+                    return piece;
+                }
                 if (!IsSeeThrough(hits[i].collider)) return null;
             }
             return null;
@@ -174,6 +199,7 @@ namespace ShotField.SP01
 
             var piece = hitObject != null ? hitObject.GetComponentInParent<Sp01Piece>() : null;
             if (piece == null) return false;
+            if (ShouldRouteGroundToWalk(piece)) return false;
 
             m_Dragging = piece;
             m_HasMoved = false;

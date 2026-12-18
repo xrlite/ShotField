@@ -35,7 +35,7 @@ namespace ShotField.SP01
             Sp01RailGfx.Quad("BrandRule", menu, new Vector2(0.24f, 0.0025f), SpatialUiKit.Gold, -0.001f)
                 .localPosition = new Vector3(0f, 0.142f, -0.001f);
             Button(menu, "idea", "从想法开始", -0.20f, 0.078f, 0.38f, true);
-            Button(menu, "atoll", "果冻泻湖岛", 0.20f, 0.078f, 0.38f, true);
+            Button(menu, "atoll", "蓝洞海岛", 0.20f, 0.078f, 0.38f, true);
             Button(menu, "blank", "+ 新建空白作品", -0.265f, -0.004f, 0.25f);
             Button(menu, "demo", "示例 · 五毛便利店", 0f, -0.004f, 0.25f);
             Button(menu, "coastal", "示例 · 海岸果冻岛", 0.265f, -0.004f, 0.25f);

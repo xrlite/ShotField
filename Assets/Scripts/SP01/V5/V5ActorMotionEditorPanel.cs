@@ -147,20 +147,36 @@ namespace ShotField.SP01.V5
             if (!visible || !IsOpen) wing.gameObject.SetActive(false);
         }
 
-        void LateUpdate()
+        public void ResetAnchor()
         {
-            if (!allowed || !IsOpen || !UnityEngine.Camera.main) return;
+            placed = false;
+            trimming = false;
+            if (!allowed || !IsOpen || root == null) return;
             var cam = UnityEngine.Camera.main;
-            var eye = Application.isMobilePlatform ? V5SpatialKit.Head(cam) : cam.transform;
-            // Keep the card stationary during reach. Re-anchor only after a large head turn.
+            if (!cam) return;
+            var eye = (Application.isMobilePlatform ? V5SpatialKit.Head(cam) : cam.transform) ?? cam.transform;
+            PlaceRoot(eye, true);
+        }
+
+        void PlaceRoot(Transform eye, bool force)
+        {
             var axis = Quaternion.AngleAxis(inside ? 20 : -24, eye.up) * eye.forward;
             var pos = eye.position + axis * (inside ? 1.12f : 1.28f) - eye.up * .015f;
             if (Application.isMobilePlatform) pos = Sp01UiAnchor.Clamp(pos, .10f);
-            if (!trimming && (!placed || Vector3.Distance(pos,root.position) > .21f))
+            if (force || (!trimming && (!placed || Vector3.Distance(pos, root.position) > .21f)))
             {
                 root.SetPositionAndRotation(pos, Quaternion.LookRotation(pos - eye.position, eye.up));
                 placed = true;
             }
+        }
+
+        void LateUpdate()
+        {
+            if (!allowed || !IsOpen || !UnityEngine.Camera.main) return;
+            var cam = UnityEngine.Camera.main;
+            var eye = (Application.isMobilePlatform ? V5SpatialKit.Head(cam) : cam.transform) ?? cam.transform;
+            // Keep the card stationary during reach. Re-anchor only after a large head turn.
+            PlaceRoot(eye, false);
             bool show = prop && prop.isActiveAndEnabled && actor;
             wing.gameObject.SetActive(show);
             if (show)

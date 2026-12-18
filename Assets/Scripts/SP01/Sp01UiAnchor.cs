@@ -47,13 +47,17 @@ namespace ShotField.SP01
         public static void RefreshAll(Camera cam)
         {
             if (cam == null) cam = Camera.main;
-            if (s_Instance == null)
+            if (s_Instance == null && cam != null) Of(cam);
+            var anchors = FindObjectsByType<Sp01UiAnchor>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < anchors.Length; i++)
             {
-                if (cam != null) Of(cam);
-                return;
+                var anchor = anchors[i];
+                if (anchor == null) continue;
+                if (cam != null) anchor.m_Cam = cam;
+                anchor.Tick();
             }
-            if (cam != null) s_Instance.m_Cam = cam;
-            s_Instance.Tick();
+            Canvas.ForceUpdateCanvases();
+            Physics.SyncTransforms();
         }
 
         /// <summary>把一个世界坐标夹进窗口立方体；Full Space 或拿不到窗口时原样返回。</summary>
@@ -62,6 +66,9 @@ namespace ShotField.SP01
             var vol = Volume();
             if (vol == null || !Clamps(vol)) return world;
             Vector3 half = vol.Dimensions * 0.5f - Vector3.one * margin;
+            half.x = Mathf.Max(0f, half.x);
+            half.y = Mathf.Max(0f, half.y);
+            half.z = Mathf.Max(0f, half.z);
             var c = vol.transform;
             Vector3 local = c.InverseTransformPoint(world);
             local.x = Mathf.Clamp(local.x, -half.x, half.x);
@@ -77,23 +84,31 @@ namespace ShotField.SP01
         // 只有窗口模式（Shared Space）才裁剪；Full Space 整场可见，夹紧反而会把 UI 推离用户。
         static bool Clamps(SpatialCamera vol)
         {
-            var cfg = vol.CurrentConfiguration;
+            if (vol == null) return true;
+            var cfg = vol.CurrentConfiguration ?? vol.OutputConfiguration;
             return cfg == null || cfg.mode != SpatialCamera.CameraMode.Unconstrained;
         }
+
+        void OnDestroy() { if (s_Instance == this) s_Instance = null; }
 
         void LateUpdate() => Tick();
 
         void Tick()
         {
-            if (m_Cam == null) return;
+            var cam = m_Cam != null ? m_Cam : Camera.main;
+            if (cam == null) return;
+            m_Cam = cam;
             var vol = Volume();
-            var head = m_Cam.transform;
+            var head = cam.transform;
             if (vol == null || !Clamps(vol))
             {
                 transform.SetPositionAndRotation(head.position, head.rotation);
                 return;
             }
             Vector3 half = vol.Dimensions * 0.5f - Vector3.one * kMargin;
+            half.x = Mathf.Max(0f, half.x);
+            half.y = Mathf.Max(0f, half.y);
+            half.z = Mathf.Max(0f, half.z);
             var c = vol.transform;
             Vector3 local = c.InverseTransformPoint(head.position);
             local.x = Mathf.Clamp(local.x, -half.x, half.x);

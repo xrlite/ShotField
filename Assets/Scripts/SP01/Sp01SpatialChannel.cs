@@ -95,6 +95,8 @@ namespace ShotField.SP01
             if (m_TapTarget) m_TapTarget.GetComponentInParent<Sp01ControlDrag>()?.Cancel();
             m_Interaction = int.MinValue;
             m_TapTarget = null;
+            m_Moved = false;
+            m_StartPos = Vector3.zero;
             m_LastPrimary = TouchPhase.None;
             m_LastSecondary = TouchPhase.None;
         }
@@ -103,15 +105,24 @@ namespace ShotField.SP01
         // 本文件只留输入设备轮询，避免越过 200 行红线。
 
 
-        /// <summary>切 Full Space / Shared Space 后重新绑定空间输入设备，避免窗口容器重建导致设备句柄失效。</summary>
+        /// <summary>切 Full Space / Shared Space 后清理悬空交互并重新绑定空间输入设备，避免窗口容器重建导致设备句柄失效。</summary>
         public void RearmInputAfterWindowSwitch()
         {
+            CancelInteraction();
+            if (!isActiveAndEnabled) return;
             try { SpatialInputDevice.Initialize(); }
             catch (System.Exception e) { Debug.LogWarning("[SP01] rearm input failed: " + e.Message); }
             m_Dev = InputSystem.GetDevice<SpatialInputDevice>();
             m_Ready = true;
-            m_LastPrimary = TouchPhase.None;
-            m_LastSecondary = TouchPhase.None;
+            if (m_Dev != null)
+            {
+                if (m_Dev.primary != null && m_Dev.primary.phase.ReadValue() == TouchPhase.Began)
+                    m_LastPrimary = TouchPhase.Began;
+                if (m_Dev.secondary != null && m_Dev.secondary.phase.ReadValue() == TouchPhase.Began)
+                    m_LastSecondary = TouchPhase.Began;
+            }
+            if (Application.isMobilePlatform)
+                Debug.Log("[SP01] spatial input rearmed dev=" + (m_Dev == null ? "null" : m_Dev.deviceId.ToString()));
         }
 
         void Update()
@@ -154,7 +165,11 @@ namespace ShotField.SP01
             last = phase;
             if ((phase == TouchPhase.Began || phase == TouchPhase.Ended || phase == TouchPhase.Canceled) && !entered) return;
             if (phase == TouchPhase.Began && m_TapTarget && m_TapTarget.GetComponentInParent<Sp01ControlDrag>()) return;
-            if (c == m_Dev.secondary && phase == TouchPhase.Began && entered) ToggleScaleRequested?.Invoke(true);
+            if (c == m_Dev.secondary && phase == TouchPhase.Began && entered && ToggleScaleRequested != null)
+            {
+                ToggleScaleRequested.Invoke(true);
+                return;
+            }
             int id = c.interactionId.ReadValue();
             int type = c.type.ReadValue();
             Vector3 pos = c.currentPosition.ReadValue();

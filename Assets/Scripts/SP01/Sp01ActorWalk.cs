@@ -1,25 +1,31 @@
-// 沙盘「点哪走哪」：选中演员后点地面/台面，演员平滑走到目标点（自动朝向、步态、贴地、障碍前停住），
-// 并把起点→终点同步进 Sp01Performance 路线与 Sp01CastPath 路径线。
+// 沙盘「点哪走哪」：选中演员后点地面/台面，演员沿避障折线平滑走到目标点（贴地、步态、动态防撞），
+// 并把起点→折线→终点同步进 Sp01Performance 路线与 Sp01CastPath 路径线。
 // 边界：只驱动被点击的这位演员自己的位移/朝向/步态，不改镜头、不改项目权威状态；不参与录制期回放推进。
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace ShotField.SP01
 {
     [DisallowMultipleComponent]
-    public sealed class Sp01ActorWalk : MonoBehaviour
+    public sealed partial class Sp01ActorWalk : MonoBehaviour
     {
         sealed class MoveState
         {
             public Transform actor;
-            public Vector3 startLocal, targetLocal;
-            public float t, duration, dist, walked;
+            public List<Vector3> waypoints;
+            public float[] cumDist;
+            public float t, duration, totalDist, walked;
+            public Animator anim;
+            public bool animResolved;
             public Sp01CastGait gait;
         }
 
         static Sp01ActorWalk s_Instance;
         readonly Dictionary<Transform, MoveState> m_Moves = new Dictionary<Transform, MoveState>();
+        Sp01Performance m_CachedPerf;
+
         public int ActiveMoves => m_Moves.Count;
         public static Sp01ActorWalk Instance => s_Instance;
 
@@ -30,9 +36,24 @@ namespace ShotField.SP01
         {
             if (s_Instance != null) return s_Instance;
             var found = FindAnyObjectByType<Sp01ActorWalk>();
-            if (found == null) found = new GameObject("[Sp01ActorWalk]").AddComponent<Sp01ActorWalk>();
-            s_Instance = found;
-            return found;
+            return s_Instance = found != null ? found : new GameObject("[Sp01ActorWalk]").AddComponent<Sp01ActorWalk>();
+        }
+
+        public static bool IsGroundPiece(Sp01Piece p) =>
+            p != null && p.GetComponent<Sp01WorldItem>() is { } wi && wi.Source == "ground";
+
+        public static bool IsWalkableGroundCollider(Collider col)
+        {
+            if (col == null || !col.enabled || !col.gameObject.activeInHierarchy || col.isTrigger || col.gameObject.layer == 5) return false;
+            if (col.GetComponentInParent<V5.V5WaterSurface>() != null || col.GetComponentInParent<Sp01CamBody>() != null) return false;
+            var piece = col.GetComponentInParent<Sp01Piece>();
+            if (piece != null) return IsGroundPiece(piece);
+            if (V5.V5AtollJellyCase.Instance is { } atoll)
+            {
+                for (int i = 0; i < atoll.WalkColliderCount; i++)
+                    if (col == atoll.WalkColliderAt(i)) return true;
+            }
+            return IsWalkableTerrainName(col.gameObject.name);
         }
 
         public static bool IsActor(Sp01Piece p)
@@ -40,7 +61,7 @@ namespace ShotField.SP01
             if (p == null) return false;
             var wi = p.GetComponent<Sp01WorldItem>();
             if (wi != null && wi.Actor) return true;
-            return !string.IsNullOrEmpty(p.pieceId) && p.pieceId.StartsWith("user.actor.");
+            return !string.IsNullOrEmpty(p.pieceId) && p.pieceId.StartsWith("user.actor.", StringComparison.Ordinal);
         }
 
         /// <summary>当前被选中的演员：优先对象上下文，其次 V5 属性卡绑定，再次指针当前件。</summary>
@@ -51,8 +72,7 @@ namespace ShotField.SP01
             var shell = V5.V5StudioShellBridge.Instance;
             if (shell != null && IsActor(shell.SelectedPiece)) return shell.SelectedPiece;
             var pointer = FindAnyObjectByType<Sp01PointerInput>();
-            if (pointer != null && IsActor(pointer.Current)) return pointer.Current;
-            return null;
+            return pointer != null && IsActor(pointer.Current) ? pointer.Current : null;
         }
 
         public static bool TryMoveSelectedTo(Vector3 world, out string note)
@@ -69,36 +89,42 @@ namespace ShotField.SP01
             var walk = Ensure();
             var actor = piece.transform;
             var space = actor.parent;
-            Vector3 local = space != null ? space.InverseTransformPoint(world) : world;
-            var atoll = V5.V5AtollJellyCase.Instance;
-            if (!atoll) ClampToWalkArea(actor, ref local);
             Vector3 startLocal = actor.localPosition;
-            local.y = startLocal.y;
-            // 贴地：在落点向下打到地面碰撞体（非 Sp01Piece）时采用该高度。
-            Vector3 probe = space != null ? space.TransformPoint(local) : local;
-            if (!atoll && Physics.Raycast(probe + Vector3.up * 0.45f, Vector3.down, out var ground, 1.2f, ~0, QueryTriggerInteraction.Ignore)
-                && ground.collider.GetComponentInParent<Sp01Piece>() == null
-                && !ground.collider.transform.IsChildOf(actor))
+            Vector3 goalLocal = space != null ? space.InverseTransformPoint(world) : world;
+            var atoll = V5.V5AtollJellyCase.Instance;
+            if (atoll != null) goalLocal = atoll.WalkPoint(goalLocal);
+            else
             {
-                local.y = space != null ? space.InverseTransformPoint(ground.point).y : ground.point.y;
+                if (TryGetWalkBoxBounds(space, out float x0, out float x1, out float z0, out float z1))
+                {
+                    goalLocal.x = Mathf.Clamp(goalLocal.x, x0, x1);
+                    goalLocal.z = Mathf.Clamp(goalLocal.z, z0, z1);
+                }
+                goalLocal.y = ProbeGroundLocalY(actor, space, goalLocal, startLocal.y);
             }
-            // 障碍避让：沿起点→目标线段检查其它可选中/道具碰撞体，最早命中前 4.5cm 停住。
-            local = atoll ? atoll.WalkPoint(local) : StopBeforeObstacle(actor, startLocal, local);
-            float dist = Vector3.Distance(new Vector3(startLocal.x, 0f, startLocal.z), new Vector3(local.x, 0f, local.z));
-            if (dist < 0.015f) { note = "走位：目标太近或被挡住"; return false; }
-            float speed = atoll ? .082f : .22f;
-            float duration = Mathf.Clamp(dist / speed, 0.35f, 6f);
-            var state = new MoveState { actor = actor, startLocal = startLocal, targetLocal = local, duration = duration, dist = dist };
-            walk.m_Moves[actor] = state;
 
-            // 同步演技路线：起点→终点写入 Sp01Performance，并落盘 cast_routes.json（Sp01CastPath 随即画出路径）。
-            var perf = FindAnyObjectByType<Sp01Performance>();
+            var waypoints = BuildPath(actor, space, startLocal, goalLocal, atoll);
+            if (waypoints == null || waypoints.Count < 2) { note = "走位：目标太近或被挡住"; return false; }
+
+            var cum = new float[waypoints.Count];
+            float dist = 0f;
+            for (int i = 1; i < waypoints.Count; i++)
+                cum[i] = dist += Vector2.Distance(new Vector2(waypoints[i - 1].x, waypoints[i - 1].z), new Vector2(waypoints[i].x, waypoints[i].z));
+            if (dist < 0.015f) { note = "走位：目标太近或被挡住"; return false; }
+
+            Stop(actor);
+            float speed = atoll != null ? 0.082f : 0.22f;
+            walk.m_Moves[actor] = new MoveState
+            {
+                actor = actor, waypoints = waypoints, cumDist = cum,
+                duration = Mathf.Clamp(dist / speed, 0.35f, 8f), totalDist = dist
+            };
+
+            var perf = walk.ResolvePerf();
             if (perf != null)
             {
                 if (perf.lead == null) perf.SetLead(actor);
-                var from = new Vector3(startLocal.x, 0f, startLocal.z);
-                var to = new Vector3(local.x, 0f, local.z);
-                perf.SetRoute(actor, from, to);
+                perf.SetRoute(actor, waypoints[0], waypoints[waypoints.Count - 1], waypoints);
                 Sp01CastPath.Ensure().SaveRoutes();
             }
             note = "走位：" + actor.name + " 出发 · " + dist.ToString("F2") + " m";
@@ -106,131 +132,126 @@ namespace ShotField.SP01
         }
 
         public static bool IsMoving(Transform actor) => s_Instance != null && actor != null && s_Instance.m_Moves.ContainsKey(actor);
-        public static void Stop(Transform actor) { if (s_Instance != null && actor != null) s_Instance.m_Moves.Remove(actor); }
 
-        static void ClampToWalkArea(Transform actor, ref Vector3 local)
+        public static void Stop(Transform actor)
         {
-            var stage = Sp01Root.Instance != null ? Sp01Root.Instance.Stage : null;
-            Transform space = actor.parent;
-            var go = GameObject.Find("Stage/ProjectPreview/Deck");
-            if (go == null || !go.activeInHierarchy) go = GameObject.Find("Stage/SP01Root/SP01Static/Tabletop");
-            var box = go != null ? go.GetComponent<BoxCollider>() : null;
-            if (box == null || space == null) return;
-            var b = box.bounds;
-            if (b.extents.sqrMagnitude < 1e-8f) return;
-            Vector3 lo = space.InverseTransformPoint(new Vector3(b.min.x, b.center.y, b.min.z));
-            Vector3 hi = space.InverseTransformPoint(new Vector3(b.max.x, b.center.y, b.max.z));
-            const float margin = 0.04f;
-            float minX = Mathf.Min(lo.x, hi.x) + margin, maxX = Mathf.Max(lo.x, hi.x) - margin;
-            float minZ = Mathf.Min(lo.z, hi.z) + margin, maxZ = Mathf.Max(lo.z, hi.z) - margin;
-            if (maxX > minX) local.x = Mathf.Clamp(local.x, minX, maxX);
-            if (maxZ > minZ) local.z = Mathf.Clamp(local.z, minZ, maxZ);
-        }
-
-        static Vector3 StopBeforeObstacle(Transform actor, Vector3 from, Vector3 to)
-        {
-            Vector3 a = new Vector3(from.x, 0f, from.z);
-            Vector3 b = new Vector3(to.x, 0f, to.z);
-            Vector3 d = b - a;
-            float len = d.magnitude;
-            if (len < 1e-4f) return to;
-            Vector3 dir = d / len;
-            float best = 1f;
-            var pieces = FindObjectsByType<Sp01Piece>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < pieces.Length; i++)
+            if (s_Instance == null || actor == null) return;
+            if (s_Instance.m_Moves.TryGetValue(actor, out var st) && st != null)
             {
-                var p = pieces[i];
-                if (p == null || p.gameObject.layer == 5 || p.transform == actor || p.transform.IsChildOf(actor) || actor.IsChildOf(p.transform)) continue;
-                string id = p.pieceId ?? "";
-                if (id.StartsWith("ACT_") || id.StartsWith("TRK_") || id.StartsWith("WIN_") || id.StartsWith("user.actor.")) continue;
-                var cols = p.GetComponentsInChildren<Collider>(true);
-                for (int c = 0; c < cols.Length; c++)
-                {
-                    var col = cols[c];
-                    if (col == null || !col.enabled || col.isTrigger) continue;
-                    var bb = col.bounds;
-                    if (bb.extents.sqrMagnitude < 1e-8f) continue;
-                    if (bb.size.y < 0.004f) continue;
-                    float t = EnterSlab(a, dir, len, bb, 0.032f);
-                    if (t > 0f && t < best) best = t;
-                }
+                if (st.gait != null && st.gait.IsValid) st.gait.Sample(0f);
+                st.gait?.Dispose();
+                s_Instance.m_Moves.Remove(actor);
             }
-            if (best >= 1f) return to;
-            float stop = Mathf.Max(0f, best * len - 0.045f);
-            return new Vector3(a.x + dir.x * stop, to.y, a.z + dir.z * stop);
         }
 
-        static float EnterSlab(Vector3 origin, Vector3 dir, float len, Bounds b, float pad)
-        {
-            float minX = b.min.x - pad, maxX = b.max.x + pad, minZ = b.min.z - pad, maxZ = b.max.z + pad;
-            float tMin = 0f, tMax = len;
-            if (!Slab(origin.x, dir.x, minX, maxX, ref tMin, ref tMax)) return -1f;
-            if (!Slab(origin.z, dir.z, minZ, maxZ, ref tMin, ref tMax)) return -1f;
-            if (tMax < 0f || tMin > len) return -1f;
-            return Mathf.Clamp01(tMin / len);
-        }
-
-        static bool Slab(float o, float d, float lo, float hi, ref float tMin, ref float tMax)
-        {
-            if (Mathf.Abs(d) < 1e-6f) return o >= lo && o <= hi;
-            float t1 = (lo - o) / d, t2 = (hi - o) / d;
-            if (t1 > t2) { float tmp = t1; t1 = t2; t2 = tmp; }
-            if (t1 > tMin) tMin = t1;
-            if (t2 < tMax) tMax = t2;
-            return tMin <= tMax;
-        }
+        Sp01Performance ResolvePerf() => m_CachedPerf != null ? m_CachedPerf : (m_CachedPerf = FindAnyObjectByType<Sp01Performance>());
 
         void Update()
         {
-            if (m_Moves.Count == 0) return;
-            if (Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy) return;
+            if (m_Moves.Count == 0 || Sp01ToolRail.Recording || Sp01Session.Replaying || Sp01ExportBridge.FilmBusy) return;
             List<Transform> done = null;
+            var perf = ResolvePerf();
             foreach (var kv in m_Moves)
             {
                 var st = kv.Value;
-                if (st.actor == null) { (done ??= new List<Transform>()).Add(kv.Key); continue; }
+                if (st.actor == null || st.waypoints == null || st.waypoints.Count < 2) { (done ??= new List<Transform>()).Add(kv.Key); continue; }
+                Vector3 prevLocal = st.actor.localPosition;
                 st.t += Time.deltaTime / Mathf.Max(0.05f, st.duration);
                 float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(st.t));
-                Vector3 pos = Vector3.Lerp(st.startLocal, st.targetLocal, u);
-                var island = V5.V5AtollJellyCase.Instance;
-                st.actor.localPosition = island ? island.WalkRoute(st.startLocal, st.targetLocal, u) : pos;
-                Vector3 d = st.targetLocal - st.startLocal;
-                d.y = 0f;
-                if (d.sqrMagnitude > 1e-6f)
+                float targetDist = st.totalDist * u;
+                EvalPolyline(st.waypoints, st.cumDist, targetDist, out Vector3 nextLocal, out Vector3 segDir);
+
+                var space = st.actor.parent;
+                var atoll = V5.V5AtollJellyCase.Instance;
+                nextLocal = atoll != null ? atoll.WalkPoint(nextLocal) : new Vector3(nextLocal.x, ProbeGroundLocalY(st.actor, space, nextLocal, prevLocal.y), nextLocal.z);
+
+                Vector3 deltaLocal = new Vector3(nextLocal.x - prevLocal.x, 0f, nextLocal.z - prevLocal.z);
+                if (deltaLocal.sqrMagnitude > 1e-8f && HasDynamicObstacleAhead(st.actor, space, prevLocal, deltaLocal, atoll))
                 {
-                    Vector3 wd = st.actor.parent != null ? st.actor.parent.TransformDirection(d.normalized) : d.normalized;
+                    (done ??= new List<Transform>()).Add(kv.Key);
+                    continue;
+                }
+
+                st.actor.localPosition = nextLocal;
+                if (segDir.sqrMagnitude > 1e-6f)
+                {
+                    Vector3 wd = space != null ? space.TransformDirection(segDir.normalized) : segDir.normalized;
                     st.actor.rotation = Quaternion.Slerp(st.actor.rotation, Quaternion.LookRotation(wd, Vector3.up), Mathf.Clamp01(Time.deltaTime * 8f));
                 }
-                if (st.gait == null)
+
+                if (st.gait == null && perf != null && perf.gaitClip != null)
                 {
-                    var perf = FindAnyObjectByType<Sp01Performance>();
-                    var anim = st.actor.GetComponentInChildren<Animator>();
-                    if (perf != null && perf.gaitClip != null && anim != null && (!perf.gaitClip.isHumanMotion || anim.isHuman))
-                        st.gait = new Sp01CastGait(anim, perf.gaitClip);
+                    if (!st.animResolved) { st.anim = st.actor.GetComponentInChildren<Animator>(); st.animResolved = true; }
+                    if (st.anim != null && (!perf.gaitClip.isHumanMotion || st.anim.isHuman))
+                        st.gait = new Sp01CastGait(st.anim, perf.gaitClip);
                 }
-                st.walked = st.dist * u;
+                st.walked = targetDist;
                 if (st.gait != null && st.gait.IsValid) st.gait.Sample(st.walked);
                 if (st.t >= 1f) (done ??= new List<Transform>()).Add(kv.Key);
             }
-            if (done != null)
-            {
-                for (int i = 0; i < done.Count; i++)
-                {
-                    if (m_Moves.TryGetValue(done[i], out var st) && st != null)
-                    {
-                        if (st.gait != null && st.gait.IsValid) st.gait.Sample(0f);
-                        st.gait?.Dispose();
-                        m_Moves.Remove(done[i]);
-                    }
-                }
-            }
+            if (done != null) for (int i = 0; i < done.Count; i++) Stop(done[i]);
         }
 
         void OnDestroy()
         {
-            foreach (var kv in m_Moves) kv.Value?.gait?.Dispose();
+            foreach (var kv in m_Moves) { if (kv.Value?.gait != null && kv.Value.gait.IsValid) kv.Value.gait.Sample(0f); kv.Value?.gait?.Dispose(); }
             m_Moves.Clear();
             if (s_Instance == this) s_Instance = null;
+        }
+
+        static float ScaleY(Transform space) => space != null ? Mathf.Max(0.01f, Mathf.Abs(space.lossyScale.y)) : 1f;
+        static float ScaleXZ(Transform space) => space != null ? Mathf.Max(0.01f, Mathf.Abs(space.lossyScale.x), Mathf.Abs(space.lossyScale.z)) : 1f;
+
+        static float ProbeGroundLocalY(Transform actor, Transform space, Vector3 local, float fallbackY)
+        {
+            float scaleY = ScaleY(space);
+            Vector3 pWorld = space != null ? space.TransformPoint(new Vector3(local.x, fallbackY, local.z)) : new Vector3(local.x, fallbackY, local.z);
+            var hits = Physics.RaycastAll(pWorld + Vector3.up * (0.18f * scaleY), Vector3.down, 0.65f * scaleY, ~0, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (col == null || col.transform == actor || col.transform.IsChildOf(actor) || !IsWalkableGroundCollider(col)) continue;
+                return space != null ? space.InverseTransformPoint(hits[i].point).y : hits[i].point.y;
+            }
+            return fallbackY;
+        }
+
+        static bool HasDynamicObstacleAhead(Transform actor, Transform space, Vector3 fromLocal, Vector3 deltaLocal, V5.V5AtollJellyCase atoll)
+        {
+            float scaleY = ScaleY(space), scaleXZ = ScaleXZ(space);
+            Vector3 origin = (space != null ? space.TransformPoint(fromLocal) : fromLocal) + Vector3.up * (0.045f * scaleY);
+            Vector3 worldDelta = space != null ? space.TransformVector(deltaLocal) : deltaLocal;
+            float step = worldDelta.magnitude;
+            if (step < 1e-5f) return false;
+            Vector3 dir = worldDelta / step;
+            var hits = Physics.SphereCastAll(origin, 0.020f * scaleXZ, dir, step + 0.022f * scaleXZ, ~0, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (IsIgnoredObstacle(col, actor, atoll, scaleY, actor.position.y, true)) continue;
+                Vector3 toCol = col.bounds.center - origin; toCol.y = 0f;
+                if (hits[i].distance <= 1e-4f && Vector3.Dot(toCol, dir) <= 0.005f * scaleXZ) continue;
+                return true;
+            }
+            return false;
+        }
+
+        static void EvalPolyline(List<Vector3> pts, float[] cum, float dist, out Vector3 pos, out Vector3 dir)
+        {
+            for (int i = 1; i < pts.Count; i++)
+            {
+                if (dist <= cum[i] || i == pts.Count - 1)
+                {
+                    float segT = Mathf.Clamp01((dist - cum[i - 1]) / Mathf.Max(1e-5f, cum[i] - cum[i - 1]));
+                    pos = Vector3.Lerp(pts[i - 1], pts[i], segT);
+                    dir = pts[i] - pts[i - 1]; dir.y = 0f;
+                    return;
+                }
+            }
+            pos = pts[pts.Count - 1];
+            dir = pts[pts.Count - 1] - pts[pts.Count - 2]; dir.y = 0f;
         }
     }
 }

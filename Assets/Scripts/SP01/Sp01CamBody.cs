@@ -49,6 +49,8 @@ namespace ShotField.SP01
         void Start()
         {
             m_Camera = GetComponent<UnityEngine.Camera>();
+            // SpatialAdapter 设备端会渲染挂在活动相机下的动态机身，遮满视野；移动端仅在 Editor 保留机身预览。
+            if (Application.isMobilePlatform) return;
             var view = transform.Find("CamBody");
             if (view == null)
             {
@@ -155,13 +157,7 @@ namespace ShotField.SP01
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                Material mat = null;
-                if (Application.isMobilePlatform && !preset)
-                {
-                    mat = Sp01RailGfx.UiPlateMaterial(color);
-                    if (mat) Sp01DeviceMaterial.EnsureAssetMapped(mat);
-                }
-                renderer.sharedMaterial = mat ? mat : Sp01RailGfx.BlockMaterial(color);
+                renderer.sharedMaterial = Sp01RailGfx.BlockMaterial(color);
                 go.transform.SetParent(view,false);
                 if (Application.isMobilePlatform)
                 {

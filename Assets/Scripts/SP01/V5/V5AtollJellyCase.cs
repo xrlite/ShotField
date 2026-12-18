@@ -1,4 +1,4 @@
-// 果冻泻湖岛（Atoll Jelly）：马尔代夫绿松石果冻泻湖微缩切块（1:20 沙盘 1.40m×1.40m ≈ 28m×28m 真实泻湖）。
+// 蓝洞海岛（Atoll Jelly）：马尔代夫绿松石果冻泻湖微缩切块（1:20 沙盘 1.40m×1.40m ≈ 28m×28m 真实泻湖）。
 //  · 4 层糖果地质切面（白沙/贝壳粉/焦糖/巧克力）+ 半透明果冻水体 + 蓝洞 + 8 座珊瑚礁 + 2 群小鱼；
 //  · 后左沙岛（8 椰子树、2 茅草伞、2 躺椅）+ 斜穿栈桥（2.0m 宽）+ 5 间侧别墅 + 1 间主别墅；
 //  · 水上飞机日程循环、小木船巡航、别墅暖灯开关、点水波纹、果冻 Q 弹；
@@ -80,7 +80,7 @@ namespace ShotField.SP01.V5
         public V5WaterSurface Water => m_Water;
         public Transform PlaneTransform => m_Life != null ? m_Life.PlaneTransform : null;
         public Transform BoatTransform => m_Life != null ? m_Life.BoatTransform : null;
-        public string LastNote { get; private set; } = "果冻泻湖岛：待建造";
+        public string LastNote { get; private set; } = "蓝洞海岛：待建造";
         public Transform ActorAt(int i) => i >= 0 && i < m_Actors.Count ? m_Actors[i] : null;
         public Light VillaLightAt(int i) => i >= 0 && i < m_Lights.Count ? m_Lights[i] : null;
         public MeshRenderer VillaWindowAt(int i) => i >= 0 && i < m_Windows.Count ? m_Windows[i] : null;
@@ -115,7 +115,7 @@ namespace ShotField.SP01.V5
             V5WaterRippleAndBounce.Ensure();
             SetLights(false);
             m_Life.RestoreLayout(this);
-            LastNote = "果冻泻湖岛：已建造 · 实体 " + EntityCount + " · 真实泻湖 " + (IslandSize * 20f).ToString("F0") + "m";
+            LastNote = "蓝洞海岛：已建造 · 实体 " + EntityCount + " · 真实泻湖 " + (IslandSize * 20f).ToString("F0") + "m";
             Debug.Log("[ATOLL] built entities=" + EntityCount + " layers=" + LayerCount + " palms=" + PalmCount
                 + " villas=" + VillaCount + " corals=" + CoralCount + " actors=" + ActorCount);
         }
@@ -311,7 +311,7 @@ namespace ShotField.SP01.V5
         public static string RouteCommand(string cmd)
         {
             var inst = Instance;
-            if (inst == null) return "果冻泻湖岛：未加载";
+            if (inst == null) return "蓝洞海岛：未加载";
             if (cmd == "light") return inst.SetLights(!inst.m_LightsOn);
             if (cmd == "plane" && inst.m_Life != null)
             {

@@ -48,7 +48,6 @@ namespace ShotField.SP01.V5
             m_Root = go.transform;
             m_Card = V5SpatialKit.CreateCard(m_Root, "Card", "", new Vector2(kW, kH), V5SpatialKit.CardDark, false, SpatialUiKit.CornerWindow);
             BuildChrome();
-            BuildPages();
             V5SpatialKit.SetLayer(m_Root.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_Root.gameObject);
             m_Root.gameObject.SetActive(false);
@@ -194,6 +193,7 @@ namespace ShotField.SP01.V5
             IsOpen = true;
             ClearConfirm = false;
             m_Root.gameObject.SetActive(true);
+            if (m_Pages[0] == null) BuildPages();
             V5GameSettings.ApplyAll();
             V5ModelMemory.SyncSlots();
             SwitchTab(TabIndex, true);
@@ -217,6 +217,7 @@ namespace ShotField.SP01.V5
         public void SwitchTab(int index, bool silent = false)
         {
             if (!m_Built) return;
+            if (m_Pages[0] == null) BuildPages();
             TabIndex = Mathf.Clamp(index, 0, 4);
             for (int i = 0; i < 5; i++)
             {

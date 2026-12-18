@@ -37,11 +37,16 @@ namespace ShotField.SP01
         const float k_BlendEnd = 1f;
         bool m_OneToOne;
         float m_Blend = k_BlendEnd;
+        bool m_Blending;
+        float m_CurrentK;
+        float m_BlendStartK;
         bool m_ChromeOneToOne;
         Light[] m_Lights;
         float[] m_LightInt;
         float[] m_LightRange;
         Sp01SpatialChannel m_Channel;
+        bool m_Started;
+        Coroutine m_WindowRefreshCoroutine;
         void OnEnable()
         {
             m_Channel = FindAnyObjectByType<Sp01SpatialChannel>();
@@ -64,16 +69,31 @@ namespace ShotField.SP01
             CaptureLights();
             ApplyInstant(false);
         }
+        void Start()
+        {
+            m_Started = true;
+            var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
+            if (Application.isPlaying && SpatialAdapterRuntime.Instance != null && vol != null && !vol.WindowOpen)
+                SyncSpatialWindow(m_OneToOne);
+        }
         void Update()
         {
             if (TogglePressedThisFrame()) Toggle();
-            if (m_Blend < k_BlendEnd)
+            if (m_Blending && m_Blend < k_BlendEnd)
             {
-                m_Blend = Mathf.Min(k_BlendEnd, m_Blend + Time.unscaledDeltaTime / Mathf.Max(0.01f, blendDuration));
-                // m_Blend 是「本次切换走了多远」，不是「离 1:1 多远」：
-                // 退场（m_OneToOne=false）时必须从 1 倒回 0，否则 Apply(1) 会把舞台永远锁在 1:1 尺度。
+                float targetK = m_OneToOne ? 1f : 0f;
+                float remaining = Mathf.Abs(targetK - m_BlendStartK);
+                float duration = Mathf.Max(0.01f, blendDuration * Mathf.Max(0.1f, remaining));
+                // 夹住单帧 dt，避免场景加载后的卡顿帧把 0.7s 混合一步跳完（切窗中途反向会被跳过）。
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                m_Blend = Mathf.Min(k_BlendEnd, m_Blend + dt / duration);
                 float t = Mathf.SmoothStep(0f, 1f, m_Blend);
-                Apply(m_OneToOne ? t : 1f - t);
+                Apply(Mathf.Lerp(m_BlendStartK, targetK, t));
+                if (m_Blend >= k_BlendEnd)
+                {
+                    m_Blending = false;
+                    RefreshWindowAnchors(m_OneToOne);
+                }
             }
         }
         // 工程已切到 Input System 包：直接读 UnityEngine.Input 会每帧抛 InvalidOperationException，
@@ -105,9 +125,13 @@ namespace ShotField.SP01
         /// <summary>切换目标态：走插值。语义与 TabletopDirector.SwitchMode 对齐。</summary>
         public void SwitchMode(bool immersive)
         {
-            if (Sp01ExportBridge.Exporting || (m_OneToOne == immersive && m_Blend >= k_BlendEnd)) return;
+            float targetK = immersive ? 1f : 0f;
+            if (Sp01ExportBridge.Exporting) return;
+            if (m_OneToOne == immersive && (m_Blending || Mathf.Approximately(m_CurrentK, targetK))) return;
             m_OneToOne = immersive;
+            m_BlendStartK = m_CurrentK;
             m_Blend = 0f;
+            m_Blending = true;
             LastModeNote = immersive ? "切向 1:1 片场" : "切向沙盘";
             ShotField.Core.AudioDirector.SetEnvironmentScale(immersive);
             SyncSpatialWindow(immersive);
@@ -117,28 +141,57 @@ namespace ShotField.SP01
         {
             m_OneToOne = immersive;
             m_Blend = k_BlendEnd;
+            m_Blending = false;
+            float targetK = immersive ? 1f : 0f;
+            m_BlendStartK = targetK;
             LastModeNote = immersive ? "已落 1:1 片场" : "已落沙盘";
-            Apply(immersive ? 1f : 0f);
             SyncSpatialWindow(immersive);
+            Apply(targetK);
         }
         void SyncSpatialWindow(bool immersive)
         {
             var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
             if (vol == null) return;
             if (Application.isMobilePlatform && !switchWindowOnDevice) return;
-            var cfg = immersive || studio
+            bool wantUnconstrained = immersive || studio;
+            var expectedMode = wantUnconstrained
+                ? SpatialCamera.CameraMode.Unconstrained
+                : SpatialCamera.CameraMode.Constrained;
+            var cfg = wantUnconstrained
                 ? (fullSpaceConfig != null ? fullSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Unconstrained Spatial Camera Configuration"))
                 : (sharedSpaceConfig != null ? sharedSpaceConfig : Resources.Load<SpatialCameraConfiguration>("Default Spatial Camera Configuration"));
-            if (cfg == null) return;
-            bool changed = vol.OutputConfiguration != cfg;
-            if (changed)
+            if (cfg == null || cfg.mode != expectedMode)
+            {
+                var fallback = Resources.Load<SpatialCameraConfiguration>(wantUnconstrained
+                    ? "Default Unconstrained Spatial Camera Configuration"
+                    : "Default Spatial Camera Configuration");
+                if (fallback != null && fallback.mode == expectedMode) cfg = fallback;
+            }
+            if (cfg == null || cfg.mode != expectedMode)
+            {
+                Debug.LogWarning($"[SP01] SyncSpatialWindow aborted: invalid config for mode={expectedMode}");
+                return;
+            }
+            bool configChanged = vol.OutputConfiguration != cfg;
+            bool canDriveWindow = Application.isPlaying && SpatialAdapterRuntime.Instance != null;
+            if (canDriveWindow && (configChanged || (m_Started && !vol.WindowOpen)))
+            {
+                // CloseWindow reads CurrentConfiguration.GetInstanceID(), so close BEFORE overwriting OutputConfiguration.
+                if (SpatialCamera.Current != null) SpatialCamera.Current.CloseWindow();
+                vol.OutputConfiguration = cfg;
+                vol.OpenWindow();
+            }
+            else if (configChanged)
             {
                 vol.OutputConfiguration = cfg;
-                if (Application.isPlaying && SpatialAdapterRuntime.Instance != null) vol.OpenWindow();
             }
             // 切窗后立即刷新代理头与 1:1 HUD 锚定，并在下一帧再刷一次（容器切换是异步的），确保 UI 在 Full Space 可见可点。
             RefreshWindowAnchors(immersive);
-            if (changed && Application.isPlaying) StartCoroutine(RefreshAfterWindowSwitch(immersive));
+            if (Application.isPlaying && gameObject.activeInHierarchy)
+            {
+                if (m_WindowRefreshCoroutine != null) StopCoroutine(m_WindowRefreshCoroutine);
+                m_WindowRefreshCoroutine = StartCoroutine(RefreshAfterWindowSwitch(immersive));
+            }
         }
 
         void RefreshWindowAnchors(bool immersive)
@@ -147,6 +200,7 @@ namespace ShotField.SP01
             Sp01UiAnchor.RefreshAll(cam);
             var exp = V5.V5StudioShellBridge.Instance != null ? V5.V5StudioShellBridge.Instance.Experience : null;
             if (exp != null) exp.RefreshAnchorsNow();
+            Physics.SyncTransforms();
             if (Application.isMobilePlatform)
             {
                 var ch = FindAnyObjectByType<Sp01SpatialChannel>();
@@ -165,6 +219,7 @@ namespace ShotField.SP01
         {
             yield return null;
             yield return null;
+            m_WindowRefreshCoroutine = null;
             if (this == null) yield break;
             RefreshWindowAnchors(immersive);
             var vol = Sp01Root.Instance != null ? Sp01Root.Instance.Volume : FindAnyObjectByType<SpatialCamera>();
@@ -176,10 +231,13 @@ namespace ShotField.SP01
         {
             m_Blend = Mathf.Clamp01(k);
             m_OneToOne = m_Blend > 0.5f;
+            m_Blending = false;
+            m_BlendStartK = m_Blend;
             Apply(m_Blend);
         }
         void Apply(float k)
         {
+            m_CurrentK = Mathf.Clamp01(k);
             // 1:1 与沙盘两态的界面chorme只认这一次判定：Tab、工具条、Sp01OnSite 三条入口最终都过这里。
             bool one = k > 0.5f; ShowStudio(one);
             if (one != m_ChromeOneToOne)
@@ -187,6 +245,7 @@ namespace ShotField.SP01
                 m_ChromeOneToOne = one;
                 var site = FindAnyObjectByType<Sp01OnSite>();
                 if (site != null) site.SyncFromScale(one);
+                RefreshWindowAnchors(m_OneToOne);
             }
             if (stage != null)
             {

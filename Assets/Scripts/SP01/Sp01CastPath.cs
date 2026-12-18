@@ -1,11 +1,7 @@
 // 演员走位路径：把「从哪走到哪」画出来，并给用户两个入口把当前站位记成起点 / 终点。
 //
-// 为什么需要（2026-12-13 真实任务 A 缺口）：Sp01Performance 的 leadFrom / leadTo 一直只是
-// Inspector 字段，演员气泡的「走位」只是把进度循环 +15%，用户没有任何办法安排演员怎么走。
-// 施工令 04「安排演员移动」、05「编辑人物路径」、06「至少两条运动路径」都卡在这里。
-//
-// 做法：用户把演员拖到位 → 点「设为起点」；再拖到位 → 点「设为终点」。每条路径用一条金线画在
-// 沙盘里，录制时 Sp01Performance 按这些线同时推进多位演员（推进链本来就有，这里只补入口与呈现）。
+// 做法：用 V5SpatialLine（ModelBlock/Quad 拼段，兼容 SpatialAdapter 6.3.0）
+// 在沙盘里画品牌金折线；录制时 Sp01Performance 按这些路线同时推进多位演员。
 //
 // 边界：只写 Sp01Performance 的端点并画线，不改表演推进、不写镜头护照、不动其它演员。
 
@@ -20,10 +16,18 @@ namespace ShotField.SP01
     {
         public string LastNote { get; private set; } = "路径：未设置";
 
+        sealed class LineCache
+        {
+            public readonly List<Vector3> worldPoints = new List<Vector3>();
+            public Vector3 camPos;
+            public bool valid;
+        }
+
         Sp01Performance m_Perf;
         Sp01ShotRig m_Rig;
-        readonly List<LineRenderer> m_Lines = new List<LineRenderer>();
-        Material m_Mat;
+        readonly List<V5.V5SpatialLine> m_Lines = new List<V5.V5SpatialLine>();
+        readonly List<LineCache> m_Cache = new List<LineCache>();
+        readonly List<Vector3> m_TempPoints = new List<Vector3>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Spawn() => Ensure();
@@ -49,10 +53,7 @@ namespace ShotField.SP01
             if (!actor.GetComponentInChildren<Animator>() && !actor.GetComponent<V5.V5CharacterSwapper>()
                 && !(bound.pieceId?.StartsWith("user.actor.") ?? false))
                 return LastNote = "路径：这个对象不是演员";
-            // 走位是「当前这一位」的：选中谁就排谁，不写死主演。
             m_Perf.SetLead(actor);
-            // 相机锁定的拍摄主体要跟着走位的人走：否则排了朋友的走位，
-            // 相机却还对着另一位演员，走位的人全程在画外（2026-12-14 实测偏轴 41.8°→53.8°）。
             var rig = FindAnyObjectByType<Sp01ShotRig>();
             if (rig != null && rig.lookTarget != actor) rig.lookTarget = actor;
             if (!m_Perf.SetRouteEnd(actor, toEnd)) return LastNote = "路径：设置失败";
@@ -75,13 +76,17 @@ namespace ShotField.SP01
             return Sp01EntityRegistry.Resolve(t.name)?.id ?? "";
         }
 
-        // ── 存档：走位是导演排的调度，重开必须还在（施工令 04「退出 → 重新打开 → 继续修改」）──
-        // 2026-12-13 实测：走位只存在于内存，冷启动后 routes=0、主演路径回到 Inspector 默认值。
-
         const string kFileName = "cast_routes.json";
 
         [System.Serializable]
-        sealed class RouteEntry { public string entityId; public string actor; public Vector3 from; public Vector3 to; }
+        sealed class RouteEntry
+        {
+            public string entityId;
+            public string actor;
+            public Vector3 from;
+            public Vector3 to;
+            public List<Vector3> waypoints;
+        }
 
         [System.Serializable]
         sealed class RouteFile { public List<RouteEntry> routes = new List<RouteEntry>(); }
@@ -94,12 +99,31 @@ namespace ShotField.SP01
             if (m_Perf == null) return;
             var f = new RouteFile();
             if (m_Perf.lead != null && m_Perf.leadRouteSet)
-                f.routes.Add(new RouteEntry { entityId = EntityIdOf(m_Perf.lead), actor = m_Perf.lead.name, from = m_Perf.leadFrom, to = m_Perf.leadTo });
+            {
+                var wp = m_Perf.leadWaypoints != null && m_Perf.leadWaypoints.Count >= 2
+                    ? new List<Vector3>(m_Perf.leadWaypoints) : null;
+                f.routes.Add(new RouteEntry
+                {
+                    entityId = EntityIdOf(m_Perf.lead),
+                    actor = m_Perf.lead.name,
+                    from = m_Perf.leadFrom,
+                    to = m_Perf.leadTo,
+                    waypoints = wp
+                });
+            }
             for (int i = 0; i < m_Perf.routes.Count; i++)
             {
                 var r = m_Perf.routes[i];
                 if (r == null || r.actor == null) continue;
-                f.routes.Add(new RouteEntry { entityId = EntityIdOf(r.actor), actor = r.actor.name, from = r.from, to = r.to });
+                var wp = r.waypoints != null && r.waypoints.Count >= 2 ? new List<Vector3>(r.waypoints) : null;
+                f.routes.Add(new RouteEntry
+                {
+                    entityId = EntityIdOf(r.actor),
+                    actor = r.actor.name,
+                    from = r.from,
+                    to = r.to,
+                    waypoints = wp
+                });
             }
             var folder = ShotField.Core.SceneEditStateStore.ResolveFolder();
             System.IO.Directory.CreateDirectory(folder);
@@ -109,13 +133,11 @@ namespace ShotField.SP01
         void Load()
         {
             if (m_Perf == null) return;
-            // 没有存档 / 存档读不懂：直接算加载完，不能每帧重试。
             if (!System.IO.File.Exists(FilePath)) { m_Loaded = true; return; }
             RouteFile f = null;
             try { f = JsonUtility.FromJson<RouteFile>(System.IO.File.ReadAllText(FilePath)); }
             catch { m_Loaded = true; return; }
             if (f == null || f.routes == null || f.routes.Count == 0) { m_Loaded = true; return; }
-            // 优先按稳定实体 ID 还原（改名不丢路径）；旧档缺失 entityId 时再退回唯一名称匹配。
             var stage = Sp01EntityRegistry.Stage;
             var worldItems = FindObjectsByType<Sp01WorldItem>(FindObjectsInactive.Include);
             bool leadTaken = false;
@@ -138,11 +160,9 @@ namespace ShotField.SP01
                 }
                 if (actor == null) continue;
                 if (!leadTaken) { m_Perf.SetLead(actor); leadTaken = true; }
-                m_Perf.SetRoute(actor, e.from, e.to);
+                m_Perf.SetRoute(actor, e.from, e.to, e.waypoints);
                 restored++;
             }
-            // 一条都没恢复出来多半是演员还没生成完：下一帧再试，但最多试 300 帧，
-            // 免得存档里写的是已改名的演员时永远重试。
             m_Attempts++;
             m_Loaded = restored > 0 || m_Attempts > 300;
         }
@@ -155,9 +175,6 @@ namespace ShotField.SP01
             if (m_Perf == null) m_Perf = FindAnyObjectByType<Sp01Performance>();
             if (m_Perf == null) return;
             if (!m_Loaded) Load();
-            // 排了走位的那位就是拍摄主体：相机锁定必须跟着他。
-            // 否则重开项目后 BindActor 会把相机锁回「第一个演员」，走位的人全程在画外
-            // （2026-12-14 实测：走位的是朋友，相机锁的是年轻人，偏轴 41.8°→53.8°）。
             if (m_Perf.leadRouteSet || m_Perf.routes.Count > 0)
             {
                 if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
@@ -168,67 +185,88 @@ namespace ShotField.SP01
 
         void Draw()
         {
-            // 没有主演时直接收线：场景还没建完 / 这个项目没有演员时 lead 为空，
-            // 原先这里每帧抛 NullReferenceException（2026-12-14 日志探针实测：一次进项目 60+ 条）。
             if (m_Perf == null || m_Perf.lead == null) { HideFrom(0); return; }
             var root = m_Perf.lead.parent;
             if (root == null) { HideFrom(0); return; }
             int need = 1 + m_Perf.routes.Count;
-            while (m_Lines.Count < need) m_Lines.Add(NewLine(m_Lines.Count));
+            while (m_Lines.Count < need)
+            {
+                m_Lines.Add(V5.V5SpatialLine.Create(transform, "Sp01CastPathLine" + m_Lines.Count, SpatialUiKit.Gold, 0.006f));
+                m_Cache.Add(new LineCache());
+            }
 
-            // 主演一条（仅在用户设置过路径时绘制，避免未排路径时按旧场景坐标悬空画线），其余演员各一条。
-            if (m_Perf.leadRouteSet) SetLine(0, root, m_Perf.leadFrom, m_Perf.leadTo);
-            else m_Lines[0].enabled = false;
+            if (m_Perf.leadRouteSet) SetLine(0, root, m_Perf.leadFrom, m_Perf.leadTo, m_Perf.leadWaypoints);
+            else DeactivateLine(0);
+
             for (int i = 0; i < m_Perf.routes.Count; i++)
             {
                 var r = m_Perf.routes[i];
-                if (r == null || r.actor == null) { m_Lines[1 + i].enabled = false; continue; }
-                SetLine(1 + i, r.actor.parent != null ? r.actor.parent : root, r.from, r.to);
+                if (r == null || r.actor == null) { DeactivateLine(1 + i); continue; }
+                SetLine(1 + i, r.actor.parent != null ? r.actor.parent : root, r.from, r.to, r.waypoints);
             }
             HideFrom(need);
         }
 
-        void SetLine(int i, Transform space, Vector3 from, Vector3 to)
+        void SetLine(int i, Transform space, Vector3 from, Vector3 to, IReadOnlyList<Vector3> waypoints)
         {
             var line = m_Lines[i];
-            // 抬到脚踝高度，免得被地面吃掉。
-            line.SetPosition(0, space.TransformPoint(new Vector3(from.x, 0.012f, from.z)));
-            line.SetPosition(1, space.TransformPoint(new Vector3(to.x, 0.012f, to.z)));
-            // 起点终点重合就不画：一条零长度的线在沙盘里只是一个噪点。
-            line.enabled = Vector3.Distance(from, to) > 0.005f;
+            if (line == null) return;
+            m_TempPoints.Clear();
+            if (waypoints != null && waypoints.Count >= 2)
+            {
+                for (int k = 0; k < waypoints.Count; k++)
+                {
+                    var pt = waypoints[k];
+                    m_TempPoints.Add(space.TransformPoint(new Vector3(pt.x, Mathf.Max(0.012f, pt.y + 0.012f), pt.z)));
+                }
+            }
+            else
+            {
+                m_TempPoints.Add(space.TransformPoint(new Vector3(from.x, Mathf.Max(0.012f, from.y + 0.012f), from.z)));
+                m_TempPoints.Add(space.TransformPoint(new Vector3(to.x, Mathf.Max(0.012f, to.y + 0.012f), to.z)));
+            }
+
+            float len = 0f;
+            for (int k = 1; k < m_TempPoints.Count; k++) len += Vector3.Distance(m_TempPoints[k - 1], m_TempPoints[k]);
+            if (len <= 0.005f) { DeactivateLine(i); return; }
+
+            bool wasActive = line.gameObject.activeSelf;
+            if (!wasActive) line.gameObject.SetActive(true);
+
+            var cam = Camera.main;
+            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
+            var cache = m_Cache[i];
+            if (!NeedsRebuild(cache, wasActive, m_TempPoints, camPos)) return;
+
+            cache.worldPoints.Clear();
+            cache.worldPoints.AddRange(m_TempPoints);
+            cache.camPos = camPos;
+            cache.valid = true;
+
+            if (m_TempPoints.Count == 2) line.SetSegment(m_TempPoints[0], m_TempPoints[1]);
+            else line.SetPolyline(m_TempPoints);
+        }
+
+        static bool NeedsRebuild(LineCache cache, bool wasActive, List<Vector3> pts, Vector3 camPos)
+        {
+            if (!cache.valid || !wasActive) return true;
+            if ((camPos - cache.camPos).sqrMagnitude > 1e-8f) return true;
+            if (cache.worldPoints.Count != pts.Count) return true;
+            for (int i = 0; i < pts.Count; i++)
+                if ((cache.worldPoints[i] - pts[i]).sqrMagnitude > 1e-8f) return true;
+            return false;
+        }
+
+        void DeactivateLine(int i)
+        {
+            if (i < 0 || i >= m_Lines.Count) return;
+            if (m_Lines[i] != null && m_Lines[i].gameObject.activeSelf) m_Lines[i].gameObject.SetActive(false);
+            if (i < m_Cache.Count) m_Cache[i].valid = false;
         }
 
         void HideFrom(int from)
         {
-            for (int i = from; i < m_Lines.Count; i++) if (m_Lines[i] != null) m_Lines[i].enabled = false;
-        }
-
-        LineRenderer NewLine(int index)
-        {
-            var go = new GameObject("Sp01CastPathLine" + index);
-            go.transform.SetParent(transform, false);
-            var line = go.AddComponent<LineRenderer>();
-            line.useWorldSpace = true;
-            line.positionCount = 2;
-            line.startWidth = line.endWidth = 0.006f;
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows = false;
-            line.numCapVertices = 4;
-            line.sharedMaterial = PathMaterial();
-            return line;
-        }
-
-        Material PathMaterial()
-        {
-            if (m_Mat != null) return m_Mat;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-            m_Mat = new Material(shader) { name = "M_Sp01CastPath" };
-            // 走位线用品牌金：它是「演员要走的路」，不是警告也不是装饰。
-            if (m_Mat.HasProperty("_BaseColor")) m_Mat.SetColor("_BaseColor", SpatialUiKit.Gold);
-            if (m_Mat.HasProperty("_Color")) m_Mat.SetColor("_Color", SpatialUiKit.Gold);
-            m_Mat.renderQueue = 2950;
-            return m_Mat;
+            for (int i = from; i < m_Lines.Count; i++) DeactivateLine(i);
         }
     }
 }

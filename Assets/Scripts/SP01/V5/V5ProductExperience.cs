@@ -519,8 +519,11 @@ namespace ShotField.SP01.V5
             if (m_ProRoot != null && m_ProRoot.gameObject.activeSelf) Place(m_ProRoot, 1.38f, -.71f, -.118f);
             if (m_TopRoot != null && m_TopRoot.gameObject.activeSelf) Place(m_TopRoot, 1.37f, 0f, .442f);
             if (m_SiteStatus != null && m_SiteStatus.gameObject.activeSelf) Place(m_SiteStatus, 1.08f, 0f, .338f);
+            if (m_CanvasWingRoot != null && m_CanvasWingRoot.gameObject.activeSelf) Place(m_CanvasWingRoot, 1.16f, .607f, -.10f);
             if (m_ClearRoot != null && m_ClearRoot.gameObject.activeSelf) PlaceClear();
+            if (m_Shell != null && m_Shell.Motion != null && m_Shell.Motion.IsOpen) m_Shell.Motion.ResetAnchor();
             if (m_Shell != null && m_Shell.SettingsCenter != null && m_Shell.SettingsCenter.IsOpen) m_Shell.SettingsCenter.RefreshAnchor();
+            Physics.SyncTransforms();
         }
 
         void Place(Transform root, float fwd, float right, float up)

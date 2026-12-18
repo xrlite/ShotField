@@ -115,14 +115,16 @@ namespace ShotField.SP01
                 var go = GameObject.Find("Stage/ProjectPreview/Deck");
                 m_Deck = go != null ? go.GetComponent<BoxCollider>() : null;
             }
-            if (m_Deck == null) return false;
+            if (m_Deck == null || m_Deck.bounds.extents.sqrMagnitude < 1e-8f) return false;
             var b = m_Deck.bounds;
-            var a = space.InverseTransformPoint(b.min);
-            var c = space.InverseTransformPoint(b.max);
-            minX = Mathf.Min(a.x, c.x) + 0.04f;
-            maxX = Mathf.Max(a.x, c.x) - 0.04f;
-            minZ = Mathf.Min(a.z, c.z) + 0.04f;
-            maxZ = Mathf.Max(a.z, c.z) - 0.04f;
+            Vector3 c = b.center, e = b.extents;
+            var lb = new Bounds(space.InverseTransformPoint(c), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                lb.Encapsulate(space.InverseTransformPoint(c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z)));
+            minX = lb.min.x + 0.04f;
+            maxX = lb.max.x - 0.04f;
+            minZ = lb.min.z + 0.04f;
+            maxZ = lb.max.z - 0.04f;
             return maxX > minX && maxZ > minZ;
         }
 
@@ -139,16 +141,56 @@ namespace ShotField.SP01
         public void SampleLead(float u, out Vector3 pos, out Quaternion rot)
         {
             u = Mathf.Clamp01(u);
-            pos = V5.V5AtollJellyCase.Instance is { } island ? island.WalkRoute(leadFrom, leadTo, u) : Vector3.Lerp(leadFrom, leadTo, u);
+            SamplePolyline(leadFrom, leadTo, leadWaypoints, u, out pos, out var walkDir);
+            walkDir.y = 0f;
 
             // 前 60% 朝走位方向，后 40% 转向 leadFaceDir —— 观众注意力从"走过去"转到"看着你"。
-            var walkDir = (leadTo - leadFrom);
             var face = leadFaceDir.sqrMagnitude > 0.0001f ? leadFaceDir.normalized : Vector3.forward;
             var walkRot = walkDir.sqrMagnitude > 0.0001f
                 ? Quaternion.LookRotation(walkDir.normalized, Vector3.up)
                 : Quaternion.LookRotation(face, Vector3.up);
             var faceRot = Quaternion.LookRotation(face, Vector3.up);
             rot = u < 0.6f ? walkRot : Quaternion.Slerp(walkRot, faceRot, (u - 0.6f) / 0.4f);
+        }
+
+        static void SamplePolyline(Vector3 from, Vector3 to, IReadOnlyList<Vector3> waypoints, float u, out Vector3 pos, out Vector3 tangent)
+        {
+            u = Mathf.Clamp01(u);
+            if (waypoints != null && waypoints.Count >= 2)
+            {
+                float total = 0f;
+                for (int i = 1; i < waypoints.Count; i++)
+                {
+                    var a = new Vector3(waypoints[i - 1].x, 0f, waypoints[i - 1].z);
+                    var b = new Vector3(waypoints[i].x, 0f, waypoints[i].z);
+                    total += Vector3.Distance(a, b);
+                }
+                if (total < 1e-5f)
+                {
+                    pos = waypoints[0];
+                    tangent = to - from;
+                    return;
+                }
+                float target = u * total;
+                float acc = 0f;
+                for (int i = 1; i < waypoints.Count; i++)
+                {
+                    var a = waypoints[i - 1];
+                    var b = waypoints[i];
+                    float seg = Vector3.Distance(new Vector3(a.x, 0f, a.z), new Vector3(b.x, 0f, b.z));
+                    if (acc + seg >= target || i == waypoints.Count - 1)
+                    {
+                        float t = seg > 1e-5f ? Mathf.Clamp01((target - acc) / seg) : 1f;
+                        pos = Vector3.Lerp(a, b, t);
+                        tangent = b - a;
+                        if (tangent.sqrMagnitude < 1e-8f) tangent = to - from;
+                        return;
+                    }
+                    acc += seg;
+                }
+            }
+            pos = V5.V5AtollJellyCase.Instance is { } island ? island.WalkRoute(from, to, u) : Vector3.Lerp(from, to, u);
+            tangent = to - from;
         }
 
         /// <summary>把整段表演摆到进度 u。其余演员只转头看主演，位置不动。</summary>
@@ -170,13 +212,13 @@ namespace ShotField.SP01
             {
                 var r = routes[i];
                 if (r == null || r.actor == null || r.actor == lead) continue;
-                var p = V5.V5AtollJellyCase.Instance is { } island ? island.WalkRoute(r.from, r.to, u) : Vector3.Lerp(r.from, r.to, u);
+                SamplePolyline(r.from, r.to, r.waypoints, u, out var p, out var walk);
                 r.actor.localPosition = OnDeck(p, r.actor.parent);
-                var walk = r.to - r.from;
+                walk.y = 0f;
                 if (walk.sqrMagnitude > 0.0001f)
                     r.actor.localRotation = Quaternion.LookRotation(walk.normalized, Vector3.up);
                 // 排了走位的演员也要有步态：只平移就是滑步（成片里一眼可见）。
-                SampleGait(r.actor, walk.magnitude * u);
+                SampleGait(r.actor, PolylineLength(r.from, r.to, r.waypoints) * Mathf.Clamp01(u));
             }
 
             if (m_CastRoot != null)

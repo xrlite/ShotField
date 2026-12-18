@@ -117,7 +117,7 @@ namespace ShotField.SP01
             if (id == Legacy) return "历史便利店作品";
             var meta = ReadMeta(id);
             if (meta != null && !string.IsNullOrEmpty(meta.title)) return meta.title;
-            string label = id.StartsWith("atoll-") ? "果冻泻湖岛" : id.StartsWith("coastal-") ? "海岸果冻岛" : id.StartsWith("demo-") ? "便利店" : id.StartsWith("learn-") ? "新手练习" : id.StartsWith("idea-") ? "故事创作" : "空白作品";
+            string label = id.StartsWith("atoll-") ? "蓝洞海岛" : id.StartsWith("coastal-") ? "海岸果冻岛" : id.StartsWith("demo-") ? "便利店" : id.StartsWith("learn-") ? "新手练习" : id.StartsWith("idea-") ? "故事创作" : "空白作品";
             int dash = id.IndexOf('-');
             return label + " · " + (dash >= 0 ? id.Substring(dash + 1) : id);
         }
@@ -236,6 +236,6 @@ namespace ShotField.SP01
         }
 
         static string KindOf(string id) => id.StartsWith("atoll-") ? "atoll" : id.StartsWith("coastal-") ? "coastal" : id.StartsWith("demo-") ? "demo" : id.StartsWith("learn-") ? "learn" : id.StartsWith("idea-") ? "idea" : "blank";
-        static string DefaultTitle(string action) => action == "atoll" ? "果冻泻湖岛" : action == "coastal" ? "海岸果冻岛" : action == "demo" ? "五毛便利店示例" : action == "learn" ? "新手第一镜" : "空白创作 " + DateTime.Now.ToString("HH:mm");
+        static string DefaultTitle(string action) => action == "atoll" ? "蓝洞海岛" : action == "coastal" ? "海岸果冻岛" : action == "demo" ? "五毛便利店示例" : action == "learn" ? "新手第一镜" : "空白创作 " + DateTime.Now.ToString("HH:mm");
     }
 }
