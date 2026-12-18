@@ -30,14 +30,16 @@ namespace ShotField.EditorTools
 
         private static Mesh BuildClustered(Mesh src, Vector3[] verts, Vector2[] uvs, float cell)
         {
-            var cellToNew = new Dictionary<long, int>(verts.Length);
+            // 用网格坐标三元组本身做键：旧版把三个整数做乘积异或哈希，小坐标下大量碰撞（约 40%），
+            // 会把相隔很远的顶点合并成同一个点，三角形被拉到全模型尺度，表现为整件模型“破面/炸开”。
+            var cellToNew = new Dictionary<(int x, int y, int z), int>(verts.Length);
             var newVerts = new List<Vector3>(verts.Length);
             var newUvs = new List<Vector2>(verts.Length);
             var map = new int[verts.Length];
             for (int i = 0; i < verts.Length; i++)
             {
                 var p = verts[i];
-                long key = Hash(Mathf.FloorToInt(p.x / cell), Mathf.FloorToInt(p.y / cell), Mathf.FloorToInt(p.z / cell));
+                var key = (Mathf.FloorToInt(p.x / cell), Mathf.FloorToInt(p.y / cell), Mathf.FloorToInt(p.z / cell));
                 int idx;
                 if (!cellToNew.TryGetValue(key, out idx))
                 {
@@ -81,10 +83,6 @@ namespace ShotField.EditorTools
             return n / 3;
         }
 
-        private static long Hash(int x, int y, int z)
-        {
-            return ((long)x * 73856093L) ^ ((long)y * 19349663L) ^ ((long)z * 83492791L);
-        }
     }
 }
 #endif

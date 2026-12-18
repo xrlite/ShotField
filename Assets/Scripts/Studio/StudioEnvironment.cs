@@ -50,7 +50,11 @@ namespace ShotField.Studio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("SP01")) return;
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            // 正式入口只有已保存的 SP01_Studio（起步为透视沙盘）；旧展厅只服务于显式保存的遗留场景，
+            // 不能在新建/未保存的 Untitled 空场景里自动长出“白昼展厅”，否则会与正式沙盘链路混淆。
+            if (string.IsNullOrEmpty(scene.path)) return;
+            if (scene.name.StartsWith("SP01")) return;
             if (Instance != null) return;
             var existing = FindAnyObjectByType<StudioEnvironment>(FindObjectsInactive.Include);
             if (existing != null) { Instance = existing; return; }
