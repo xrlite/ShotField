@@ -34,7 +34,7 @@ namespace ShotField.SP01.V5
         Transform m_Root, m_HighRoot, m_HighBack, m_PhoneRoot, m_ProRoot, m_TopRoot;
         Transform m_BtnShutter, m_BtnReview, m_BtnUndo, m_BtnSite, m_BtnSnap;
         TextMeshPro m_ShutterLabel, m_ReviewLabel, m_UndoLabel, m_SiteLabel, m_SnapLabel;
-        Transform m_PhoneCard, m_ProCard, m_TopCard, m_CanvasWingRoot, m_CanvasWingCard;
+        Transform m_PhoneCard, m_ProCard, m_CanvasWingRoot, m_CanvasWingCard;
         Transform m_ClearRoot;
         string m_LastDiag = "";
 
@@ -49,17 +49,11 @@ namespace ShotField.SP01.V5
         TextMeshPro m_ProVerdict, m_ProNumbers;
         readonly Transform[] m_FocalChips = new Transform[4];
         Transform m_ProCamA, m_ProCamB, m_ProLock, m_ProPassport, m_ProCut, m_ProGrab;
-        TextMeshPro m_TopInfo, m_ConfirmText, m_TopModeLabel;
-        Transform m_ConfirmYes, m_ConfirmCancel;
-        Transform m_TopNormal, m_TopConfirm;
-        TextMeshPro m_ModeBtnLabel;
-        TextMeshPro m_AnimLabel;
         Transform m_SiteMotion, m_SiteCamera, m_SiteBack, m_SiteStatus, m_Edit;
         TextMeshPro m_SiteReadout;
         float m_StartedAt;
         bool m_WasRecording;
         bool m_Built;
-        bool m_TopExpanded;
         ConfirmKind m_PendingConfirm = ConfirmKind.None;
         string m_PendingProjectId = "";
         string m_Mood = "";
@@ -87,9 +81,9 @@ namespace ShotField.SP01.V5
         static readonly int[] FocalMm = { 24, 35, 50, 85 };
 
         public V5UxMode Mode => CurrentMode;
-        public bool IsTopExpanded => m_TopExpanded;
+        public bool IsTopExpanded => m_Shell != null && m_Shell.IsSettingsOpen;
         public bool IsModelPanelOpen => ModelPanel != null && ModelPanel.IsOpen;
-        public bool IsModalOpen => m_TopExpanded || IsModelPanelOpen;
+        public bool IsModalOpen => IsTopExpanded || IsModelPanelOpen;
         public ConfirmKind PendingConfirm => m_PendingConfirm;
         public string Mood => m_Mood;
         public bool FollowingLead => m_FollowLead;
@@ -99,7 +93,6 @@ namespace ShotField.SP01.V5
         public Transform PhoneRoot => m_PhoneRoot;
         public Transform ProRoot => m_ProRoot;
         public Transform TopRoot => m_TopRoot;
-        public Transform TopCard => m_TopCard;
         public Transform CanvasWingRoot => m_CanvasWingRoot;
         public Transform ShutterRoot => m_BtnShutter;
 
@@ -283,36 +276,6 @@ namespace ShotField.SP01.V5
             m_SnapLabel = V5SpatialKit.LabelOf(m_BtnSnap);
             AddChip(m_TopRoot, "Btn_Clear", "清场", "ACT_V5_CLEAR", .241f, 0, .082f, .056f, false, false);
             AddChip(m_TopRoot, "Btn_TopSet", "设置", "ACT_V5_TOP", .34f, 0, .09f, .056f, false, false);
-            m_TopCard = V5SpatialKit.CreateCard(m_TopRoot, "Panel", "", new Vector2(.334f, .416f),
-                V5SpatialKit.Card, false, SpatialUiKit.CornerCard);
-            m_TopCard.localPosition = new Vector3(0f, -.277f, 0f);
-            m_TopInfo = V5SpatialKit.AddLabel(m_TopCard, "Info", "当前：手机新手模式", 0.27f, 0.030f, 25f,
-                V5SpatialKit.GoldSoft, TextAlignmentOptions.Left, 0f, .177f).GetComponentInChildren<TextMeshPro>(true);
-            m_TopNormal = new GameObject("NormalRows").transform;
-            m_TopNormal.SetParent(m_TopCard, false);
-
-            var mode = AddChip(m_TopNormal, "Btn_Mode", "切到专业", "ACT_V5_LF_MODE", -0.070f, .121f, .132f, .056f, false, false);
-            m_ModeBtnLabel = V5SpatialKit.LabelOf(mode);
-            AddChip(m_TopNormal, "Btn_ModelCfg", "模型配置", "ACT_V5_LF_MODELCFG", 0.070f, .121f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Btn_Export", "导出成片", "ACT_V5_LF_EXPORT", -0.070f, .051f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Btn_ExportRef", "导出多视角", "ACT_V5_LF_EXPORTREF", 0.070f, .051f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Btn_NetLab", "联机 / 实验室", "ACT_V5_LF_NETLAB", -0.070f, -.019f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Btn_DelProj", "删作品", "ACT_V5_LF_REQ_DELPROJ", 0.070f, -.019f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Btn_Voice", "语音导演", "ACT_V5_VOICE", -0.070f, -.089f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Btn_Lab", "实验室能力", "ACT_V5_LAB", 0.070f, -.089f, .132f, .056f, false, false);
-            var animToggle = AddChip(m_TopNormal, "Btn_Anim", "随导出 .anim：开", "ACT_V5_LF_ANIM", -.070f, -.159f, .132f, .056f, false, false);
-            AddChip(m_TopNormal, "Motion", "演员表演", "ACT_V5_ACT_EDIT", .070f, -.159f, .132f, .056f, false, false);
-            m_AnimLabel = V5SpatialKit.LabelOf(animToggle);
-
-            var confirm = new GameObject("ConfirmRows").transform;
-            confirm.SetParent(m_TopCard, false);
-            m_TopConfirm = confirm;
-            m_ConfirmText = V5SpatialKit.AddLabel(confirm, "Text", "确认删作品？", 0.27f, 0.036f, 26f,
-                SpatialUiKit.TextPrimary, TextAlignmentOptions.Center, 0f, 0.050f).GetComponentInChildren<TextMeshPro>(true);
-            m_ConfirmYes = AddChip(confirm, "Btn_Yes", "确认删除", "ACT_V5_LF_CONFIRM", -0.068f, -0.020f, 0.128f, .056f, false, false);
-            m_ConfirmCancel = AddChip(confirm, "Btn_Cancel", "取消", "ACT_V5_LF_CANCEL", 0.068f, -0.020f, 0.128f, .056f, false, false);
-            confirm.gameObject.SetActive(false);
-            m_TopCard.gameObject.SetActive(false);
             V5SpatialKit.SetLayer(m_TopRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_TopRoot.gameObject);
         }
@@ -407,7 +370,7 @@ namespace ShotField.SP01.V5
             if (cleared)
             {
                 // 一键清场：收起所有 HUD 与浮动窗口，只保留「恢复工作台」单入口；清场前后布局参数不变，恢复即原位。
-                if (m_TopExpanded) { m_TopExpanded = false; m_PendingConfirm = ConfirmKind.None; }
+                if (IsTopExpanded) { CloseSettings(); m_PendingConfirm = ConfirmKind.None; }
                 Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false);
                 Show(m_TopRoot, false); Show(m_CanvasWingRoot, false);
                 if (ModelPanel != null) ModelPanel.SetVisible(false);
@@ -428,18 +391,15 @@ namespace ShotField.SP01.V5
                 Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false);
                 Show(m_TopRoot, false); Show(m_CanvasWingRoot, false);
                 if (ModelPanel != null) ModelPanel.SetVisible(modelOpen);
-                if (m_TopExpanded) { m_TopExpanded = false; m_PendingConfirm = ConfirmKind.None; }
+                if (IsTopExpanded) { CloseSettings(); m_PendingConfirm = ConfirmKind.None; }
                 return;
             }
             if (ModelPanel != null) ModelPanel.SetVisible(false);
-            if (m_TopExpanded)
+            if (IsTopExpanded)
             {
-                // 设置面板展开时只保留顶栏自身，收起左卡/高频条/腕表，防叠压。
+                // 双栏设置中心打开时让出全部 HUD，中心由 shell 统一世界锚定。
                 Show(m_HighRoot, false); Show(m_PhoneRoot, false); Show(m_ProRoot, false);
-                Show(m_CanvasWingRoot, false);
-                Show(m_TopRoot, true); Show(m_TopCard, true);
-                RefreshTopState();
-                Place(m_TopRoot, 1.37f, 0f, .442f);
+                Show(m_CanvasWingRoot, false); Show(m_TopRoot, false);
                 return;
             }
 
@@ -487,7 +447,6 @@ namespace ShotField.SP01.V5
             Show(m_PhoneRoot, beginner);
             Show(m_ProRoot, !beginner);
             Show(m_TopRoot, true);
-            Show(m_TopCard, false);
             // 画布是独占浮层，常态与其它大面板打开时都不显示侧翼，避免与浮层按钮撞车。
             Show(m_CanvasWingRoot, false);
             RefreshShutterAndLabels(recording, inside);
@@ -543,23 +502,9 @@ namespace ShotField.SP01.V5
 
         void RefreshTopState()
         {
-            SetLabel(m_TopInfo, CurrentMode == V5UxMode.Pro ? "当前：专业导演模式" : "当前：手机新手模式");
-            SetLabel(m_ModeBtnLabel, CurrentMode == V5UxMode.Pro ? "切到新手" : "切到专业");
-            if (m_AnimLabel != null)
-            {
-                var ex = FindAnyObjectByType<Sp01ExportBridge>();
-                bool on = ex == null || ex.exportAnimWithDeliverables;
-                SetLabel(m_AnimLabel, "附动作：" + (on ? "开" : "关"));
-            }
-            bool pending = m_PendingConfirm != ConfirmKind.None;
-            if (m_TopNormal != null) m_TopNormal.gameObject.SetActive(!pending);
-            if (m_TopConfirm != null) m_TopConfirm.gameObject.SetActive(pending);
-            if (pending)
-            {
-                bool del = m_PendingConfirm == ConfirmKind.DeleteProject;
-                SetLabel(m_ConfirmText, del ? "确认删除当前作品？（会归档）" : "确认清空本机模型密钥？");
-                SetLabel(V5SpatialKit.LabelOf(m_ConfirmYes), del ? "确认删除" : "确认清空");
-            }
+            if (m_SnapLabel == null) return;
+            string s = m_Shell != null ? m_Shell.SnapMode.ToString() : "Ground";
+            SetLabel(m_SnapLabel, "磁吸·" + (s == "Grid" ? "网格" : s == "Surface" ? "贴面" : "贴地"));
         }
 
         /// <summary>窗口从 Shared Space 切到 Full Space（或反向）后立即重摆当前 HUD，保证切窗瞬间 UI 不丢、射线可点。</summary>
@@ -575,6 +520,7 @@ namespace ShotField.SP01.V5
             if (m_TopRoot != null && m_TopRoot.gameObject.activeSelf) Place(m_TopRoot, 1.37f, 0f, .442f);
             if (m_SiteStatus != null && m_SiteStatus.gameObject.activeSelf) Place(m_SiteStatus, 1.08f, 0f, .338f);
             if (m_ClearRoot != null && m_ClearRoot.gameObject.activeSelf) PlaceClear();
+            if (m_Shell != null && m_Shell.SettingsCenter != null && m_Shell.SettingsCenter.IsOpen) m_Shell.SettingsCenter.RefreshAnchor();
         }
 
         void Place(Transform root, float fwd, float right, float up)
@@ -601,41 +547,38 @@ namespace ShotField.SP01.V5
             if (cmd == "ACT_V5_TOP_PLAN") return Feedback(Sp01CommandMap.Route("ACT_PROJECT_plan"));
             if (cmd == "ACT_V5_TOP")
             {
-                if (!m_TopExpanded && m_Shell != null) m_Shell.NotifyOverlayOpened("top");
-                m_TopExpanded = !m_TopExpanded;
-                if (!m_TopExpanded) m_PendingConfirm = ConfirmKind.None;
-                RefreshTopState();
-                return Feedback(m_TopExpanded ? "设置：已展开" : "设置：已收起");
+                if (m_Shell == null || m_Shell.SettingsCenter == null) return Feedback("设置中心：未就绪");
+                return Feedback(m_Shell.SettingsCenter.Toggle());
             }
             if (cmd == "ACT_V5_LF_MODE")
             {
                 string r = ToggleMode();
-                m_TopExpanded = false;
+                CloseSettings();
                 m_PendingConfirm = ConfirmKind.None;
                 return Feedback(r);
             }
             if (cmd == "ACT_V5_LF_MODELCFG")
             {
-                m_TopExpanded = false;
+                CloseSettings();
                 if (ModelPanel != null) { ModelPanel.Open(); return Feedback("模型配置：已打开 · " + V5ModelSlots.StatusSummary()); }
                 return Feedback("模型配置：未就绪");
             }
             if (cmd == "ACT_V5_LF_EXPORT")
             {
                 string r = ExportFilmAndPassport();
-                m_TopExpanded = false;
+                CloseSettings();
                 return Feedback(r);
             }
             if (cmd == "ACT_V5_LF_EXPORTREF")
             {
                 var manifest = V5ModelSlots.ExportViewpointReferences(m_Shell != null ? m_Shell.ActiveProjectId() : V5HarnessKernel.Shared.ActiveProjectId());
-                m_TopExpanded = false;
+                CloseSettings();
                 return Feedback("导出多视角：已导出 " + manifest.views.Count + " 张视图 + 清单");
             }
             if (cmd == "ACT_V5_LF_NETLAB")
             {
                 string r = Sp01CommandMap.Route("ACT_LAB_OPEN");
-                m_TopExpanded = false;
+                CloseSettings();
                 return Feedback("联机 / 实验室：" + r);
             }
             if (cmd == "ACT_V5_LF_ANIM")
@@ -696,12 +639,16 @@ namespace ShotField.SP01.V5
             if (ModelPanel != null && ModelPanel.IsOpen) ModelPanel.Close();
         }
 
+        public void CloseSettings()
+        {
+            if (m_Shell != null && m_Shell.SettingsCenter != null && m_Shell.SettingsCenter.IsOpen)
+                m_Shell.SettingsCenter.Close();
+        }
+
         public void CollapseTop()
         {
-            if (!m_TopExpanded) return;
-            m_TopExpanded = false;
+            CloseSettings();
             m_PendingConfirm = ConfirmKind.None;
-            RefreshTopState();
         }
 
         public void SetMode(V5UxMode mode)
@@ -709,11 +656,7 @@ namespace ShotField.SP01.V5
             CurrentMode = mode;
             PlayerPrefs.SetInt(kModePref, mode == V5UxMode.Pro ? 1 : 0);
             PlayerPrefs.Save();
-            if (mode == V5UxMode.Beginner)
-            {
-                m_TopExpanded = false;
-                m_PendingConfirm = ConfirmKind.None;
-            }
+            if (mode == V5UxMode.Beginner) m_PendingConfirm = ConfirmKind.None;
         }
 
         public string ConfirmPending()

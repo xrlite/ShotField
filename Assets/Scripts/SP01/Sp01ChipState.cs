@@ -20,10 +20,11 @@ namespace ShotField.SP01
         /// <summary>语义色覆盖（录制中用 Recording 红等）；空 = 按 emphasis 取色。</summary>
         [System.NonSerialized] public Color? tint;
 
-        MeshRenderer m_Face;
+        MeshRenderer m_Face, m_Pad;
         TextMeshPro m_Label;
         Vector3 m_Base;
         Sp01Piece m_Piece;
+        int m_LastPadMode = -1;
         static Sp01PointerInput s_Input;
 
         void Awake()
@@ -47,6 +48,26 @@ namespace ShotField.SP01
             var pos = transform.localPosition; pos.z = m_Base.z + z; transform.localPosition = pos;
             if (m_Face != null && m_Face.sharedMaterial != null) SetColor(m_Face.sharedMaterial, Tone(hover, down));
             if (m_Label != null) m_Label.color = LabelColor();
+            if (Application.isMobilePlatform) UpdatePadVisual();
+        }
+
+        /// <summary>设备端选中态（如设置中心白色胶囊）切换时，同步预导出 UIPlate 底板材质。</summary>
+        void UpdatePadVisual()
+        {
+            if (m_Pad == null)
+            {
+                var pad = transform.Find("Hit_" + gameObject.name);
+                if (pad != null) m_Pad = pad.GetComponent<MeshRenderer>();
+                if (m_Pad == null) return;
+            }
+            int mode = disabled ? 3 : tint.HasValue ? 4
+                : emphasis == Sp01RailGfx.Emphasis.Primary ? 1 : selected ? 2 : 0;
+            if (mode == m_LastPadMode) return;
+            m_LastPadMode = mode;
+            var mat = Sp01RailGfx.UiPlateMaterial(Sp01NativeLabel.BackgroundFor(mode));
+            if (mat == null) return;
+            m_Pad.sharedMaterial = mat;
+            Sp01DeviceMaterial.EnsureAssetMapped(mat);
         }
 
         Color Tone(bool hover, bool down)

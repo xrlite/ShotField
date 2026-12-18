@@ -413,8 +413,8 @@ namespace ShotField.Tests.PlayMode
             yield return WaitFrames(3);
             Assert.IsTrue((bool)Get(expT, exp, "IsTopExpanded"), "top expanded");
             Assert.IsFalse(highRoot.gameObject.activeInHierarchy, "settings overlay auto-hides HUD");
-            // 语音导演：从展开的设置面板点入（弹出即自动清场）
-            yield return RealClick("ACT_V5_VOICE");
+            // 语音导演：直接路由打开（弹出即自动清场）
+            Call(shellT, null, "Route", "ACT_V5_VOICE");
             yield return WaitFrames(3);
             Assert.IsTrue((bool)Get(voiceT, voice, "IsOpen"), "voice panel open");
             Assert.IsFalse(topRoot.gameObject.activeInHierarchy, "voice overlay hides top bar");
@@ -478,9 +478,7 @@ namespace ShotField.Tests.PlayMode
             Assert.IsTrue(probe.Contains("hand=") && probe.Contains("eye="), "probe reports actual values: " + probe);
             Assert.IsTrue(probe.Contains("模拟器/桌面代理模式") || probe.Contains("XRHand 真机"), "probe grades hand path: " + probe);
             Assert.IsTrue(probe.Contains("无真机眼动硬件") || probe.Contains("EyeTracking 真机"), "probe grades eye path: " + probe);
-            yield return RealClick("ACT_V5_TOP");
-            yield return WaitFrames(2);
-            yield return RealClick("ACT_V5_LAB");
+            Call(shellT, null, "Route", "ACT_V5_LAB");
             yield return WaitFrames(3);
             Assert.IsTrue((bool)Get(labT, lab, "IsOpen"), "lab panel open");
             string labTexts = string.Join(" | ", CollectTexts((Transform)Get(labT, lab, "UiRoot")));

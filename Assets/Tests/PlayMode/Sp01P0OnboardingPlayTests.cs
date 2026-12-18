@@ -84,9 +84,17 @@ namespace ShotField.Tests.PlayMode
                 Assert.GreaterOrEqual(bed.clip.length, 59f);
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<AudioListener>().Length);
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_settings");
+                yield return WaitFrames(2);
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_sound");
-                Assert.IsNotNull(GameObject.Find("ProjectPanel/Sound/soundtrack"));
+                yield return WaitFrames(2);
+                var centerT = Sp01Type("V5SettingsCenter");
+                var center = UnityEngine.Object.FindAnyObjectByType(centerT);
+                Assert.IsNotNull(center, "Shared V5 settings center missing");
+                Assert.IsTrue(Prop<bool>(centerT, center, "IsOpen"), "Settings center should open from home");
+                Assert.AreEqual(1, (int)centerT.GetProperty("TabIndex").GetValue(center), "Sound entry should open audio tab");
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_back");
+                yield return WaitFrames(2);
+                Assert.IsFalse(Prop<bool>(centerT, center, "IsOpen"), "Back should close settings center");
 
                 // 1. Blank project -> living deck + empty save -> return Home
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_blank");

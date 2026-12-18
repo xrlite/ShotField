@@ -13,11 +13,13 @@ namespace ShotField.Tests.EditMode
     {
         static Type FindType(string fullName)
         {
+#pragma warning disable UAC0005
             foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 var t = asm.GetType(fullName, false);
                 if (t != null) return t;
             }
+#pragma warning restore UAC0005
             return null;
         }
 

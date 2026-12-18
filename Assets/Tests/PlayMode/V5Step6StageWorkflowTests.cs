@@ -978,12 +978,16 @@ namespace ShotField.Tests.PlayMode
             Assert.AreEqual("表演", V5SpatialKitLabel(siteMotion), "m_SiteMotion 文案不符");
             string topOpen = Route("ACT_V5_TOP");
             yield return WaitFrames(3);
-            Assert.IsTrue((bool)Get(expT, exp, "IsTopExpanded"), "设置面板未展开: " + topOpen);
-            var topCard = (Transform)Get(expT, exp, "TopCard");
-            Assert.IsNotNull(topCard, "TopCard missing");
-            Assert.IsTrue(topCard.gameObject.activeInHierarchy, "TopCard 未显示");
-            AuditPanelLayout(topCard, "V5TopCard", .167f, .208f);
-            yield return Capture(_stamp + "_Editor_设置面板底行.png");
+            Assert.IsTrue((bool)Get(expT, exp, "IsTopExpanded"), "设置中心未展开: " + topOpen);
+            var centerT = T("V5SettingsCenter");
+            var center = UnityEngine.Object.FindAnyObjectByType(centerT, FindObjectsInactive.Include);
+            Assert.IsNotNull(center, "V5SettingsCenter missing");
+            Assert.IsTrue((bool)Get(centerT, center, "IsOpen"), "V5SettingsCenter 未打开");
+            var centerRoot = (Transform)Get(centerT, center, "UiRoot");
+            Assert.IsNotNull(centerRoot, "Settings UiRoot missing");
+            Assert.IsTrue(centerRoot.gameObject.activeInHierarchy, "设置中心根未显示");
+            AuditPanelLayout(centerRoot, "V5SettingsCenter", .49f, .30f);
+            yield return Capture(_stamp + "_Editor_设置中心.png");
             Route("ACT_V5_TOP");
             yield return WaitFrames(2);
 

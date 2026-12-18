@@ -715,11 +715,13 @@ namespace ShotField.Tests.PlayMode
             // 2) 顶部低频层：切专业模式，验证同一工程/镜头数据不丢
             yield return RealClick("ACT_V5_TOP");
             yield return WaitFrames(3);
-            Assert.IsTrue((bool)Get(expT, exp, "IsTopExpanded"), "top capsule expands");
+            Assert.IsTrue((bool)Get(expT, exp, "IsTopExpanded"), "settings center opens");
             Assert.IsFalse(((Transform)Get(expT, exp, "HighFreqRoot")).gameObject.activeInHierarchy, "settings modal hides high-freq bar");
             Assert.IsFalse(((Transform)Get(expT, exp, "PhoneRoot")).gameObject.activeInHierarchy, "settings modal hides phone card");
             Assert.IsFalse(wristRoot.gameObject.activeInHierarchy, "settings modal hides wrist menu");
-            yield return RealClick("ACT_V5_LF_MODE");
+            Call(shellT, null, "Route", "ACT_V5_SET_TAB_CONTROL");
+            yield return WaitFrames(2);
+            yield return RealClick("ACT_V5_SET_MODE_1");
             yield return WaitFrames(4);
             Assert.AreEqual("Pro", Get(expT, exp, "Mode").ToString(), "switch to Pro");
             Assert.IsFalse((bool)Get(expT, exp, "IsTopExpanded"), "mode switch auto-collapses settings");
@@ -847,8 +849,10 @@ namespace ShotField.Tests.PlayMode
             yield return WaitFrames(2);
             Assert.IsTrue(undoNote.Contains("撤销"), "high-freq undo works: " + undoNote);
 
-            // 5) 低频顶部：模型配置四键、三轨独立绑定、本轨清空、导出多视角
+            // 5) 双栏设置中心：模型配置四键、三轨独立绑定、本轨清空、导出多视角
             yield return RealClick("ACT_V5_TOP");
+            yield return WaitFrames(2);
+            Call(shellT, null, "Route", "ACT_V5_SET_TAB_MODEL");
             yield return WaitFrames(2);
             yield return RealClick("ACT_V5_LF_MODELCFG");
             yield return WaitFrames(3);
@@ -903,25 +907,29 @@ namespace ShotField.Tests.PlayMode
             Assert.IsTrue(((Transform)Get(expT, exp, "HighFreqRoot")).gameObject.activeInHierarchy, "high-freq bar returns after model config closes");
             Assert.IsTrue(((Transform)Get(expT, exp, "TopRoot")).gameObject.activeInHierarchy, "top bar returns after model config closes");
 
-            // 导出多视角放到顶栏「导出多视角」
+            // 导出多视角放到设置中心「AI 与 3D 模型」
             yield return RealClick("ACT_V5_TOP");
+            yield return WaitFrames(2);
+            Call(shellT, null, "Route", "ACT_V5_SET_TAB_MODEL");
             yield return WaitFrames(2);
             yield return RealClick("ACT_V5_LF_EXPORTREF");
             yield return WaitFrames(4);
-            Assert.IsTrue((Get(expT, exp, "LastNote") as string).Contains("导出多视角") && (Get(expT, exp, "LastNote") as string).Contains("已导出"), "viewpoint reference export runs from top bar");
+            Assert.IsTrue((Get(expT, exp, "LastNote") as string).Contains("导出多视角") && (Get(expT, exp, "LastNote") as string).Contains("已导出"), "viewpoint reference export runs from settings center");
             string refDir = Path.Combine(V5ProjectDir(proj), "v5_reference");
             Assert.IsTrue(File.Exists(Path.Combine(refDir, "reference_manifest.json")), "reference manifest written");
             Assert.GreaterOrEqual(Directory.GetFiles(refDir, "*.png").Length, 1, "multi-view reference png written");
+            Call(shellT, null, "Route", "ACT_V5_SET_CLOSE");
+            yield return WaitFrames(2);
 
             // 导出成片 / 联机实验室
             yield return RealClick("ACT_V5_TOP");
             yield return WaitFrames(2);
+            Call(shellT, null, "Route", "ACT_V5_SET_TAB_MODEL");
+            yield return WaitFrames(2);
             yield return RealClick("ACT_V5_LF_EXPORT");
             yield return WaitFrames(4);
             Assert.IsTrue((Get(expT, exp, "LastNote") as string).Contains("导出成片"), "export chain invoked");
-            yield return RealClick("ACT_V5_TOP");
-            yield return WaitFrames(2);
-            yield return RealClick("ACT_V5_LF_NETLAB");
+            Call(shellT, null, "Route", "ACT_V5_LF_NETLAB");
             yield return WaitFrames(3);
             Assert.IsTrue((Get(expT, exp, "LastNote") as string).Contains("实验室"), "lab/net entry invoked");
             var labT = T("Sp01LabPanel");
@@ -932,7 +940,9 @@ namespace ShotField.Tests.PlayMode
             // 切回新手模式再验证不丢进度
             yield return RealClick("ACT_V5_TOP");
             yield return WaitFrames(2);
-            yield return RealClick("ACT_V5_LF_MODE");
+            Call(shellT, null, "Route", "ACT_V5_SET_TAB_CONTROL");
+            yield return WaitFrames(2);
+            yield return RealClick("ACT_V5_SET_MODE_0");
             yield return WaitFrames(4);
             Assert.AreEqual("Beginner", Get(expT, exp, "Mode").ToString(), "switch back to Beginner");
             Assert.IsFalse((bool)Get(expT, exp, "IsTopExpanded"), "mode switch auto-collapses settings again");
@@ -941,19 +951,17 @@ namespace ShotField.Tests.PlayMode
             Assert.AreEqual(clipCountBefore, ClipCount(panel), "timeline preserved after round-trip mode switch");
 
             // 删作品：取消不删除；最后确认删除回首页
-            yield return RealClick("ACT_V5_TOP");
-            yield return WaitFrames(2);
-            yield return RealClick("ACT_V5_LF_REQ_DELPROJ");
+            Call(shellT, null, "Route", "ACT_V5_LF_REQ_DELPROJ");
             yield return WaitFrames(2);
             Assert.AreEqual("DeleteProject", Get(expT, exp, "PendingConfirm").ToString(), "delete project enters confirm");
             Assert.IsFalse((bool)Get(projectsT, null, "Home"), "not deleted before confirm");
-            yield return RealClick("ACT_V5_LF_CANCEL");
+            Call(shellT, null, "Route", "ACT_V5_LF_CANCEL");
             yield return WaitFrames(2);
             Assert.AreEqual("None", Get(expT, exp, "PendingConfirm").ToString(), "delete cancel clears pending");
             Assert.IsFalse((bool)Get(projectsT, null, "Home"), "delete cancel keeps project");
-            yield return RealClick("ACT_V5_LF_REQ_DELPROJ");
+            Call(shellT, null, "Route", "ACT_V5_LF_REQ_DELPROJ");
             yield return WaitFrames(2);
-            yield return RealClick("ACT_V5_LF_CONFIRM");
+            Call(shellT, null, "Route", "ACT_V5_LF_CONFIRM");
             yield return WaitFrames(8);
             Assert.IsTrue((bool)Get(projectsT, null, "Home"), "confirm delete archives project and returns home");
             _createdProject = null;

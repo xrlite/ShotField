@@ -23,6 +23,8 @@ namespace ShotField.SP01.V5
         public V5TargetedRetakeFlow RetakeFlow { get; private set; }
         public V5WristMenuAndViewpoint Wrist { get; private set; }
         public V5ProductExperience Experience { get; private set; }
+        public V5SettingsCenter SettingsCenter { get; private set; }
+        public bool IsSettingsOpen => SettingsCenter != null && SettingsCenter.IsOpen;
         public V5VoiceDirector Voice { get; private set; }
         public V5ActorMotionEditorPanel Motion { get; private set; }
         public V5LabEntrances LabEntrances { get; private set; }
@@ -82,7 +84,7 @@ namespace ShotField.SP01.V5
                 if (which != "timeline" && TimelinePanel != null && TimelinePanel.IsOpen) TimelinePanel.Close();
                 if (which != "retake" && RetakeFlow != null && RetakeFlow.IsOpen) RetakeFlow.Close();
                 if (which != "model" && Experience != null) Experience.CloseModelPanel();
-                if (which != "top" && Experience != null) Experience.CollapseTop();
+                if (which != "settings" && Experience != null) Experience.CollapseTop();
                 if (which != "voice" && Voice != null && Voice.IsOpen) Voice.Close();
                 if (which != "motion" && Motion && Motion.IsOpen) Motion.Close();
                 if (which != "lab" && LabEntrances != null && LabEntrances.IsOpen) LabEntrances.Close();
@@ -126,6 +128,9 @@ namespace ShotField.SP01.V5
             Wrist.Build(this);
             Experience = gameObject.AddComponent<V5ProductExperience>();
             Experience.Build(this);
+            SettingsCenter = gameObject.AddComponent<V5SettingsCenter>();
+            SettingsCenter.Build(this);
+            SnapMode = V5GameSettings.SnapLevel;
             Voice = gameObject.AddComponent<V5VoiceDirector>();
             Voice.Build(this);
             LabEntrances = gameObject.AddComponent<V5LabEntrances>();
@@ -180,6 +185,7 @@ namespace ShotField.SP01.V5
                 if (TimelinePanel != null) TimelinePanel.OnProjectChanged();
                 if (RetakeFlow != null) RetakeFlow.OnProjectChanged();
                 if (Wrist != null) Wrist.OnProjectChanged();
+                if (SettingsCenter != null) SettingsCenter.Close();
                 if (Experience != null) { Experience.CloseModelPanel(); Experience.CollapseTop(); }
                 m_LastBound = null;
                 m_StageEntity = null;
@@ -400,6 +406,13 @@ namespace ShotField.SP01.V5
         public string HandleCommand(string commandId)
         {
             if (!m_Built) EnsureBuilt();
+            if (!string.IsNullOrEmpty(commandId) && (commandId == "ACT_V5_SET" || commandId.StartsWith("ACT_V5_SET_", StringComparison.Ordinal)))
+                return Feedback(SettingsCenter != null ? SettingsCenter.HandleCommand(commandId) : "设置中心：未就绪");
+            if (!string.IsNullOrEmpty(commandId) && (commandId == "ACT_V5_MC" || commandId.StartsWith("ACT_V5_MC_", StringComparison.Ordinal)))
+            {
+                if (SettingsCenter != null && SettingsCenter.IsOpen) return Feedback(SettingsCenter.HandleCommand(commandId));
+                return Feedback(Experience != null ? Experience.HandleCommand(commandId) : "模型配置：未就绪");
+            }
             if (!string.IsNullOrEmpty(commandId) && commandId.StartsWith("ACT_V5_NODE_", StringComparison.Ordinal))
                 return Feedback(HandleNodeClick(commandId.Substring("ACT_V5_NODE_".Length)));
             if (commandId != null && (commandId.StartsWith("ACT_V5_ACT_", StringComparison.Ordinal) ||
@@ -947,7 +960,11 @@ namespace ShotField.SP01.V5
             return entity;
         }
 
-        public void SetSnapMode(V5SnapLevel mode) { SnapMode = mode; }
+        public void SetSnapMode(V5SnapLevel mode)
+        {
+            SnapMode = mode;
+            V5GameSettings.SnapIndex = V5GameSettings.SnapIndexOf(mode);
+        }
 
         public void PushUndo(string targetId, Action undoAction)
         {

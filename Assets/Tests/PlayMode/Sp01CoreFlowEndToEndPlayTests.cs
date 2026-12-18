@@ -176,9 +176,11 @@ namespace ShotField.Tests.PlayMode
                 var channel = UnityEngine.Object.FindAnyObjectByType(chanT);
                 Assert.IsNotNull(channel);
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_settings");
-                yield return WaitFrames(2);
-                Assert.IsNotNull(GameObject.Find("ProjectPanel/Settings/net"), "Settings must expose net button");
-                Assert.IsNotNull(GameObject.Find("ProjectPanel/Settings/lab"), "Settings must expose lab button");
+                yield return WaitFrames(3);
+                var centerT = Sp01Type("V5SettingsCenter");
+                var center = UnityEngine.Object.FindAnyObjectByType(centerT);
+                Assert.IsNotNull(center, "Home settings must open the shared V5 settings center");
+                Assert.IsTrue(Prop<bool>(centerT, center, "IsOpen"), "V5 settings center must be open");
 
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_net");
                 yield return WaitFrames(2);

@@ -11,10 +11,10 @@ namespace ShotField.SP01
         static Sp01GuideCard instance;
         /// <summary>V5 顶栏接管后隐藏旧的顶部三键（素材库 / 保存并返回首页 / 建景提案），避免重复入口。</summary>
         public static bool SuppressLegacyHeader;
-        Transform panel, menu, browser, ideaView, settingsView;
+        Transform panel, menu, browser, ideaView;
         string[] ids = System.Array.Empty<string>();
         int selected;
-        TMPro.TextMeshPro browserCaption, settingsCaption, lessonCaption;
+        TMPro.TextMeshPro browserCaption, lessonCaption;
         Sp01Piece openPiece, skipSeedButton;
         bool lesson;
         int lessonStep;
@@ -30,7 +30,7 @@ namespace ShotField.SP01
         public static string Choose(string action)
         {
             if (!instance) return "工作台尚未就绪";
-            if (action.StartsWith("sound")) return instance.SoundAction(action);
+            if (action == "sound") return V5.V5StudioShellBridge.Route("ACT_V5_SET_OPEN_AUDIO");
             if (action == "confirmEdit" || action == "cancelEdit") return instance.ResolveEdit(action);
             if (action=="assets")
             {
@@ -44,17 +44,21 @@ namespace ShotField.SP01
                 return "已打开素材库，再点一次关闭";
             }
             if (action.StartsWith("plan")) return instance.PlanAction(action);
-            if (action == "back") { instance.ShowView("home"); return "首页"; }
+            if (action == "back")
+            {
+                if (V5.V5StudioShellBridge.Instance != null && V5.V5StudioShellBridge.Instance.Experience != null)
+                    V5.V5StudioShellBridge.Instance.Experience.CloseSettings();
+                instance.ShowView("home");
+                return "首页";
+            }
             if (action == "list") { instance.RefreshProjects(); instance.ShowView("list"); return "我的作品"; }
             if (action == "idea") { instance.ShowView("idea"); return "从想法开始"; }
-            if (action == "settings") { instance.RefreshSettings(); instance.ShowView("settings"); return "AI 与凭据设置"; }
+            if (action == "settings") return V5.V5StudioShellBridge.Route("ACT_V5_SET_OPEN");
             if (action == "net") return Sp01CommandMap.Route("ACT_NET_TOGGLE");
             if (action == "lab") return Sp01CommandMap.Route("ACT_LAB_OPEN");
             if (action == "next" || action == "prev") { instance.SelectProject(action == "next" ? 1 : -1); return "选择作品"; }
             if (action == "rename" || action == "archive") return instance.PromptEdit(action);
             if (action == "ideabus" || action == "ideatemple" || action == "ideabridge" || action == "ideaclip") return Sp01Projects.OpenIdea(action.Substring(4));
-            if (action == "keyllm" || action == "keytripo" || action == "clearkeys" || action == "offline")
-                return instance.HandleSettingsAction(action);
             if (action == "stepnext") { instance.AdvanceStep(); return "下一步教学"; }
             if (action == "skipseed")
             {
@@ -76,7 +80,7 @@ namespace ShotField.SP01
             instance = this;
             // SP01 统一采用深色通透影院玻璃风，在 MR 白墙与暗厅下均保持高对比与层次感。
             SpatialUiKit.ApplyMode(true);
-            sound = GetComponent<Sp01Sound>() ?? gameObject.AddComponent<Sp01Sound>();
+            if (GetComponent<Sp01Sound>() == null) gameObject.AddComponent<Sp01Sound>();
             ApplySessionChoice();
             if (!Sp01Projects.Example && GetComponent<Sp01ProjectStage>() == null)
                 gameObject.AddComponent<Sp01ProjectStage>();
@@ -143,7 +147,9 @@ namespace ShotField.SP01
                 if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
                 return;
             }
+            bool settingsOpen = V5.V5StudioShellBridge.Instance != null && V5.V5StudioShellBridge.Instance.IsSettingsOpen;
             bool visible = !Sp01Session.Replaying && Sp01Session.Layout != Sp01WorkspaceHost.Mode.Review && !Sp01AudienceLab.ActiveReviewing && !(GetComponentInSceneDesk()) && !Sp01ExportBridge.FilmBusy && !Sp01ToolRail.Recording && !Sp01Root.Instance.IsOneToOne
+                            && !settingsOpen
                             && (lesson || Sp01Session.Layout != Sp01WorkspaceHost.Mode.Camera);   // 调机位时仅非教学页眉让位给监视器，教学第4步需保留引导与「下一步/跳过」
             if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
             if (skipSeedButton != null)
@@ -196,14 +202,11 @@ namespace ShotField.SP01
 
         void ShowView(string view)
         {
-            if (soundView) soundView.gameObject.SetActive(view == "sound");
             if (editPrompt) editPrompt.gameObject.SetActive(view == "confirmEdit");
             if (view != "confirmEdit") pendingId = null;
-            if (view != "settings" && clearPending) ShowClearPrompt(false);
             if (menu) menu.gameObject.SetActive(view == "home");
             if (browser) browser.gameObject.SetActive(view == "list");
             if (ideaView) ideaView.gameObject.SetActive(view == "idea");
-            if (settingsView) settingsView.gameObject.SetActive(view == "settings");
         }
 
         static Transform Child(Transform parent, string title, float y)
