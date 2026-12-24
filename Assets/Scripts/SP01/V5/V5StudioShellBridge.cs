@@ -185,6 +185,7 @@ namespace ShotField.SP01.V5
                 if (TimelinePanel != null) TimelinePanel.OnProjectChanged();
                 if (RetakeFlow != null) RetakeFlow.OnProjectChanged();
                 if (Wrist != null) Wrist.OnProjectChanged();
+                V5ActorLivingIdle.AttachAllInStage();
                 if (SettingsCenter != null) SettingsCenter.Close();
                 if (Experience != null) { Experience.CloseModelPanel(); Experience.CollapseTop(); }
                 m_LastBound = null;
@@ -570,21 +571,72 @@ namespace ShotField.SP01.V5
             return kernel.CanvasFor(proj).nodes.Count > 0;
         }
 
+        System.Threading.CancellationTokenSource m_AiCts;
+        public bool IsAiBusy { get; private set; }
+
+        public void CancelAiOneSentence()
+        {
+            if (m_AiCts == null) return;
+            try { m_AiCts.Cancel(); } catch { }
+            m_AiCts.Dispose();
+            m_AiCts = null;
+            IsAiBusy = false;
+            LastNote = "AI 设想片场：已取消";
+        }
+
         public void RunAiOneSentence()
         {
             if (!m_Built) EnsureBuilt();
             string prompt = PromptForProject();
             var kernel = V5HarnessKernel.Shared;
             string proj = ActiveProjectId();
+            bool hasOnline = !LabFeatureFlags.OfflineDemo && kernel.OnlineAdapterProvider != null;
+            IHarnessModelAdapter onlineAdapter = null;
+            if (hasOnline)
+            {
+                try { onlineAdapter = kernel.OnlineAdapterProvider(); } catch { onlineAdapter = null; }
+            }
+            if (onlineAdapter != null && Application.isPlaying)
+            {
+                // 0.2.3/0.3.0：在线模型走真异步协程轮询，绝不在主线程 .GetAwaiter().GetResult() 卡死渲染。
+                CancelAiOneSentence();
+                m_AiCts = new System.Threading.CancellationTokenSource();
+                IsAiBusy = true;
+                LastNote = "AI 设想片场：在线规划中（可随时继续操作或取消）…";
+                StartCoroutine(RunAiOnlineCoroutine(prompt, proj, onlineAdapter, m_AiCts));
+                return;
+            }
             var prev = kernel.OnlineAdapterProvider;
-            if (LabFeatureFlags.OfflineDemo) kernel.OnlineAdapterProvider = null;
+            kernel.OnlineAdapterProvider = null;
             V5KernelOutcome outcome = null;
             try
             {
-                outcome = kernel.RunOneSentenceAsync(prompt, proj, "v5ai_" + Guid.NewGuid().ToString("N").Substring(0, 8))
-                    .GetAwaiter().GetResult();
+                var task = kernel.RunOneSentenceAsync(prompt, proj, "v5ai_" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                outcome = task.IsCompleted ? task.Result : null;
             }
             finally { kernel.OnlineAdapterProvider = prev; }
+            ApplyAiOutcome(prompt, proj, outcome);
+        }
+
+        System.Collections.IEnumerator RunAiOnlineCoroutine(string prompt, string proj, IHarnessModelAdapter adapter,
+            System.Threading.CancellationTokenSource cts)
+        {
+            var kernel = V5HarnessKernel.Shared;
+            var task = kernel.RunOneSentenceAsync(prompt, proj,
+                "v5ai_" + Guid.NewGuid().ToString("N").Substring(0, 8), null, cts.Token, adapter);
+            while (!task.IsCompleted)
+            {
+                if (cts.IsCancellationRequested) { IsAiBusy = false; yield break; }
+                yield return null;
+            }
+            IsAiBusy = false;
+            if (m_AiCts == cts) { m_AiCts.Dispose(); m_AiCts = null; }
+            ApplyAiOutcome(prompt, proj, task.IsFaulted ? null : task.Result);
+        }
+
+        void ApplyAiOutcome(string prompt, string proj, V5KernelOutcome outcome)
+        {
+            var kernel = V5HarnessKernel.Shared;
             if (outcome == null || !outcome.ok)
             {
                 LastNote = "AI 设想片场：失败 " + (outcome != null ? outcome.stoppedReason : "null");
@@ -594,7 +646,8 @@ namespace ShotField.SP01.V5
             CanvasOpen = true;
             Canvas.SetOpen(true);
             if (Inspector != null) Inspector.RefreshPalette();
-            LastNote = $"AI 设想片场：{outcome.adapterId} · 画布 {kernel.CanvasFor(proj).nodes.Count} 节点 · 沙盘新增 {spawned}";
+            string fb = outcome.fallbackToOffline ? "（" + outcome.fallbackReason + "）" : "";
+            LastNote = $"AI 设想片场：{outcome.adapterId}{fb} · 画布 {kernel.CanvasFor(proj).nodes.Count} 节点 · 沙盘新增 {spawned}";
         }
 
         int MaterializeCanvas(string prompt)

@@ -22,6 +22,7 @@ namespace ShotField.SP01
         float m_ReplayDuration = 3f;
         float m_NextNote;
         float m_NextStill;
+        float m_LastStillPlayhead = -1f;
         bool m_ReplayDone;
         Sp01Performance m_ReplayPerf;
         Sp01WorkspaceHost m_ReplayHost;
@@ -52,6 +53,7 @@ namespace ShotField.SP01
                 && (m_ReplayLocalTake || scaleIsBase) ? ActorTake.FromDto(dto.actorTake) : null;
             m_ReplayTraj = traj;
             m_ReplayDuration = Mathf.Max(0.2f, traj.totalDuration);
+            m_LastStillPlayhead = -1f;
             m_ReplayDone = false;
             m_NextNote = 0f;
             m_NextStill = 0f;
@@ -147,9 +149,13 @@ namespace ShotField.SP01
 
             ApplyFrame(Sp01Session.Playhead);
 
-            if (!m_ReplayDone && (Application.isEditor || atEnd || Time.unscaledTime >= m_NextStill))
+            float lastHead = m_LastStillPlayhead;
+            bool playheadMoved = Mathf.Abs(Sp01Session.Playhead - lastHead) > 0.002f;
+            float interval = Application.isMobilePlatform ? 0.08f : 0.05f;
+            if (!m_ReplayDone && (atEnd || (playheadMoved && (Application.isEditor || Time.unscaledTime >= m_NextStill))))
             {
-                m_NextStill = Time.unscaledTime + 0.2f;
+                m_NextStill = Time.unscaledTime + interval;
+                m_LastStillPlayhead = Sp01Session.Playhead;
                 if (m_ReplayHost != null && m_ReplayHost.Monitor != null && m_ReplayHost.Monitor.IsOpen)
                     Sp01MonitorStill.Apply(m_ReplayHost.Monitor.ContentRoot);
             }

@@ -41,6 +41,8 @@ namespace ShotField.SP01
         bool m_Built, m_Open;
         int m_Tab;
         float m_NextPreview;
+        int m_LastPreviewHash;
+        public int PreviewRenderCount { get; private set; }
 
         public bool IsOpen => m_Open;
         public string LastNote { get; private set; } = "剪辑台：未打开";
@@ -348,13 +350,15 @@ namespace ShotField.SP01
                 if (m_Ruler[i] != null) m_Ruler[i].text = (dur * i / (m_Ruler.Length - 1f)).ToString("F1") + "s";
             if (m_SceneTxt != null) m_SceneTxt.text = SceneText();
             if (m_AssetTxt != null) m_AssetTxt.text = AssetText();
-            if (Time.time >= m_NextPreview)
+            int sig = PreviewSignature();
+            bool dirty = sig != m_LastPreviewHash;
+            if (Time.time >= m_NextPreview && (Sp01Session.Playing || dirty))
             {
-                // Device readback + RegisterDynamicTexture is expensive; 5 Hz is enough
-                // for an editing preview and avoids competing with timeline interaction.
+                // 0.2.3 自适应流畅度 + 脏标记：播放时提升至 12.5Hz（设备）/ 20Hz（Editor），静止且未变时 0 抓帧。
                 m_NextPreview = Time.time + (Sp01Session.Playing
-                    ? (Application.isMobilePlatform ? 0.2f : 0.1f)
-                    : (Application.isMobilePlatform ? 1.0f : 0.6f));
+                    ? (Application.isMobilePlatform ? 0.08f : 0.05f)
+                    : (Application.isMobilePlatform ? 0.25f : 0.15f));
+                m_LastPreviewHash = sig;
                 RenderPreview();
             }
         }
@@ -421,7 +425,9 @@ namespace ShotField.SP01
                 cam.Render();
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
+                if (Application.isMobilePlatform) Sp01MonitorStill.LiftExposure(tex);
                 tex.Apply(false);
+                PreviewRenderCount++;
             }
             finally
             {
@@ -445,7 +451,31 @@ namespace ShotField.SP01
             for (int i = 0; i < 6; i++) Apply(m_StripQuad[i], Grab(cam, i / 5f, 320, 180));
             Apply(m_ClipQuad, Grab(cam, 0f, 320, 180));
             if (m_SeqTxt != null) m_SeqTxt.text = Sp01Sequence.Describe();
+            m_LastPreviewHash = 0;
             m_NextPreview = 0f;
+        }
+
+        int PreviewSignature()
+        {
+            unchecked
+            {
+                int h = 17;
+                h = h * 31 + Mathf.RoundToInt(Sp01Session.Playhead * 100f);
+                h = h * 31 + Mathf.RoundToInt(V5.V5ProductionAspectAndDeliver.Aspect * 1000f);
+                if (m_Rig != null)
+                {
+                    h = h * 31 + (m_Rig.ActiveCamera != null ? m_Rig.ActiveCamera.GetHashCode() : 0);
+                    if (m_Rig.filmCamera != null)
+                    {
+                        var t = m_Rig.filmCamera.transform;
+                        var p = t.position;
+                        var e = t.eulerAngles;
+                        h = h * 31 + Mathf.RoundToInt(p.x * 100f) ^ Mathf.RoundToInt(p.y * 100f) ^ Mathf.RoundToInt(p.z * 100f);
+                        h = h * 31 + Mathf.RoundToInt(e.x * 10f) ^ Mathf.RoundToInt(e.y * 10f) ^ Mathf.RoundToInt(m_Rig.filmCamera.fieldOfView * 10f);
+                    }
+                }
+                return h;
+            }
         }
 
         static void Apply(Transform quad, Texture tex)

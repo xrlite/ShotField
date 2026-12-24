@@ -146,6 +146,7 @@ namespace ShotField.SP01.V5
             capture = new ActorPerformanceClip { actorId = target.Id };
             capture.AddFrame(rest);
             started = Time.timeAsDouble;
+            V5ElasticCrewRoster.Shared.ClaimActor(V5ElasticCrewRoster.LocalDirectorId, target.Id, target.name, true);
             return "正在录表演 · 30 Hz";
         }
 
@@ -158,7 +159,9 @@ namespace ShotField.SP01.V5
             Restore();
             if (!actor || clip.Count < 2 || project != V5HarnessKernel.Shared.ActiveProjectId())
                 return "未录到有效片段";
-            return Message = Save(clip.ToActorTake(), 1, true);
+            string res = Message = Save(clip.ToActorTake(), 1, true);
+            V5ElasticCrewRoster.Shared.MarkTakeRecorded(actor.Id, true, V5ElasticCrewRoster.LocalDirectorId);
+            return res;
         }
 
         public string Preview(V5CharacterSwapper target)

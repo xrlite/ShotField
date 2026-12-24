@@ -22,6 +22,8 @@ namespace ShotField.SP01.V5
         public string stoppedReason = "";
         public string adapterId = "offline-rule";
         public string projectId = "";
+        public bool fallbackToOffline;
+        public string fallbackReason = "";
         public RoughCutTimelineDto timeline;
         public readonly List<HarnessReceipt> receipts = new List<HarnessReceipt>();
     }
@@ -33,8 +35,11 @@ namespace ShotField.SP01.V5
 
         public V5SubjectVault Vault { get; } = new V5SubjectVault();
 
-        /// <summary>在线适配器提供器；返回 null 或抛错时自动走离线规则规划器（无 Key 也能用）。</summary>
+        /// <summary>在线适配器提供器；返回 null 或抛错时透明降级到本地规则规划器并记录 fallbackReason。</summary>
         public Func<IHarnessModelAdapter> OnlineAdapterProvider { get; set; }
+
+        /// <summary>0.2.3/0.3.0 安全护栏：为 true 时，在线模型发起的 L2/L3 变更必须有显式审批回调通过，不再默认放行。</summary>
+        public bool RequireExplicitApprovalForOnline { get; set; }
 
         readonly Dictionary<string, V5CanvasGraph> m_Canvases = new Dictionary<string, V5CanvasGraph>(StringComparer.Ordinal);
         readonly Dictionary<string, RoughCutTimelineDto> m_Timelines = new Dictionary<string, RoughCutTimelineDto>(StringComparer.Ordinal);
@@ -154,14 +159,35 @@ namespace ShotField.SP01.V5
             {
                 try { adapter = OnlineAdapterProvider(); } catch { adapter = null; }
             }
+            bool usedOnline = false;
             if (adapter != null)
             {
                 try
                 {
-                    var proposed = await adapter.ProposeAsync(instruction, new SceneReadDataDto(), ct);
-                    if (HasV5Steps(proposed)) { steps = proposed; outcome.adapterId = adapter.AdapterId; }
+                    var sceneCtx = ReadSceneSnapshot(proj);
+                    var proposed = await adapter.ProposeAsync(instruction, sceneCtx, ct);
+                    if (HasKnownSteps(proposed))
+                    {
+                        steps = proposed;
+                        outcome.adapterId = adapter.AdapterId;
+                        usedOnline = true;
+                    }
+                    else
+                    {
+                        outcome.fallbackToOffline = true;
+                        outcome.fallbackReason = "在线模型未返回受支持的工具步骤，已降级离线规则";
+                    }
                 }
-                catch { /* 在线不可用/超时/无 Key 时静默降级到离线规则规划器 */ }
+                catch (OperationCanceledException)
+                {
+                    outcome.stoppedReason = "CANCELLED";
+                    return outcome;
+                }
+                catch (Exception ex)
+                {
+                    outcome.fallbackToOffline = true;
+                    outcome.fallbackReason = "在线模型异常(" + ex.GetType().Name + ")，已透明降级离线规则";
+                }
             }
             if (steps == null || steps.Count == 0)
             {
@@ -174,13 +200,18 @@ namespace ShotField.SP01.V5
                 if (ct.IsCancellationRequested) { outcome.stoppedReason = "CANCELLED"; return outcome; }
                 var step = steps[i];
                 if (step?.intent == null) continue;
-                if (!HarnessToolNames.IsV5(step.intent.tool)) continue;
+                // 0.2.3/0.3.0：开放全量 11 工具路由（既有 7 导演工具 + 4 V5 工具），不再过滤非 V5 工具。
+                if (!HarnessToolNames.IsKnown(step.intent.tool)) continue;
 
-                string ver = CurrentVersion(proj);
+                string ver = HarnessToolNames.IsV5(step.intent.tool)
+                    ? CurrentVersion(proj)
+                    : EnsureExecutor().CurrentVersion();
                 var risk = HarnessToolNames.RiskOf(step.intent.tool);
                 if (risk == HarnessRisk.L2 || risk == HarnessRisk.L3)
                 {
-                    bool approved = approvalCallback == null || approvalCallback(step, ver);
+                    bool approved = approvalCallback != null
+                        ? approvalCallback(step, ver)
+                        : !(usedOnline && RequireExplicitApprovalForOnline);
                     if (!approved) { outcome.stoppedReason = "APPROVAL_DECLINED"; return outcome; }
                     // 用户显式触发的一句话命令由宿主签发一次性许可（模型/离线规划器无权自批）。
                     State.IssueApproval(proj, ver, step.intent, 1);
@@ -535,11 +566,25 @@ namespace ShotField.SP01.V5
             catch { return null; }
         }
 
-        static bool HasV5Steps(List<ProposedStep> steps)
+        /// <summary>向在线模型提供真实片场上下文（不再传空 SceneReadDataDto）。</summary>
+        public SceneReadDataDto ReadSceneSnapshot(string projectId)
+        {
+            var r = Execute(new HarnessRequest
+            {
+                protocol = "sf.draft.1",
+                projectId = string.IsNullOrEmpty(projectId) ? ActiveProjectId() : projectId,
+                taskId = "v5_ctx",
+                requestId = "v5_ctx_" + Guid.NewGuid().ToString("N").Substring(0, 6),
+                intent = new HarnessIntent { tool = HarnessToolNames.SceneRead }
+            });
+            return r != null && r.ok && r.resultData is SceneReadDataDto dto ? dto : new SceneReadDataDto();
+        }
+
+        static bool HasKnownSteps(List<ProposedStep> steps)
         {
             if (steps == null) return false;
             for (int i = 0; i < steps.Count; i++)
-                if (steps[i]?.intent != null && HarnessToolNames.IsV5(steps[i].intent.tool)) return true;
+                if (steps[i]?.intent != null && HarnessToolNames.IsKnown(steps[i].intent.tool)) return true;
             return false;
         }
 

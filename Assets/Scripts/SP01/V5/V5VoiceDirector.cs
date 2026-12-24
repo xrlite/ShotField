@@ -215,6 +215,40 @@ namespace ShotField.SP01.V5
                 return Route("ACT_V5_PRO_CAM_A");
             if (Contains(t, "粗剪", "帮我剪", "自动剪"))
                 return Route("ACT_V5_PH_AICUT");
+            if (Contains(t, "查看剧组", "几个人", "剧组状态"))
+            {
+                V5ElasticCrewRoster.Shared.SyncActorsFromScene();
+                return V5ElasticCrewRoster.Shared.DescribeRoster();
+            }
+            if (Contains(t, "换下个角色", "切换角色", "换个角色", "演下一个"))
+                return V5ElasticCrewRoster.Shared.CycleNextFreeActor(V5ElasticCrewRoster.LocalDirectorId);
+            if (Contains(t, "锁定表演", "锁定角色", "锁住这段"))
+            {
+                var local = V5ElasticCrewRoster.Shared.EnsureLocalMember();
+                string targetId = !string.IsNullOrEmpty(local.boundActorId)
+                    ? local.boundActorId
+                    : (m_Shell != null && m_Shell.SelectedPiece != null ? m_Shell.SelectedPiece.pieceId : "");
+                return string.IsNullOrEmpty(targetId)
+                    ? "请先选中或认领一位演员"
+                    : V5ElasticCrewRoster.Shared.MarkTakeRecorded(targetId, true, local.memberId);
+            }
+            if (Contains(t, "解锁表演", "解锁角色"))
+            {
+                var roster = V5ElasticCrewRoster.Shared;
+                var local = roster.EnsureLocalMember();
+                string targetId = !string.IsNullOrEmpty(local.boundActorId)
+                    ? local.boundActorId
+                    : (m_Shell != null && m_Shell.SelectedPiece != null ? m_Shell.SelectedPiece.pieceId : "");
+                if (string.IsNullOrEmpty(targetId))
+                {
+                    var slots = roster.ActorSlots;
+                    for (int i = 0; i < slots.Count; i++)
+                        if (!string.IsNullOrEmpty(slots[i].lockedByMemberId)) { targetId = slots[i].actorId; break; }
+                }
+                return string.IsNullOrEmpty(targetId)
+                    ? "请先选中一位演员"
+                    : roster.UnlockActor(targetId);
+            }
             if (Contains(t, "推近", "拉近", "推进", "特写", "近一点"))
             {
                 if (channel == null) return "暂时无法推近";

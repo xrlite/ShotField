@@ -106,7 +106,7 @@ namespace ShotField.SP01
         static byte[] s_LiftLut;
 
         // 0.2.2：设备端回看画面偏暗，用 256 字节查找表做温和伽马/增益抬升（替代逐像素 Pow，零额外开销）。
-        static void LiftExposure(Texture2D tex)
+        internal static void LiftExposure(Texture2D tex)
         {
             if (tex == null) return;
             if (s_LiftLut == null)
