@@ -135,6 +135,7 @@ namespace ShotField.SP01
         public bool StartTake()
         {
             if (!IsReady) { Debug.LogError("[SP01ROOT] StartTake 失败：入口未就绪。"); return false; }
+            if (Sp01ToolRail.Recording) { Debug.LogWarning("[SP01ROOT] StartTake 忽略：已在录制中。"); return false; }
             var libGo = transform.Find("Sp01PassportData");
             m_Library = libGo != null ? libGo.GetComponent<ShotLibrary>() : null;
             if (m_Library == null) { Debug.LogError("[SP01ROOT] StartTake 失败：缺少 Sp01PassportData/ShotLibrary。"); return false; }

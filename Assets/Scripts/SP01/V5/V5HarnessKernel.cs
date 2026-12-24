@@ -380,6 +380,58 @@ namespace ShotField.SP01.V5
             return Ok(req, observedVer ?? CurrentVersion(proj), result);
         }
 
+        /// <summary>0.2.2：当前项目是否已有真实拍下并落盘的 Take（SC01-S*/rev*.json，含表演关键帧）。</summary>
+        public static bool HasProjectTakes() => CollectProjectTakes().Count > 0;
+
+        /// <summary>只读收集当前项目真实 Take：每个 SC01-Sxx 取最新 revision，要求有轨迹时长与表演关键帧。</summary>
+        static List<V5ShotInput> CollectProjectTakes()
+        {
+            var shots = new List<V5ShotInput>();
+            string folder = Sp01Root.SaveDirOverride;
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return shots;
+            string[] dirs = Directory.GetDirectories(folder, "SC01-S*");
+            Array.Sort(dirs, StringComparer.Ordinal);
+            for (int d = 0; d < dirs.Length; d++)
+            {
+                string name = Path.GetFileName(dirs[d]);
+                if (!name.StartsWith("SC01-S", StringComparison.Ordinal)) continue;
+                bool digits = name.Length > 6;
+                for (int k = 6; k < name.Length && digits; k++) if (!char.IsDigit(name[k])) digits = false;
+                if (!digits) continue;
+                string best = null;
+                int bestRev = -1;
+                foreach (string file in Directory.GetFiles(dirs[d], "rev*.json"))
+                {
+                    string stem = Path.GetFileNameWithoutExtension(file);
+                    if (!stem.StartsWith("rev", StringComparison.Ordinal)) continue;
+                    if (!int.TryParse(stem.Substring(3), out int rev) || rev <= bestRev) continue;
+                    bestRev = rev; best = file;
+                }
+                if (best == null) continue;
+                ShotPassportDto dto;
+                try { dto = ShotPassportStore.Load(best); }
+                catch { continue; }
+                if (dto == null || dto.cameraTrajectory == null) continue;
+                float dur = dto.cameraTrajectory.duration;
+                if (dur <= 0.05f) continue;
+                bool hasActor = dto.actorTake != null && dto.actorTake.keyframes != null && dto.actorTake.keyframes.Count > 0;
+                if (!hasActor) continue;
+                string cam = dto.cameraId == Sp01ShotRig.CameraIdB || dto.cameraId == "B" ? "B" : "A";
+                string subject = dto.actors != null && dto.actors.Count > 0 && dto.actors[0] != null ? dto.actors[0].id : "";
+                shots.Add(new V5ShotInput
+                {
+                    shotId = dto.shot_id + "|" + cam + "|r" + dto.revision,
+                    title = dto.shot_id + " · " + cam + " 机 · r" + dto.revision,
+                    camera = cam,
+                    durationSeconds = dur,
+                    sourceIn = 0f,
+                    subjectId = subject ?? "",
+                    subtitle = string.IsNullOrEmpty(dto.intent) ? "" : dto.intent
+                });
+            }
+            return shots;
+        }
+
         HarnessReceipt RunTimelineAutoCut(HarnessRequest req, string observedVer)
         {
             string proj = req.projectId;
@@ -389,27 +441,42 @@ namespace ShotField.SP01.V5
             if (rough != null && (rough.locked || State.IsEntityLocked(rough.id)))
                 return Fail(req, HarnessErrorCode.LOCKED, false, "粗剪节点已锁定");
 
-            var shotNodes = graph.NodesOfKind(V5NodeKinds.CameraShot);
-            if (shotNodes.Count == 0)
-                return Fail(req, HarnessErrorCode.INVALID, false, "画布中没有 CameraShot 节点，无法自动粗剪");
-            shotNodes.Sort((x, y) => x.order.CompareTo(y.order));
+            // 0.2.2：真实拍摄的 Take 优先；没有真实 Take 时才退回画布 CameraShot 节点（保留既有示例/测试）。
+            var realTakes = CollectProjectTakes();
             var shots = new List<V5ShotInput>();
-            for (int i = 0; i < shotNodes.Count; i++)
+            if (realTakes.Count > 0)
             {
-                var cs = shotNodes[i];
-                shots.Add(new V5ShotInput
+                shots.AddRange(realTakes);
+            }
+            else
+            {
+                var shotNodes = graph.NodesOfKind(V5NodeKinds.CameraShot);
+                if (shotNodes.Count == 0)
+                    return Fail(req, HarnessErrorCode.INVALID, false, "画布中没有 CameraShot 节点，无法自动粗剪");
+                shotNodes.Sort((x, y) => x.order.CompareTo(y.order));
+                for (int i = 0; i < shotNodes.Count; i++)
                 {
-                    shotId = cs.id,
-                    title = cs.title,
-                    camera = string.IsNullOrEmpty(cs.camera) ? "A" : cs.camera,
-                    durationSeconds = cs.durationSeconds > 0.01f ? cs.durationSeconds : 4f,
-                    sourceIn = 0f,
-                    subjectId = cs.subjectId ?? "",
-                    subtitle = cs.body ?? ""
-                });
+                    var cs = shotNodes[i];
+                    shots.Add(new V5ShotInput
+                    {
+                        shotId = cs.id,
+                        title = cs.title,
+                        camera = string.IsNullOrEmpty(cs.camera) ? "A" : cs.camera,
+                        durationSeconds = cs.durationSeconds > 0.01f ? cs.durationSeconds : 4f,
+                        sourceIn = 0f,
+                        subjectId = cs.subjectId ?? "",
+                        subtitle = cs.body ?? ""
+                    });
+                }
             }
             string rhythm = string.IsNullOrWhiteSpace(req.intent.rhythm) ? "Balanced" : req.intent.rhythm;
             float target = req.intent.targetDurationSeconds > 0f ? req.intent.targetDurationSeconds : 12f;
+            if (realTakes.Count > 0)
+            {
+                float total = 0f;
+                for (int i = 0; i < realTakes.Count; i++) total += realTakes[i].durationSeconds;
+                target = Mathf.Max(target, total);
+            }
             var timeline = V5AutoCutEngine.Build(proj, shots, rhythm, target);
             if (timeline == null || timeline.VideoTrack == null || timeline.VideoTrack.clips.Count == 0)
                 return Fail(req, HarnessErrorCode.VERIFY_FAILED, false, "粗剪草案为空");

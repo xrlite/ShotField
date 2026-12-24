@@ -223,16 +223,13 @@ namespace ShotField.SP01.V5
             var rootGo = new GameObject("[V5PhonePanel]");
             rootGo.transform.SetParent(m_Root, false);
             m_PhoneRoot = rootGo.transform;
-            m_PhoneCard = V5SpatialKit.CreateCard(m_PhoneRoot, "Card", "", new Vector2(.312f, .257f),
+            // 0.2.2 界面减法：轻创作卡只保留跟拍主角 + AI 粗剪两键，隐藏氛围三键与 AI 调镜（命令仍保留在 HandlePhone）。
+            m_PhoneCard = V5SpatialKit.CreateCard(m_PhoneRoot, "Card", "", new Vector2(.30f, .13f),
                 V5SpatialKit.CardDark, false, SpatialUiKit.CornerCard);
-            V5SpatialKit.AddLabel(m_PhoneCard, "Hint", "随手拍 · 轻创作", 0.27f, 0.026f, 21f,
-                Color.white, TextAlignmentOptions.Left, 0f, .103f);
-            m_PhoneFollow = AddChip(m_PhoneCard, "Btn_Follow", "跟拍主角: 关", "ACT_V5_PH_FOLLOW", -0.070f, .051f, .130f, .056f);
-            m_PhoneAi = AddChip(m_PhoneCard, "Btn_AiCut", "AI 粗剪", "ACT_V5_PH_AICUT", 0.070f, .051f, .130f, .056f, true);
-            m_MoodChips[0] = AddChip(m_PhoneCard, "Btn_Rain", "雨夜", "ACT_V5_PH_MOOD_0", -0.096f, -.015f, .086f, .056f);
-            m_MoodChips[1] = AddChip(m_PhoneCard, "Btn_Warm", "暖阳", "ACT_V5_PH_MOOD_1", 0f, -.015f, .086f, .056f);
-            m_MoodChips[2] = AddChip(m_PhoneCard, "Btn_Mystery", "悬疑", "ACT_V5_PH_MOOD_2", 0.096f, -.015f, .086f, .056f);
-            m_PhoneRetake = AddChip(m_PhoneCard, "Btn_Retake", "AI 帮我调这镜", "ACT_V5_PH_RETAKE", 0f, -.081f, .276f, .056f);
+            V5SpatialKit.AddLabel(m_PhoneCard, "Hint", "随手拍 · 轻创作", 0.26f, 0.024f, 19f,
+                Color.white, TextAlignmentOptions.Left, 0f, .038f);
+            m_PhoneFollow = AddChip(m_PhoneCard, "Btn_Follow", "跟拍主角: 关", "ACT_V5_PH_FOLLOW", -0.072f, -.012f, .132f, .050f);
+            m_PhoneAi = AddChip(m_PhoneCard, "Btn_AiCut", "AI 粗剪", "ACT_V5_PH_AICUT", 0.072f, -.012f, .132f, .050f, true);
             V5SpatialKit.SetLayer(m_PhoneRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_PhoneRoot.gameObject);
         }
@@ -281,13 +278,13 @@ namespace ShotField.SP01.V5
             var bar = V5SpatialKit.CreateCard(m_TopRoot, "Bar", "", new Vector2(.806f, .080f),
                 V5SpatialKit.CardDark, false, 32f);
             bar.localPosition = Vector3.zero;
-            AddChip(m_TopRoot, "Btn_TopAssets", "素材库", "ACT_V5_TOP_ASSETS", -.331f, 0, .106f, .056f, false, false);
-            AddChip(m_TopRoot, "Btn_TopHome", "保存并返回首页", "ACT_V5_TOP_HOME", -.177f, 0, .176f, .056f, false, false);
-            AddChip(m_TopRoot, "Btn_TopPlan", "建景提案", "ACT_V5_TOP_PLAN", -.016f, 0, .120f, .056f, false, false);
-            m_BtnSnap = AddChip(m_TopRoot, "Btn_Snap", "磁吸·贴地", "ACT_V5_HF_SNAP", .123f, 0, .128f, .056f);
+            // 0.2.2 界面减法：隐藏“建景提案”（AI 半成品入口），保留 5 个低频/必要入口。
+            AddChip(m_TopRoot, "Btn_TopAssets", "素材库", "ACT_V5_TOP_ASSETS", -.315f, 0, .106f, .056f, false, false);
+            AddChip(m_TopRoot, "Btn_TopHome", "保存并返回首页", "ACT_V5_TOP_HOME", -.160f, 0, .176f, .056f, false, false);
+            m_BtnSnap = AddChip(m_TopRoot, "Btn_Snap", "磁吸·贴地", "ACT_V5_HF_SNAP", .030f, 0, .128f, .056f);
             m_SnapLabel = V5SpatialKit.LabelOf(m_BtnSnap);
-            AddChip(m_TopRoot, "Btn_Clear", "清场", "ACT_V5_CLEAR", .241f, 0, .082f, .056f, false, false);
-            AddChip(m_TopRoot, "Btn_TopSet", "设置", "ACT_V5_TOP", .34f, 0, .09f, .056f, false, false);
+            AddChip(m_TopRoot, "Btn_Clear", "清场", "ACT_V5_CLEAR", .170f, 0, .082f, .056f, false, false);
+            AddChip(m_TopRoot, "Btn_TopSet", "设置", "ACT_V5_TOP", .295f, 0, .09f, .056f, false, false);
             V5SpatialKit.SetLayer(m_TopRoot.gameObject, 5);
             V5SpatialKit.EnsureDeviceRegistered(m_TopRoot.gameObject);
         }
@@ -844,7 +841,7 @@ namespace ShotField.SP01.V5
         {
             var kernel = V5HarnessKernel.Shared;
             var graph = kernel.CanvasFor(m_Shell.ActiveProjectId());
-            if (graph.nodes.Count == 0) m_Shell.RunAiOneSentence();
+            if (graph.nodes.Count == 0 && !V5HarnessKernel.HasProjectTakes()) m_Shell.RunAiOneSentence();
             if (m_Shell.TimelinePanel == null) return "AI 粗剪：未就绪";
             string r = m_Shell.TimelinePanel.OneClickAutoCut("Balanced");
             return r;

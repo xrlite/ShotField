@@ -406,7 +406,9 @@ namespace ShotField.Tests.PlayMode
                 Call(shellT, null, "Route", "ACT_V5_RT_CLOSE");
                 yield return WaitFrames(2);
 
-                // 5) 腕表 6 项高频动作
+                // 5) 腕表 6 项高频动作（先把磁吸归一到贴地，避免 PlayerPrefs 受上一轮测试影响）
+                var snapEnumT = T("V5SnapLevel");
+                if (snapEnumT != null) Call(shellT, shell, "SetSnapMode", System.Enum.Parse(snapEnumT, "Ground"));
                 var wristT = T("V5WristMenuAndViewpoint");
                 var wrist = Get(shellT, shell, "Wrist");
                 string snap = (string)Call(shellT, null, "Route", "ACT_V5_W_SNAP");

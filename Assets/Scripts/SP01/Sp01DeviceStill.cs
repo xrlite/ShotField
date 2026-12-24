@@ -40,6 +40,7 @@ namespace ShotField.SP01
                 if (baseMat == null) return null;
                 var frame = Sp01RailGfx.Quad("Frame", cardRoot, sizePx + new Vector2(28f, 28f), kFrameColor, kFrame);
                 frame.gameObject.layer = 5;
+                HideUnsupportedCardSurface(cardRoot);
                 var go = new GameObject("StillQuad", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(cardRoot, false);
                 go.transform.localPosition = new Vector3(0f, 0f, kFront);
@@ -179,10 +180,27 @@ namespace ShotField.SP01
                 if (t != null && t.gameObject.activeSelf == clean)
                     t.gameObject.SetActive(!clean);
             }
+            // 0.2.2：保持预导出深色 Frame 边框常开、隐藏不被 SpatialAdapter 支持的 Canvas 玻璃底板，消除回看棋盘格边框。
+            HideUnsupportedCardSurface(cardRoot);
             var frame = cardRoot.Find("Frame");
-            if (frame != null && frame.gameObject.activeSelf == clean)
-                frame.gameObject.SetActive(!clean);
+            if (frame != null && !frame.gameObject.activeSelf)
+                frame.gameObject.SetActive(true);
             if (!clean) LiftOverlays(cardRoot);
+        }
+
+        static void HideUnsupportedCardSurface(RectTransform cardRoot)
+        {
+            if (!Application.isMobilePlatform || cardRoot == null) return;
+            var rootImg = cardRoot.GetComponent<UnityEngine.UI.Image>();
+            if (rootImg != null) rootImg.enabled = false;
+            string[] bgNames = { "Bed", "Surface", "Shadow", "Border" };
+            for (int i = 0; i < bgNames.Length; i++)
+            {
+                var bg = cardRoot.Find(bgNames[i]);
+                if (bg == null) continue;
+                var img = bg.GetComponent<UnityEngine.UI.Image>();
+                if (img != null) img.enabled = false;
+            }
         }
     }
 }

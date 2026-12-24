@@ -216,7 +216,7 @@ namespace ShotField.SP01.V5
             string proj = ActiveProject();
             var graph = kernel.CanvasFor(proj);
             var shots = graph.NodesOfKind(V5NodeKinds.CameraShot);
-            if (shots.Count == 0) { LastNote = "暂无镜头，先点「AI 设想片场」"; return LastNote; }
+            if (shots.Count == 0 && !V5HarnessKernel.HasProjectTakes()) { LastNote = "暂无镜头，先拍一条 Take 或点「AI 设想片场」"; return LastNote; }
             var prev = kernel.GetTimeline(proj);
             string prevJson = prev != null ? JsonUtility.ToJson(prev) : "";
             string norm = V5AutoCutEngine.NormalizeRhythm(rhythm);

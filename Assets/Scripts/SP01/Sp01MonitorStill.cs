@@ -66,6 +66,7 @@ namespace ShotField.SP01
                 {
                     RenderTexture.active = rt;
                     s_Tex.ReadPixels(new Rect(0, 0, kW, kH), 0, 0);
+                    LiftExposure(s_Tex);
                     s_Tex.Apply();
                 }
             }
@@ -100,6 +101,29 @@ namespace ShotField.SP01
             // 插在 Bed 之后：Bed 是卡面底板，Still 必须压在它上面，但又要垫在文字层下面。
             slot.SetSiblingIndex(1);
             return true;
+        }
+
+        static byte[] s_LiftLut;
+
+        // 0.2.2：设备端回看画面偏暗，用 256 字节查找表做温和伽马/增益抬升（替代逐像素 Pow，零额外开销）。
+        static void LiftExposure(Texture2D tex)
+        {
+            if (tex == null) return;
+            if (s_LiftLut == null)
+            {
+                s_LiftLut = new byte[256];
+                for (int i = 0; i < 256; i++)
+                    s_LiftLut[i] = (byte)Mathf.Clamp(Mathf.Pow(i / 255f, 0.72f) * 1.12f * 255f, 0f, 255f);
+            }
+            var px = tex.GetPixels32();
+            var lut = s_LiftLut;
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i];
+                if (c.a == 0) continue;
+                px[i] = new Color32(lut[c.r], lut[c.g], lut[c.b], c.a);
+            }
+            tex.SetPixels32(px);
         }
 
         // One probe per camera. Report geometry crossing the centre of the optical axis.

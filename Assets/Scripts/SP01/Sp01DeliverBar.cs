@@ -94,7 +94,7 @@ namespace ShotField.SP01
                           || (m_NetPanel != null && m_NetPanel.IsOpen)
                           || (m_LabPanel != null && m_LabPanel.IsOpen);
             var shell = V5.V5StudioShellBridge.Instance;
-            bool hide = (shell && (shell.IsFocusOverlayOpen || shell.ChromeCleared)) || Sp01Projects.Home || Sp01CaptureIsolation.Suppressed
+            bool hide = (shell && (shell.IsFocusOverlayOpen || shell.ChromeCleared || (shell.Experience != null && !Sp01Projects.Home))) || Sp01Projects.Home || Sp01CaptureIsolation.Suppressed
                      || Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review
                      || Sp01ExportBridge.FilmBusy || Sp01AudienceLab.ActiveReviewing
                      || (site && site.Inside) || Sp01ToolRail.Recording || modalOpen

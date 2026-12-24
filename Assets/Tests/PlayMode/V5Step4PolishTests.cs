@@ -642,16 +642,16 @@ namespace ShotField.Tests.PlayMode
             Assert.IsTrue(((Transform)Get(expT, exp, "PhoneRoot")).gameObject.activeInHierarchy, "workspace restores phone card after overlay closes");
             Assert.IsTrue(wristRoot.gameObject.activeInHierarchy, "workspace restores wrist menu after overlay closes");
 
-            // 1) 手机傻瓜模式交互：氛围、跟拍、AI 帮我剪、帮我改这一镜
-            yield return RealClick("ACT_V5_PH_MOOD_0");
+            // 1) 手机傻瓜模式交互：0.2.2 减法后卡上只留跟拍 + AI 粗剪；氛围/调镜走命令入口保留。
+            Call(shellT, null, "Route", "ACT_V5_PH_MOOD_0");
             yield return WaitFrames(2);
             Assert.AreEqual("Rain", Get(expT, exp, "Mood") as string, "mood Rain applied");
             Color ambRain = RenderSettings.ambientLight;
-            yield return RealClick("ACT_V5_PH_MOOD_1");
+            Call(shellT, null, "Route", "ACT_V5_PH_MOOD_1");
             yield return WaitFrames(2);
             Assert.AreEqual("Warm", Get(expT, exp, "Mood") as string, "mood Warm applied");
             Assert.AreNotEqual(ambRain, RenderSettings.ambientLight, "mood must change lighting/ambient");
-            yield return RealClick("ACT_V5_PH_MOOD_0");
+            Call(shellT, null, "Route", "ACT_V5_PH_MOOD_0");
             yield return WaitFrames(2);
 
             yield return RealClick("ACT_V5_PH_FOLLOW");
@@ -677,7 +677,7 @@ namespace ShotField.Tests.PlayMode
             Assert.IsTrue(((Transform)Get(expT, exp, "HighFreqRoot")).gameObject.activeInHierarchy, "high-freq bar returns after timeline closes");
             Assert.IsTrue(((Transform)Get(expT, exp, "PhoneRoot")).gameObject.activeInHierarchy, "phone card returns after timeline closes");
 
-            yield return RealClick("ACT_V5_PH_RETAKE");
+            Call(shellT, null, "Route", "ACT_V5_PH_RETAKE");
             yield return WaitFrames(3);
             Assert.IsTrue((bool)Get(retakeT, retake, "IsOpen"), "AI 帮我调这镜 opens retake ticket");
             Assert.IsFalse(((Transform)Get(expT, exp, "HighFreqRoot")).gameObject.activeInHierarchy, "retake modal hides high-freq bar");
@@ -997,12 +997,8 @@ namespace ShotField.Tests.PlayMode
             yield return RealClick("ACT_PROJECT_assets");
             yield return WaitFrames(4);
             Assert.IsFalse((bool)Get(assetT, assetPanel, "Requested"), "asset panel closes on second real click");
-            yield return RealClick("ACT_V5_TOP_PLAN");
-            yield return WaitFrames(3);
-            var shellT = T("V5StudioShellBridge");
-            var shell = UnityEngine.Object.FindAnyObjectByType(shellT);
-            string planNote = Get(shellT, shell, "LastNote") as string ?? "";
-            Assert.IsFalse(planNote.Contains("失败"), "plan button must give clear feedback: " + planNote);
+            // 0.2.2 界面减法：顶栏隐藏“建景提案”半成品入口，不再作为常驻按钮出现。
+            Assert.IsNull(FindPiece("ACT_V5_TOP_PLAN"), "top bar hides half-baked plan entry in 0.2.2");
             yield return RealClick("ACT_V5_TOP_HOME");
             yield return WaitFrames(10);
             Assert.IsTrue((bool)Get(projectsT, null, "Home"), "top 保存并返回首页 returns home");

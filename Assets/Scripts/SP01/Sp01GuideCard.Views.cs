@@ -41,7 +41,9 @@ namespace ShotField.SP01
                 Button(menu, "ideabus", "雨夜末班车", 0.20f, 0.078f, 0.38f, true);
             Button(menu, "blank", "+ 新建空白作品", -0.265f, -0.004f, 0.25f);
             Button(menu, "demo", "示例 · 五毛便利店", 0f, -0.004f, 0.25f);
-            Button(menu, "coastal", "示例 · 海岸果冻岛", 0.265f, -0.004f, 0.25f);
+            // 0.2.2 界面减法：海岸果冻岛设备端未验收，移动端隐藏入口（保留代码与存档）。
+            if (!Application.isMobilePlatform)
+                Button(menu, "coastal", "示例 · 海岸果冻岛", 0.265f, -0.004f, 0.25f);
             Button(menu, "learn", "30秒上手 · 拍第一镜", -0.20f, -0.086f, 0.38f);
             Button(menu, "settings", "设置", 0.20f, -0.086f, 0.38f);
             ids = Sp01Projects.List();

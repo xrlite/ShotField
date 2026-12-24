@@ -48,6 +48,8 @@ namespace ShotField.SP01
         public static bool Coastal => current?.StartsWith("coastal-") == true;
         // v113: keep existing projects intact while the device lacks the lagoon render assets.
         public static bool AtollAvailable => !Application.isMobilePlatform;
+        // 0.2.2: 海岸果冻岛设备端尚未验收，移动端先隐藏入口与列表项，代码和存档保留。
+        public static bool CoastalAvailable => !Application.isMobilePlatform;
         public static bool Atoll => current?.StartsWith("atoll-") == true;
         public static bool Tutorial => current?.StartsWith("learn-") == true;
         public static bool Idea => current?.StartsWith("idea-") == true;
@@ -109,7 +111,8 @@ namespace ShotField.SP01
                 .Where(path => { string name = Path.GetFileName(path); return name != "Lobby" && name != "_Archived" && (File.Exists(Document(path)) || File.Exists(MetaFile(path))); })
                 .OrderByDescending(path => File.Exists(Document(path)) ? File.GetLastWriteTimeUtc(Document(path)) : File.GetLastWriteTimeUtc(MetaFile(path)))
                 .Select(Path.GetFileName)
-                .Where(id => AtollAvailable || !id.StartsWith("atoll-", StringComparison.Ordinal)).ToList();
+                .Where(id => (AtollAvailable || !id.StartsWith("atoll-", StringComparison.Ordinal))
+                          && (CoastalAvailable || !id.StartsWith("coastal-", StringComparison.Ordinal))).ToList();
             if (File.Exists(Document(SceneEditStateStore.DefaultFolder())) || File.Exists(Sp01LayoutStore.FilePath))
                 ids.Add(Legacy);
             return ids.ToArray();
@@ -190,6 +193,8 @@ namespace ShotField.SP01
         {
             if (!AtollAvailable && (action == "atoll" || action?.StartsWith("atoll-", StringComparison.Ordinal) == true))
                 return "此版本暂不支持蓝洞海岛，已有作品仍保留在本机";
+            if (!CoastalAvailable && (action == "coastal" || action?.StartsWith("coastal-", StringComparison.Ordinal) == true))
+                return "此版本暂不支持海岸果冻岛，已有作品仍保留在本机";
             var dir = UnityEngine.Object.FindAnyObjectByType<Sp01TakeDirector>();
             if (loading || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy || Sp01Session.Replaying || (dir != null && dir.IsReplaying))
                 return "请先结束拍摄或回放";
