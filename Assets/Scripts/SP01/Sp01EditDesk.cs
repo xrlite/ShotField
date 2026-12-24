@@ -13,6 +13,7 @@
 
 using TMPro;
 using UnityEngine;
+using ShotField.Core;
 using ShotField.RuntimeUI;
 
 namespace ShotField.SP01
@@ -84,13 +85,28 @@ namespace ShotField.SP01
 
         bool m_DeviceEnsured;
 
-        /// <summary>设备端补登记整棵剪辑台子树：失活期间建出的面板与热区也要进后端，射线才打得到、卡面才显示。</summary>
+        /// <summary>设备端补登记剪辑台当前可见子树：只登记激活链上的物体，隐藏页签在切到时再登记。
+        /// 0.2.4：旧实现对整棵子树（含隐藏页签）强制登记，打开剪辑台瞬间 SDK 后端刷 68 条 INVALID_OBJECT。</summary>
         void EnsureDeviceTree()
         {
             if (m_Root == null) return;
-            var all = m_Root.GetComponentsInChildren<Transform>(true);
+            EnsureDeviceSubtree(m_Root);
+        }
+
+        int EnsureDeviceSubtree(Transform root)
+        {
+            if (root == null) return 0;
+            int newly = 0;
+            var all = root.GetComponentsInChildren<Transform>(false);
             for (int i = 0; i < all.Length; i++)
-                if (all[i] != null) Sp01DeviceRegister.Ensure(all[i].gameObject);
+            {
+                var t = all[i];
+                if (t == null || !t.gameObject.activeInHierarchy) continue;
+                if (Sp01DeviceRegister.IsRegistered(t.gameObject)) continue;
+                if (Sp01DeviceRegister.Ensure(t.gameObject)) newly++;
+            }
+            if (newly > 0) Debug.Log("[SP01DESK] device registered=" + newly + " root=" + root.name);
+            return newly;
         }
 
         void Follow()
@@ -161,6 +177,7 @@ namespace ShotField.SP01
                     var st = m_TabChip[k] != null ? m_TabChip[k].GetComponent<Sp01ChipState>() : null;
                     if (st != null) st.selected = k == i;
                 }
+                if (Application.isMobilePlatform && m_TabBody[i] != null) EnsureDeviceSubtree(m_TabBody[i]);
                 return "剪辑台：素材页签 " + i;
             }
             float dur = Mathf.Max(0.1f, Sp01Session.Duration);
@@ -226,6 +243,25 @@ namespace ShotField.SP01
                 if (count <= 1) return "剪辑台：这台相机只有 1 条 Take，先重拍一条再换";
                 string note = Sp01Sequence.CycleLastTake(count);
                 if (m_SeqTxt != null) m_SeqTxt.text = note;
+                // 0.2.4：换 Take 不只是改文字——把选中的那条 revision 真正装回机位，
+                // 预览、时长与后续回看/粗剪都读用户明确选中的版本（历史 revision 一条不动）。
+                var seqSel = Sp01Sequence.Load();
+                var segSel = seqSel.segments.Count > 0 ? seqSel.segments[seqSel.segments.Count - 1] : null;
+                if (segSel != null && (segSel.cam == "A" || segSel.cam == "B"))
+                {
+                    var picked = m_Rig.LoadShot(segSel.cam, segSel.take);
+                    var trajSel = picked != null && picked.cameraTrajectory != null
+                        ? CameraTrajectory.FromDto(picked.cameraTrajectory) : null;
+                    if (trajSel != null && trajSel.Count > 0)
+                    {
+                        m_Rig.ApplyTrajectory(segSel.cam, trajSel, false);
+                        Sp01Session.Duration = Mathf.Max(1f, trajSel.totalDuration);
+                        Sp01Session.Playhead = 0f;
+                        m_LastPreviewHash = 0;
+                        m_NextPreview = 0f;
+                        note += " · 已载入 r" + picked.revision;
+                    }
+                }
                 return "剪辑台：" + note;
             }
             if (commandId == "ACT_DESK_SEQ_CLEAR")
@@ -283,7 +319,7 @@ namespace ShotField.SP01
             {
                 if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
                 if (m_Rig == null) return "剪辑台：没有机位";
-                float next = Mathf.Clamp(m_Rig.bDuration + (commandId == "ACT_DESK_DUR_INC" ? 0.5f : -0.5f), 0.5f, 30f);
+                float next = Mathf.Clamp(m_Rig.bDuration + (commandId == "ACT_DESK_DUR_INC" ? 0.5f : -0.5f), 0.5f, 120f);
                 if (Mathf.Approximately(next, m_Rig.bDuration)) return "剪辑台：时长已到边界";
                 m_Rig.bDuration = next;
                 m_Rig.RebuildBOnly();

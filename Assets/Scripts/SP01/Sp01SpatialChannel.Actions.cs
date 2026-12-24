@@ -69,7 +69,7 @@ namespace ShotField.SP01
                     if (dir == null) { FeedbackText = "回看：无导演链"; break; }
                     if (dir.IsReplaying) { dir.StopPlayback(); FeedbackText = "回看：已停止"; break; }
                     FeedbackText = dir.PlayBack(dir.Active)
-                        ? "回看：" + dir.Active + " 播放中"
+                        ? "回看：" + dir.Active + (dir.LastReplayTake > 0 ? " 第" + (dir.LastReplayTake + 1) + "条 r" + dir.LastReplayRevision : "") + " 播放中"
                         : "回看：无数据（先拍一条）";
                     break;
                 case "ACT_SAVE":

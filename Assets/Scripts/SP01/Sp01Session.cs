@@ -52,7 +52,14 @@ namespace ShotField.SP01
         {
             if (rig == null) return;
             // 回看时长度归「这一条」所有：按 rig.bDuration 盖回去会把长镜头截在 3s 就停住。
-            if (!Replaying) Duration = Mathf.Max(1f, rig.bDuration);
+            // 0.2.4：非回看时也以当前机位轨迹的真实时长为准（A 机实拍后 bDuration 仍是默认 3s，
+            // 会导致剪辑台/回看把 59s 的实拍只显示 3s；B 机轨迹与 bDuration 同步）。
+            if (!Replaying)
+            {
+                var traj = rig.TrajectoryOf(rig.ActiveCamera);
+                float trajDur = traj != null ? traj.totalDuration : 0f;
+                Duration = Mathf.Max(1f, trajDur > 0.05f ? trajDur : rig.bDuration);
+            }
             float fov = rig.filmCamera != null ? rig.filmCamera.fieldOfView : 52f;
             Cam = $"机位 {rig.ActiveCamera} · FOV {fov:F1}°";
         }

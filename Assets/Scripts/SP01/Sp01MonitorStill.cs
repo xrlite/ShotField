@@ -20,12 +20,18 @@ namespace ShotField.SP01
         static RenderTexture s_Rt;
         static UnityEngine.Camera inspectedCamera;
 
+        // 0.2.4：监视器实际刷新计数（供性能对照：目标 12.5Hz / Editor 20Hz 的实测依据）。
+        public static int ApplyCount { get; private set; }
+        public static int RenderedCount { get; private set; }
+        public static void ResetCounters() { ApplyCount = 0; RenderedCount = 0; }
+
         /// <summary>抓一帧铺到卡面；返回是否真的抓到了画面。</summary>
         public static bool Apply(RectTransform cardRoot)
         {
             if (cardRoot == null) return false;
             var cam = ShotCamera();
             if (cam == null) return false;
+            ApplyCount++;
 
             var size = V5.V5ProductionAspectAndDeliver.Fit(656f, 368f);
             cam.aspect = V5.V5ProductionAspectAndDeliver.Aspect;
@@ -77,6 +83,7 @@ namespace ShotField.SP01
                 cam.targetTexture = prev;
                 cam.cullingMask = prevMask;
             }
+            RenderedCount++;
             SafeFrame(cardRoot, size);
             bool mirrorX = cam.transform.lossyScale.x < 0f;
             // 设备端：RawImage 在 SDK 里不同步网格，画不出来，改走 quad + 动态纹理。

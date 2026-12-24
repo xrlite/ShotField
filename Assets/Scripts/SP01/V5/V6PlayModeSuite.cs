@@ -12,8 +12,25 @@ using UnityEngine.SceneManagement;
 
 namespace ShotField.SP01.V5
 {
-    public static class V6PlayModeSuite
+    public static partial class V6PlayModeSuite
     {
+        /// <summary>0.2.4 必检清单：测试只能增加检查项，禁止静默减少（V6ElasticCrewAndPerfTests 逐项核对）。</summary>
+        public static readonly string[] RequiredCheckIds =
+        {
+            "crew.init1", "crew.solo_claim", "crew.solo_lock", "crew.solo_cycle",
+            "crew.scale3", "crew.remote_lead", "crew.remote_friend", "crew.no_steal",
+            "crew.leave2", "crew.leave1",
+            "shell.alive", "voice.status", "voice.cycle", "voice.lock", "voice.unlock",
+            "idle.attached", "idle.found", "idle.weight_up", "idle.grounded", "idle.yield",
+            "harness.deny", "harness.ctx", "harness.all11", "harness.fallback",
+            "desk.found", "desk.initial", "desk.zero_redundant",
+            "harness.tool.scene_read", "harness.tool.object_spawn", "harness.tool.object_move",
+            "harness.tool.actor_set_route", "harness.tool.camera_set_trajectory",
+            "harness.tool.qa_verify", "harness.tool.project_save", "harness.tool.canvas_plan",
+            "harness.tool.subject_register", "harness.tool.mesh_parametric", "harness.tool.timeline_autocut",
+            "harness.mode.simulated_model", "harness.mode.offline_rule", "harness.mode.real_online"
+        };
+
         sealed class CapturingOnlineAdapter : IHarnessModelAdapter
         {
             public string AdapterId => "test-online-capture";
@@ -183,6 +200,9 @@ namespace ShotField.SP01.V5
                     "before=" + settledCount + " after=" + desk.PreviewRenderCount);
                 if (desk.IsOpen) desk.Toggle();
             }
+
+            // 6) 全部 11 个工具独立业务测试 + 三种规划来源区分
+            yield return RunHarnessTools(Check);
 
             if (!string.IsNullOrEmpty(createdProj))
             {

@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -414,47 +415,77 @@ namespace ShotField.SP01.V5
         /// <summary>0.2.2：当前项目是否已有真实拍下并落盘的 Take（SC01-S*/rev*.json，含表演关键帧）。</summary>
         public static bool HasProjectTakes() => CollectProjectTakes().Count > 0;
 
-        /// <summary>只读收集当前项目真实 Take：每个 SC01-Sxx 取最新 revision，要求有轨迹时长与表演关键帧。</summary>
+        /// <summary>0.2.4：只读收集当前项目真实 Take。
+        /// 版本选择语义：优先按 Sp01Sequence 中用户明确选中的 Take（0=最新，1=上一条…）逐段解析；
+        /// 没有序列时才回退到 A/B 各自最新一条。只读，不写盘、不删除也不覆盖任何历史 revision。</summary>
         static List<V5ShotInput> CollectProjectTakes()
         {
             var shots = new List<V5ShotInput>();
             string folder = Sp01Root.SaveDirOverride;
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return shots;
-            string[] dirs = Directory.GetDirectories(folder, "SC01-S*");
-            Array.Sort(dirs, StringComparer.Ordinal);
-            for (int d = 0; d < dirs.Length; d++)
+
+            // 与 Sp01ShotRig.LoadShot 相同的排序口径：按写入时间倒序、同名按文件名倒序。
+            var ordered = new List<ShotPassportDto>();
+            var files = new DirectoryInfo(folder).EnumerateDirectories("SC01-S*")
+                .Where(dir => System.Text.RegularExpressions.Regex.IsMatch(dir.Name, @"^SC01-S[0-9]+$"))
+                .SelectMany(dir => dir.EnumerateFiles("rev*.json"))
+                .Where(file => System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"^rev[0-9]{3,}\.json$"))
+                .OrderByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name);
+            foreach (var file in files)
             {
-                string name = Path.GetFileName(dirs[d]);
-                if (!name.StartsWith("SC01-S", StringComparison.Ordinal)) continue;
-                bool digits = name.Length > 6;
-                for (int k = 6; k < name.Length && digits; k++) if (!char.IsDigit(name[k])) digits = false;
-                if (!digits) continue;
-                string best = null;
-                int bestRev = -1;
-                foreach (string file in Directory.GetFiles(dirs[d], "rev*.json"))
-                {
-                    string stem = Path.GetFileNameWithoutExtension(file);
-                    if (!stem.StartsWith("rev", StringComparison.Ordinal)) continue;
-                    if (!int.TryParse(stem.Substring(3), out int rev) || rev <= bestRev) continue;
-                    bestRev = rev; best = file;
-                }
-                if (best == null) continue;
                 ShotPassportDto dto;
-                try { dto = ShotPassportStore.Load(best); }
+                try { dto = ShotPassportStore.Load(file.FullName); }
                 catch { continue; }
                 if (dto == null || dto.cameraTrajectory == null) continue;
-                float dur = dto.cameraTrajectory.duration;
-                if (dur <= 0.05f) continue;
+                if (dto.cameraTrajectory.duration <= 0.05f) continue;
                 bool hasActor = dto.actorTake != null && dto.actorTake.keyframes != null && dto.actorTake.keyframes.Count > 0;
                 if (!hasActor) continue;
-                string cam = dto.cameraId == Sp01ShotRig.CameraIdB || dto.cameraId == "B" ? "B" : "A";
+                ordered.Add(dto);
+            }
+            if (ordered.Count == 0) return shots;
+
+            var byCam = new Dictionary<string, List<ShotPassportDto>>(StringComparer.Ordinal);
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var dto = ordered[i];
+                string cam = dto.cameraId == Sp01ShotRig.CameraIdB || dto.cameraId == "B" ? "B"
+                    : (dto.cameraId == Sp01ShotRig.CameraIdA || string.IsNullOrEmpty(dto.cameraId) || dto.cameraId == "A" ? "A" : dto.cameraId);
+                if (!byCam.TryGetValue(cam, out var list)) { list = new List<ShotPassportDto>(); byCam[cam] = list; }
+                list.Add(dto);
+            }
+
+            var picks = new List<KeyValuePair<string, int>>();
+            var seq = Sp01Sequence.Load();
+            if (seq.segments != null && seq.segments.Count > 0)
+            {
+                for (int i = 0; i < seq.segments.Count; i++)
+                {
+                    var seg = seq.segments[i];
+                    if (seg == null || string.IsNullOrEmpty(seg.cam)) continue;
+                    picks.Add(new KeyValuePair<string, int>(seg.cam, Mathf.Max(0, seg.take)));
+                }
+            }
+            if (picks.Count == 0)
+            {
+                picks.Add(new KeyValuePair<string, int>("A", 0));
+                picks.Add(new KeyValuePair<string, int>("B", 0));
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < picks.Count; i++)
+            {
+                if (!byCam.TryGetValue(picks[i].Key, out var list) || list.Count == 0) continue;
+                var dto = list[Mathf.Clamp(picks[i].Value, 0, list.Count - 1)];
+                string cam = picks[i].Key == "B" || picks[i].Key == "A" ? picks[i].Key : dto.cameraId;
+                string key = dto.shot_id + "|" + cam + "|r" + dto.revision;
+                if (!seen.Add(key)) continue;
                 string subject = dto.actors != null && dto.actors.Count > 0 && dto.actors[0] != null ? dto.actors[0].id : "";
                 shots.Add(new V5ShotInput
                 {
-                    shotId = dto.shot_id + "|" + cam + "|r" + dto.revision,
+                    shotId = key,
                     title = dto.shot_id + " · " + cam + " 机 · r" + dto.revision,
                     camera = cam,
-                    durationSeconds = dur,
+                    durationSeconds = dto.cameraTrajectory.duration,
                     sourceIn = 0f,
                     subjectId = subject ?? "",
                     subtitle = string.IsNullOrEmpty(dto.intent) ? "" : dto.intent

@@ -162,6 +162,29 @@ namespace ShotField.SP01
             return Describe(seq);
         }
 
+        /// <summary>0.2.4：某机位当前明确选中的 Take 序号（0=最新，1=上一条……）；没有显式选择时返回 0。</summary>
+        public static int SelectedTakeFor(string cam)
+        {
+            var seq = Load();
+            for (int i = seq.segments.Count - 1; i >= 0; i--)
+                if (seq.segments[i] != null && seq.segments[i].cam == cam) return Mathf.Max(0, seq.segments[i].take);
+            return 0;
+        }
+
+        /// <summary>0.2.4：显式指定某机位选中的 Take（只改选择，不删除/不覆盖任何历史 revision）。</summary>
+        public static string SetSelectedTake(string cam, int take)
+        {
+            var seq = Load();
+            for (int i = seq.segments.Count - 1; i >= 0; i--)
+            {
+                if (seq.segments[i] == null || seq.segments[i].cam != cam) continue;
+                seq.segments[i].take = Mathf.Max(0, take);
+                Save(seq);
+                return Describe(seq);
+            }
+            return "序列：该机位尚未入列";
+        }
+
         public static string Clear()
         {
             var seq = Load();

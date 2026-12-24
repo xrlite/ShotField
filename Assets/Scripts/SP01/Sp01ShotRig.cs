@@ -133,7 +133,7 @@ namespace ShotField.SP01
             m_PassportRestored = true;
             try
             {
-                var saved = LoadShot("B");
+                var saved = LoadShot("B", Sp01Sequence.SelectedTakeFor("B"));
                 if (saved == null || saved.cameraTrajectory == null) return;
                 var traj = CameraTrajectory.FromDto(saved.cameraTrajectory);
                 if (traj == null || traj.Count == 0) return;

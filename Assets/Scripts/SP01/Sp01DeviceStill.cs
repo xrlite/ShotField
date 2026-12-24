@@ -25,9 +25,25 @@ namespace ShotField.SP01
         bool m_MirrorX;
         Vector2 m_Size;
         int m_TextureId = -1;
+        int m_PushCount;
+
+        // 0.2.4：资源生命周期计数（供性能对照与设备端取证；SDK 6.3 无原地刷新 API，内容刷新必须重建纹理资源）。
+        public static int RegisterCount { get; private set; }
+        public static int UpdateCount { get; private set; }
+        public static int RemoveCount { get; private set; }
+        public static int FailureCount { get; private set; }
+        public static void ResetCounters() { RegisterCount = 0; UpdateCount = 0; RemoveCount = 0; FailureCount = 0; }
+
         void OnDestroy()
         {
-            if (m_TextureId >= 0) SpatialAdapterRuntime.RemoveTextureResource(m_TextureId);
+            if (m_TextureId >= 0)
+            {
+                SpatialAdapterRuntime.RemoveTextureResource(m_TextureId);
+                RemoveCount++;
+                m_TextureId = -1;
+            }
+            if (m_Filter != null && m_Filter.sharedMesh != null) Destroy(m_Filter.sharedMesh);
+            if (m_Mat != null) Destroy(m_Mat);
         }
 
         public static Sp01DeviceStill Ensure(RectTransform cardRoot, Vector2 sizePx, Texture2D tex, bool mirrorX = false)
@@ -104,23 +120,33 @@ namespace ShotField.SP01
             return still;
         }
 
-        /// <summary>把抓下来的帧推给后端：纹理资源按内容重建，再绑到这张材质上。</summary>
+        /// <summary>把抓下来的帧推给后端：纹理资源按内容重建，再绑到这张材质上。
+        /// 先绑新资源、成功后才释放旧资源，保证后端任何一帧都不会引用已释放句柄。</summary>
         void Push(Texture2D tex)
         {
-            if (tex == null) return;
+            if (tex == null || m_Mat == null) return;
             int id = SpatialAdapterRuntime.RegisterDynamicTexture(tex);
+            RegisterCount++;
             // SDK 6.3 supports _MainTex for dynamic textures; do not spam the
             // known-unsupported _BaseMap fallback on every preview refresh.
             bool ok = id >= 0 && SpatialAdapterRuntime.UpdateMaterialDynamicTexture(m_Mat, id, "_MainTex");
-            if (!m_Pushed)
-                Debug.Log("[SP01STILL] push tex=" + tex.width + "x" + tex.height + " id=" + id + " ok=" + ok);
-            if (ok)
+            UpdateCount++;
+            if (!ok)
             {
-                if (m_TextureId >= 0 && m_TextureId != id) SpatialAdapterRuntime.RemoveTextureResource(m_TextureId);
-                m_TextureId = id;
+                FailureCount++;
+                if (id >= 0 && id != m_TextureId) { SpatialAdapterRuntime.RemoveTextureResource(id); RemoveCount++; }
+                if (m_Pushed || m_PushCount == 0)
+                    Debug.LogWarning("[SP01STILL] push failed tex=" + tex.width + "x" + tex.height + " id=" + id + " reg=" + RegisterCount + " upd=" + UpdateCount + " rem=" + RemoveCount + " fail=" + FailureCount);
+                m_Pushed = false;
+                return;
             }
-            else if (id >= 0 && id != m_TextureId) SpatialAdapterRuntime.RemoveTextureResource(id);
-            m_Pushed = ok;
+            if (m_TextureId >= 0 && m_TextureId != id) { SpatialAdapterRuntime.RemoveTextureResource(m_TextureId); RemoveCount++; }
+            m_TextureId = id;
+            m_PushCount++;
+            if (!m_Pushed || m_PushCount == 1 || m_PushCount % 250 == 0)
+                Debug.Log("[SP01STILL] push tex=" + tex.width + "x" + tex.height + " id=" + id + " ok=True n=" + m_PushCount
+                    + " reg=" + RegisterCount + " upd=" + UpdateCount + " rem=" + RemoveCount + " fail=" + FailureCount);
+            m_Pushed = true;
         }
 
         void LateUpdate()

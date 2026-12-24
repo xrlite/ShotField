@@ -27,23 +27,37 @@ namespace ShotField.SP01
         Sp01Performance m_ReplayPerf;
         Sp01WorkspaceHost m_ReplayHost;
         Sp01SpatialChannel m_ReplayChannel;
+        int m_ReplayRefreshes;
+        float m_ReplayFirstRefresh = -1f;
+        float m_ReplayLastRefresh = -1f;
+        float m_ReplayMaxGap;
 
         /// <summary>回看是否在进行（含播完后停在末帧）。</summary>
         public bool IsReplaying => m_ReplayTraj != null;
 
-        /// <summary>回看只读取已保存的镜头。未拍摄的默认机位不充当录像。</summary>
-        public bool PlayBack(string cam)
+        /// <summary>0.2.4：最近一次回看选中的 Take 序号与落盘 revision（供反馈行/测试回读）。</summary>
+        public int LastReplayTake { get; private set; }
+        public int LastReplayRevision { get; private set; }
+        public float LastReplayDuration => m_ReplayDuration;
+
+        /// <summary>回看只读取已保存的镜头。未拍摄的默认机位不充当录像。
+        /// take &lt; 0 时使用序列中该机位明确选中的 Take（无选择则最新一条）；绝不覆盖任何历史 revision。</summary>
+        public bool PlayBack(string cam, int take = -1)
         {
             if (rig == null || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy) return false;
 
             var camItem = rig.filmCamera != null ? rig.filmCamera.GetComponent<Sp01CameraItem>() : null;
             string customId = camItem != null ? camItem.GetComponent<Sp01Piece>()?.pieceId : null;
             string query = !string.IsNullOrEmpty(customId) ? customId : cam;
-            var dto = rig.LoadShot(query);
+            int selectedTake = take >= 0 ? take : Sp01Sequence.SelectedTakeFor(query);
+            var dto = rig.LoadShot(query, selectedTake);
+            if (dto == null && selectedTake > 0) dto = rig.LoadShot(query, 0);
             var traj = dto != null && dto.cameraTrajectory != null
                 ? CameraTrajectory.FromDto(dto.cameraTrajectory) : null;
             if (traj == null || traj.Count == 0) return false;
 
+            LastReplayTake = selectedTake;
+            LastReplayRevision = dto != null ? dto.revision : 0;
             m_ReplayCam = !string.IsNullOrEmpty(customId) ? customId : (cam == "B" ? "B" : "A");
             string takeId = dto?.actorTake?.takeId;
             m_ReplayLocalTake = takeId != null && (takeId.StartsWith("SP01_Local") || takeId == "SP01_AB_Perf01");
@@ -57,6 +71,10 @@ namespace ShotField.SP01
             m_ReplayDone = false;
             m_NextNote = 0f;
             m_NextStill = 0f;
+            m_ReplayRefreshes = 0;
+            m_ReplayFirstRefresh = -1f;
+            m_ReplayLastRefresh = -1f;
+            m_ReplayMaxGap = 0f;
 
             if (string.IsNullOrEmpty(customId)) rig.ApplyTrajectory(m_ReplayCam, traj, true);
 
@@ -88,7 +106,12 @@ namespace ShotField.SP01
             Sp01Session.Playing = false;
             Sp01Session.Replaying = false;
             Sp01Session.Playhead = 0f;
-            if (was && m_ReplayPerf != null) m_ReplayPerf.Restore();
+            if (was && m_ReplayPerf != null)
+            {
+                m_ReplayPerf.Restore();
+                // 0.2.4：回看结束演员回原位，把还原后的场景状态一并落盘，重启后不跳回旧摆位。
+                try { if (!Sp01Projects.Home) Sp01ProjectDocument.SaveFromScene(); } catch { }
+            }
             if (was) Debug.Log("[SP01REPLAY] stop");
         }
 
@@ -157,7 +180,14 @@ namespace ShotField.SP01
                 m_NextStill = Time.unscaledTime + interval;
                 m_LastStillPlayhead = Sp01Session.Playhead;
                 if (m_ReplayHost != null && m_ReplayHost.Monitor != null && m_ReplayHost.Monitor.IsOpen)
+                {
                     Sp01MonitorStill.Apply(m_ReplayHost.Monitor.ContentRoot);
+                    float now = Time.unscaledTime;
+                    if (m_ReplayFirstRefresh < 0f) m_ReplayFirstRefresh = now;
+                    else m_ReplayMaxGap = Mathf.Max(m_ReplayMaxGap, now - m_ReplayLastRefresh);
+                    m_ReplayLastRefresh = now;
+                    m_ReplayRefreshes++;
+                }
             }
 
             if (!m_ReplayDone && Time.unscaledTime >= m_NextNote)
@@ -170,7 +200,9 @@ namespace ShotField.SP01
             {
                 m_ReplayDone = true;
                 Note($"回看：完毕 {m_ReplayDuration:F1}s · 点叉回沙盘");
-                Debug.Log($"[SP01REPLAY] done cam={m_ReplayCam} dur={m_ReplayDuration:F2}");
+                float span = m_ReplayFirstRefresh >= 0f ? Mathf.Max(0.001f, m_ReplayLastRefresh - m_ReplayFirstRefresh) : 0f;
+                float hz = m_ReplayRefreshes > 1 ? (m_ReplayRefreshes - 1) / span : 0f;
+                Debug.Log($"[SP01REPLAY] done cam={m_ReplayCam} take={LastReplayTake} rev={LastReplayRevision} dur={m_ReplayDuration:F2} refreshes={m_ReplayRefreshes} hz={hz:F2} maxGapMs={m_ReplayMaxGap * 1000f:F0}");
             }
         }
 

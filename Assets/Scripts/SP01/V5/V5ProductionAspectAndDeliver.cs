@@ -98,7 +98,10 @@ namespace ShotField.SP01.V5
         {
             if (!bridge || !bridge.rig || !bridge.FilmCamera) return null;
             var custom = bridge.FilmCamera.GetComponent<Sp01CameraItem>();
-            return bridge.rig.LoadShot(custom ? custom.GetComponent<Sp01Piece>()?.pieceId : bridge.rig.ActiveCamera);
+            string id = custom ? custom.GetComponent<Sp01Piece>()?.pieceId : bridge.rig.ActiveCamera;
+            // 0.2.4：导出同样尊重用户在序列里明确选中的 Take，而不是一律取最新一条。
+            var dto = bridge.rig.LoadShot(id, Sp01Sequence.SelectedTakeFor(id));
+            return dto ?? bridge.rig.LoadShot(id);
         }
 
         // The list is ordered, with no fixed shot or duration budget.
