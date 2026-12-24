@@ -159,7 +159,10 @@ namespace ShotField.SP01
             // 气泡 0.45 秒后自动收起，另外两枚键再也点不到（2026-12-14 实测）。
             if (_tools == null) _tools = FindAnyObjectByType<Sp01WorldTools>();
             bool selected = _actor != null && _tools != null && _tools.Current != null && _tools.Current.transform == _actor;
-            bool want = Pinned || selected || hover || Time.time - _hoverAt < 0.45f;
+            // 0.2.4：移动端 eye_hand 指针常态悬停在演员附近会让气泡常驻，投影压住工具条右侧「构图」按钮
+            //（实测命中 Hit_Chip_ACT_CAST_SWAP 而打不开剪辑台）。设备端改为仅选中/固定时显示。
+            bool hoverOrRecent = !Application.isMobilePlatform && (hover || Time.time - _hoverAt < 0.45f);
+            bool want = Pinned || selected || hoverOrRecent;
             if (_root.gameObject.activeSelf != want) _root.gameObject.SetActive(want);
             if (want) Bill();
         }
@@ -208,7 +211,9 @@ namespace ShotField.SP01
             _root.localScale = Application.isMobilePlatform
                 ? Vector3.one * Mathf.Clamp(h / 0.178f, 1f, 2.5f)
                 : Vector3.one * Mathf.Clamp(h * 0.0042f, 0.00045f, 0.0012f);
-            _root.position = _actor.position + Vector3.up * (h + 0.09f) + right * Mathf.Max(0.14f, h * 0.9f) - flat * 0.04f;
+            _root.position = Application.isMobilePlatform
+                ? _actor.position + Vector3.up * (h + 0.24f) - flat * 0.02f
+                : _actor.position + Vector3.up * (h + 0.09f) + right * Mathf.Max(0.14f, h * 0.9f) - flat * 0.04f;
             _root.rotation = Quaternion.LookRotation(_root.position - cam.transform.position, Vector3.up);
         }
 

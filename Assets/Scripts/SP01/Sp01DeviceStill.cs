@@ -14,8 +14,6 @@ namespace ShotField.SP01
     internal sealed class Sp01DeviceStill : MonoBehaviour
     {
         const float kFront = -0.5f;   // 观众在卡的 -z 侧：画面压在卡面之前
-        const float kFrame = 2f;      // 底板垫在卡面之后
-        static readonly Color kFrameColor = new Color(0.043f, 0.047f, 0.055f, 1f);
 
         MeshFilter m_Filter;
         Material m_Mat;
@@ -54,8 +52,8 @@ namespace ShotField.SP01
             {
                 var baseMat = Resources.Load<Material>("UI/MonitorUnlit");
                 if (baseMat == null) return null;
-                var frame = Sp01RailGfx.Quad("Frame", cardRoot, sizePx + new Vector2(28f, 28f), kFrameColor, kFrame);
-                frame.gameObject.layer = 5;
+                // 0.2.4：设备端回看时运行期 Frame 底板会显示为棋盘格占位边框；
+                // 只保留已正确映射的 MonitorUnlit 画面 quad，不再叠加 Frame。
                 HideUnsupportedCardSurface(cardRoot);
                 var go = new GameObject("StillQuad", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(cardRoot, false);
@@ -206,11 +204,12 @@ namespace ShotField.SP01
                 if (t != null && t.gameObject.activeSelf == clean)
                     t.gameObject.SetActive(!clean);
             }
-            // 0.2.2：保持预导出深色 Frame 边框常开、隐藏不被 SpatialAdapter 支持的 Canvas 玻璃底板，消除回看棋盘格边框。
+            // 0.2.2：隐藏不被 SpatialAdapter 支持的 Canvas 玻璃底板，消除回看棋盘格边框。
+            // 0.2.4：设备端 Frame 运行期底板本身会显示棋盘格，统一收起，只保留画面 quad。
             HideUnsupportedCardSurface(cardRoot);
             var frame = cardRoot.Find("Frame");
-            if (frame != null && !frame.gameObject.activeSelf)
-                frame.gameObject.SetActive(true);
+            if (frame != null && frame.gameObject.activeSelf)
+                frame.gameObject.SetActive(false);
             if (!clean) LiftOverlays(cardRoot);
         }
 
