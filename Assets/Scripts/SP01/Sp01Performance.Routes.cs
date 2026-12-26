@@ -10,14 +10,18 @@ namespace ShotField.SP01
 {
     public sealed partial class Sp01Performance
     {
-        /// <summary>一位演员的一条走位（Cast 本地坐标）。主演用 leadFrom / leadTo，其余演员进这张表。</summary>
+        /// <summary>一位演员的一条走位（Cast 本地坐标）。主演用 leadFrom / leadTo / leadWaypoints，其余演员进这张表。</summary>
         [System.Serializable]
         public sealed class CastRoute
         {
             public Transform actor;
             public Vector3 from;
             public Vector3 to;
+            public List<Vector3> waypoints;
         }
+
+        /// <summary>主演避障折线点（Cast 本地坐标）；为空时退回 leadFrom -> leadTo 直线。</summary>
+        public List<Vector3> leadWaypoints = new List<Vector3>();
 
         /// <summary>除主演外其他演员的走位。施工令 06 要求「至少两条运动路径」，一次只能走一个主演不够。</summary>
         public List<CastRoute> routes = new List<CastRoute>();
@@ -34,22 +38,44 @@ namespace ShotField.SP01
             if (actor == null) return false;
             var p = actor.localPosition;
             var v = new Vector3(p.x, 0f, p.z);
-            if (actor == lead) { if (toEnd) leadTo = v; else leadFrom = v; leadRouteSet = true; return true; }
+            if (actor == lead)
+            {
+                if (toEnd) leadTo = v; else leadFrom = v;
+                leadWaypoints?.Clear();
+                leadRouteSet = true;
+                return true;
+            }
             var r = routes.Find(x => x != null && x.actor == actor);
             if (r == null) { r = new CastRoute { actor = actor }; routes.Add(r); }
             if (toEnd) r.to = v; else r.from = v;
+            r.waypoints?.Clear();
             return true;
         }
 
         /// <summary>直接写一位演员的整条走位（读档用，不依赖演员当前站位）。</summary>
-        public bool SetRoute(Transform actor, Vector3 from, Vector3 to)
+        public bool SetRoute(Transform actor, Vector3 from, Vector3 to) => SetRoute(actor, from, to, null);
+
+        /// <summary>写一位演员的避障折线走位（Cast 本地坐标，保留贴地高度）。</summary>
+        public bool SetRoute(Transform actor, Vector3 from, Vector3 to, IReadOnlyList<Vector3> waypoints)
         {
             if (actor == null) return false;
-            if (actor == lead) { leadFrom = from; leadTo = to; leadRouteSet = true; return true; }
+            if (actor == lead)
+            {
+                leadFrom = from;
+                leadTo = to;
+                if (leadWaypoints == null) leadWaypoints = new List<Vector3>();
+                else leadWaypoints.Clear();
+                if (waypoints != null && waypoints.Count >= 2) leadWaypoints.AddRange(waypoints);
+                leadRouteSet = true;
+                return true;
+            }
             var r = routes.Find(x => x != null && x.actor == actor);
             if (r == null) { r = new CastRoute { actor = actor }; routes.Add(r); }
             r.from = from;
             r.to = to;
+            if (r.waypoints == null) r.waypoints = new List<Vector3>();
+            else r.waypoints.Clear();
+            if (waypoints != null && waypoints.Count >= 2) r.waypoints.AddRange(waypoints);
             return true;
         }
 
@@ -62,7 +88,23 @@ namespace ShotField.SP01
             if (actor == null) return 0f;
             if (actor == lead) return PathLength;
             var r = routes.Find(x => x != null && x.actor == actor);
-            return r == null ? 0f : Vector3.Distance(r.from, r.to);
+            return r == null ? 0f : PolylineLength(r.from, r.to, r.waypoints);
+        }
+
+        static float PolylineLength(Vector3 from, Vector3 to, IReadOnlyList<Vector3> waypoints)
+        {
+            if (waypoints != null && waypoints.Count >= 2)
+            {
+                float sum = 0f;
+                for (int i = 1; i < waypoints.Count; i++)
+                {
+                    var a = new Vector3(waypoints[i - 1].x, 0f, waypoints[i - 1].z);
+                    var b = new Vector3(waypoints[i].x, 0f, waypoints[i].z);
+                    sum += Vector3.Distance(a, b);
+                }
+                return sum;
+            }
+            return Vector3.Distance(new Vector3(from.x, 0f, from.z), new Vector3(to.x, 0f, to.z));
         }
 
         /// <summary>换主演：走位与步态都跟着换人，原位姿与步态采样器要重新抓一遍。两位演员的路径都不丢。</summary>
@@ -72,10 +114,22 @@ namespace ShotField.SP01
             if (actor == lead) return;
             // 旧主演**用户排过**走位才交接给 routes；新主演若已在 routes 里，把它的路径提上来。
             if (lead != null && leadRouteSet && !HasRoute(lead))
-                routes.Add(new CastRoute { actor = lead, from = leadFrom, to = leadTo });
+            {
+                var wpCopy = leadWaypoints != null && leadWaypoints.Count >= 2 ? new List<Vector3>(leadWaypoints) : null;
+                routes.Add(new CastRoute { actor = lead, from = leadFrom, to = leadTo, waypoints = wpCopy });
+            }
             leadRouteSet = false;
+            if (leadWaypoints == null) leadWaypoints = new List<Vector3>();
+            else leadWaypoints.Clear();
             var existing = routes.Find(x => x != null && x.actor == actor);
-            if (existing != null) { leadFrom = existing.from; leadTo = existing.to; routes.Remove(existing); }
+            if (existing != null)
+            {
+                leadFrom = existing.from;
+                leadTo = existing.to;
+                if (existing.waypoints != null && existing.waypoints.Count >= 2) leadWaypoints.AddRange(existing.waypoints);
+                routes.Remove(existing);
+                leadRouteSet = true;
+            }
 
             lead = actor;
             m_CastRoot = actor.parent;
@@ -100,16 +154,10 @@ namespace ShotField.SP01
         }
 
         /// <summary>走位长度（米，Cast 本地）。起点终点重合时为 0，表演会原地不动。</summary>
-        public float PathLength =>
-            Vector3.Distance(new Vector3(leadFrom.x, 0f, leadFrom.z), new Vector3(leadTo.x, 0f, leadTo.z));
+        public float PathLength => PolylineLength(leadFrom, leadTo, leadWaypoints);
 
         /// <summary>已走距离（米）：步态相位靠它推进，而不是靠时间，所以停住脚就不滑。</summary>
-        float Stride(float u)
-        {
-            var a = new Vector3(leadFrom.x, 0f, leadFrom.z);
-            var b = new Vector3(leadTo.x, 0f, leadTo.z);
-            return Vector3.Distance(a, b) * Mathf.Clamp01(u);
-        }
+        float Stride(float u) => PathLength * Mathf.Clamp01(u);
 
         /// <summary>
         /// 用户没排过走位时，场景里残留的旧端点（换项目 / 换比例后仍在旧坐标）可能落在台面外，

@@ -189,7 +189,7 @@ namespace ShotField.SP01
             if (e == null) return "素材库：找不到 " + catalogId;
             var all = FindObjectsByType<Sp01WorldItem>();
             string source = e.sourceKind == "prefab" ? e.id : e.sourceKey;
-            string kind = e.rigged ? "actor" : "prop";
+            string kind = e.rigged || e.group == "人物" || e.category == "演员" || e.category == "人物" ? "actor" : "prop";
             var obj = Sp01WorldItem.Spawn(source, "user." + kind + "." + System.Guid.NewGuid().ToString("N"),
                                            e.displayName + "·" + (all.Length + 1));
             if (!obj) return "素材库：" + e.displayName + " 暂不可用，原场景已保留";

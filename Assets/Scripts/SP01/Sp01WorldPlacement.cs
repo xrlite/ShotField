@@ -26,6 +26,13 @@ namespace ShotField.SP01
             var t = item.transform;
             var pos = t.localPosition;
             float y = Ground;
+            if (V5.V5AtollJellyCase.Instance is { } island)
+            {
+                var foot = island.WalkPoint(pos);
+                if (item.Actor) { t.localPosition=foot; return; }
+                y = Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(foot.x,foot.z)) < .015f
+                    ? V5.V5AtollJellyCase.GroundTop : V5.V5AtollJellyCase.WaterTop;
+            }
             if (item.Source != "ground")
                 foreach (var obj in all)
                 {
@@ -103,6 +110,7 @@ namespace ShotField.SP01
                 t.localPosition=p;
                 Land(item,all);
                 ClampToTable(item);
+                if (V5.V5OutdoorKit.Contains(item.Source)) V5.V5OutdoorKit.Land(item.GetComponent<Sp01Piece>());
                 return;
             }
             t.localPosition=new Vector3(-1.6f-all.Length,Ground,0);
@@ -132,6 +140,11 @@ namespace ShotField.SP01
         public static void ClampToTable(Sp01WorldItem item)
         {
             if (item == null || item.Source == "ground" || item.Source == "shop") return;
+            if (item.Actor && V5.V5AtollJellyCase.Instance is { } island)
+            {
+                item.transform.localPosition=island.WalkPoint(item.transform.localPosition);
+                return;
+            }
             if (!TryGetTable(out var table)) return;
             var t = item.transform;
             var pos = t.localPosition;

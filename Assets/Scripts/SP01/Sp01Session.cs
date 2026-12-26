@@ -17,6 +17,8 @@ namespace ShotField.SP01
 
         /// <summary>回看中：播放头推进的是「拍下来的这一条」，由 Sp01TakeDirector 驱动画面。</summary>
         public static bool Replaying;
+        static int s_ResumeFrame = -1;
+        static double s_LastPlaybackTick;
 
         /// <summary>当前布局与进入审片前的那一个布局（退出审片据此还原）。</summary>
         public static Sp01WorkspaceHost.Mode Layout = Sp01WorkspaceHost.Mode.Scene;
@@ -31,15 +33,32 @@ namespace ShotField.SP01
             Playhead = 0f;
             Playing = false;
             Replaying = false;
+            s_ResumeFrame = -1;
+            s_LastPlaybackTick = 0;
             Layout = Sp01WorkspaceHost.Mode.Scene;
             PrevLayout = Sp01WorkspaceHost.Mode.Scene;
         }
 
+        public static void Play()
+        {
+            if (Playhead >= Duration - 0.01f) Playhead = 0f;
+            s_ResumeFrame = Time.frameCount;
+            s_LastPlaybackTick = Time.realtimeSinceStartupAsDouble;
+            Playing = true;
+        }
+
         public static void Tick(float dt)
         {
-            if (!Playing) return;
-            // Device readback can exceed maximumDeltaTime. Replay follows recorded seconds.
-            Playhead += Replaying && dt > 0f ? Time.unscaledDeltaTime * Time.timeScale : dt;
+            // A tap may precede the workspace Update. Don't skip the first pose or charge the previous frame.
+            if (!Playing || (Replaying && s_ResumeFrame == Time.frameCount)) return;
+            // Frame delta may include a long wait before the tap. Charge only time since Play/resume.
+            if (Replaying)
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                dt = dt > 0f ? Mathf.Max(0f, (float)(now - s_LastPlaybackTick)) * Time.timeScale : 0f;
+                s_LastPlaybackTick = now;
+            }
+            Playhead += dt;
             if (Playhead >= Duration) { Playhead = Duration; Playing = false; }
         }
 
@@ -52,7 +71,14 @@ namespace ShotField.SP01
         {
             if (rig == null) return;
             // 回看时长度归「这一条」所有：按 rig.bDuration 盖回去会把长镜头截在 3s 就停住。
-            if (!Replaying) Duration = Mathf.Max(1f, rig.bDuration);
+            // 0.2.4：非回看时也以当前机位轨迹的真实时长为准（A 机实拍后 bDuration 仍是默认 3s，
+            // 会导致剪辑台/回看把 59s 的实拍只显示 3s；B 机轨迹与 bDuration 同步）。
+            if (!Replaying)
+            {
+                var traj = rig.TrajectoryOf(rig.ActiveCamera);
+                float trajDur = traj != null ? traj.totalDuration : 0f;
+                Duration = Mathf.Max(1f, trajDur > 0.05f ? trajDur : rig.bDuration);
+            }
             float fov = rig.filmCamera != null ? rig.filmCamera.fieldOfView : 52f;
             Cam = $"机位 {rig.ActiveCamera} · FOV {fov:F1}°";
         }

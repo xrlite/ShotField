@@ -10,6 +10,7 @@
 
 using UnityEngine;
 using ShotField.RuntimeUI;
+using ShotField.SP01.V5;
 
 namespace ShotField.SP01
 {
@@ -54,11 +55,14 @@ namespace ShotField.SP01
             if (m_Body != null) item = null;   // 两类相机互斥：同一时刻只服务先选中的那一个
             if (item != m_Item || m_Body != m_LastBody) { m_Item = item; m_LastBody = m_Body; m_BuiltFor = ""; }
 
+            // V5 产品体验接管后由 V5 自己的顶部/腕表/左卡承担相机控制，旧相机胶囊退场，避免压在底部高频条上。
+            bool v5Active = V5StudioShellBridge.Instance != null && V5StudioShellBridge.Instance.Experience != null && !Sp01Projects.Home;
             bool show = (m_Item != null || m_Body != null)
                      && (m_Item == null || m_Item.gameObject.activeInHierarchy)
                      && (m_Body == null || m_Body.gameObject.activeInHierarchy)
                      && !Sp01Session.Replaying && !Sp01ExportBridge.FilmBusy && !Sp01CaptureIsolation.Suppressed
-                     && (m_Desk == null || !m_Desk.IsOpen) && (m_Site == null || !m_Site.Inside);
+                     && (m_Desk == null || !m_Desk.IsOpen) && (m_Site == null || !m_Site.Inside)
+                     && !v5Active;
             if (m_Root != null && m_Root.gameObject.activeSelf != show) m_Root.gameObject.SetActive(show);
             if (!show) return;
 

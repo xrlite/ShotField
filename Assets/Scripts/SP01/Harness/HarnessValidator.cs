@@ -109,6 +109,36 @@ namespace ShotField.SP01.Harness
                 case HarnessToolNames.QaVerify:
                     if (intent.camera != "A" && intent.camera != "B") { msg = "camera 仅限 A 或 B"; return false; }
                     return true;
+
+                case HarnessToolNames.CanvasPlan:
+                    if (string.IsNullOrWhiteSpace(intent.instruction) && string.IsNullOrWhiteSpace(intent.title))
+                    { msg = "canvas.plan 需要 instruction 或 title"; return false; }
+                    if ((intent.instruction ?? "").Length > 2000) { msg = "instruction 过长"; return false; }
+                    if (!string.IsNullOrEmpty(intent.nodeId) && !IsValidId(intent.nodeId)) { msg = "nodeId 非法"; return false; }
+                    return true;
+
+                case HarnessToolNames.SubjectRegister:
+                    if (string.IsNullOrWhiteSpace(intent.title)) { msg = "subject.register 需要主体名称"; return false; }
+                    if (!IsValidTitle(intent.title)) { msg = "主体 title 非法"; return false; }
+                    if (!string.IsNullOrEmpty(intent.subjectId) && !IsValidId(intent.subjectId)) { msg = "subjectId 非法"; return false; }
+                    if (!string.IsNullOrEmpty(intent.assetId) && !IsValidId(intent.assetId)) { msg = "assetId 非法"; return false; }
+                    if (intent.paletteHex != null)
+                    {
+                        for (int i = 0; i < intent.paletteHex.Count; i++)
+                            if (!IsValidHex(intent.paletteHex[i])) { msg = "paletteHex 非法"; return false; }
+                    }
+                    return true;
+
+                case HarnessToolNames.MeshParametric:
+                    if ((intent.payloadJson ?? "").Length > 4096) { msg = "payloadJson 过长"; return false; }
+                    if (!string.IsNullOrEmpty(intent.nodeId) && !IsValidId(intent.nodeId)) { msg = "nodeId 非法"; return false; }
+                    return true;
+
+                case HarnessToolNames.TimelineAutoCut:
+                    if (float.IsNaN(intent.targetDurationSeconds) || float.IsInfinity(intent.targetDurationSeconds)
+                        || intent.targetDurationSeconds < 0f || intent.targetDurationSeconds > 600f)
+                    { msg = "targetDurationSeconds 须在 [0, 600]"; return false; }
+                    return true;
             }
             msg = "未知工具";
             return false;
@@ -136,8 +166,17 @@ namespace ShotField.SP01.Harness
                     sb.Append(F(p.yawDeg)).Append(',').Append(F(p.pitchDeg)).Append(',').Append(F(p.fovDeg));
                 }
             }
+            sb.Append('|').Append(i.instruction ?? "").Append('|').Append(i.nodeId ?? "").Append('|')
+              .Append(i.subjectId ?? "").Append('|').Append(i.subjectKind ?? "").Append('|')
+              .Append(i.rhythm ?? "").Append('|').Append(F(i.targetDurationSeconds)).Append('|')
+              .Append(i.payloadJson ?? "").Append('|');
+            if (i.paletteHex != null)
+                for (int k = 0; k < i.paletteHex.Count; k++) sb.Append(i.paletteHex[k]).Append(',');
             return Sha256Hex(sb.ToString());
         }
+
+        static readonly Regex HexRegex = new Regex(@"^#?[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?([0-9A-Fa-f]{2})?$", RegexOptions.Compiled);
+        public static bool IsValidHex(string s) => !string.IsNullOrEmpty(s) && HexRegex.IsMatch(s.Trim());
 
         public static string Sha256Hex(string input)
         {

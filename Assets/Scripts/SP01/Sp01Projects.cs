@@ -45,6 +45,12 @@ namespace ShotField.SP01
         public static string CurrentId => current;
         public static bool Home => current == null;
         public static bool Example => current == Legacy || current?.StartsWith("demo-") == true;
+        public static bool Coastal => current?.StartsWith("coastal-") == true;
+        // v113: keep existing projects intact while the device lacks the lagoon render assets.
+        public static bool AtollAvailable => !Application.isMobilePlatform;
+        // 0.2.2: 海岸果冻岛设备端尚未验收，移动端先隐藏入口与列表项，代码和存档保留。
+        public static bool CoastalAvailable => !Application.isMobilePlatform;
+        public static bool Atoll => current?.StartsWith("atoll-") == true;
         public static bool Tutorial => current?.StartsWith("learn-") == true;
         public static bool Idea => current?.StartsWith("idea-") == true;
         static string Library => Path.Combine(SceneEditStateStore.DefaultFolder(), "Projects");
@@ -104,7 +110,9 @@ namespace ShotField.SP01
             var ids = folders
                 .Where(path => { string name = Path.GetFileName(path); return name != "Lobby" && name != "_Archived" && (File.Exists(Document(path)) || File.Exists(MetaFile(path))); })
                 .OrderByDescending(path => File.Exists(Document(path)) ? File.GetLastWriteTimeUtc(Document(path)) : File.GetLastWriteTimeUtc(MetaFile(path)))
-                .Select(Path.GetFileName).ToList();
+                .Select(Path.GetFileName)
+                .Where(id => (AtollAvailable || !id.StartsWith("atoll-", StringComparison.Ordinal))
+                          && (CoastalAvailable || !id.StartsWith("coastal-", StringComparison.Ordinal))).ToList();
             if (File.Exists(Document(SceneEditStateStore.DefaultFolder())) || File.Exists(Sp01LayoutStore.FilePath))
                 ids.Add(Legacy);
             return ids.ToArray();
@@ -115,7 +123,7 @@ namespace ShotField.SP01
             if (id == Legacy) return "历史便利店作品";
             var meta = ReadMeta(id);
             if (meta != null && !string.IsNullOrEmpty(meta.title)) return meta.title;
-            string label = id.StartsWith("demo-") ? "便利店" : id.StartsWith("learn-") ? "新手练习" : id.StartsWith("idea-") ? "故事创作" : "空白作品";
+            string label = id.StartsWith("atoll-") ? "蓝洞海岛" : id.StartsWith("coastal-") ? "海岸果冻岛" : id.StartsWith("demo-") ? "便利店" : id.StartsWith("learn-") ? "新手练习" : id.StartsWith("idea-") ? "故事创作" : "空白作品";
             int dash = id.IndexOf('-');
             return label + " · " + (dash >= 0 ? id.Substring(dash + 1) : id);
         }
@@ -183,13 +191,17 @@ namespace ShotField.SP01
 
         static string OpenWithMeta(string action, string customTitle, string storyScript, string setKey)
         {
+            if (!AtollAvailable && (action == "atoll" || action?.StartsWith("atoll-", StringComparison.Ordinal) == true))
+                return "此版本暂不支持蓝洞海岛，已有作品仍保留在本机";
+            if (!CoastalAvailable && (action == "coastal" || action?.StartsWith("coastal-", StringComparison.Ordinal) == true))
+                return "此版本暂不支持海岸果冻岛，已有作品仍保留在本机";
             var dir = UnityEngine.Object.FindAnyObjectByType<Sp01TakeDirector>();
             if (loading || Sp01ToolRail.Recording || Sp01ExportBridge.FilmBusy || Sp01Session.Replaying || (dir != null && dir.IsReplaying))
                 return "请先结束拍摄或回放";
             try
             {
                 string next = null;
-                bool isNew = action == "blank" || action == "learn" || action == "demo" || action == "idea";
+                bool isNew = action == "blank" || action == "learn" || action == "demo" || action == "coastal" || action == "atoll" || action == "idea";
                 if (isNew)
                 {
                     next = action + "-" + DateTime.Now.ToString("MMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 4);
@@ -233,7 +245,7 @@ namespace ShotField.SP01
             }
         }
 
-        static string KindOf(string id) => id.StartsWith("demo-") ? "demo" : id.StartsWith("learn-") ? "learn" : id.StartsWith("idea-") ? "idea" : "blank";
-        static string DefaultTitle(string action) => action == "demo" ? "五毛便利店示例" : action == "learn" ? "新手第一镜" : "空白创作 " + DateTime.Now.ToString("HH:mm");
+        static string KindOf(string id) => id.StartsWith("atoll-") ? "atoll" : id.StartsWith("coastal-") ? "coastal" : id.StartsWith("demo-") ? "demo" : id.StartsWith("learn-") ? "learn" : id.StartsWith("idea-") ? "idea" : "blank";
+        static string DefaultTitle(string action) => action == "atoll" ? "蓝洞海岛" : action == "coastal" ? "海岸果冻岛" : action == "demo" ? "五毛便利店示例" : action == "learn" ? "新手第一镜" : "空白创作 " + DateTime.Now.ToString("HH:mm");
     }
 }

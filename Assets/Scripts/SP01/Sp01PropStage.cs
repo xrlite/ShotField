@@ -143,6 +143,28 @@ namespace ShotField.SP01
         bool PoseTo(PropPose pose, string reason)
         {
             string id = string.IsNullOrEmpty(pose.propId) ? propId : pose.propId;
+            if (id != null && (id.StartsWith("coastal.") || id.StartsWith("atoll.")))
+            {
+                foreach (var p in FindObjectsByType<Sp01Piece>(FindObjectsInactive.Include))
+                {
+                    if (p == null || p.pieceId != id) continue;
+                    p.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    return true;
+                }
+                LastNote = "道具：找不到 " + id;
+                return false;
+            }
+            if (id != null && id.StartsWith("user.prop."))
+            {
+                var target = Sp01EntityRegistry.Resolve(id)?.Anchor;
+                if (target && target.TryGetComponent<V5.V5PhysicalPropInteract>(out var physical))
+                {
+                    physical.CancelHold();
+                    target.SetPositionAndRotation(pose.position, pose.rotation);
+                    Sp01ProjectDocument.SaveFromScene();
+                    return true;
+                }
+            }
             var marker = ResolveMarker(id);
             if (marker != null) return PropPlacement.Move(marker.gameObject, pose.position, pose.rotation, reason);
             if (!Sp01EntityRegistry.ApplyBasePose(id, Sp01EntityRegistry.ToBase(pose.position), pose.rotation.eulerAngles.y)) return false;

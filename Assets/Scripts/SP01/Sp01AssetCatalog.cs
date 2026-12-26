@@ -62,7 +62,7 @@ namespace ShotField.SP01
         static readonly Dictionary<string, string[]> s_Groups = new Dictionary<string, string[]>
         {
             { "写实",   new[] { "建筑", "家居", "植被", "道具", "人物", "灯具", "摄影器材" } },
-            { "风格化", new[] { "建筑", "家居", "植被", "道具", "人物" } },
+            { "风格化", new[] { "建筑", "家居", "植被", "道具", "人物", "户外" } },
             { "二次元", new[] { "场景", "人物", "道具" } },
             { "科幻",   new[] { "建筑", "载具", "道具", "人物" } },
             { "修仙",   new[] { "建筑", "人物", "玄幻武器", "植被" } },
@@ -222,6 +222,16 @@ namespace ShotField.SP01
             AddStage(list, "camera", "相机", "摄影器材", SemanticMarker.Kind.Prop, false, 0.06f, "Sp01CameraItem");
 
             // ③ 已生成的模型：重启后从盘上收回，生成结果不随会话丢失。
+            foreach (var part in V5.V5OutdoorKit.Parts)
+            {
+                list.Add(new Sp01AssetEntry
+                {
+                    id = "sp01." + part.id, displayName = part.name, category = part.category,
+                    sourceKind = "stageSource", sourceKey = part.id, sandboxHeight = part.size.y,
+                    semanticKind = part.category == "建筑" ? SemanticMarker.Kind.Environment : SemanticMarker.Kind.Prop,
+                    style = "风格化", group = "户外", note = "可调尺寸、倒角与阵列"
+                });
+            }
             ScanGenerated(list);
 
             return list;

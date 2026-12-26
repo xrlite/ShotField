@@ -65,6 +65,12 @@ namespace ShotField.SP01
         {
             LastText = string.IsNullOrEmpty(text) ? "就绪" : text;
             if (!m_Built) Build();
+            // The review transport supplies its own feedback. The floating toast sits across the lens.
+            if (Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review)
+            {
+                if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
+                return;
+            }
             if (LastText == "工具条：已展开") PlayerPrefs.SetInt("SP01.ToolIntro.v1", 1);
             // 成片路径要留久一点：用户得有时间照着去文件管理里找。
             _until = Time.unscaledTime + (LastText.Contains("失败") ? 6f : LastText.Contains("成片已保存") ? 10f : 3f);
@@ -82,15 +88,19 @@ namespace ShotField.SP01
         void LateUpdate()
         {
             if (!m_Built) return;
-            if (Sp01Projects.Home || Sp01ExportBridge.Reviewing || Sp01AudienceLab.ActiveReviewing)
+            if (Sp01Projects.Home || Sp01ExportBridge.Reviewing || Sp01AudienceLab.ActiveReviewing
+                || Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review)
             {
-                m_Root.gameObject.SetActive(false);
+                if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
                 return;
             }
             if (_desk == null) _desk = FindAnyObjectByType<Sp01EditDesk>(FindObjectsInactive.Include);
             if (_netPanel == null) _netPanel = FindAnyObjectByType<Sp01NetworkPanel>(FindObjectsInactive.Include);
             if (_labPanel == null) _labPanel = FindAnyObjectByType<Sp01LabPanel>(FindObjectsInactive.Include);
-            if ((_desk != null && _desk.IsOpen) || (_netPanel != null && _netPanel.IsOpen) || (_labPanel != null && _labPanel.IsOpen))
+            if ((V5.V5StudioShellBridge.OwnsOnSiteHud && Sp01Root.Instance && Sp01Root.Instance.IsOneToOne)
+                || (_desk != null && _desk.IsOpen) || (_netPanel != null && _netPanel.IsOpen) || (_labPanel != null && _labPanel.IsOpen)
+                || (V5.V5StudioShellBridge.Instance != null && V5.V5StudioShellBridge.Instance.Motion != null
+                    && V5.V5StudioShellBridge.Instance.Motion.IsOpen))
             {
                 if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
                 return;
@@ -123,7 +133,8 @@ namespace ShotField.SP01
             // 桌面 Editor 下 MainCamera 在 SpatialCamera 外部时，代理头已被夹到盒顶前沿，
             // 若再叠加 +0.205m 会飞出屏幕顶部；此时改用 -0.02m 贴在顶部页眉下方居中。
             bool clampedProxy = Vector3.Distance(eye.position, cam.transform.position) > 0.25f;
-            float yOffset = clampedProxy ? -0.015f : -drop;
+            // 状态回执条上提到顶部旧页眉与弧面画布顶排节点之间的空档，约上移 15–18px（预览尺度）。
+            float yOffset = clampedProxy ? 0.002f : -drop;
             if (Sp01GuideCard.LessonVisible) yOffset -= 0.082f;
             return eye.position + eye.forward * distance + eye.up * yOffset;
         }
@@ -153,7 +164,7 @@ namespace ShotField.SP01
 
             // 与工具条底板同色系：云晶玻璃 24mm 圆角，内留边距确保字距舒适。
             m_Plate = Sp01RailGfx.Plate("Plate", m_Root, new Vector2(plateWidth, plateHeight),
-                                        SpatialUiKit.Window, 0f, SpatialUiKit.CornerCard);
+                                        SpatialUiKit.Window, Application.isMobilePlatform ? .006f : 0f, SpatialUiKit.CornerCard);
             // 字必须挂在「缩放为 1 的容器」上：Sp01RailGfx.Label 会按父级 localScale 反向除，
             // 挂到底板 Quad（localScale = 板面尺寸）上会把字沿两个轴除成不同倍数，字被拉扁。
             // 工具条当初就是挂在 btn（scale=1）上才对，这里同样挂 m_Root。

@@ -38,12 +38,27 @@ namespace ShotField.SP01
                 return false;
             }
             string path = PathOf(rt.resourceData.MaterialLookUps, baseAsset);
+            if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(baseAsset.name))
+            {
+                // 运行时从 Resources 加载的材质对象可能与资源表里的引用不是同一个托管包装，按导出文件名兜底匹配。
+                var lookups = rt.resourceData.MaterialLookUps;
+                string suffix = "/" + baseAsset.name + ".mat.glb";
+                if (lookups != null)
+                    for (int i = 0; i < lookups.Count; i++)
+                    {
+                        string p = lookups[i].path ?? "";
+                        if (p.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+                            || p.EndsWith("\\" + baseAsset.name + ".mat.glb", StringComparison.OrdinalIgnoreCase))
+                        { path = p; break; }
+                    }
+            }
             if (string.IsNullOrEmpty(path) || !EnsureMethod()) return false;
             try
             {
                 int id = InstanceIdOf(instance);
                 object rc = s_Map.Invoke(null, new object[] { id, BackendPath(path) });
-                SyncColorAndRoughness(id, instance);
+                // 颜色 / 粗糙度由 SDK 自带 MaterialManager 统一同步（gamma 空间）；这里不再手写颜色参数，
+                // 避免与 SDK 的 UpdateColorMaterialParameter 相互覆盖。
                 if (!s_Reported)
                 {
                     s_Reported = true;
@@ -72,6 +87,33 @@ namespace ShotField.SP01
             return Register(instance, baseAsset);
         }
 
+        static readonly HashSet<Material> s_AssetLogged = new HashSet<Material>();
+
+        /// <summary>把已导出的材质资产（如预导出 ModelBlock 材质、prefab 自带材质）按它自己的导出路径登记一次。</summary>
+        public static bool EnsureAssetMapped(Material asset)
+        {
+            if (!Application.isMobilePlatform || asset == null) return false;
+            bool ok = Register(asset, asset);
+            if (s_AssetLogged.Add(asset))
+                Debug.Log("[SP01DM] asset " + asset.name + " mapped=" + ok);
+            return ok;
+        }
+
+        /// <summary>把实例化 prefab 子树里的材质逐个登记到各自的导出路径（运行时 Instantiate 的 prefab 材质后端不会自动解析）。</summary>
+        public static int MapHierarchyMaterials(GameObject root)
+        {
+            if (!Application.isMobilePlatform || root == null) return 0;
+            int n = 0;
+            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (mr == null) continue;
+                var mats = mr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null && EnsureAssetMapped(mats[i])) n++;
+            }
+            return n;
+        }
+
         /// <summary>SDK 就绪后把排队的材质补登记（由 Sp01DeviceBoot 每帧调一次，队列空时几乎零成本）。</summary>
         public static void Retry()
         {
@@ -84,36 +126,6 @@ namespace ShotField.SP01
         }
 
         public static int PendingCount => s_Pending.Count;
-
-        static void SyncColorAndRoughness(int id, Material instance)
-        {
-            if (id == 0 || instance == null) return;
-            EnsureParamMethods();
-            if (s_UpdateColor != null)
-            {
-                var baseVal = Enum.ToObject(s_UpdateColor.GetParameters()[2].ParameterType, 0); // ColorMaterialParameterType.BASE
-                if (instance.HasProperty("_BaseColor"))
-                    s_UpdateColor.Invoke(null, new object[] { id, instance.GetColor("_BaseColor").linear, baseVal });
-                else if (instance.HasProperty("_Color"))
-                    s_UpdateColor.Invoke(null, new object[] { id, instance.GetColor("_Color").linear, baseVal });
-            }
-            if (s_UpdateFloat != null && instance.HasProperty("_Smoothness"))
-            {
-                var roughVal = Enum.ToObject(s_UpdateFloat.GetParameters()[2].ParameterType, 4); // FloatMaterialParameterType.ROUGHNESS
-                s_UpdateFloat.Invoke(null, new object[] { id, Mathf.Clamp01(1f - instance.GetFloat("_Smoothness")), roughVal });
-            }
-        }
-
-        static MethodInfo s_UpdateColor, s_UpdateFloat;
-        static bool s_ParamProbed;
-        static void EnsureParamMethods()
-        {
-            if (s_ParamProbed) return;
-            s_ParamProbed = true;
-            var flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-            s_UpdateColor = typeof(SpatialAdapterRuntime).GetMethod("UpdateColorMaterialParameter", flags);
-            s_UpdateFloat = typeof(SpatialAdapterRuntime).GetMethod("UpdateFloatMaterialParameter", flags);
-        }
 
         static string PathOf(List<PathLookUp<Material>> lookups, Material asset)
         {

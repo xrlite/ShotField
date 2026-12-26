@@ -126,8 +126,7 @@ namespace ShotField.SP01
         {
             // 播完停在末帧时再按播放要从头再来：原来只把 Playing 置 true，Tick 立刻又判到头停住，
             // 回执写「播放中」画面却一动不动（2026-12-14 实测）。
-            if (Sp01Session.Playhead >= Sp01Session.Duration - 0.01f) Sp01Session.Playhead = 0f;
-            Sp01Session.Playing = true; LastAction = "play"; Refresh();
+            Sp01Session.Play(); LastAction = "play"; Refresh();
         }
         public void Pause() { Sp01Session.Playing = false; LastAction = "pause"; Refresh(); }
         public void Seek(float delta) { Sp01Session.Seek(delta); LastAction = "seek"; Refresh(); }
@@ -176,11 +175,19 @@ namespace ShotField.SP01
             }
         }
 
+        float m_DisplayedTime = -1f, m_DisplayedDuration = -1f;
+        bool m_DisplayedPlaying;
+
         private void Refresh()
         {
+            if (m_DisplayedTime == Time && m_DisplayedDuration == Duration && m_DisplayedPlaying == Playing) return;
+            m_DisplayedTime = Time;
+            m_DisplayedDuration = Duration;
+            m_DisplayedPlaying = Playing;
+            if (Application.isMobilePlatform) UpdateSpatialCaptions();
             // 播/停共用一个位置：演到一半按停，三角回来；两个常驻按钮只会把条子挤满。
-            if (m_Play != null) m_Play.gameObject.SetActive(!Playing);
-            if (m_Pause != null) m_Pause.gameObject.SetActive(Playing);
+            if (m_Play != null && m_Play.gameObject.activeSelf == Playing) m_Play.gameObject.SetActive(!Playing);
+            if (m_Pause != null && m_Pause.gameObject.activeSelf != Playing) m_Pause.gameObject.SetActive(Playing);
             if (m_Fill != null)
             {
                 float dur = Sp01Session.Duration;

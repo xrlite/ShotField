@@ -12,6 +12,7 @@ namespace ShotField.RuntimeUI
         const string KeyOnlineGen = "labs.onlineGen";
         const string KeyMultiplayer = "labs.multiplayer";
         const string KeyOffline = "labs.offline";
+        const string KeyAudience = "labs.audience";
         const string KeyConfirmed = "labs.confirmed";
 
         /// <summary>对外版本号（同步 PlayerSettings.bundleVersion 与 APK 文件名）。</summary>
@@ -35,6 +36,9 @@ namespace ShotField.RuntimeUI
         /// <summary>离线演示：关闭 AI 在线解析，走本地结构化；默认关（配置接通时走在线）。</summary>
         public static bool OfflineDemo { get; private set; }
 
+        /// <summary>观众实验室 / 观众试看采样开关：实验功能，默认关。</summary>
+        public static bool AudienceLabEnabled { get; private set; }
+
         /// <summary>用户是否已阅读并确认实验功能说明。</summary>
         public static bool LabsConfirmed { get; private set; }
 
@@ -55,6 +59,7 @@ namespace ShotField.RuntimeUI
             OnlineGenLabEnabled = PlayerPrefs.GetInt(KeyOnlineGen, 0) != 0;
             MultiplayerLabEnabled = PlayerPrefs.GetInt(KeyMultiplayer, 0) != 0;
             OfflineDemo = PlayerPrefs.GetInt(KeyOffline, 0) != 0;
+            AudienceLabEnabled = PlayerPrefs.GetInt(KeyAudience, 0) != 0;
             LabsConfirmed = PlayerPrefs.GetInt(KeyConfirmed, 0) != 0;
         }
 
@@ -64,7 +69,15 @@ namespace ShotField.RuntimeUI
             SetOnlineGenLabEnabled(false);
             SetMultiplayerLabEnabled(false);
             SetOfflineDemo(false);
+            SetAudienceLabEnabled(false);
             SetLabsConfirmed(false);
+        }
+
+        public static void SetAudienceLabEnabled(bool enabled)
+        {
+            AudienceLabEnabled = enabled;
+            PlayerPrefs.SetInt(KeyAudience, enabled ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         public static void SetMrLabEnabled(bool enabled)

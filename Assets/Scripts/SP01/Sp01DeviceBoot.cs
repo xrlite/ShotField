@@ -5,15 +5,21 @@
 // 用来判断「界面上没出来」到底是摆放问题、登记问题还是后端问题。
 // 边界：只补登记与打日志，不碰任何业务状态；桌面端完全不生成。
 
+using ByteDance.PICO.SpatialAdapter;
 using UnityEngine;
 
 namespace ShotField.SP01
 {
     internal sealed class Sp01DeviceBoot : MonoBehaviour
     {
+        // Constrained 共享空间默认 500 会把场景里按 URP 口径调过的多盏点光放到物理过曝；
+        // 压到 90 并配合 Sp01DeviceLights 的单灯上限，恢复可见的明暗层次与道具本色。
+        const float kSharedSpaceLumenScale = 90f;
+        const float kIblScale = 0.35f;
         static Sp01DeviceBoot s_Instance;
         float m_Timer = 4f;
         bool m_Dumped;
+        bool m_LightCalibrated;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Spawn()
@@ -28,6 +34,13 @@ namespace ShotField.SP01
         {
             Sp01DeviceMaterial.Retry();
             Sp01DeviceLights.Sweep();
+            if (!m_LightCalibrated && SpatialAdapterRuntime.Instance != null)
+            {
+                m_LightCalibrated = true;
+                SpatialAdapterRuntime.SetGlobalImageBasedLightingScale(kIblScale);
+                SpatialAdapterRuntime.SetSharedSpaceLumenScale(kSharedSpaceLumenScale);
+                Debug.Log("[SP01LIGHT] calibrate lumen=" + kSharedSpaceLumenScale + " ibl=" + kIblScale);
+            }
             if (m_Dumped) return;
             m_Timer -= Time.unscaledDeltaTime;
             if (m_Timer > 0f) return;

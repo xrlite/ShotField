@@ -4,6 +4,7 @@
 // 边界：纯声明，不持有任何运行时状态，不改业务逻辑。
 
 using System.Collections.Generic;
+using ShotField.SP01.V5;
 
 namespace ShotField.SP01
 {
@@ -73,6 +74,7 @@ namespace ShotField.SP01
         public static string Route(string commandId)
         {
             if (string.IsNullOrEmpty(commandId)) return "未识别：空命令";
+            if (commandId.StartsWith("ACT_V5_")) return V5StudioShellBridge.Route(commandId);
             if (commandId.StartsWith("ACT_PROJECT_")) return Sp01GuideCard.Choose(commandId.Substring(12));
             if (commandId.StartsWith("WIN_"))
             {

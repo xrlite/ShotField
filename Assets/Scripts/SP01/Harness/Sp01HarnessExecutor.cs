@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using ShotField.Core;
+using ShotField.SP01.V5;
 using UnityEngine;
 
 namespace ShotField.SP01.Harness
@@ -107,6 +108,11 @@ namespace ShotField.SP01.Harness
                 case HarnessToolNames.CameraSetTrajectory: return RunCameraSetTrajectory(req);
                 case HarnessToolNames.ProjectSave: return RunProjectSave(req);
                 case HarnessToolNames.QaVerify: return RunQaVerify(req, beforeVer);
+                case HarnessToolNames.CanvasPlan:
+                case HarnessToolNames.SubjectRegister:
+                case HarnessToolNames.MeshParametric:
+                case HarnessToolNames.TimelineAutoCut:
+                    return V5HarnessKernel.Shared.DispatchFromExecutor(req, beforeVer);
                 default: return Fail(req, HarnessErrorCode.INVALID, false, "未知工具");
             }
         }

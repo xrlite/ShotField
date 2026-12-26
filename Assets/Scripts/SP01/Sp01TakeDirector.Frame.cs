@@ -20,13 +20,33 @@ namespace ShotField.SP01
             // 需要旧 take 时走 Recall("A"/"B") 显式召回，不再在开机时静默覆盖。
             if (!restoreTakesOnStart)
             {
-                rig.Cut("A", 0f);
+                // 0.2.4：不拿默认空壳覆盖设计参数，但真实拍过的 Take（含表演关键帧）必须恢复；
+                // 否则重启后实拍机位与时长退回默认 3 秒，用户无法继续创作。
+                var ra = rig.LoadShot("A", Sp01Sequence.SelectedTakeFor("A"));
+                var rb = rig.LoadShot("B", Sp01Sequence.SelectedTakeFor("B"));
+                bool hasA = ra != null && ra.cameraTrajectory != null && ra.actorTake != null
+                    && ra.actorTake.keyframes != null && ra.actorTake.keyframes.Count > 0;
+                bool hasB = rb != null && rb.cameraTrajectory != null && rb.actorTake != null
+                    && rb.actorTake.keyframes != null && rb.actorTake.keyframes.Count > 0;
+                int restored = 0;
+                if (hasB)
+                {
+                    var recTb = CameraTrajectory.FromDto(rb.cameraTrajectory);
+                    if (recTb != null && rig.ApplyTrajectory("B", recTb, false)) { rig.MarkPassportRestored(); restored++; }
+                }
+                if (hasA)
+                {
+                    var recTa = CameraTrajectory.FromDto(ra.cameraTrajectory);
+                    if (recTa != null && rig.ApplyTrajectory("A", recTa, true)) restored++;
+                }
+                if (!hasA) rig.Cut("A", 0f);
                 LastVerdict = FrameVerdict();
-                Debug.Log($"[SP01DIR] restore skipped (restoreTakesOnStart=false) verdict={LastVerdict}");
-                return 0;
+                Debug.Log($"[SP01DIR] restore recorded {restored}/2 (restoreTakesOnStart=false) verdict={LastVerdict}");
+                return restored;
             }
-            var a = rig.LoadShot("A");
-            var b = rig.LoadShot("B");
+            // 0.2.4：冷启动恢复尊重用户在序列里明确选中的 Take（不强行用最新版覆盖选择）。
+            var a = rig.LoadShot("A", Sp01Sequence.SelectedTakeFor("A"));
+            var b = rig.LoadShot("B", Sp01Sequence.SelectedTakeFor("B"));
 
             var ta = a != null && a.cameraTrajectory != null ? CameraTrajectory.FromDto(a.cameraTrajectory) : null;
             var tb = b != null && b.cameraTrajectory != null ? CameraTrajectory.FromDto(b.cameraTrajectory) : null;

@@ -146,7 +146,7 @@ namespace ShotField.SP01
             }
             if (!llmConfigured)
             {
-                DegradeToOffline(text, "无 Key / 未配置端点");
+                DegradeToOffline(text, "缺少密钥或服务地址");
                 return;
             }
             RequestProposalLive(text, m_ProposalGen, Sp01Projects.CurrentId);

@@ -17,6 +17,60 @@ namespace ShotField.SP01
     public sealed partial class Sp01PointerInput
     {
         public Sp01Piece Dragging => m_Dragging;
+        int m_BlankTapSerial;
+        public int BlankTapSerial => m_BlankTapSerial;
+        public void NotifyBlankTap() => m_BlankTapSerial++;
+
+        static bool IsSandboxMode() => Sp01Root.Instance == null || !Sp01Root.Instance.IsOneToOne;
+
+        static bool ShouldRouteGroundToWalk(Sp01Piece piece) =>
+            piece != null && IsSandboxMode() && Sp01ActorWalk.IsGroundPiece(piece) && Sp01ActorWalk.SelectedActorPiece() != null;
+
+        /// <summary>射线点中可行走地面（含 "ground" Sp01Piece）：水面 → 波纹；沙盘模式下选中演员时点地面/台面 → 立即走位。</summary>
+        bool TryWorldTap(Ray ray)
+        {
+            var hits = Physics.RaycastAll(ray, maxRayDistance, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (col == null || col.gameObject.layer == 5) continue;
+                if (V5.V5WaterSurface.HandleTap(col, hits[i].point)) return true;
+                if (!Sp01ActorWalk.IsWalkableGroundCollider(col))
+                {
+                    if (IsSeeThrough(col)) continue;
+                    return false;
+                }
+                if (!IsSandboxMode() || Sp01ActorWalk.SelectedActorPiece() == null) return false;
+                bool ok = Sp01ActorWalk.TryMoveSelectedTo(hits[i].point, out var note);
+                if (!string.IsNullOrEmpty(note)) NotifyFeedback(note);
+                return ok || !string.IsNullOrEmpty(note);
+            }
+            return false;
+        }
+
+        /// <summary>空间通道命中非激活物件或可行走地面（水面/地面）时走波纹与点哪走哪。</summary>
+        public bool HandleWorldHit(GameObject hit, Vector3 worldPoint)
+        {
+            var col = hit != null ? hit.GetComponentInParent<Collider>() : null;
+            if (col != null && V5.V5WaterSurface.HandleTap(col, worldPoint)) return true;
+            if (!IsSandboxMode()) return false;
+            if (Sp01ActorWalk.SelectedActorPiece() == null) return false;
+            if (col == null || !Sp01ActorWalk.IsWalkableGroundCollider(col)) return false;
+            worldPoint = ProjectPointOntoCollider(col, worldPoint);
+            bool ok = Sp01ActorWalk.TryMoveSelectedTo(worldPoint, out var note);
+            if (!string.IsNullOrEmpty(note)) NotifyFeedback(note);
+            return ok;
+        }
+
+        static Vector3 ProjectPointOntoCollider(Collider col, Vector3 worldPoint)
+        {
+            if (col == null) return worldPoint;
+            var b = col.bounds;
+            var ray = new Ray(new Vector3(worldPoint.x, b.max.y + 0.5f, worldPoint.z), Vector3.down);
+            if (col.Raycast(ray, out var hitInfo, b.size.y + 1f)) return hitInfo.point;
+            return new Vector3(worldPoint.x, b.max.y, worldPoint.z);
+        }
 
         const string TablePath = "Stage/SP01Root/SP01Static/Tabletop";
         const float TableMargin = 0.03f;
@@ -51,7 +105,12 @@ namespace ShotField.SP01
             for (int i = 0; i < hits.Length; i++)
             {
                 var piece = hits[i].collider.GetComponentInParent<Sp01Piece>();
-                if (piece != null) { point = hits[i].point; return piece; }
+                if (piece != null)
+                {
+                    if (ShouldRouteGroundToWalk(piece)) return null;
+                    point = hits[i].point;
+                    return piece;
+                }
                 if (!IsSeeThrough(hits[i].collider)) return null;
             }
             return null;
@@ -120,6 +179,14 @@ namespace ShotField.SP01
             var rec = new PropMoveRecord(m_DragStartPose, after);
             if (rec.IsMeaningful(0.001f))
             {
+                if (placed.pieceId.StartsWith("atoll.") && V5.V5StudioShellBridge.Instance is { } shell)
+                {
+                    var tr = placed.transform;
+                    var start = tr.parent.InverseTransformPoint(m_DragStartPose.position);
+                    var rot = Quaternion.Inverse(tr.parent.rotation) * m_DragStartPose.rotation;
+                    shell.PushUndo(placed.pieceId, () => { if (tr) tr.SetLocalPositionAndRotation(start, rot); });
+                    return;
+                }
                 ScenePropGrab.History.Push(rec);
                 EditHistory.Push(EditKind.Prop);
             }
@@ -132,6 +199,7 @@ namespace ShotField.SP01
 
             var piece = hitObject != null ? hitObject.GetComponentInParent<Sp01Piece>() : null;
             if (piece == null) return false;
+            if (ShouldRouteGroundToWalk(piece)) return false;
 
             m_Dragging = piece;
             m_HasMoved = false;
@@ -167,6 +235,23 @@ namespace ShotField.SP01
         void ApplyClampedWorld(Vector3 world)
         {
             if (m_Dragging == null) return;
+            if (V5.V5AtollJellyCase.Instance is { } island)
+            {
+                var piece = m_Dragging;
+                if (Harness.HarnessState.IsHostEntityLocked(piece.pieceId)) return;
+                if (piece.pieceId.StartsWith("user.actor."))
+                {
+                    piece.transform.localPosition = island.WalkPoint(piece.transform.parent.InverseTransformPoint(world));
+                    return;
+                }
+                if (piece.pieceId.StartsWith("atoll."))
+                {
+                    island.Life.Hold(piece.transform);
+                    var at = piece.transform.parent.InverseTransformPoint(world);
+                    piece.transform.localPosition = new Vector3(Mathf.Clamp(at.x,-.65f,.65f), at.y, Mathf.Clamp(at.z,-.65f,.65f));
+                    return;
+                }
+            }
             if (!m_TableResolved) ResolveTable();
 
             // 桌面包围盒必须真的有效才夹持。2026-12-13 实测：SP01Static/Tabletop 在本场景是退化盒

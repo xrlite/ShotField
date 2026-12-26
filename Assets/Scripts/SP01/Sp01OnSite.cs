@@ -129,6 +129,7 @@ namespace ShotField.SP01
         /// </summary>
         private void ShowReturn(bool on)
         {
+            if (V5.V5StudioShellBridge.OwnsOnSiteHud) on = false;
             if (!on) { if (_exitBtn != null) _exitBtn.gameObject.SetActive(false); return; }
             // 设备端退出口由工具条自己的「回沙盘」槽位承担：独立按钮的碰撞体不跟着移动，实测点不到。
             if (Application.isMobilePlatform) return;
@@ -179,7 +180,14 @@ namespace ShotField.SP01
                 rb.gameObject.SetActive(on && review);
             }
             var rail = GetComponent<Sp01ToolRail>();
-            if (rail != null) rail.PresentOnSite(!on);
+            if (rail != null)
+            {
+                rail.PresentOnSite(!on);
+                // V5 产品体验接管后，1:1 的高频条已自带「回沙盘 / 表演与画幅」，旧九键工具条退场，避免压在底部高频条上。
+                bool v5 = V5.V5StudioShellBridge.Instance != null && V5.V5StudioShellBridge.Instance.Experience != null
+                          && !Sp01Projects.Home;
+                if (v5) rail.SetVisible(false);
+            }
         }
 
         /// <summary>片中机优先取 Sp01ShotRig 当前拍摄机，再兜底找 SP01ShotCam。</summary>
@@ -195,7 +203,8 @@ namespace ShotField.SP01
             ProbeIfDue();
             if (Inside && _exitBtn != null)
             {
-                bool enabledNow = !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;
+                bool enabledNow = !V5.V5StudioShellBridge.OwnsOnSiteHud &&
+                    !Sp01ToolRail.Recording && !Sp01ExportBridge.FilmBusy;
                 if (_exitBtn.gameObject.activeSelf != enabledNow) _exitBtn.gameObject.SetActive(enabledNow);
             }
             var kb = UnityEngine.InputSystem.Keyboard.current;

@@ -135,6 +135,7 @@ namespace ShotField.SP01
         public bool StartTake()
         {
             if (!IsReady) { Debug.LogError("[SP01ROOT] StartTake 失败：入口未就绪。"); return false; }
+            if (Sp01ToolRail.Recording) { Debug.LogWarning("[SP01ROOT] StartTake 忽略：已在录制中。"); return false; }
             var libGo = transform.Find("Sp01PassportData");
             m_Library = libGo != null ? libGo.GetComponent<ShotLibrary>() : null;
             if (m_Library == null) { Debug.LogError("[SP01ROOT] StartTake 失败：缺少 Sp01PassportData/ShotLibrary。"); return false; }
@@ -147,6 +148,18 @@ namespace ShotField.SP01
             var performance = GetComponent<Sp01Performance>();
             m_Actor = performance && performance.lead && performance.lead.gameObject.activeInHierarchy
                 ? performance.lead : Sp01EntityRegistry.FindLeadActor(Stage);
+            // 0.2.4：刚进项目立刻开拍时，Sp01ProjectStage.BindActor 可能还没扫描到主演；
+            // 这里兜底按场景里在场的演员绑定，避免录出一条 0 关键帧的空表演。
+            if (m_Actor == null)
+            {
+                foreach (var wi in FindObjectsByType<Sp01WorldItem>(FindObjectsInactive.Exclude))
+                {
+                    if (wi == null || !wi.Actor) continue;
+                    m_Actor = wi.transform;
+                    if (performance != null && performance.lead == null) performance.SetLead(m_Actor);
+                    break;
+                }
+            }
 
             m_Recorder = GetComponent<CameraMotionRecorder>() ?? gameObject.AddComponent<CameraMotionRecorder>();
             m_Recorder.poseSource = m_FilmCamera.transform;
@@ -161,6 +174,10 @@ namespace ShotField.SP01
             string camPieceId = camItem != null ? camItem.GetComponent<Sp01Piece>()?.pieceId : null;
             m_ActiveShot.cameraId = !string.IsNullOrEmpty(camPieceId) ? camPieceId
                 : (rig != null ? (rig.ActiveCamera == "B" ? Sp01ShotRig.CameraIdB : Sp01ShotRig.CameraIdA) : camPiece?.pieceId);
+            // 0.2.4：A/B 内置机位固定归属 SC01-S01 / SC01-S02；同一机位重拍 = 同一 shot 递增 revision（保留旧版本），
+            // 不再每次开拍都新开 S03/S04，导致「重拍后选旧版本」无从谈起。素材库拖出的自建相机仍用各自分配的 shotId。
+            if (string.IsNullOrEmpty(camPieceId))
+                m_ActiveShot.shotId = m_ActiveShot.cameraId == Sp01ShotRig.CameraIdB ? Sp01ShotRig.ShotIdB : Sp01ShotRig.ShotIdA;
             m_ActiveShot.camera = ShotCameraState.FromCamera(m_FilmCamera);
             // 先把表演摆到走位起点再记第一帧：否则 take_start 记的是开拍前的站位，
             // 下一帧表演一开始演员就跳到起点，护照里的表演轨首尾对不上（2026-12-14 实测）。
@@ -204,6 +221,9 @@ namespace ShotField.SP01
             var dto = ShotPassportMapper.FromShot(m_ActiveShot, "SC01", null, m_ActiveShot.cameraId);
             FillPassportObjects(dto);
             string path = ShotPassportStore.SaveNextRevision(dto, folder);
+            // 0.2.4：停拍同时落盘场景文档，重启后演员/道具与实拍结束状态一致（此前只有护照落盘，场景状态会回退到上次打开时）。
+            try { Sp01ProjectDocument.SaveFromScene(); }
+            catch (System.Exception e) { Debug.LogWarning("[SP01ROOT] save project doc after take failed: " + e.GetType().Name); }
             Debug.Log($"[SP01ROOT] StopTake ok shot={dto.shot_id} rev={dto.revision} takeFrames={(dto.actorTake != null ? dto.actorTake.keyframes.Count : 0)} trajSamples={(dto.cameraTrajectory != null ? dto.cameraTrajectory.samples.Count : 0)} actors={(dto.actors != null ? dto.actors.Count : 0)} path={path}");
             return true;
         }

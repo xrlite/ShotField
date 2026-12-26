@@ -92,8 +92,11 @@ namespace ShotField.SP01
         void CancelInteraction()
         {
             if (m_Interaction != int.MinValue && target != null) target.CancelDrag();
+            if (m_TapTarget) m_TapTarget.GetComponentInParent<Sp01ControlDrag>()?.Cancel();
             m_Interaction = int.MinValue;
             m_TapTarget = null;
+            m_Moved = false;
+            m_StartPos = Vector3.zero;
             m_LastPrimary = TouchPhase.None;
             m_LastSecondary = TouchPhase.None;
         }
@@ -101,6 +104,26 @@ namespace ShotField.SP01
         // 按钮动作（拍/停/看/存/A/B/近/撤）与冷启动回读都在 Sp01SpatialChannel.Actions.cs，
         // 本文件只留输入设备轮询，避免越过 200 行红线。
 
+
+        /// <summary>切 Full Space / Shared Space 后清理悬空交互并重新绑定空间输入设备，避免窗口容器重建导致设备句柄失效。</summary>
+        public void RearmInputAfterWindowSwitch()
+        {
+            CancelInteraction();
+            if (!isActiveAndEnabled) return;
+            try { SpatialInputDevice.Initialize(); }
+            catch (System.Exception e) { Debug.LogWarning("[SP01] rearm input failed: " + e.Message); }
+            m_Dev = InputSystem.GetDevice<SpatialInputDevice>();
+            m_Ready = true;
+            if (m_Dev != null)
+            {
+                if (m_Dev.primary != null && m_Dev.primary.phase.ReadValue() == TouchPhase.Began)
+                    m_LastPrimary = TouchPhase.Began;
+                if (m_Dev.secondary != null && m_Dev.secondary.phase.ReadValue() == TouchPhase.Began)
+                    m_LastSecondary = TouchPhase.Began;
+            }
+            if (Application.isMobilePlatform)
+                Debug.Log("[SP01] spatial input rearmed dev=" + (m_Dev == null ? "null" : m_Dev.deviceId.ToString()));
+        }
 
         void Update()
         {
@@ -124,6 +147,11 @@ namespace ShotField.SP01
         static bool TrySeek(GameObject go, TouchPhase phase, Vector3 pos)
         {
             var p = go != null ? go.GetComponentInParent<Sp01Piece>() : null;
+            if (p && p.TryGetComponent<Sp01ControlDrag>(out var drag))
+            {
+                drag.Feed(phase, pos);
+                return true;
+            }
             return p != null && p.pieceId == "ACT_SEEKBAR"
                 && (FindAnyObjectByType<Sp01TimelinePanel>()?.TrySpatialSeek(phase, pos) ?? false);
         }
@@ -136,7 +164,12 @@ namespace ShotField.SP01
             bool entered = phase != last;
             last = phase;
             if ((phase == TouchPhase.Began || phase == TouchPhase.Ended || phase == TouchPhase.Canceled) && !entered) return;
-            if (c == m_Dev.secondary && phase == TouchPhase.Began && entered) ToggleScaleRequested?.Invoke(true);
+            if (phase == TouchPhase.Began && m_TapTarget && m_TapTarget.GetComponentInParent<Sp01ControlDrag>()) return;
+            if (c == m_Dev.secondary && phase == TouchPhase.Began && entered && ToggleScaleRequested != null)
+            {
+                ToggleScaleRequested.Invoke(true);
+                return;
+            }
             int id = c.interactionId.ReadValue();
             int type = c.type.ReadValue();
             Vector3 pos = c.currentPosition.ReadValue();
@@ -151,7 +184,8 @@ namespace ShotField.SP01
                     Debug.Log($"[SP01] began id={id} type={type} hit={(hit == null ? "null" : hit.name)}");
                     var tapPiece = hit != null ? hit.GetComponentInParent<Sp01Piece>() : null;
                     if (IsCmd(tapPiece)) { m_TapTarget = hit; m_Interaction = id; m_StartPos = pos; m_Moved = false; TrySeek(hit, phase, pos); break; }
-                    if (target.BeginAt(hit)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; }
+                    if (target.BeginAt(hit)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; break; }
+                    if (target.HandleWorldHit(hit, pos)) { m_Interaction = id; m_StartPos = pos; m_Moved = false; }
                     break;
                 case TouchPhase.Moved:
                 case TouchPhase.Stationary:
@@ -186,7 +220,15 @@ namespace ShotField.SP01
                         m_TapTarget = null; m_Interaction = int.MinValue; break;
                     }
                     if (phase == TouchPhase.Ended && m_Moved) target.EndDrag();
-                    else target.CancelDrag();
+                    else
+                    {
+                        if (phase == TouchPhase.Ended && !m_Moved && target.Current != null)
+                        {
+                            V5.V5CoastalIslandCase.OnPieceTapped(target.Current);
+                            V5.V5AtollJellyCase.OnPieceTapped(target.Current);
+                        }
+                        target.CancelDrag();
+                    }
                     m_Interaction = int.MinValue;
                     break;
             }

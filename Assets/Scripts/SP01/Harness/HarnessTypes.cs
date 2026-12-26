@@ -37,9 +37,20 @@ namespace ShotField.SP01.Harness
         public const string ProjectSave = "project.save";
         public const string QaVerify = "qa.verify";
 
-        public static bool IsKnown(string tool) => tool == SceneRead || tool == ObjectSpawn
+        // V5 增量统一工具契约：不动既有 7 个工具，新增画布规划 / 主体登记 / 参数建模 / AI 粗剪。
+        public const string CanvasPlan = "canvas.plan";
+        public const string SubjectRegister = "subject.register";
+        public const string MeshParametric = "mesh.parametric";
+        public const string TimelineAutoCut = "timeline.autocut";
+
+        public static bool IsLegacy(string tool) => tool == SceneRead || tool == ObjectSpawn
             || tool == ObjectMove || tool == ActorSetRoute || tool == CameraSetTrajectory
             || tool == ProjectSave || tool == QaVerify;
+
+        public static bool IsV5(string tool) => tool == CanvasPlan || tool == SubjectRegister
+            || tool == MeshParametric || tool == TimelineAutoCut;
+
+        public static bool IsKnown(string tool) => IsLegacy(tool) || IsV5(tool);
 
         public static HarnessRisk RiskOf(string tool)
         {
@@ -150,6 +161,16 @@ namespace ShotField.SP01.Harness
         public Point3Dto to;
         public float yawDeg;
         public List<TrajKeyDto> keys;
+
+        // V5 扩展参数（扁平字段保持与既有 HarnessIntent JSON 兼容）。
+        public string instruction = "";
+        public string nodeId = "";
+        public string subjectId = "";
+        public string subjectKind = "";
+        public List<string> paletteHex;
+        public string rhythm = "";
+        public float targetDurationSeconds;
+        public string payloadJson = "";
     }
 
     [Serializable]

@@ -20,6 +20,12 @@ namespace ShotField.SP01
         float nextSearch;
         readonly AudioClip[] clips = new AudioClip[7];
         public string Status => $"配乐《{Titles[song]}》 · {Levels[volume]}   环境 · {Levels[ambience]}   提示 · {Levels[effects]}";
+        public int SongIndex => song;
+        public int MusicLevel => volume;
+        public int AmbienceLevel => ambience;
+        public int CueLevel => effects;
+        public static string SongName(int i) => Titles[Mathf.Clamp(i, 0, Titles.Length - 1)];
+        public static string LevelName(int i) => Levels[Mathf.Clamp(i, 0, Levels.Length - 1)];
 
         AudioSource Voice(string label, bool loop)
         {
@@ -77,6 +83,22 @@ namespace ShotField.SP01
                 Debug.Log($"[SP01SOUND] {Files[i]} loaded {clips[i].length:F1}s {clips[i].channels}ch");
             }
         }
+
+        void ApplySetting(string key, int value)
+        {
+            PlayerPrefs.SetInt("SP01.Sound." + key, value);
+            PlayerPrefs.Save();
+            Chime(5);
+            Debug.Log("[SP01SOUND] " + Status);
+        }
+
+        public void SetSong(int i) { song = Mathf.Clamp(i, 0, 2); ApplySetting("song", song); }
+        public void SetVolume(int i) { volume = Mathf.Clamp(i, 0, 3); ApplySetting("volume", volume); }
+        public void SetAmbience(int i) { ambience = Mathf.Clamp(i, 0, 3); ApplySetting("ambience", ambience); }
+        public void SetCue(int i) { effects = Mathf.Clamp(i, 0, 3); ApplySetting("effects", effects); }
+
+        /// <summary>设置中心点击反馈：复用现有短促提示音，拍摄/回看时自动静音。</summary>
+        public void Click() { Chime(5); }
 
         public string Change(string action)
         {

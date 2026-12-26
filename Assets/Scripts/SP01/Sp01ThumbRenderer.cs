@@ -129,6 +129,12 @@ namespace ShotField.SP01
                 var prefab = lib != null ? lib.Find(e.id.Length > 5 ? e.id.Substring(5) : "") : null;
                 return prefab != null ? Object.Instantiate(prefab) : null;
             }
+            if (V5.V5OutdoorKit.Contains(e.sourceKey))
+            {
+                var thumbnail = new GameObject("OutdoorPreview");
+                V5.V5OutdoorKit.Attach(thumbnail, e.sourceKey);
+                return thumbnail;
+            }
             var root = Sp01WorldItem.SourceRoot(e.sourceKey);
             return root != null ? Object.Instantiate(root.gameObject) : null;
         }

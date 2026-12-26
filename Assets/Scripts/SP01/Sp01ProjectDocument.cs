@@ -64,6 +64,7 @@ namespace ShotField.SP01
             var doc = Capture();
             if (doc.entities.Count == 0 && Sp01Projects.Home) return string.Empty;
             var path = ProjectDocumentStore.Save(doc);
+            if (V5.V5AtollJellyCase.Instance is { } island) island.Life.SaveLayout();
             Sp01EntityRegistry.Publish(UnifiedProjectState.Current, "project-doc-save");
             Debug.Log($"[PROJDOC] saved entities={doc.entities.Count} rev={doc.sceneRevision} -> {path}");
             return path;

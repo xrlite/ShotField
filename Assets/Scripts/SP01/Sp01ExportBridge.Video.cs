@@ -44,6 +44,7 @@ namespace ShotField.SP01
         {
             if (recorder == null) recorder = GetComponent<VideoRecorderController>();
             if (recorder == null) recorder = gameObject.AddComponent<VideoRecorderController>();
+            recorder.SetOutputSize(V5.V5ProductionAspectAndDeliver.Width, V5.V5ProductionAspectAndDeliver.Height);
             return recorder;
         }
 
@@ -118,6 +119,7 @@ namespace ShotField.SP01
                         if (localTake) recActor.SetLocalPositionAndRotation(key.position, key.rotation);
                         else recActor.SetPositionAndRotation(key.position, key.rotation);
                     }
+                    V5.V5ActorPerformanceRecorder.Instance?.ApplyTracks(t);
                     if (camItem != null && traj != null && traj.Count > 0)
                     {
                         var pt = traj.Evaluate(Mathf.Clamp(t, 0f, dur));
@@ -205,6 +207,7 @@ namespace ShotField.SP01
                         }
                         float span = Mathf.Max(0.01f, segs[idx].to - segs[idx].from);
                         if (perf != null) perf.ApplyAt(Mathf.Clamp01((local - segs[idx].from) / span));
+                        V5.V5ActorPerformanceRecorder.Instance?.ApplyTracks(local);
                         var seg = segs[idx];
                         if (seg.custom)
                         {
@@ -250,6 +253,7 @@ namespace ShotField.SP01
 
         static void RestoreCast(Transform cast, (Transform node, Pose pose)[] saved)
         {
+            V5.V5ActorPerformanceRecorder.Instance?.Restore();
             if (!cast) return;
             foreach (var item in saved)
                 if (item.node && item.node.IsChildOf(cast))
@@ -345,7 +349,8 @@ namespace ShotField.SP01
             player.videoPlayer.isLooping = false;
             var eye = Camera.main != null ? Camera.main.transform : transform;
             screen.transform.SetPositionAndRotation(eye.position + eye.forward * .48f, eye.rotation);
-            screen.transform.localScale = new Vector3(.55f, .309375f, 1f) / Mathf.Max(.001f, transform.lossyScale.x);
+            var display = V5.V5ProductionAspectAndDeliver.Fit(.55f, .309375f);
+            screen.transform.localScale = new Vector3(display.x, display.y, 1f) / Mathf.Max(.001f, transform.lossyScale.x);
             player.LoadVideo(LastVideoPath);
             player.Play();
             Note("[SP01EXP] 审片：已载入 " + LastVideoPath);
