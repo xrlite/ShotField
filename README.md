@@ -2,17 +2,45 @@
 
 **让创作者走进自己想拍的故事。** 面向 AI 影视创作者与导演团队的 PICO 空间预演与虚拟制片工作台：支持 1:20 微缩沙盘与 1:1 片场双尺度切换、身体即摄影机运镜录制、不可篡改镜头护照与空间连续性约束、AI 剧本拆解与创作权四环保护、局域网多人同场协同，以及观众试看注意力实验室。
 
-> **当前主线基线**：工作分支 `fix/sp01-p0-loop`｜唯一启用构建场景 `Assets/Scenes/SP01_Studio.unity`｜引擎与栈：`Unity 6000.6.5f1` + `PICO SpatialAdapter 6.3.0` + `OpenXR 1.18.0`（Android ARM64 + IL2CPP）｜开源协议：**AGPL-3.0**。  
+> **公开源码基线（v98）**：历史工作分支 `fix/sp01-p0-loop`｜唯一启用构建场景 `Assets/Scenes/SP01_Studio.unity`｜引擎与栈：`Unity 6000.6.5f1` + `PICO SpatialAdapter 6.3.0` + `OpenXR 1.18.0`（Android ARM64 + IL2CPP）｜开源协议：**AGPL-3.0**。  
 > **协作文档**：开发前请先阅读 [Docs/CLOUD_BRIEF.md](Docs/CLOUD_BRIEF.md)、[Docs/COLLAB.md](Docs/COLLAB.md) 与 [Docs/STATE.md](Docs/STATE.md)。  
 > **工程透明承诺**：严格区分 **Editor 已验证** / **模拟器已验证** / **pending-真机** / **未验证**。代码在库不等于设备可用，所有结论须以 `VERIFICATION.md` 与 `05_验证记录/` 实测记录为准。
 
-[快速开始](#快速开始) · [核心能力与模块](#核心能力与模块) · [架构与二次开发](#架构与二次开发) · [Android 构建](#android-构建) · [验证边界与三栏口径](#验证边界与三栏口径) · [许可证与来源](#许可证与来源)
+[开发进展与版本沿革](#开发进展与版本沿革) · [快速开始](#快速开始) · [核心能力与模块](#核心能力与模块) · [架构与二次开发](#架构与二次开发) · [Android 构建](#android-构建) · [验证边界与三栏口径](#验证边界与三栏口径) · [许可证与来源](#许可证与来源)
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue) ![Unity](https://img.shields.io/badge/Unity-6000.6.5f1-blue) ![SpatialAdapter](https://img.shields.io/badge/PICO%20SpatialAdapter-6.3.0-orange) ![Target](https://img.shields.io/badge/target-Android%20ARM64%20IL2CPP-orange) ![OpenSource](https://img.shields.io/badge/PICO%20Space%20Program-2026%20Open%20Source-brightgreen)
 
 ---
 
+## 开发进展与版本沿革
+
+> 更新于 2026-12-26。以下区分公开源码基线、线上发布版与本地开发候选；本页的进展公告不代表新版本源码已经合入主分支，也不代表已经通过真机验收。
+
+| 版本 / 里程碑 | 主要更新 | 当前状态 |
+| :--- | :--- | :--- |
+| **v94–v98 · 参赛基线** | 完成单人空间导演主链、设备端剪辑台与深色影院玻璃风 UI；分批修复图标、布局及预览。 | `main` 保留 v98 源码基线；[v98 历史构建标签](https://github.com/xrlite/ShotField/tree/submission-sp01-v98) 不变。 |
+| **0.2.1 · V5 产品基础** | 主体与资产管理、空间画布、参数化模型工具、AI 工作流与粗剪基础，逐步完善全沉浸切换和演员走位。 | 本地发布记录显示 2026-12-20 已上线 0.2.1（v115 构建）；[公开 V5 开发分支](https://github.com/xrlite/ShotField/tree/feat/v5-021-foundation) 当前至 v111，与发布构建并非同一快照。 |
+| **0.2.2 · V6 创作闭环** | 以真实 Take 为核心连接拍摄、回看、粗剪和交付，精简高频操作界面。 | 本地开发里程碑（提交 `e0b3122`），尚未推送。 |
+| **0.2.3 · V6 AI 共创** | 异步且可取消的 Harness、离线规则与模拟模型路径、监视器按需刷新、弹性剧组和角色待机。 | 本地开发里程碑（提交 `95ae1b7`，内部包 v116）；真实在线模型和多头显仍待实测。 |
+| **0.2.4 · V6 体验与可靠性** | 同镜头重拍保留历史版本，回看、选 Take、粗剪、导出及恢复遵守真实素材版本；改进监视器资源生命周期与构图体验。 | v117/v118/v119 为本地内部测试包。v119 第一轮已进行模拟器拍摄素材回看复验；第二轮预览及构图优化仍在回归验证，尚未发布、尚未合入主分支。 |
+
+**近期可验证成果**
+
+- 0.2.4 第一轮 Editor 验收：41 项业务检查通过；真实素材流程包含拍摄、选择历史 Take、粗剪、参考包导出、重启恢复和原始文件完整性核对；10 轮录制与交付压测通过。
+- v119 第一轮模拟器验证：同一段约 9.73 秒的素材，三次重播刷新率约 9.22–9.53 Hz；回看末帧静置、暂停与退出阶段未复现此前连续资源错误。这里的 Hz 是监视器画面更新频率，不是头显 FPS。
+- 截至 12 月 26 日第二轮 Unity 回归：19/20 项通过，新增构图测试因 SDK 资源发送异常被打断，正在复验；最新改动尚未出包或通过模拟器验证。完整双演员双机位模拟器闭环、真实在线 AI、真机眼手追踪与多头显联机均不宣称已完成。
+
+**版本留存与协作约定**
+
+- 每个阶段记录产品版本、递增构建号、源码 commit、APK SHA-256、更新内容、已验证环境与已知问题。历史构建、提交和验收记录不覆盖；内部测试包与发布包分开留存。
+- 本地新版本完成回归后，经负责人确认推送独立开发分支并创建 Draft PR；公开主线、比赛提交标签、VibeLab 线上版本保持隔离。未经确认不自动合并、强推或发布。
+- 每次发布候选同步维护 README 版本表与变更说明；源代码按 commit 追溯，APK 与完整实测记录独立归档，不将包体、私密配置及凭据提交至仓库。
+
+---
+
 ## 核心能力与模块
+
+> 以下模块实现与工程统计对应本分支公开 v98 基线；V5/V6 新功能请参见上方版本沿革。
 
 当前出包唯一启用场景为 **`Assets/Scenes/SP01_Studio.unity`**（`SP01/` 模块直接调用 `Core/`、`Constraints/`、`Import/`、`Export/`、`RuntimeUI/` 底层能力；旧原型场景 `SC01_Main.unity` 仅作历史与离线验证器参照，未进构建）：
 
@@ -90,7 +118,7 @@ git checkout fix/sp01-p0-loop
   -logFile "<RepoPath>\Logs\sp01_build.log" -quit
 ```
 
-- **后端与版本号**：强制 **Android ARM64 + IL2CPP + ASTC**；候选版本号从 `v95+` 严格递增（可通过 `SHOTFIELD_VERSION` / `SHOTFIELD_VERSION_CODE` 环境变量配合 `BuildAndroid.BuildToPath` 指定），禁止覆盖既有候选 APK。**当前候选 `v98`**：`ShotField_SP01_b0_v98.apk`（`0.0.1-sp01.98` / 98，114,169,854 B，SHA-256 `D263B983D1CDAD2E82AEAFB103102BD4840B14CB79B862D5A36895B4DC8BD33A`，2026-12-16 21:50:25 构建，commit `5b40135` / tag `submission-sp01-v98`，label `镜场 ShotField`，包名 `com.haoyunlai.shotfield`，桌面图标 `@mipmap/ic_spatial_launcher` 无叠加，深色影院玻璃 UI + 双端文字防溢出）。历史：`v97`（114,162,114 B / `33b9b153…`，设备端剪辑台排版/预览修复，commit `52ef829` / tag `submission-sp01-v97`）、`v96`（114,159,330 B / `12c6c8fd…`，修复设备端剪辑台可点）、`v95`（114,159,642 B / `3f3c6e5a…`，仅修桌面图标）、`v94`（114,169,658 B / `48917F88…`，终验基线，commit `91eceb5` / tag `submission-sp01-v94`）。APK 属二进制产物不入库：通过 VibeLab 上传发布（`https://developer-cn.picoxr.com/vibelab/myapp`），仓库不托管 APK。
+- **后端与版本号**：强制 **Android ARM64 + IL2CPP + ASTC**；候选版本号从 `v95+` 严格递增（可通过 `SHOTFIELD_VERSION` / `SHOTFIELD_VERSION_CODE` 环境变量配合 `BuildAndroid.BuildToPath` 指定），禁止覆盖既有候选 APK。**历史参赛候选 `v98`**：`ShotField_SP01_b0_v98.apk`（`0.0.1-sp01.98` / 98，114,169,854 B，SHA-256 `D263B983D1CDAD2E82AEAFB103102BD4840B14CB79B862D5A36895B4DC8BD33A`，2026-12-16 21:50:25 构建，commit `5b40135` / tag `submission-sp01-v98`，label `镜场 ShotField`，包名 `com.haoyunlai.shotfield`，桌面图标 `@mipmap/ic_spatial_launcher` 无叠加，深色影院玻璃 UI + 双端文字防溢出）。历史：`v97`（114,162,114 B / `33b9b153…`，设备端剪辑台排版/预览修复，commit `52ef829` / tag `submission-sp01-v97`）、`v96`（114,159,330 B / `12c6c8fd…`，修复设备端剪辑台可点）、`v95`（114,159,642 B / `3f3c6e5a…`，仅修桌面图标）、`v94`（114,169,658 B / `48917F88…`，终验基线，commit `91eceb5` / tag `submission-sp01-v94`）。APK 属二进制产物不入库：通过 VibeLab 上传发布（`https://developer-cn.picoxr.com/vibelab/myapp`），仓库不托管 APK。
 - **签名与 Keystore**：`ProjectSettings/ProjectSettings.asset` 当前使用本地 Debug Keystore（`androidUseCustomKeystore: 0`）。不同构建机的 `debug.keystore` 指纹不同；跨机覆盖安装前请先 `adb uninstall com.haoyunlai.shotfield` 或在 Player Settings 配置统一 Custom Keystore（`*.keystore`/`*.jks` 已由 `.gitignore` 排除）。构建后可用 `apksigner verify --print-certs <apk>` 核对签名指纹。
 - **安全边界**：安装包内严禁打包任何 API Key 或凭据文件。
 
@@ -104,7 +132,7 @@ git checkout fix/sp01-p0-loop
   - v95–v97：桌面图标修复为拱门合成图（`@mipmap/ic_spatial_launcher`，不再叠加 SDK 默认立方体占位）并复验无重叠。
   - v96：工作台（剪辑台）设备端卡面/热区恢复显示与射线命中，开拍→停止保存（`rev001.json`，6528 帧 / 6529 轨迹点）→回看/暂停/退出→1:1→回沙盘全链路回执。
   - v97：首页→从想法开始→雨夜末班车→工作台打开（卡面排版修复、监视圈实拍预览 `[SP01STILL] push tex=640x360 id=13530 ok=True`）、点播放 `hit=Hit_Btn1 → 剪辑台：播放`；全量 logcat 123,060 行，FATAL=0，`_BaseMap` 报错 0。
-  - **v98**：深色影院玻璃风首页、主展示沙盘、空间剪辑台、《雨夜末班车》与 1:1 片场实机复验：`Hit_idea → Hit_ideabus → 剪辑台：已打开` 全部命中，监视圈实拍预览 `push tex=640x360 id=13531 ok=True`，`v98_logcat.log` 65,091 行 FATAL=0、`_BaseMap` 报错 0，首页/沙盘九键/剪辑台检查器与底栏 6 键文字零溢出；配套 6 张 1920×1080（16:9）Vibe Lab 详情页截图包 `06_素材/VibeLab发布素材/v98_详情页_16x9/`。
+  - **v98**：深色影院玻璃风首页、主展示沙盘、空间剪辑台、《雨夜末班车》与 1:1 片场模拟器复验：`Hit_idea → Hit_ideabus → 剪辑台：已打开` 全部命中，监视圈实拍预览 `push tex=640x360 id=13531 ok=True`，`v98_logcat.log` 65,091 行 FATAL=0、`_BaseMap` 报错 0，首页/沙盘九键/剪辑台检查器与底栏 6 键文字零溢出；配套 6 张 1920×1080（16:9）Vibe Lab 详情页截图包 `06_素材/VibeLab发布素材/v98_详情页_16x9/`。
   - 冷启动需约 2–3 分钟输入预热；真机手感/帧率/眼动/手势/空间音频仍为 `pending-真机`。
 - **pending-真机**：双头显实机同场协同、真机眼动热图采集与校准、真实手势抓取释放、全沉浸立体首帧与高帧率实测、运行时切 Full Space、Android 硬件 MediaCodec 成片编码。
 - **未验证**：真实大模型经外部 MCP 自主规划调用、真实物理断网下的在线服务行为。
