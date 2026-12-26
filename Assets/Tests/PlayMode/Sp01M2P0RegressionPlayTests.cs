@@ -375,7 +375,7 @@ namespace ShotField.Tests.PlayMode
                 worldTake.AddKeyframe(1f, targetWorldPos + new Vector3(0.05f, 0f, 0f), Quaternion.identity, "e3_end");
                 Call(rigT, rig, "RecordShot", "A", worldTake);
 
-                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A"));
+                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A", -1));
                 yield return null;
                 Assert.LessOrEqual(Vector3.Distance(leadTf.position, targetWorldPos), 0.02f,
                     "World-space take SP01_E3 must replay in world space at 1:20");
@@ -385,7 +385,7 @@ namespace ShotField.Tests.PlayMode
                 Call(scaleT, scale, "ApplyInstant", true);
                 yield return null;
                 Vector3 oneToOnePos = leadTf.position;
-                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A"));
+                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A", -1));
                 yield return null;
                 Assert.LessOrEqual(Vector3.Distance(leadTf.position, oneToOnePos), 0.35f,
                     "1:1 scale must guard non-local world-space actorTake against teleportation");
@@ -500,7 +500,7 @@ namespace ShotField.Tests.PlayMode
                 Call(rigT, rig, "RecordShot", "A", abTake);
 
                 // Sandbox 1:20 must replay SP01_AB_Perf01 in lead.parent-local space.
-                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A"));
+                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A", -1));
                 yield return null;
                 Assert.LessOrEqual(Vector3.Distance(leadTf.localPosition, expectedLocal), 0.02f,
                     "SP01_AB_Perf01 must apply localPosition at 1:20");
@@ -509,7 +509,7 @@ namespace ShotField.Tests.PlayMode
                 // 1:1 must STILL replay SP01_AB_Perf01 in local space (not dropped as non-local!).
                 Call(scaleT, scale, "ApplyInstant", true);
                 yield return null;
-                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A"));
+                Assert.IsTrue((bool)Call(dirT, dir, "PlayBack", "A", -1));
                 yield return null;
                 Assert.LessOrEqual(Vector3.Distance(leadTf.localPosition, expectedLocal), 0.02f,
                     "SP01_AB_Perf01 must replay in localPosition at 1:1 instead of dropping or teleporting");

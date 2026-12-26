@@ -96,13 +96,15 @@ namespace ShotField.SP01
             => Label(parent, text, w, h, Font(role), color);
         public static void Label(Transform parent, string text, float w, float h, float fontMm, Color? color = null)
         {
+            // Register the transform while active. An inactive first child leaves a text-only
+            // holder at its parent's origin on SpatialAdapter. TMP is data only on the device.
             var go = new GameObject("Label", typeof(RectTransform), typeof(TextMeshPro));
             go.transform.SetParent(parent, false);
             var tmp = go.GetComponent<TextMeshPro>();
-            var font = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
-            tmp.font = font;
             if (!Application.isMobilePlatform)
             {
+                var font = Resources.Load<TMP_FontAsset>("Fonts/ShotFieldSansSC SDF");
+                tmp.font = font;
                 var lm = LabelMaterial(font);
                 if (lm != null) tmp.fontSharedMaterial = lm;
             }
@@ -124,12 +126,15 @@ namespace ShotField.SP01
                 0.01f / Mathf.Max(1e-4f, p.x), 0.01f / Mathf.Max(1e-4f, p.y), 1f);
             go.transform.localPosition = new Vector3(0f, 0f, -0.006f);
             if (Application.isMobilePlatform)
-                {
+            {
                 bool dock = parent.parent && parent.parent.name == "[V5HighFreqBar]";
+                // 原生文字必须挂在父节点本身：AddLabel 会先建文字再移动 holder，
+                // 若挂到新建子节点，holder 移动时设备端文字不会跟随，标题与按钮标签会错位。
                 var host = parent;
                 if (dock)
                 {
                     host = new GameObject("DockCaption").transform;
+                    host.gameObject.layer = parent.gameObject.layer;
                     host.SetParent(parent, false);
                     host.localPosition = new Vector3(0, -.021f, -.004f);
                 }
@@ -139,14 +144,20 @@ namespace ShotField.SP01
         /// <summary>统一按钮：玻璃面 + 文字 + 热区 + 三态。Primary 全页只应有一个（金色只给重点）。</summary>
         public static Transform Chip(Transform parent, string name, Vector3 pos, Vector2 size, string text,
             string id, Role role = Role.Control, Emphasis emphasis = Emphasis.Secondary, bool selected = false,
-            float radiusMm = -1f)
+            float radiusMm = -1f, bool syncPad = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             // 设备端不能先失活再补子物体：SDK 只在父级 tracker 的 OnTransformChildrenChanged 里登记新子物体，
             // 失活父级下建出来的垫片与文字不会再被补登记（v03 实测按钮整块消失）。全程保持激活。
-            if (Application.isMobilePlatform) SpawnPad(go.transform, name, size, emphasis, selected);
+            if (Application.isMobilePlatform)
+            {
+                Color background = Sp01NativeLabel.BackgroundFor(emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0);
+                var hit = syncPad ? MonitorFace("Hit_" + name, go.transform, size, background, .006f, true) : null;
+                if (hit) hit.gameObject.AddComponent<ByteDance.PICO.SpatialAdapter.Component.SpatialAdapterHoverEffect>();
+                else SpawnPad(go.transform, name, size, background);
+            }
             else Plate("Face", go.transform, size, EmphasisColor(emphasis, selected), 0f,
                        radiusMm >= 0f ? radiusMm : SpatialUiKit.CornerControl);
             Label(go.transform, text, size.x, size.y, role,
@@ -166,10 +177,31 @@ namespace ShotField.SP01
 
         // 设备端垫片：热区 + 预导出 UI 底板。压在原生文字之后（本地 +z），文字背景正常时它被完全盖住；
         // 原生文字万一没登记上，至少按钮本体还看得见、点得到。用 Unlit UI 底板池，不受设备端灯光曝光影响。
-        static void SpawnPad(Transform chip, string name, Vector2 size, Emphasis emphasis, bool selected)
+        internal static Transform MonitorFace(string name, Transform parent, Vector2 size,
+            Color color, float z, bool hit = false)
         {
-            int mode = emphasis == Emphasis.Primary ? 1 : selected ? 2 : 0;
-            SpawnPad(chip, name, size, Sp01NativeLabel.BackgroundFor(mode));
+            // A late-created monitor can reuse a mapped Unlit material and the same unit mesh
+            // for every line/face. No prefab instance or custom shader needs to be resolved.
+            var material = UiPlateMaterial(color);
+            if (!material || !Sp01DeviceMaterial.EnsureAssetMapped(material)) return null;
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.layer = 5;
+            go.GetComponent<MeshFilter>().sharedMesh = QuadMesh();
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            if (hit)
+            {
+                var box = go.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 0f, -3f);
+                box.size = new Vector3(1f, 1f, 7.5f);
+            }
+            go.transform.localScale = new Vector3(size.x, size.y, hit ? .002f : .004f);
+            go.transform.localPosition = new Vector3(0f, 0f, z);
+            go.transform.SetParent(parent, false);
+            Sp01DeviceMesh.Attach(go);
+            return go.transform;
         }
 
         internal static void SpawnPad(Transform chip, string name, Vector2 size, Color background)

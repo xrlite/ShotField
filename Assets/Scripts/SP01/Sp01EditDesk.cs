@@ -7,7 +7,7 @@
 //   · 全部用 Sp01RailGfx 的世界空间图元（与素材库同一套视觉语言），不用 Canvas。
 //   · 只显示真实数据：镜头/机位/时长来自 Sp01Session 与 Sp01ShotRig，实体数来自注册表；
 //     没有的东西（音频波形、光圈/ISO 驱动画面）如实写「未接入」，不画假波形。
-//   · 预览按需渲染：打开、跳转、播放时才渲，播放时 10Hz，绝不每帧渲整场景。
+//   · 预览按需渲染：打开、跳转、播放或场景变化时才渲，静止不重复抓取。
 //   · 卡片整体放在 UI 层（5），拍摄机取景时排除这一层，预览里不会拍到剪辑台自己。
 //   · 版式与四张卡的构建在 Sp01EditDesk.Build.cs。
 
@@ -37,12 +37,14 @@ namespace ShotField.SP01
         readonly Transform[] m_StripQuad = new Transform[6];
         readonly Transform[] m_TabBody = new Transform[4];
         readonly Transform[] m_TabChip = new Transform[4];
-        Texture2D m_PreviewTex;
+        Texture2D m_PreviewTex, m_MotionTex;
         Sp01ShotRig m_Rig;
         bool m_Built, m_Open;
         int m_Tab;
         float m_NextPreview;
-        int m_LastPreviewHash;
+        int? m_LastPreviewHash;
+        bool m_WasPlaying;
+        Sp01Performance m_Performance;
         public int PreviewRenderCount { get; private set; }
 
         public bool IsOpen => m_Open;
@@ -72,7 +74,11 @@ namespace ShotField.SP01
                 if (m_Root.gameObject.activeSelf) m_Root.gameObject.SetActive(false);
                 return;
             }
-            if (m_Root.gameObject.activeSelf != m_Open) m_Root.gameObject.SetActive(m_Open);
+            if (m_Root.gameObject.activeSelf != m_Open)
+            {
+                m_Root.gameObject.SetActive(m_Open);
+                if (m_Open) InvalidatePreview(); // Returning after capture isolation needs a fresh binding.
+            }
             if (!m_Open) { m_DeviceEnsured = false; return; }
             if (Application.isMobilePlatform && !m_DeviceEnsured)
             {
@@ -86,7 +92,7 @@ namespace ShotField.SP01
         bool m_DeviceEnsured;
 
         /// <summary>设备端补登记剪辑台当前可见子树：只登记激活链上的物体，隐藏页签在切到时再登记。
-        /// 0.2.4：旧实现对整棵子树（含隐藏页签）强制登记，打开剪辑台瞬间 SDK 后端刷 68 条 INVALID_OBJECT。</summary>
+        /// 隐藏的 UI 和数据标签不参与补登记。</summary>
         void EnsureDeviceTree()
         {
             if (m_Root == null) return;
@@ -257,8 +263,7 @@ namespace ShotField.SP01
                         m_Rig.ApplyTrajectory(segSel.cam, trajSel, false);
                         Sp01Session.Duration = Mathf.Max(1f, trajSel.totalDuration);
                         Sp01Session.Playhead = 0f;
-                        m_LastPreviewHash = 0;
-                        m_NextPreview = 0f;
+                        InvalidatePreview();
                         note += " · 已载入 r" + picked.revision;
                     }
                 }
@@ -344,8 +349,8 @@ namespace ShotField.SP01
             if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
             if (m_Rig == null) return;
             float u = Mathf.Clamp01(Sp01Session.Playhead / Mathf.Max(0.1f, Sp01Session.Duration));
-            var perf = FindAnyObjectByType<Sp01Performance>();
-            if (perf != null && perf.IsReady) perf.ApplyAt(u);
+            if (!m_Performance) m_Performance = FindAnyObjectByType<Sp01Performance>();
+            if (m_Performance && m_Performance.IsReady) m_Performance.ApplyAt(u);
             m_Rig.PlayTo(u);
             m_NextPreview = 0f;
         }
@@ -355,13 +360,16 @@ namespace ShotField.SP01
             if (m_Rig == null) m_Rig = FindAnyObjectByType<Sp01ShotRig>();
             Sp01Session.SyncFromRig(m_Rig);
             float dur = Mathf.Max(0.1f, Sp01Session.Duration);
-            if (Sp01Session.Playing)
+            bool playing = Sp01Session.Playing;
+            if (playing != m_WasPlaying) InvalidatePreview();
+            if (playing || (m_WasPlaying && Sp01Session.Playhead >= dur))
             {
                 float u = Mathf.Clamp01(Sp01Session.Playhead / dur);
-                var perf = FindAnyObjectByType<Sp01Performance>();
-                if (perf != null && perf.IsReady) perf.ApplyAt(u);
+                if (!m_Performance) m_Performance = FindAnyObjectByType<Sp01Performance>();
+                if (m_Performance && m_Performance.IsReady) m_Performance.ApplyAt(u);
                 if (m_Rig != null) m_Rig.PlayTo(u);
             }
+            m_WasPlaying = playing;
             float k = Mathf.Clamp01(Sp01Session.Playhead / dur);
             if (framing) { TickFrame(k); return; }
             if (m_Playhead != null) m_Playhead.localPosition = new Vector3(kLaneX0 + k * kLaneW, Application.isMobilePlatform ? -0.164f : -0.190f, -0.003f);
@@ -386,36 +394,49 @@ namespace ShotField.SP01
                 if (m_Ruler[i] != null) m_Ruler[i].text = (dur * i / (m_Ruler.Length - 1f)).ToString("F1") + "s";
             if (m_SceneTxt != null) m_SceneTxt.text = SceneText();
             if (m_AssetTxt != null) m_AssetTxt.text = AssetText();
-            int sig = PreviewSignature();
-            bool dirty = sig != m_LastPreviewHash;
-            if (Time.time >= m_NextPreview && (Sp01Session.Playing || dirty))
+            if (PreviewDue()) RenderPreview();
+        }
+
+        void InvalidatePreview()
+        {
+            m_LastPreviewHash = null;
+            m_NextPreview = 0f;
+        }
+
+        bool PreviewDue(float outer = 0f)
+        {
+            float now = Time.unscaledTime;
+            if (!m_Rig || !m_Rig.filmCamera || now < m_NextPreview) return false;
+            int sig = unchecked(PreviewSignature() * 31 + Mathf.RoundToInt(outer * 10000f));
+            if (sig == m_LastPreviewHash) return false;
+            m_LastPreviewHash = sig;
+            float period = Sp01Session.Playing ? (Application.isMobilePlatform ? .08f : .05f) : .1f;
+            if (framing && spatial) period = Mathf.Max(period, .2f);
+            if (m_NextPreview <= 0f || now - m_NextPreview >= period) m_NextPreview = now;
+            m_NextPreview += period;
+            return true;
+        }
+
+        Texture2D PreviewBuffer(ref Texture2D still, int width, int height)
+        {
+            // The flat framing screen and the timeline are mutually exclusive.
+            if (Application.isMobilePlatform && Sp01Session.Playing)
             {
-                // 0.2.3 自适应流畅度 + 脏标记：播放时提升至 12.5Hz（设备）/ 20Hz（Editor），静止且未变时 0 抓帧。
-                m_NextPreview = Time.time + (Sp01Session.Playing
-                    ? (Application.isMobilePlatform ? 0.08f : 0.05f)
-                    : (Application.isMobilePlatform ? 0.25f : 0.15f));
-                m_LastPreviewHash = sig;
-                RenderPreview();
+                if (!m_MotionTex) m_MotionTex = new Texture2D(288, 162, TextureFormat.RGBA32, false);
+                return m_MotionTex;
             }
+            if (!still) still = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            return still;
         }
 
         void RenderPreview()
         {
             if (m_Rig == null || m_Rig.filmCamera == null || m_Preview == null) return;
-            // 动态纹理（把 RenderTexture 直接贴到材质）在设备端已实证崩溃（见 Sp01MonitorFeed 注释），
-            // 所以这里抓成静态 Texture2D 再贴，播放时 10Hz、平时按需。
-            if (m_PreviewTex == null) m_PreviewTex = new Texture2D(640, 360, TextureFormat.RGBA32, false);
+            var pixels = PreviewBuffer(ref m_PreviewTex, 640, 360);
             var fit = V5.V5ProductionAspectAndDeliver.Fit(kFillW, .191f);
-            if (!SnapInto(m_PreviewTex, V5.V5ProductionAspectAndDeliver.Aspect)) return;
+            if (!SnapInto(pixels, V5.V5ProductionAspectAndDeliver.Aspect)) return;
             Sp01RailGfx.Resize(m_Preview, fit);
-            if (Application.isMobilePlatform)
-            {
-                // Runtime quad material changes are not propagated by SpatialAdapter.
-                // Sp01DeviceStill owns RegisterDynamicTexture + mesh registration.
-                Sp01DeviceStill.EnsureWorld(m_Preview, fit, m_PreviewTex);
-                return;
-            }
-            Apply(m_Preview, m_PreviewTex);
+            ShowView(m_Preview, pixels);
         }
 
         Texture2D Grab(string camId, float u, int w, int h)
@@ -460,7 +481,7 @@ namespace ShotField.SP01
                 }
                 cam.Render();
                 RenderTexture.active = rt;
-                tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0);
+                tex.ReadPixels(new Rect(0f, 0f, tex.width, tex.height), 0, 0, false);
                 if (Application.isMobilePlatform) Sp01MonitorStill.LiftExposure(tex);
                 tex.Apply(false);
                 PreviewRenderCount++;
@@ -487,15 +508,14 @@ namespace ShotField.SP01
             for (int i = 0; i < 6; i++) Apply(m_StripQuad[i], Grab(cam, i / 5f, 320, 180));
             Apply(m_ClipQuad, Grab(cam, 0f, 320, 180));
             if (m_SeqTxt != null) m_SeqTxt.text = Sp01Sequence.Describe();
-            m_LastPreviewHash = 0;
-            m_NextPreview = 0f;
+            InvalidatePreview();
         }
 
         int PreviewSignature()
         {
             unchecked
             {
-                int h = 17;
+                int h = UnifiedProjectState.Current.SceneRevision;
                 h = h * 31 + Mathf.RoundToInt(Sp01Session.Playhead * 100f);
                 h = h * 31 + Mathf.RoundToInt(V5.V5ProductionAspectAndDeliver.Aspect * 1000f);
                 if (m_Rig != null)
@@ -506,8 +526,13 @@ namespace ShotField.SP01
                         var t = m_Rig.filmCamera.transform;
                         var p = t.position;
                         var e = t.eulerAngles;
-                        h = h * 31 + Mathf.RoundToInt(p.x * 100f) ^ Mathf.RoundToInt(p.y * 100f) ^ Mathf.RoundToInt(p.z * 100f);
-                        h = h * 31 + Mathf.RoundToInt(e.x * 10f) ^ Mathf.RoundToInt(e.y * 10f) ^ Mathf.RoundToInt(m_Rig.filmCamera.fieldOfView * 10f);
+                        h = h * 31 + Mathf.RoundToInt(p.x * 1000f);
+                        h = h * 31 + Mathf.RoundToInt(p.y * 1000f);
+                        h = h * 31 + Mathf.RoundToInt(p.z * 1000f);
+                        h = h * 31 + Mathf.RoundToInt(e.x * 100f);
+                        h = h * 31 + Mathf.RoundToInt(e.y * 100f);
+                        h = h * 31 + Mathf.RoundToInt(e.z * 100f);
+                        h = h * 31 + Mathf.RoundToInt(m_Rig.filmCamera.fieldOfView * 100f);
                     }
                 }
                 return h;

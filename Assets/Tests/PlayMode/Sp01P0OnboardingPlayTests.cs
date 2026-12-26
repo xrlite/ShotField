@@ -111,13 +111,15 @@ namespace ShotField.Tests.PlayMode
                 var director = UnityEngine.Object.FindAnyObjectByType(directorType);
                 Assert.IsNotNull(director);
                 StringAssert.Contains("镜头未改动", (string)Call(directorType, director, "SaveBoth"));
-                Assert.IsFalse((bool)Call(directorType, director, "PlayBack", "B"), "An empty project must not yield a default take");
+                Assert.IsFalse((bool)Call(directorType, director, "PlayBack", "B", -1), "An empty project must not yield a default take");
 
+                channel = UnityEngine.Object.FindAnyObjectByType(chanT);
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_home");
                 yield return WaitFrames(10);
                 Assert.IsTrue(Prop<bool>(projectsT, null, "Home"), "Should return Home from empty blank project");
 
                 // 2. From Idea ("雨夜末班车") -> non-ConvenienceStore scene seeded offline-safely
+                channel = UnityEngine.Object.FindAnyObjectByType(chanT);
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_ideabus");
                 yield return WaitFrames(12);
                 Assert.IsTrue(Prop<bool>(projectsT, null, "Idea"));
@@ -135,6 +137,7 @@ namespace ShotField.Tests.PlayMode
                 Assert.IsNotNull(rain.clip);
                 Assert.AreEqual(1, rain.clip.channels);
                 Assert.IsTrue(GameObject.Find("Stage/Set_FiveMao") == null || !GameObject.Find("Stage/Set_FiveMao").activeInHierarchy);
+                channel = UnityEngine.Object.FindAnyObjectByType(chanT);
                 Call(chanT, channel, "HandleActionTap", "ACT_START");
                 yield return WaitFrames(4);
                 Assert.Zero(rain.volume);
@@ -151,6 +154,7 @@ namespace ShotField.Tests.PlayMode
                 yield return WaitFrames(10);
                 Assert.IsTrue(Prop<bool>(projectsT, null, "Tutorial"));
                 _created.Add(Prop<string>(projectsT, null, "CurrentId"));
+                channel = UnityEngine.Object.FindAnyObjectByType(chanT);
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_stepnext");
                 yield return null;
                 Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_skip");

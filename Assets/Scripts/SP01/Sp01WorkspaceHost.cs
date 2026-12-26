@@ -12,6 +12,9 @@ namespace ShotField.SP01
         public string LastNote { get; private set; } = "片场";
         public bool Ready { get; private set; }
         public SpatialBlockCard Monitor => _monitor;
+        bool SpatialReview => Current == Mode.Review && _reviewBar != null && _reviewBar.Screen != null;
+        internal RectTransform MonitorSurface => SpatialReview ? _reviewBar.Screen : _monitor != null ? _monitor.ContentRoot : null;
+        internal bool MonitorVisible => MonitorSurface != null && MonitorSurface.gameObject.activeInHierarchy;
         public SpatialBlockCard Timeline => _timeline;
         const string MonitorId = "sp01_monitor", TimelineId = "sp01_timeline", DrawerId = "sp01_drawer";
         GameObject _root;
@@ -81,15 +84,31 @@ namespace ShotField.SP01
                     if (_inspector != null) { _inspector.Place(_head, 1.30f, -0.26f, 24f, 0.00046f); _inspector.Show(true); }
                     LastNote = "专业工作区"; break;
                 case Mode.Review:
-                    Open(true, false, false); Place(_monitor, 1.55f, -0.07f, 0f, 0.00128f); LastNote = "沉浸审片"; break;
+                    Open(!SpatialReview, false, false);
+                    if (!SpatialReview) Place(_monitor, 1.55f, -0.07f, 0f, 0.00128f);
+                    LastNote = "沉浸审片"; break;
                 case Mode.Camera:
                     Open(true, false, false); PlaceCameraMonitor(); LastNote = "调机位"; break;
             }
             if (_rail != null) _rail.SetVisible(mode != Mode.Review);
             if (_reviewBar != null) _reviewBar.Show(mode == Mode.Review);
-            if (mode == Mode.Review) Sp01MonitorStill.Apply(_monitor.ContentRoot);
             SyncCleanReview(true);
+            _lastReviewStillPlayhead = -1f;
+            // The take director presents the first recorded pose, never the pre-review camera.
+            if (mode == Mode.Review && !Sp01Session.Replaying && MonitorVisible)
+            {
+                Sp01MonitorStill.Apply(MonitorSurface);
+                _lastReviewStillPlayhead = Sp01Session.Playhead;
+            }
             return true;
+        }
+        internal bool ToggleMonitor()
+        {
+            bool open = !MonitorVisible;
+            if (SpatialReview) _reviewBar.SetSpatialFrame(open);
+            else if (_monitor != null) _monitor.SetOpen(open);
+            if (open && !Sp01Session.Replaying) Sp01MonitorStill.Apply(MonitorSurface);
+            return MonitorVisible;
         }
         public void ToggleReviewHud()
         {
@@ -121,10 +140,18 @@ namespace ShotField.SP01
             if (_rig == null) _rig = FindAnyObjectByType<Sp01ShotRig>();
             Sp01Session.SyncFromRig(_rig);
             Sp01Session.Tick(Time.deltaTime);
-            if (_camLabel != null) _camLabel.text = Sp01Session.Cam;
-            if (_stateLabel != null) _stateLabel.text = Sp01Session.StateLine();
-            if (_shotTitle && _drawerShot && _drawerCam) { _shotTitle.text = _drawerShot.text = Sp01Session.Shot; _drawerCam.text = Sp01Session.Cam; }
-            if (Current == Mode.Review && _monitor != null && _monitor.ContentRoot != null)
+            if (_monitor != null && _monitor.IsOpen && !_monitor.CleanMode)
+            {
+                if (_camLabel != null) _camLabel.text = Sp01Session.Cam;
+                if (_stateLabel != null) _stateLabel.text = Sp01Session.StateLine();
+                if (_shotTitle != null) _shotTitle.text = Sp01Session.Shot;
+            }
+            if (_drawer != null && _drawer.IsOpen && _drawerShot && _drawerCam)
+            {
+                _drawerShot.text = Sp01Session.Shot;
+                _drawerCam.text = Sp01Session.Cam;
+            }
+            if (Current == Mode.Review && !Sp01Session.Replaying && MonitorVisible)
             {
                 bool shouldRefresh = Sp01Session.Playing
                     ? (!Application.isMobilePlatform || Time.frameCount % 6 == 0)
@@ -132,7 +159,7 @@ namespace ShotField.SP01
                 if (shouldRefresh)
                 {
                     _lastReviewStillPlayhead = Sp01Session.Playhead;
-                    Sp01MonitorStill.Apply(_monitor.ContentRoot);
+                    Sp01MonitorStill.Apply(MonitorSurface);
                 }
             }
             SyncCleanReview(false);
@@ -148,8 +175,8 @@ namespace ShotField.SP01
         }
         void SyncCleanReview(bool force)
         {
-            if (_monitor == null || _monitor.ContentRoot == null) return;
-            bool clean = Current == Mode.Review && Sp01Session.Playing && !_reviewHudOverride;
+            if (SpatialReview || _monitor == null || _monitor.ContentRoot == null) return;
+            bool clean = Current == Mode.Review && (Sp01Session.Replaying || Sp01Session.Playing) && !_reviewHudOverride;
             if (!force && clean == _cleanReviewApplied) return;
             _cleanReviewApplied = clean;
             _monitor.SetCleanMode(clean);
@@ -164,18 +191,15 @@ namespace ShotField.SP01
             {
                 if (clean)
                 {
-                    float w = _monitor.PixelSize.x;
                     still.anchoredPosition = Vector2.zero;
-                    still.sizeDelta = new Vector2(w, w * 9f / 16f);
+                    still.sizeDelta = V5.V5ProductionAspectAndDeliver.Fit(_monitor.PixelSize.x, _monitor.PixelSize.y);
                 }
                 else
                 {
                     float w = Mathf.Max(320f, _monitor.PixelSize.x - 44f);
-                    float h = w * 9f / 16f;
                     float maxH = Mathf.Max(180f, _monitor.PixelSize.y - 118f);
-                    if (h > maxH) { h = maxH; w = h * 16f / 9f; }
                     still.anchoredPosition = new Vector2(0f, 16f);
-                    still.sizeDelta = new Vector2(w, h);
+                    still.sizeDelta = V5.V5ProductionAspectAndDeliver.Fit(w, maxH);
                 }
             }
             if (root.Find("Bed") is RectTransform bed)

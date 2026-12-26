@@ -17,6 +17,8 @@ namespace ShotField.SP01
 
         /// <summary>回看中：播放头推进的是「拍下来的这一条」，由 Sp01TakeDirector 驱动画面。</summary>
         public static bool Replaying;
+        static int s_ResumeFrame = -1;
+        static double s_LastPlaybackTick;
 
         /// <summary>当前布局与进入审片前的那一个布局（退出审片据此还原）。</summary>
         public static Sp01WorkspaceHost.Mode Layout = Sp01WorkspaceHost.Mode.Scene;
@@ -31,15 +33,32 @@ namespace ShotField.SP01
             Playhead = 0f;
             Playing = false;
             Replaying = false;
+            s_ResumeFrame = -1;
+            s_LastPlaybackTick = 0;
             Layout = Sp01WorkspaceHost.Mode.Scene;
             PrevLayout = Sp01WorkspaceHost.Mode.Scene;
         }
 
+        public static void Play()
+        {
+            if (Playhead >= Duration - 0.01f) Playhead = 0f;
+            s_ResumeFrame = Time.frameCount;
+            s_LastPlaybackTick = Time.realtimeSinceStartupAsDouble;
+            Playing = true;
+        }
+
         public static void Tick(float dt)
         {
-            if (!Playing) return;
-            // Device readback can exceed maximumDeltaTime. Replay follows recorded seconds.
-            Playhead += Replaying && dt > 0f ? Time.unscaledDeltaTime * Time.timeScale : dt;
+            // A tap may precede the workspace Update. Don't skip the first pose or charge the previous frame.
+            if (!Playing || (Replaying && s_ResumeFrame == Time.frameCount)) return;
+            // Frame delta may include a long wait before the tap. Charge only time since Play/resume.
+            if (Replaying)
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                dt = dt > 0f ? Mathf.Max(0f, (float)(now - s_LastPlaybackTick)) * Time.timeScale : 0f;
+                s_LastPlaybackTick = now;
+            }
+            Playhead += dt;
             if (Playhead >= Duration) { Playhead = Duration; Playing = false; }
         }
 

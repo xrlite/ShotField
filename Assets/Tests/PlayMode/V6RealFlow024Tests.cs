@@ -24,7 +24,10 @@ namespace ShotField.Tests.PlayMode
     [TestFixture]
     public sealed class V6RealFlow024Tests
     {
-        const string OutDir = @"F:\pico\05_验证记录\2026-12\20261224_v6_024_audit";
+        // Never replace an earlier audit's evidence on a later run.
+        static readonly string OutDir = Environment.GetEnvironmentVariable("SHOTFIELD_TEST_OUTPUT")
+            ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", "05_验证记录",
+                DateTime.Now.ToString("yyyy-MM"), DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + "_v6_flow"));
         string _createdProject;
         object _priorOfflineChoice;
         bool _restoredChoice;
@@ -216,20 +219,28 @@ namespace ShotField.Tests.PlayMode
 
         IEnumerator OpenRainProject()
         {
+            // The test runner keeps static state across fixtures. Start at the same home as a fresh launch.
+            var projectsT = T("Sp01Projects");
+            Call(projectsT, null, "Reset");
             yield return SceneManager.LoadSceneAsync("Assets/Scenes/SP01_Studio.unity", LoadSceneMode.Single);
             yield return WaitFrames(8);
+            Assert.IsTrue((bool)Get(projectsT, null, "Home"), "must start at home");
             var chanT = T("Sp01SpatialChannel");
             var channel = UnityEngine.Object.FindAnyObjectByType(chanT);
             Assert.IsNotNull(channel, "SpatialChannel missing");
             Call(chanT, channel, "HandleActionTap", "ACT_PROJECT_ideabus");
-            var projectsT = T("Sp01Projects");
             float deadline = Time.realtimeSinceStartup + 25f;
             while ((bool)Get(projectsT, null, "Home") && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsFalse((bool)Get(projectsT, null, "Home"), "must leave home");
-            _createdProject = (string)Get(projectsT, null, "CurrentId");
+            string projectId = (string)Get(projectsT, null, "CurrentId");
+            StringAssert.StartsWith("idea-", projectId, "expected the new rain project");
+            _createdProject = projectId;
+            yield return WaitFrames(2);
             var stageT = T("Sp01ProjectStage");
             var stageComp = UnityEngine.Object.FindAnyObjectByType(stageT, FindObjectsInactive.Include);
+            Assert.IsNotNull(stageComp);
             while (stageComp != null && (bool)Get(stageT, stageComp, "IsSeedingIdea") && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsFalse((bool)Get(stageT, stageComp, "IsSeedingIdea"), "rain project not ready");
             yield return WaitFrames(8);
         }
 
@@ -273,29 +284,32 @@ namespace ShotField.Tests.PlayMode
             }
         }
 
-        List<(string id, Vector3 pos)> ActorItems()
+        // Reload may enumerate the same entities in a different order. IDs survive save/restore.
+        Dictionary<string, Vector3> StagePositions(bool actors)
         {
             var wiT = T("Sp01WorldItem");
-            var list = new List<(string, Vector3)>();
+            var positions = new Dictionary<string, Vector3>();
             foreach (var o in UnityEngine.Object.FindObjectsByType(wiT, FindObjectsInactive.Exclude))
             {
                 var c = o as Component;
-                if (c == null) continue;
-                if ((bool)Get(wiT, c, "Actor")) list.Add(((string)Get(wiT, c, "Id"), c.transform.localPosition));
+                if (c == null || (bool)Get(wiT, c, "Actor") != actors) continue;
+                string id = (string)Get(wiT, c, "Id");
+                Assert.IsNotEmpty(id);
+                positions.Add(id, c.transform.localPosition);
             }
-            return list;
+            return positions;
         }
-        List<Vector3> PropItems()
+        static void CheckRestored(Dictionary<string, Vector3> before, Dictionary<string, Vector3> after)
         {
-            var wiT = T("Sp01WorldItem");
-            var list = new List<Vector3>();
-            foreach (var o in UnityEngine.Object.FindObjectsByType(wiT, FindObjectsInactive.Exclude))
+            CollectionAssert.AreEquivalent(before.Keys, after.Keys, "missing or unexpected entities after reload");
+            float maxDelta = 0f;
+            foreach (var pair in before)
             {
-                var c = o as Component;
-                if (c == null || (bool)Get(wiT, c, "Actor")) continue;
-                list.Add(c.transform.localPosition);
+                float delta = Vector3.Distance(pair.Value, after[pair.Key]);
+                Assert.Less(delta, .08f, $"{pair.Key} moved on reload: {pair.Value} -> {after[pair.Key]}");
+                maxDelta = Mathf.Max(maxDelta, delta);
             }
-            return list;
+            Debug.Log($"[V6FLOW] restored entities={before.Count} orderChanged={!before.Keys.SequenceEqual(after.Keys)} maxDelta={maxDelta:F5}");
         }
 
         [UnityTest]
@@ -312,11 +326,9 @@ namespace ShotField.Tests.PlayMode
             };
             var projectsT = T("Sp01Projects");
             var meta = Call(projectsT, null, "ReadMeta", _createdProject);
-            if (meta != null)
-            {
-                ev.projectTitle = (string)Get(meta.GetType(), meta, "title");
-                ev.setKey = (string)Get(meta.GetType(), meta, "setKey");
-            }
+            Assert.IsNotNull(meta, "missing rain project metadata for " + _createdProject);
+            ev.projectTitle = (string)Get(meta.GetType(), meta, "title") ?? "";
+            ev.setKey = (string)Get(meta.GetType(), meta, "setKey");
             Assert.IsTrue(ev.projectTitle.Contains("雨夜末班车") || ev.setKey == "bus", "project must be 雨夜末班车, got title=" + ev.projectTitle + " setKey=" + ev.setKey);
 
             var chanT = T("Sp01SpatialChannel");
@@ -345,8 +357,8 @@ namespace ShotField.Tests.PlayMode
             ev.idleFrameP95Ms = Pct(idleFrames, 0.95f);
             ev.idleFrameP99Ms = Pct(idleFrames, 0.99f);
 
-            var actorsBefore = ActorItems();
-            Assert.GreaterOrEqual(actorsBefore.Count, 1, "rain project must have actors");
+            var actorsBefore = StagePositions(true);
+            Assert.GreaterOrEqual(actorsBefore.Count, 2, "rain project must have both actors");
 
             // 1) 镜头1：A 机实拍
             var takes = new List<TakeInfo>();
@@ -407,7 +419,11 @@ namespace ShotField.Tests.PlayMode
 
             // 6) 回看选中的非最新版本（B rev1）：时长/帧/表演都对应 rev1，而不是 rev2
             var lead = Get(perfT, perf, "lead") as Transform;
-            var leadBeforeReplay = lead != null ? lead.localPosition : Vector3.zero;
+            Assert.IsNotNull(lead, "missing lead before review");
+            var itemType = T("Sp01WorldItem");
+            string leadId = (string)Get(itemType, lead.GetComponent(itemType), "Id");
+            Assert.AreEqual(bRev1.actorTake.actorId, leadId, "review must use the recorded lead");
+            var leadBeforeReplay = lead.localPosition;
             ResetMonitorCounters();
             sw.Restart();
             bool replayStarted = (bool)Call(dirT, director, "PlayBack", "B", -1);
@@ -544,8 +560,10 @@ namespace ShotField.Tests.PlayMode
             Debug.Log($"[V6FLOW] exported {hybridDir.FullName} rev={exportedPassport.revision} dur={exportedPassport.cameraTrajectory.duration:F2} aspect={ev.exportPassportAspect:F3}");
 
             // 9) 重启恢复：记录重启前场景状态 -> 重载场景 -> 核对项目/Take/版本/选中版本/剪辑/画幅/演员
-            var leadPosBeforeRestart = lead != null ? lead.localPosition : Vector3.zero;
-            var propsBeforeRestart = PropItems();
+            var actorsBeforeRestart = StagePositions(true);
+            var propsBeforeRestart = StagePositions(false);
+            CollectionAssert.AreEquivalent(actorsBefore.Keys, actorsBeforeRestart.Keys);
+            Assert.IsNotEmpty(propsBeforeRestart);
             string saveDir = (string)Get(rootT, null, "SaveDirOverride");
             string docPath = Path.Combine(saveDir, "project_doc.json");
             Assert.IsTrue(File.Exists(docPath), "project_doc.json must exist");
@@ -599,21 +617,209 @@ namespace ShotField.Tests.PlayMode
             ev.restartAspectRestored = prodText.Contains("2390") && prodText.Contains("1000");
             Assert.IsTrue(ev.restartAspectRestored, "aspect state must restore after restart");
 
-            bool actorsRestored = true;
             var lead2 = Get(perfT, perf2, "lead") as Transform;
-            if (lead2 != null)
-                actorsRestored = Vector3.Distance(lead2.localPosition, leadPosBeforeRestart) < 0.08f;
-            var propsAfter = PropItems();
-            if (propsBeforeRestart.Count == propsAfter.Count)
-                for (int i = 0; i < propsAfter.Count; i++)
-                    if (Vector3.Distance(propsBeforeRestart[i], propsAfter[i]) > 0.08f) actorsRestored = false;
-            ev.restartActorsRestored = actorsRestored;
-            Assert.IsTrue(actorsRestored, "actors/props must restore after restart");
+            Assert.IsNotNull(lead2, "lead not restored");
+            Assert.AreEqual(leadId, Get(itemType, lead2.GetComponent(itemType), "Id"), "lead identity changed");
+            CheckRestored(actorsBeforeRestart, StagePositions(true));
+            CheckRestored(propsBeforeRestart, StagePositions(false));
+            ev.restartActorsRestored = true;
 
             ev.gcMemoryAfter = GC.GetTotalMemory(false);
             File.WriteAllText(Path.Combine(OutDir, "real_flow_evidence.json"), JsonUtility.ToJson(ev, true), new UTF8Encoding(false));
             Debug.Log($"[V6FLOW] DONE takes={takes.Count} selectedB={ev.selectedTakeB} reviewRev={ev.reviewRevision} reviewDur={ev.reviewDuration:F2}s wall={ev.reviewWallSeconds:F2}s hz={ev.reviewRefreshHz:F1} exportRev={ev.exportPassportRevision} aspect={ev.aspectW}x{ev.aspectH} restartOK={ev.restartProjectRestored && ev.restartBSelectedTrajRestored && ev.restartTimelineRestored && ev.restartFilesIntact}");
             Assert.IsEmpty(_unexpectedErrors, "unexpected errors during real flow:\n" + string.Join("\n", _unexpectedErrors));
+        }
+
+        [UnityTest]
+        public IEnumerator Review_Pause_Seek_Hide_Hold_And_Replay_AreIndependent()
+        {
+            LogAssert.ignoreFailingMessages = true; // SetUp captures unexpected errors separately.
+            yield return OpenRainProject();
+            var channelType = T("Sp01SpatialChannel");
+            var channel = UnityEngine.Object.FindAnyObjectByType(channelType);
+            var rigType = T("Sp01ShotRig");
+            var rig = UnityEngine.Object.FindAnyObjectByType(rigType);
+            var dirType = T("Sp01TakeDirector");
+            var director = UnityEngine.Object.FindAnyObjectByType(dirType);
+            var hostType = T("Sp01WorkspaceHost");
+            var host = UnityEngine.Object.FindAnyObjectByType(hostType);
+            var barType = T("Sp01ReviewBar");
+            var bar = UnityEngine.Object.FindAnyObjectByType(barType);
+            var session = T("Sp01Session");
+            void Tap(string id) => Call(channelType, channel, "HandleActionTap", id);
+            int Samples() => (int)Get(dirType, director, "m_ReplayRefreshes");
+            bool Playing() => (bool)Get(session, null, "Playing");
+            yield return RecordViaChannel(channel, channelType, rig, rigType, "A", 2.5f, new List<TakeInfo>());
+            ResetMonitorCounters();
+            Tap("ACT_REPLAY");
+            float firstFrames = Time.realtimeSinceStartup + 1.5f;
+            while (Samples() < 2 && Time.realtimeSinceStartup < firstFrames) yield return null;
+            Assert.IsTrue(Playing());
+            Assert.Greater(Samples(), 1);
+            Assert.AreEqual(Samples(), MonitorRendered(), "one render per sample, including first frame");
+            Tap("ACT_PAUSE");
+            yield return WaitFrames(3);
+            int frozen = MonitorRendered();
+            float head = SessionPlayhead();
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.AreEqual(head, SessionPlayhead());
+            Assert.AreEqual(frozen, MonitorRendered(), "pause must not issue readbacks");
+            Assert.IsNull(GameObject.Find("Sp01StatusLinePlate"), "toast must stay outside review");
+            Call(barType, bar, "Seek", .2f);
+            yield return WaitFrames(4);
+            Assert.AreEqual(head + .2f, SessionPlayhead(), .01f);
+            Assert.AreEqual(frozen + 1, MonitorRendered(), "a paused seek should submit exactly one pose");
+            Tap("ACT_MON_TOGGLE");
+            yield return WaitFrames(3);
+            Assert.IsFalse((bool)Get(hostType, host, "MonitorVisible"));
+            Call(barType, bar, "Seek", .15f);
+            yield return WaitFrames(3);
+            Assert.AreEqual(frozen + 1, MonitorRendered(), "hidden monitor must not render");
+            Tap("ACT_MON_TOGGLE");
+            yield return WaitFrames(4);
+            Assert.IsTrue((bool)Get(hostType, host, "MonitorVisible"));
+            Assert.AreEqual(frozen + 2, MonitorRendered(), "reopen must show the current paused position once");
+            for (int run = 1; run <= 3; ++run)
+            {
+                int before = MonitorRendered();
+                Tap("ACT_PLAY");
+                float deadline = Time.realtimeSinceStartup + SessionDuration() + 4f;
+                while (Playing() && Time.realtimeSinceStartup < deadline) yield return null;
+                yield return WaitFrames(3);
+                Assert.IsFalse(Playing());
+                Assert.AreEqual(SessionDuration(), SessionPlayhead(), .001f);
+                Assert.IsTrue((bool)Get(dirType, director, "m_ReplayDone"));
+                Assert.AreEqual(run, (int)Get(dirType, director, "m_ReplayRun"));
+                Assert.Greater(Samples(), 2);
+                Assert.AreEqual(0, (int)Get(dirType, director, "m_ReplayFailures"));
+                if (run > 1) Assert.AreEqual(MonitorRendered() - before, Samples(), "replay count must reset");
+                double gap = (double)Get(dirType, director, "m_ReplayMaxGap");
+                Assert.Less(gap, 1.2, "must exclude pause / idle between runs");
+                var card = (SpatialBlockCard)Get(hostType, host, "Monitor");
+                Assert.IsTrue(card.CleanMode, "keep the last frame unobstructed");
+                int held = MonitorRendered();
+                yield return new WaitForSecondsRealtime(1.3f);
+                Assert.AreEqual(held, MonitorRendered(), "idle at the end must not render");
+                Debug.Log($"[V6REVIEW] run={run} samples={Samples()} maxGapMs={gap * 1000:F0} idleRenders={MonitorRendered() - held}");
+            }
+            Tap("ACT_EXITREVIEW");
+            yield return WaitFrames(4);
+            Assert.IsFalse((bool)Get(dirType, director, "IsReplaying"));
+            Assert.IsFalse((bool)Get(barType, bar, "Visible"));
+            Assert.AreEqual(0f, SessionPlayhead());
+            Assert.IsEmpty(_unexpectedErrors, string.Join("\n", _unexpectedErrors));
+        }
+
+        [UnityTest]
+        public IEnumerator Framing_Idle_Seek_Sectors_Reopen_OnlyRenderChanges()
+        {
+            // Unity resets this flag between SetUp and the test. The fixture listener still
+            // collects unexpected errors and the assertion below fails on them.
+            LogAssert.ignoreFailingMessages = true;
+            yield return OpenRainProject();
+            var deskType = T("Sp01EditDesk");
+            var desk = UnityEngine.Object.FindAnyObjectByType(deskType);
+            Assert.IsNotNull(desk);
+            int Renders() => (int)Get(deskType, desk, "PreviewRenderCount");
+            void Act(string command) => Call(deskType, desk, "Handle", command);
+            int baseline = Renders();
+            Act("ACT_DESK_FRAME");
+            yield return WaitFrames(5);
+            Assert.IsTrue((bool)Get(deskType, desk, "IsOpen"));
+            Assert.AreEqual(baseline + 1, Renders(), "flat view should capture once on open");
+            yield return new WaitForSecondsRealtime(1.4f);
+            Assert.AreEqual(baseline + 1, Renders(), "idle framing must not repeatedly render");
+            Act("ACT_DESK_END");
+            yield return WaitFrames(5);
+            Assert.AreEqual(SessionDuration(), SessionPlayhead(), .001f);
+            Assert.AreEqual(baseline + 2, Renders(), "seek must refresh once");
+            Act("ACT_DESK_FRAME_180");
+            yield return WaitFrames(5);
+            Assert.AreEqual(baseline + 5, Renders(), "three sector views must render once each");
+            yield return new WaitForSecondsRealtime(.8f);
+            Assert.AreEqual(baseline + 5, Renders(), "do not poll a static panorama");
+            Act("ACT_DESK_FRAME_FLAT");
+            yield return WaitFrames(4);
+            Assert.AreEqual(baseline + 6, Renders(), "return to flat view");
+            Act("ACT_DESK_CLOSE");
+            yield return WaitFrames(4);
+            Assert.IsFalse((bool)Get(deskType, desk, "IsOpen"));
+            Act("ACT_DESK_FRAME");
+            yield return WaitFrames(5);
+            Assert.AreEqual(baseline + 7, Renders(), "reopen must refresh on the same playhead");
+            Act("ACT_DESK_PLAY");
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.Greater(Renders(), baseline + 8, "playback should advance the live preview");
+            if ((bool)Get(T("Sp01Session"), null, "Playing")) Act("ACT_DESK_PLAY");
+            yield return WaitFrames(4);
+            int paused = Renders();
+            yield return new WaitForSecondsRealtime(.8f);
+            Assert.AreEqual(paused, Renders(), "paused preview must hold its last frame");
+            Act("ACT_DESK_CLOSE");
+            yield return WaitFrames(3);
+            Assert.IsEmpty(_unexpectedErrors, string.Join("\n", _unexpectedErrors));
+            Debug.Log($"[V6FRAME] flat=1 idle=0 seek=1 sectors=3 return=1 reopen=1 playAndPause={paused - baseline - 7} paused=0");
+        }
+
+        [UnityTest]
+        public IEnumerator Monitor_Aspect_Guides_And_FrameDrag_RespectLayout()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            yield return OpenRainProject();
+            var production = T("V5ProductionAspectAndDeliver");
+            var session = T("Sp01Session");
+            var oldLayout = Get(session, null, "Layout");
+            var root = (RectTransform)new GameObject("V6MonitorLayout", typeof(RectTransform)).transform;
+            root.sizeDelta = new Vector2(800, 450);
+            void CheckPreview(string layout, float aspect)
+            {
+                bool review = layout == "Review";
+                SetField(session, null, "Layout", Enum.Parse(oldLayout.GetType(), layout));
+                Assert.IsTrue((bool)Call(T("Sp01MonitorStill"), null, "Apply", root));
+                var size = ((RectTransform)root.Find("Still")).sizeDelta;
+                var fit = (Vector2)Call(production, null, "Fit", review ? 800f : 656f, review ? 450f : 368f);
+                Assert.AreEqual(fit.x, size.x, 1f);
+                Assert.AreEqual(fit.y, size.y, 1f);
+                Assert.AreEqual(aspect, size.x / size.y, .005f);
+                for (int i = 0; i < 4; i++)
+                    Assert.AreEqual(!review, root.Find("SafeEdge" + i).gameObject.activeSelf);
+            }
+            try
+            {
+                Call(production, null, "SetFormat", "16:9");
+                CheckPreview("Scene", 16f / 9);
+                Call(production, null, "SetFormat", "9:16");
+                CheckPreview("Scene", 9f / 16);
+                CheckPreview("Review", 9f / 16);
+                CheckPreview("Scene", 9f / 16);
+            }
+            finally
+            {
+                SetField(session, null, "Layout", oldLayout);
+                UnityEngine.Object.Destroy(root.gameObject);
+            }
+
+            var desk = UnityEngine.Object.FindAnyObjectByType(T("Sp01EditDesk"));
+            Call(desk.GetType(), desk, "Handle", "ACT_DESK_FRAME");
+            yield return WaitFrames(5);
+            var grip = GameObject.Find("FrameGrip3").transform;
+            var drag = grip.GetComponent(T("Sp01ControlDrag"));
+            var start = grip.position;
+            var end = start + .10f * grip.right;
+            void Feed(UnityEngine.InputSystem.TouchPhase phase, Vector3 p) => Call(drag.GetType(), drag, "Feed", phase, p);
+            float Aspect() => (float)Get(production, null, "Aspect");
+            Feed(UnityEngine.InputSystem.TouchPhase.Began, start);
+            Feed(UnityEngine.InputSystem.TouchPhase.Moved, end);
+            Assert.AreEqual(9f / 16, Aspect(), .001f, "drag should only preview");
+            Feed(UnityEngine.InputSystem.TouchPhase.Canceled, end);
+            Assert.AreEqual(9f / 16, Aspect(), .001f, "cancel must preserve original aspect");
+            Feed(UnityEngine.InputSystem.TouchPhase.Began, start);
+            Feed(UnityEngine.InputSystem.TouchPhase.Ended, end);
+            Assert.Greater(Aspect(), 1f, "release should commit the new frame");
+            Debug.Log($"[V6ASPECT] landscape=16:9 portrait=9:16 review=800x450 guides=4/0/4 cancel=9:16 drag={Aspect():F3}");
+            Call(desk.GetType(), desk, "Handle", "ACT_DESK_CLOSE");
+            yield return WaitFrames(3);
+            Assert.IsEmpty(_unexpectedErrors, string.Join("\n", _unexpectedErrors));
         }
 
         [UnityTest]

@@ -316,8 +316,37 @@ namespace ShotField.Tests.PlayMode
                 yield return WaitFrames(3);
                 var deliverBar = UnityEngine.Object.FindAnyObjectByType(deliverT);
                 Assert.IsNotNull(deliverBar);
-                Assert.IsNotNull(GameObject.Find("Sp01DeliverBar/Btn_ACT_NET_TOGGLE"), "DeliverBar must expose net button");
-                Assert.IsNotNull(GameObject.Find("Sp01DeliverBar/Btn_ACT_LAB_OPEN"), "DeliverBar must expose lab button");
+                // V5 replaces the old bar in Studio. Verify its fallback wiring and the live V5 panel.
+                var legacy = (Transform)deliverT.GetField("m_Root", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(deliverBar);
+                Assert.IsNotNull(legacy);
+                var pieceT = Sp01Type("Sp01Piece");
+                string Binding(Transform button)
+                {
+                    Assert.IsNotNull(button);
+                    Assert.IsTrue(button.GetComponent<BoxCollider>().enabled);
+                    return (string)pieceT.GetField("pieceId").GetValue(button.GetComponent(pieceT));
+                }
+                Assert.AreEqual("ACT_NET_TOGGLE", Binding(legacy.Find("Btn_ACT_NET_TOGGLE")));
+                Assert.AreEqual("ACT_LAB_OPEN", Binding(legacy.Find("Btn_ACT_LAB_OPEN")));
+                Assert.IsFalse(legacy.gameObject.activeInHierarchy, "V5 must not overlap the old bar");
+
+                Call(cmdT, null, "Route", "ACT_V5_LAB");
+                yield return WaitFrames(3);
+                var entryT = Sp01Type("V5LabEntrances");
+                var entry = UnityEngine.Object.FindAnyObjectByType(entryT);
+                Assert.IsTrue(Prop<bool>(entryT, entry, "IsOpen"));
+                var netButton = Prop<Transform>(entryT, entry, "UiRoot").Find("Btn_Net");
+                Assert.IsTrue(netButton.gameObject.activeInHierarchy, "V5 lab network entry must be visible");
+                Assert.AreEqual("ACT_V5_LAB_NET", Binding(netButton));
+                Call(cmdT, null, "Route", Binding(netButton));
+                yield return WaitFrames(2);
+                netPanel = UnityEngine.Object.FindAnyObjectByType(netPanelT, FindObjectsInactive.Include);
+                Assert.IsTrue(netPanel != null && Prop<bool>(netPanelT, netPanel, "IsOpen"));
+                Call(cmdT, null, "Route", "ACT_NET_TOGGLE");
+                Call(cmdT, null, "Route", "ACT_V5_LAB_CLOSE");
+                yield return WaitFrames(2);
+                Assert.IsFalse(Prop<bool>(entryT, entry, "IsOpen"));
+                Assert.IsFalse(Prop<bool>(netPanelT, netPanel, "IsOpen"));
 
                 Call(cmdT, null, "Route", "ACT_NET_TOGGLE");
                 yield return WaitFrames(2);

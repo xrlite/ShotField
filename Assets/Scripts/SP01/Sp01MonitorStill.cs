@@ -1,9 +1,5 @@
-// 审片静帧：把拍摄机的当前画面抓成一张 Texture2D，铺进监视器卡面。
-// 为什么不用 RenderTexture 直播：Sp01MonitorFeed 注释写明 RT→动态纹理在 6.3.0 设备端不可用；
-// 而审片看的是「这一条已经拍好的东西」，静帧在语义上本来就更对，也省掉每帧一次读回。
-// 用 RawImage 而不是 3D Quad：卡内容区是像素坐标（760x470），3D Quad 的米制尺寸会被卡根 0.001 缩放吃掉。
-// 边界：只读拍摄机一帧并还原它的 targetTexture，不写任何业务状态。
-
+// Monitor preview. Render the selected film camera without layer 5, and restore all temporary bindings.
+// Editor uses the render target directly. SpatialAdapter gets RGBA32 CPU pixels, never a RenderTexture.
 using UnityEngine;
 using UnityEngine.UI;
 using ShotField.Core;
@@ -12,10 +8,7 @@ namespace ShotField.SP01
 {
     internal static class Sp01MonitorStill
     {
-        static int kW => V5.V5ProductionAspectAndDeliver.PreviewSize(Application.isMobilePlatform ? 384 : 1024).x;
-        static int kH => V5.V5ProductionAspectAndDeliver.PreviewSize(Application.isMobilePlatform ? 384 : 1024).y;
-
-
+        static Sp01ShotRig s_Rig;
         static Texture2D s_Tex;
         static RenderTexture s_Rt;
         static UnityEngine.Camera inspectedCamera;
@@ -23,31 +16,44 @@ namespace ShotField.SP01
         // 0.2.4：监视器实际刷新计数（供性能对照：目标 12.5Hz / Editor 20Hz 的实测依据）。
         public static int ApplyCount { get; private set; }
         public static int RenderedCount { get; private set; }
+        internal static double LastRenderSeconds { get; private set; }
         public static void ResetCounters() { ApplyCount = 0; RenderedCount = 0; }
 
         /// <summary>抓一帧铺到卡面；返回是否真的抓到了画面。</summary>
-        public static bool Apply(RectTransform cardRoot)
+        public static bool Apply(RectTransform cardRoot) => RenderPreview(cardRoot, 384);
+
+        internal static bool RenderPreview(RectTransform cardRoot, int motionEdge)
         {
             if (cardRoot == null) return false;
             var cam = ShotCamera();
             if (cam == null) return false;
             ApplyCount++;
 
-            var size = V5.V5ProductionAspectAndDeliver.Fit(656f, 368f);
-            cam.aspect = V5.V5ProductionAspectAndDeliver.Aspect;
+            bool review = Sp01Session.Layout == Sp01WorkspaceHost.Mode.Review;
+            var bounds = cardRoot.rect.size;
+            var size = review && bounds.x > 0 && bounds.y > 0
+                ? V5.V5ProductionAspectAndDeliver.Fit(bounds.x, bounds.y)
+                : V5.V5ProductionAspectAndDeliver.Fit(656f, 368f);
+            // Limit the costly RGBA transfer while moving. Pausing, seeking or reaching the end
+            // presents the full still. Recording, the film render and the screen aspect are unchanged.
+            bool moving = review && Sp01Session.Replaying && Sp01Session.Playing;
+            int edge = Application.isMobilePlatform ? (moving ? motionEdge : 384) : 1024;
+            var pixels = V5.V5ProductionAspectAndDeliver.PreviewSize(edge);
+            int kW = pixels.x, kH = pixels.y;
+            bool mirrorX = cam.transform.lossyScale.x < 0f;
             if (s_Rt && (s_Rt.width != kW || s_Rt.height != kH))
             {
                 s_Rt.Release();
                 Object.Destroy(s_Rt);
-                Object.Destroy(s_Tex);
+                if (s_Tex != null) Object.Destroy(s_Tex);
                 s_Rt = null;
                 s_Tex = null;
             }
-            if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
             if (s_Rt == null) { s_Rt = new RenderTexture(kW, kH, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); s_Rt.Create(); }
 
             var rt = s_Rt;
             var prev = cam.targetTexture;
+            float prevAspect = cam.aspect;
             bool wasEnabled = cam.enabled;
             int prevMask = cam.cullingMask;
 
@@ -58,6 +64,7 @@ namespace ShotField.SP01
             try
             {
                 cam.targetTexture = rt;
+                cam.aspect = V5.V5ProductionAspectAndDeliver.Aspect;
                 cam.cullingMask = prevMask & ~(1 << 5);
                 if (Application.isMobilePlatform && inspectedCamera != cam)
                 {
@@ -65,15 +72,25 @@ namespace ShotField.SP01
                     InspectView(cam);
                 }
                 // 语义色只影响这一次抓到的画面：换 → 渲染 → 还原，现场材质与肉眼观感都不动。
+                double started = Time.realtimeSinceStartupAsDouble;
                 SemanticCapture.Begin();
                 try { cam.Render(); }
                 finally { SemanticCapture.End(); }
+                LastRenderSeconds = Time.realtimeSinceStartupAsDouble - started;
+                RenderedCount++;
+                if (Application.isMobilePlatform)
+                {
+                    if (!review) SafeFrame(cardRoot, size);
+                    RenderTexture.active = rt;
+                    return Sp01DeviceStill.Capture(cardRoot, size, pixels, mirrorX);
+                }
                 if (!Application.isEditor)
                 {
+                    if (s_Tex == null) s_Tex = new Texture2D(kW, kH, TextureFormat.RGBA32, false);
                     RenderTexture.active = rt;
-                    s_Tex.ReadPixels(new Rect(0, 0, kW, kH), 0, 0);
+                    s_Tex.ReadPixels(new Rect(0, 0, kW, kH), 0, 0, false);
                     LiftExposure(s_Tex);
-                    s_Tex.Apply();
+                    s_Tex.Apply(false);
                 }
             }
             finally
@@ -81,14 +98,10 @@ namespace ShotField.SP01
                 RenderTexture.active = prevActive;
                 cam.enabled = wasEnabled;
                 cam.targetTexture = prev;
+                cam.aspect = prevAspect;
                 cam.cullingMask = prevMask;
             }
-            RenderedCount++;
             SafeFrame(cardRoot, size);
-            bool mirrorX = cam.transform.lossyScale.x < 0f;
-            // 设备端：RawImage 在 SDK 里不同步网格，画不出来，改走 quad + 动态纹理。
-            if (Application.isMobilePlatform)
-                return Sp01DeviceStill.Ensure(cardRoot, size, s_Tex, mirrorX) != null;
             var slot = cardRoot.Find("Still");
             if (slot == null)
             {
@@ -101,12 +114,14 @@ namespace ShotField.SP01
                 go.GetComponent<RawImage>().raycastTarget = false;
                 slot = go.transform;
             }
-            ((RectTransform)slot).sizeDelta = size;
+            var rect = (RectTransform)slot;
+            if (rect.sizeDelta != size) rect.sizeDelta = size;
+            if (review && rect.anchoredPosition != Vector2.zero) rect.anchoredPosition = Vector2.zero;
             var rawImg = slot.GetComponent<RawImage>();
             rawImg.texture = Application.isEditor ? (Texture)rt : s_Tex;
             rawImg.uvRect = mirrorX ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f);
             // 插在 Bed 之后：Bed 是卡面底板，Still 必须压在它上面，但又要垫在文字层下面。
-            slot.SetSiblingIndex(1);
+            if (slot.GetSiblingIndex() != 1) slot.SetSiblingIndex(1);
             return true;
         }
 
@@ -122,7 +137,8 @@ namespace ShotField.SP01
                 for (int i = 0; i < 256; i++)
                     s_LiftLut[i] = (byte)Mathf.Clamp(Mathf.Pow(i / 255f, 0.72f) * 1.12f * 255f, 0f, 255f);
             }
-            var px = tex.GetPixels32();
+            // Both readback owners allocate RGBA32. Edit its CPU buffer in place, before Apply().
+            var px = tex.GetPixelData<Color32>(0);
             var lut = s_LiftLut;
             for (int i = 0; i < px.Length; i++)
             {
@@ -130,10 +146,8 @@ namespace ShotField.SP01
                 if (c.a == 0) continue;
                 px[i] = new Color32(lut[c.r], lut[c.g], lut[c.b], c.a);
             }
-            tex.SetPixels32(px);
         }
 
-        // One probe per camera. Report geometry crossing the centre of the optical axis.
         static void SafeFrame(RectTransform root, Vector2 size)
         {
             // Guides are on the monitor's UI layer only. They never enter the output frame.
@@ -172,8 +186,8 @@ namespace ShotField.SP01
         /// 任何从观众侧朝沙盘拍的相机会把卡自己拍进去（本轮的黑帧+文字重影就是这么来的）。</remarks>
         static UnityEngine.Camera ShotCamera()
         {
-            var rig = Object.FindAnyObjectByType<Sp01ShotRig>();
-            if (rig && rig.filmCamera) return rig.filmCamera;
+            if (!s_Rig || !s_Rig.isActiveAndEnabled) s_Rig = Object.FindAnyObjectByType<Sp01ShotRig>();
+            if (s_Rig && s_Rig.filmCamera) return s_Rig.filmCamera;
             var feed = Object.FindAnyObjectByType<Sp01MonitorFeed>();
             if (feed != null && feed.shotCamera != null) return feed.shotCamera;
             var main = UnityEngine.Camera.main;

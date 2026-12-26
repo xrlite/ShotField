@@ -136,9 +136,7 @@ namespace ShotField.SP01
                     // 审片条上的监视器开关：卡上的「收起」按掉之后，审片时原来没有任何办法再叫回来。
                     var hostMon = FindAnyObjectByType<Sp01WorkspaceHost>();
                     if (hostMon == null || hostMon.Monitor == null) { FeedbackText = "监视器：未挂载"; break; }
-                    bool monOpen = !hostMon.Monitor.IsOpen;
-                    hostMon.Monitor.SetOpen(monOpen);
-                    if (monOpen) Sp01MonitorStill.Apply(hostMon.Monitor.ContentRoot);
+                    bool monOpen = hostMon.ToggleMonitor();
                     FeedbackText = monOpen ? "监视器：已打开" : "监视器：已收起";
                     break;
                 // 对象上下文层三项：只呈现可见性，不动位置，也不构成第二条运动控制链。
